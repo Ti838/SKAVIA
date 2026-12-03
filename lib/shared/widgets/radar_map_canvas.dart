@@ -99,9 +99,10 @@ class _RadarMapCanvasState extends State<RadarMapCanvas> {
           ),
           children: [
             // Base Tile Layer — 100% free, no API key required
-            // Street: OSM Standard | Dark: Stadia Smooth Dark | Satellite: Esri World Imagery
+            // Street: CartoDB Voyager | Dark: CartoDB DarkMatter | Satellite: Esri World Imagery
             if (activeStyle == SkaviaMapStyle.satellite) ...[
               TileLayer(
+                key: const ValueKey(SkaviaMapStyle.satellite),
                 urlTemplate:
                     'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
                 fallbackUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
@@ -110,6 +111,7 @@ class _RadarMapCanvasState extends State<RadarMapCanvas> {
               ),
             ] else if (activeStyle == SkaviaMapStyle.dark)
               TileLayer(
+                key: const ValueKey(SkaviaMapStyle.dark),
                 // CartoDB DarkMatter — 100% free, no API key, crisp dark street tiles
                 urlTemplate:
                     'https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
@@ -120,6 +122,7 @@ class _RadarMapCanvasState extends State<RadarMapCanvas> {
               )
             else
               TileLayer(
+                key: const ValueKey(SkaviaMapStyle.street),
                 // CartoDB Voyager / OSM fallback — clean street map with zero watermark
                 urlTemplate:
                     'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
@@ -364,9 +367,7 @@ class _RadarMapCanvasState extends State<RadarMapCanvas> {
               child: Text(
                 activeStyle == SkaviaMapStyle.satellite
                     ? '© Esri · © OpenStreetMap'
-                    : activeStyle == SkaviaMapStyle.dark
-                        ? '© Stadia Maps · © OpenStreetMap'
-                        : '© OpenStreetMap contributors',
+                    : '© CARTO · © OpenStreetMap',
                 style: const TextStyle(
                   fontSize: 9,
                   color: Colors.white,
