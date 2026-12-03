@@ -8,18 +8,26 @@ import '../../../../shared/widgets/app_button.dart';
 /// Modal bottom sheet allowing workers to request bKash, Nagad, or Bank payouts.
 class WorkerWithdrawalSheet extends StatefulWidget {
   final double availableBalance;
-  final void Function(double amount, String method) onConfirmWithdrawal;
+  final void Function(double amount, String method)? onConfirmWithdrawal;
+  final void Function(double amount, String method, String destination)?
+      onSubmitWithdrawal;
+  final String? initialDestination;
 
   const WorkerWithdrawalSheet({
     super.key,
     required this.availableBalance,
-    required this.onConfirmWithdrawal,
+    this.onConfirmWithdrawal,
+    this.onSubmitWithdrawal,
+    this.initialDestination,
   });
 
   static Future<void> show(
     BuildContext context, {
     required double availableBalance,
-    required void Function(double amount, String method) onConfirmWithdrawal,
+    void Function(double amount, String method)? onConfirmWithdrawal,
+    void Function(double amount, String method, String destination)?
+        onSubmitWithdrawal,
+    String? initialDestination,
   }) {
     if (availableBalance <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -40,6 +48,8 @@ class WorkerWithdrawalSheet extends StatefulWidget {
       builder: (ctx) => WorkerWithdrawalSheet(
         availableBalance: availableBalance,
         onConfirmWithdrawal: onConfirmWithdrawal,
+        onSubmitWithdrawal: onSubmitWithdrawal,
+        initialDestination: initialDestination,
       ),
     );
   }
@@ -50,12 +60,25 @@ class WorkerWithdrawalSheet extends StatefulWidget {
 
 class _WorkerWithdrawalSheetState extends State<WorkerWithdrawalSheet> {
   final TextEditingController _amountController = TextEditingController();
+  late final TextEditingController _destinationController;
   String _selectedMethod = 'bKash';
   String? _errorText;
+  String? _destinationError;
+
+  bool get _usesDestinationField => widget.onSubmitWithdrawal != null;
+
+  @override
+  void initState() {
+    super.initState();
+    _destinationController = TextEditingController(
+      text: widget.initialDestination ?? '',
+    );
+  }
 
   @override
   void dispose() {
     _amountController.dispose();
+    _destinationController.dispose();
     super.dispose();
   }
 
@@ -73,8 +96,34 @@ class _WorkerWithdrawalSheetState extends State<WorkerWithdrawalSheet> {
       return;
     }
 
+    if (_usesDestinationField) {
+      final dest = _destinationController.text.trim();
+      if (_selectedMethod == 'Bank') {
+        if (dest.length < 6) {
+          setState(
+            () => _destinationError =
+                'Enter your bank name & account number (min 6 characters).',
+          );
+          return;
+        }
+      } else {
+        final cleanDigits = dest.replaceAll(RegExp(r'[^0-9]'), '');
+        if (!RegExp(r'^(88)?01[3-9][0-9]{8}$').hasMatch(cleanDigits)) {
+          setState(
+            () => _destinationError =
+                'Enter a valid Bangladesh $_selectedMethod number (01XXXXXXXXX).',
+          );
+          return;
+        }
+      }
+
+      Navigator.pop(context);
+      widget.onSubmitWithdrawal!(enteredAmount, _selectedMethod, dest);
+      return;
+    }
+
     Navigator.pop(context);
-    widget.onConfirmWithdrawal(enteredAmount, _selectedMethod);
+    widget.onConfirmWithdrawal?.call(enteredAmount, _selectedMethod);
   }
 
   @override
@@ -130,7 +179,10 @@ class _WorkerWithdrawalSheetState extends State<WorkerWithdrawalSheet> {
                 children: ['bKash', 'Nagad', 'Bank'].map((m) {
                   final isSel = _selectedMethod == m;
                   return InkWell(
-                    onTap: () => setState(() => _selectedMethod = m),
+                    onTap: () => setState(() {
+                      _selectedMethod = m;
+                      _destinationError = null;
+                    }),
                     borderRadius: BorderRadius.circular(12),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
@@ -190,6 +242,46 @@ class _WorkerWithdrawalSheetState extends State<WorkerWithdrawalSheet> {
                   ),
                 ),
               ),
+              if (_usesDestinationField) ...[
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _destinationController,
+                  keyboardType: _selectedMethod == 'Bank'
+                      ? TextInputType.text
+                      : TextInputType.phone,
+                  style: TextStyle(color: colorScheme.onSurface),
+                  onChanged: (_) {
+                    if (_destinationError != null) {
+                      setState(() => _destinationError = null);
+                    }
+                  },
+                  decoration: InputDecoration(
+                    labelText: _selectedMethod == 'Bank'
+                        ? 'Bank Name & Account Number'
+                        : '$_selectedMethod Personal Wallet Number',
+                    hintText: _selectedMethod == 'Bank'
+                        ? 'e.g. City Bank A/C 142XXXXXXXX'
+                        : 'e.g. 017XXXXXXXX',
+                    errorText: _destinationError,
+                    filled: true,
+                    fillColor: tokens.inputBg,
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(color: tokens.border),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(
+                        color: tokens.brandAccent,
+                        width: 1.5,
+                      ),
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 20),
               SizedBox(
                 width: double.infinity,

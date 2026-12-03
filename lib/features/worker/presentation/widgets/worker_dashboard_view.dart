@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../core/extensions/context_extensions.dart';
-import '../../../../core/utils/job_otp_util.dart';
 import '../../../../shared/motion/sakuga_toggle.dart';
 import '../../../../shared/widgets/skavia_badge.dart';
 import 'worker_incoming_requests_list.dart';
@@ -257,7 +256,6 @@ class _WorkerDashboardViewState extends State<WorkerDashboardView> {
     final status = job['status']?.toString() ?? 'Accepted';
     final price = (job['agreed_price'] as num?)?.toDouble() ?? 0.0;
     final notes = job['service_notes']?.toString() ?? '';
-    final otp = JobOtpUtil.extractOtp(notes, fallbackRequestId: reqId);
 
     return Material(
       color: colorScheme.primaryContainer.withValues(alpha: 0.55),
@@ -272,11 +270,12 @@ class _WorkerDashboardViewState extends State<WorkerDashboardView> {
           AppRoutes.activeJob,
           arguments: {
             'requestId': reqId,
+            'clientId': job['client_id']?.toString(),
             'clientName': clientName,
             'jobTitle': title,
             'location': location,
             'agreedPrice': price,
-            'expectedOtp': otp,
+            'expectedOtp': '',
             'scheduledTime': job['scheduled_at']?.toString() ?? '',
             'serviceNotes': notes,
             'clientPhone': job['client_phone']?.toString(),

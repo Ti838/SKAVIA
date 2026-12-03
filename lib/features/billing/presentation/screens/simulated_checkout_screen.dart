@@ -1,23 +1,29 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../app/config/app_config.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/utils/ui_feedback_helper.dart';
+import '../../../../core/utils/uuid_util.dart';
+import '../../../../data/tables/database_tables.dart';
 import '../../../../shared/widgets/app_app_bar.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../controllers/payment_controller.dart';
 import '../widgets/order_summary_card.dart';
 import '../widgets/payment_disclaimer_card.dart';
 import '../widgets/payment_method_selector.dart';
+import 'gateway_webview_screen.dart';
 import 'invoice_screen.dart';
 import 'payment_success_screen.dart';
 
-/// Comprehensive Checkout & Payment Screen for SKAVIA services and project milestones.
-/// Supports bKash, Nagad, Cards, SSLCommerz, and Cash upon Service Completion.
+/// Checkout & Escrow Screen for SKAVIA services and turnkey project milestones.
+/// Initiates authoritative SSLCommerz v4 sessions on the backend (`bKash`, `Nagad`, `Card`, `SSLCommerz`),
+/// opens `GatewayWebViewScreen`, and confirms settlement strictly via backend verification.
 class SimulatedCheckoutScreen extends StatefulWidget {
   final String title;
   final double amount;
@@ -26,6 +32,7 @@ class SimulatedCheckoutScreen extends StatefulWidget {
   final String? workerProfileId;
   final String specialistName;
   final String location;
+  final String? initialPaymentMethod;
 
   const SimulatedCheckoutScreen({
     super.key,
@@ -36,6 +43,7 @@ class SimulatedCheckoutScreen extends StatefulWidget {
     this.workerProfileId,
     this.specialistName = 'SKAVIA Verified Specialist',
     this.location = 'Dhaka, Bangladesh',
+    this.initialPaymentMethod,
   });
 
   @override
@@ -45,21 +53,23 @@ class SimulatedCheckoutScreen extends StatefulWidget {
 
 class _SimulatedCheckoutScreenState extends State<SimulatedCheckoutScreen> {
   final PaymentController _paymentController = PaymentController();
-  String _selectedMethod = 'bKash';
+  late String _selectedMethod;
   bool _isProcessing = false;
+  String? _pendingPaymentId;
+  late String _idempotencyKey;
 
   static const List<Map<String, dynamic>> _methods = [
     {
       'id': 'bKash',
       'name': 'bKash',
-      'subtitle': 'Instant MFS Checkout (017...)',
+      'subtitle': 'Instant MFS Checkout (via SSLCommerz)',
       'color': Color(0xFFD12053),
       'icon': Icons.account_balance_wallet_rounded,
     },
     {
       'id': 'Nagad',
       'name': 'Nagad',
-      'subtitle': 'Post Office Digital Banking',
+      'subtitle': 'Digital Wallet Checkout (via SSLCommerz)',
       'color': Color(0xFFF7941D),
       'icon': Icons.wallet_rounded,
     },
@@ -73,7 +83,7 @@ class _SimulatedCheckoutScreenState extends State<SimulatedCheckoutScreen> {
     {
       'id': 'SSLCommerz',
       'name': 'SSLCommerz Gateway',
-      'subtitle': 'Internet Banking & EMI',
+      'subtitle': 'Bank Transfer, Internet Banking & EMI',
       'color': Color(0xFF2563EB),
       'icon': Icons.payment_rounded,
     },
@@ -87,24 +97,43 @@ class _SimulatedCheckoutScreenState extends State<SimulatedCheckoutScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _selectedMethod = _normalizeInitialMethod(widget.initialPaymentMethod);
+    _idempotencyKey =
+        'chk-${widget.serviceRequestId ?? widget.projectId ?? 'adhoc'}-${DateTime.now().millisecondsSinceEpoch}';
+  }
+
+  String _normalizeInitialMethod(String? method) {
+    if (method == null || method.trim().isEmpty) return 'bKash';
+    if (method == 'Bank Transfer') return 'SSLCommerz';
+    const validIds = {'bKash', 'Nagad', 'Card', 'SSLCommerz', 'Cash'};
+    return validIds.contains(method) ? method : 'bKash';
+  }
+
+  @override
   void dispose() {
     _paymentController.dispose();
     super.dispose();
   }
 
-  double get _baseAmount => widget.amount > 0 ? widget.amount : 1000.0;
+  // Option A pricing: Client pays the agreed price (0% surcharge);
+  // 15% SKAVIA commission is included and deducted from specialist payout.
+  double get _agreedTotal => widget.amount > 0 ? widget.amount : 1000.0;
   double get _platformFee =>
-      _baseAmount * _paymentController.platformFeePercentage;
-  double get _totalPayable => _baseAmount + _platformFee;
+      _agreedTotal * _paymentController.platformFeePercentage;
+  double get _workerAmount => _agreedTotal - _platformFee;
+
+  User? _safeCurrentUser() {
+    try {
+      return FirebaseAuth.instance.currentUser;
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<void> _processPayment() async {
-    User? user;
-    try {
-      user = FirebaseAuth.instance.currentUser;
-    } catch (_) {
-      user = null;
-    }
-
+    final user = _safeCurrentUser();
     if (user == null) {
       UiFeedbackHelper.showError(
         context,
@@ -113,92 +142,133 @@ class _SimulatedCheckoutScreenState extends State<SimulatedCheckoutScreen> {
       return;
     }
 
-    setState(() => _isProcessing = true);
-
     final clientId = user.uid;
     final customerName =
         (user.displayName != null && user.displayName!.isNotEmpty)
         ? user.displayName!
         : 'Client';
-    final customerEmail = user.email ?? '';
     final customerPhone = user.phoneNumber ?? '';
 
+    if (_selectedMethod == 'Cash') {
+      await _confirmCashOnDelivery(clientId, customerName, customerPhone);
+      return;
+    }
+
+    final hasBookingTarget =
+        UuidUtil.isValidUuid(widget.serviceRequestId) ||
+        UuidUtil.isValidUuid(widget.projectId);
+    if (!hasBookingTarget) {
+      UiFeedbackHelper.showError(
+        context,
+        'Booking reference missing. Please create your booking before initiating escrow payment.',
+      );
+      return;
+    }
+
+    setState(() => _isProcessing = true);
+
     try {
-      await _paymentController.initiateCheckout(
+      final session = await _paymentController.initiateServerCheckout(
         clientId: clientId,
-        serviceRequestId: widget.serviceRequestId,
-        projectId: widget.projectId,
-        totalAmount: _totalPayable,
-        customerName: customerName,
-        customerEmail: customerEmail,
-        customerPhone: customerPhone,
-        workerProfileId: widget.workerProfileId,
+        serviceRequestId: UuidUtil.isValidUuid(widget.serviceRequestId)
+            ? widget.serviceRequestId
+            : null,
+        projectId: UuidUtil.isValidUuid(widget.projectId)
+            ? widget.projectId
+            : null,
+        preferredChannel: _selectedMethod,
         serviceTitle: widget.title,
+        idempotencyKey: _idempotencyKey,
       );
 
-      final txId = 'TXN-${DateTime.now().millisecondsSinceEpoch}';
-      final completed = await _paymentController.handlePaymentSuccess(
-        gatewayTxId: txId,
-        gatewayName: _selectedMethod,
-        clientName: customerName,
-        workerProfileId: widget.workerProfileId,
-      );
-
-      if (!completed) {
-        if (mounted) {
-          UiFeedbackHelper.showError(
-            context,
-            _paymentController.errorMessage ??
-                'Payment settlement could not be verified.',
-          );
-        }
+      if (!mounted) return;
+      if (session == null || !session.isSuccess) {
+        UiFeedbackHelper.showError(
+          context,
+          _paymentController.errorMessage ??
+              session?.errorMessage ??
+              'Unable to start SSLCommerz checkout session.',
+        );
         return;
       }
 
-      final transactionId =
-          _paymentController.currentTransaction?.transactionId ??
-          'TRX-${DateTime.now().millisecondsSinceEpoch}';
+      if (session.paymentId != null) {
+        setState(() => _pendingPaymentId = session.paymentId);
+      }
 
-      if (mounted) {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(
-            builder: (_) => PaymentSuccessScreen(
-              amount: _totalPayable,
-              transactionId: transactionId,
-              paymentMethod: _selectedMethod,
-              jobTitle: widget.title,
-              specialistName: widget.specialistName,
-              serviceRequestId: widget.serviceRequestId,
-              projectId: widget.projectId,
-              onViewInvoice: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => InvoiceScreen(
-                      invoiceNumber:
-                          'INV-${DateTime.now().millisecondsSinceEpoch.toString().substring(5)}',
-                      serviceTitle: widget.title,
-                      clientName: customerName,
-                      clientPhone: customerPhone,
-                      specialistName: widget.specialistName,
-                      baseAmount: _baseAmount,
-                      platformFee: _platformFee,
-                      totalAmount: _totalPayable,
-                      paymentMethod: _selectedMethod,
-                      transactionId: transactionId,
-                      paidAt: DateTime.now(),
-                    ),
-                  ),
-                );
-              },
+      if (session.alreadyCompleted) {
+        _navigateToVerifiedSuccess(
+          customerName: customerName,
+          customerPhone: customerPhone,
+        );
+        return;
+      }
+
+      final gatewayUrl = session.gatewayUrl;
+      final paymentId = session.paymentId;
+      final tranId = session.tranId ?? '';
+      if (gatewayUrl == null || gatewayUrl.isEmpty || paymentId == null) {
+        UiFeedbackHelper.showError(
+          context,
+          'Gateway URL was not returned by server.',
+        );
+        return;
+      }
+
+      final gatewayResult = await Navigator.of(context)
+          .push<GatewayCheckoutResult>(
+            MaterialPageRoute(
+              builder: (_) => GatewayWebViewScreen(
+                gatewayUrl: gatewayUrl,
+                paymentId: paymentId,
+                tranId: tranId,
+                title: 'Pay via $_selectedMethod',
+              ),
             ),
-          ),
+          );
+
+      if (!mounted) return;
+
+      if (gatewayResult == null || gatewayResult.isCancelled) {
+        UiFeedbackHelper.showInfo(
+          context,
+          'Checkout paused. Tap "Re-check Status" if you already completed payment.',
+        );
+        return;
+      }
+
+      if (gatewayResult.status.toLowerCase() == 'fail') {
+        UiFeedbackHelper.showError(
+          context,
+          'Payment failed or was declined at SSLCommerz. Please retry.',
+        );
+        _idempotencyKey =
+            'chk-${widget.serviceRequestId ?? widget.projectId ?? 'adhoc'}-${DateTime.now().millisecondsSinceEpoch}';
+        return;
+      }
+
+      final settled = await _paymentController.verifyGatewayReturn(
+        paymentId: paymentId,
+      );
+      if (!mounted) return;
+
+      if (settled) {
+        _navigateToVerifiedSuccess(
+          customerName: customerName,
+          customerPhone: customerPhone,
+        );
+      } else {
+        UiFeedbackHelper.showError(
+          context,
+          _paymentController.errorMessage ??
+              'Server confirmation pending. Tap "Re-check Status" shortly.',
         );
       }
     } catch (e) {
       if (mounted) {
         UiFeedbackHelper.showError(
           context,
-          'Payment could not be completed: $e',
+          'Unable to complete payment: $e',
         );
       }
     } finally {
@@ -206,11 +276,167 @@ class _SimulatedCheckoutScreenState extends State<SimulatedCheckoutScreen> {
     }
   }
 
+  Future<void> _recheckPendingSettlement() async {
+    final paymentId = _pendingPaymentId;
+    final user = _safeCurrentUser();
+    if (paymentId == null || user == null || _isProcessing) return;
+
+    setState(() => _isProcessing = true);
+    try {
+      final settled = await _paymentController.verifyGatewayReturn(
+        paymentId: paymentId,
+        maxAttempts: 4,
+        retryInterval: const Duration(seconds: 1),
+      );
+      if (!mounted) return;
+      if (settled) {
+        _navigateToVerifiedSuccess(
+          customerName:
+              (user.displayName != null && user.displayName!.isNotEmpty)
+              ? user.displayName!
+              : 'Client',
+          customerPhone: user.phoneNumber ?? '',
+        );
+      } else {
+        UiFeedbackHelper.showError(
+          context,
+          _paymentController.errorMessage ??
+              'Payment has not settled yet.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isProcessing = false);
+    }
+  }
+
+  Future<void> _confirmCashOnDelivery(
+    String clientId,
+    String customerName,
+    String customerPhone,
+  ) async {
+    setState(() => _isProcessing = true);
+    try {
+      final client = tryGetSupabaseClient();
+      if (client != null && UuidUtil.isValidUuid(widget.serviceRequestId)) {
+        await client
+            .from(DatabaseTables.serviceRequests)
+            .update({
+              'status': 'Requested',
+              'payment_status': 'CashPending',
+            })
+            .eq('service_request_id', widget.serviceRequestId!)
+            .eq('client_id', clientId);
+      }
+
+      if (!mounted) return;
+      final shortRef = UuidUtil.isValidUuid(widget.serviceRequestId)
+          ? widget.serviceRequestId!.substring(0, 8).toUpperCase()
+          : '${DateTime.now().millisecondsSinceEpoch}'.substring(5);
+      final cashRef = 'COD-$shortRef';
+
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => PaymentSuccessScreen(
+            amount: _agreedTotal,
+            transactionId: cashRef,
+            paymentMethod: 'Cash',
+            jobTitle: widget.title,
+            specialistName: widget.specialistName,
+            serviceRequestId: widget.serviceRequestId,
+            projectId: widget.projectId,
+            onViewInvoice: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => InvoiceScreen(
+                    invoiceNumber: 'INV-$cashRef',
+                    serviceTitle: widget.title,
+                    clientName: customerName,
+                    clientPhone: customerPhone,
+                    specialistName: widget.specialistName,
+                    baseAmount: _workerAmount,
+                    platformFee: _platformFee,
+                    totalAmount: _agreedTotal,
+                    paymentMethod: 'Cash on Delivery',
+                    transactionId: cashRef,
+                    paidAt: DateTime.now(),
+                    status: 'Cash Pending',
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        UiFeedbackHelper.showError(
+          context,
+          'Could not switch booking to Cash on Delivery: $e',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isProcessing = false);
+    }
+  }
+
+  void _navigateToVerifiedSuccess({
+    required String customerName,
+    required String customerPhone,
+  }) {
+    final payment = _paymentController.currentPayment;
+    final invoice = _paymentController.currentInvoice;
+    final tx = _paymentController.currentTransaction;
+
+    final verifiedTotal = payment?.totalAmount ?? _agreedTotal;
+    final verifiedFee = payment?.skaviaFee ?? _platformFee;
+    final verifiedWorker = payment?.workerAmount ?? _workerAmount;
+    final txRef =
+        tx?.gatewayTxId ?? tx?.transactionId ?? _paymentController.tranId ?? '';
+    final invoiceNum =
+        invoice?.invoiceNumber ??
+        'INV-${(payment?.paymentId ?? 'SKV').substring(0, 8).toUpperCase()}';
+
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => PaymentSuccessScreen(
+          amount: verifiedTotal,
+          transactionId: txRef,
+          paymentMethod: _selectedMethod,
+          jobTitle: widget.title,
+          specialistName: widget.specialistName,
+          serviceRequestId: widget.serviceRequestId,
+          projectId: widget.projectId,
+          onViewInvoice: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => InvoiceScreen(
+                  invoiceNumber: invoiceNum,
+                  serviceTitle: widget.title,
+                  clientName: invoice?.clientName ?? customerName,
+                  clientPhone: customerPhone,
+                  specialistName: widget.specialistName,
+                  baseAmount: invoice?.workerAmount ?? verifiedWorker,
+                  platformFee: invoice?.skaviaFee ?? verifiedFee,
+                  totalAmount: invoice?.totalAmount ?? verifiedTotal,
+                  paymentMethod: tx?.gatewayName ?? _selectedMethod,
+                  transactionId: txRef,
+                  paidAt: invoice?.issuedAt ?? payment?.paidAt ?? DateTime.now(),
+                  status: 'Paid & Escrowed',
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.skavia;
     final colorScheme = context.colorScheme;
     final isBn = context.isBengali;
+    final isSandbox = AppConfig.sslCommerzIsSandbox;
 
     return Scaffold(
       backgroundColor: tokens.sheetBg,
@@ -223,9 +449,9 @@ class _SimulatedCheckoutScreenState extends State<SimulatedCheckoutScreen> {
             OrderSummaryCard(
               title: widget.title,
               specialistName: widget.specialistName,
-              baseAmount: _baseAmount,
+              baseAmount: _workerAmount,
               platformFee: _platformFee,
-              totalPayable: _totalPayable,
+              totalPayable: _agreedTotal,
             ),
             const SizedBox(height: AppDimensions.paddingLarge),
 
@@ -291,18 +517,35 @@ class _SimulatedCheckoutScreenState extends State<SimulatedCheckoutScreen> {
                               ? 'বুকিং নিশ্চিত করা হচ্ছে...'
                               : 'Confirming Booking...')
                         : (isBn
-                              ? 'পেমেন্ট সম্পন্ন করা হচ্ছে...'
-                              : 'Processing Sandbox Transaction...'))
+                              ? 'সার্ভারের সাথে যাচাই করা হচ্ছে...'
+                              : 'Verifying Payment...'))
                   : (_selectedMethod == 'Cash'
                         ? (isBn
-                              ? 'নগদ পরিশোধে নিশ্চিত করুন (${Formatters.formatCurrency(_totalPayable, useBnDigits: isBn)})'
-                              : 'Confirm Cash on Delivery (${Formatters.formatCurrency(_totalPayable)})')
+                              ? 'নগদ পরিশোধে নিশ্চিত করুন (${Formatters.formatCurrency(_agreedTotal, useBnDigits: isBn)})'
+                              : 'Confirm Cash on Delivery (${Formatters.formatCurrency(_agreedTotal)})')
                         : (isBn
-                              ? 'পেমেন্ট সম্পন্ন করুন (${Formatters.formatCurrency(_totalPayable, useBnDigits: isBn)})'
-                              : 'Test Sandbox Payment (${Formatters.formatCurrency(_totalPayable)})')),
+                              ? 'নিরাপদ পেমেন্ট সম্পন্ন করুন (${Formatters.formatCurrency(_agreedTotal, useBnDigits: isBn)})'
+                              : isSandbox
+                              ? 'Pay via $_selectedMethod (Sandbox • ${Formatters.formatCurrency(_agreedTotal)})'
+                              : 'Pay Securely (${Formatters.formatCurrency(_agreedTotal)})')),
               isLoading: _isProcessing,
               onPressed: _isProcessing ? null : _processPayment,
             ),
+
+            if (_pendingPaymentId != null && !_isProcessing) ...[
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: _recheckPendingSettlement,
+                icon: const Icon(Icons.refresh_rounded, size: 18),
+                label: Text(
+                  isBn ? 'পেমেন্ট স্ট্যাটাস পুনরায় যাচাই করুন' : 'Re-check Payment Status',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(double.infinity, 46),
+                ),
+              ),
+            ],
             const SizedBox(height: 24),
           ],
         ),

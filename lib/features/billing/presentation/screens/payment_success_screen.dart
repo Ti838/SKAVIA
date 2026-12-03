@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../app/config/app_config.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_typography.dart';
@@ -106,7 +107,9 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
               Text(
                 isCash
                     ? 'Booking Confirmed — Cash on Delivery'
-                    : 'Sandbox Payment Confirmed',
+                    : (AppConfig.sslCommerzIsSandbox
+                          ? 'Sandbox Payment Verified'
+                          : 'Payment Verified & Escrow Locked'),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontFamily: AppTypography.headingFont,
@@ -120,7 +123,9 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
               Text(
                 isCash
                     ? 'Your booking is confirmed with ${widget.specialistName}. Pay ${Formatters.formatCurrency(widget.amount)} directly in cash upon inspection.'
-                    : 'Your test transaction of ${Formatters.formatCurrency(widget.amount)} via ${widget.paymentMethod} has been processed in developer sandbox mode.',
+                    : (AppConfig.sslCommerzIsSandbox
+                          ? 'Your SSLCommerz sandbox transaction of ${Formatters.formatCurrency(widget.amount)} via ${widget.paymentMethod} has been verified by the backend.'
+                          : 'Your payment of ${Formatters.formatCurrency(widget.amount)} via ${widget.paymentMethod} is verified and protected in SKAVIA Escrow until Job OTP delivery.'),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 14,
@@ -143,7 +148,7 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                 child: Column(
                   children: [
                     _buildRow(
-                      isCash ? 'Booking Reference' : 'Sandbox TRX ID',
+                      isCash ? 'Booking Reference' : 'Transaction Ref',
                       widget.transactionId,
                       context,
                     ),
@@ -160,7 +165,9 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                       'Payment Rail',
                       isCash
                           ? 'Cash on Completion'
-                          : '${widget.paymentMethod} (Sandbox Test)',
+                          : (AppConfig.sslCommerzIsSandbox
+                                ? '${widget.paymentMethod} (Sandbox Verified)'
+                                : widget.paymentMethod),
                       context,
                       isHighlight: true,
                     ),
@@ -190,7 +197,9 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                       child: Text(
                         isCash
                             ? 'Consumer Protection: Inspect the completed work carefully before handing over cash to the technician.'
-                            : 'Developer Sandbox Notice: No real funds were deducted. Live transactions require production gateway credentials.',
+                            : (AppConfig.sslCommerzIsSandbox
+                                  ? 'Developer Sandbox Notice: Backend verification succeeded without deducting real funds.'
+                                  : 'Escrow Protection Active: Share your Job OTP only after verifying the completed work.'),
                         style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,

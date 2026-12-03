@@ -1,4 +1,4 @@
-﻿# SKAVIA One-Click Release Automation Script
+# SKAVIA One-Click Release Automation Script
 # Usage: .\deploy-release.ps1
 
 Write-Host "==========================================" -ForegroundColor Cyan
@@ -47,9 +47,13 @@ Write-Host "   ✅ Copied to skavia-latest.apk and skavia-v$versionName.apk" -Fo
 
 # Automatically publish release to Supabase app_releases table
 Write-Host "   📡 Auto-publishing v$versionName (#$buildNumber) directly to Supabase app_releases..." -ForegroundColor Cyan
+if (-not $env:SUPABASE_SERVICE_ROLE_KEY) {
+    Write-Host "   ⚠️ SUPABASE_SERVICE_ROLE_KEY env var is not set. Skipping direct DB insert; use Admin Portal -> Releases to publish." -ForegroundColor Yellow
+} else {
 $publishScript = @"
 const https = require('https');
-const key = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1mc3J2dHZnanJ3cndhcGttbHhnIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5MDQxMjQ4MCwiZXhwIjoyMTA1OTg4NDgwfQ.8PBwWXW8sRokpqb1rG2fl0UFx5y9ZbzOWg-ci-sSNBc';
+const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+if (!key) { process.exit(1); }
 const headers = {
   'apikey': key,
   'Authorization': 'Bearer ' + key,
@@ -104,6 +108,7 @@ demoteReq.write(JSON.stringify({ is_current: false }));
 demoteReq.end();
 "@
 $publishScript | node -
+}
 
 # Generate staged-release.json for reference
 $stagedManifest = @{

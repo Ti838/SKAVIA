@@ -311,6 +311,45 @@ export interface FinanceLedgerDto {
     effective_from: string;
     approved_by: string | null;
   }>;
+  payoutRequests: Array<{
+    payout_id: string;
+    worker_profile_id: string;
+    worker_name: string;
+    amount: number;
+    channel: string;
+    destination_masked: string;
+    status: string;
+    approval_id: string | null;
+    gateway_payout_ref: string | null;
+    created_at: string;
+    processed_at: string | null;
+  }>;
+  refundRequests: Array<{
+    refund_id: string;
+    payment_id: string;
+    dispute_id: string | null;
+    refund_amount: number;
+    reason: string;
+    status: string;
+    approval_id: string | null;
+    gateway_refund_id: string | null;
+    created_at: string;
+    refunded_at: string | null;
+  }>;
+  reconciliationRuns: Array<{
+    run_id: string;
+    period_start: string;
+    period_end: string;
+    total_payments: number;
+    total_worker_earnings: number;
+    total_skavia_fee: number;
+    total_refunds: number;
+    total_payouts: number;
+    variance_amount: number;
+    status: string;
+    notes: string | null;
+    created_at: string;
+  }>;
 }
 
 export interface AuditLogDto {

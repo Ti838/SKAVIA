@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -5,6 +7,7 @@ import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/utils/pdf_invoice_generator.dart';
 import '../../../../core/utils/ui_feedback_helper.dart';
 import '../../../../shared/widgets/app_app_bar.dart';
 import '../../../../shared/widgets/skavia_badge.dart';
@@ -85,6 +88,38 @@ class InvoiceScreen extends StatelessWidget {
     ].join('\n');
   }
 
+  Future<void> _exportPdf(BuildContext context) async {
+    try {
+      final bytes = PdfInvoiceGenerator.generateInvoicePdf(
+        invoiceNumber: invoiceNumber,
+        serviceTitle: serviceTitle,
+        clientName: clientName,
+        clientPhone: clientPhone,
+        specialistName: specialistName,
+        baseAmount: baseAmount,
+        platformFee: platformFee,
+        totalAmount: totalAmount,
+        paymentMethod: paymentMethod,
+        transactionId: transactionId,
+        paidAt: paidAt,
+        status: status,
+      );
+      final safeNum = invoiceNumber.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+      final file = File('${Directory.systemTemp.path}/SKAVIA_$safeNum.pdf');
+      await file.writeAsBytes(bytes, flush: true);
+      if (context.mounted) {
+        UiFeedbackHelper.showSuccess(
+          context,
+          'PDF Invoice generated (${file.path.split(Platform.pathSeparator).last}).',
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        UiFeedbackHelper.showError(context, 'Failed exporting PDF: $e');
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.skavia;
@@ -97,6 +132,15 @@ class InvoiceScreen extends StatelessWidget {
       appBar: AppAppBar(
         title: l10n.invoiceTitle,
         actions: [
+          IconButton(
+            icon: Icon(
+              Icons.picture_as_pdf_rounded,
+              size: 20,
+              color: colorScheme.onSurface,
+            ),
+            tooltip: 'Export PDF Invoice',
+            onPressed: () => _exportPdf(context),
+          ),
           IconButton(
             icon: Icon(
               Icons.copy_rounded,

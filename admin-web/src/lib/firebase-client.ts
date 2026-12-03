@@ -131,6 +131,18 @@ export async function createInvitedAdminFirebaseAccount(params: {
   return credential.user.getIdToken(true);
 }
 
+export async function getCurrentFirebaseIdToken(): Promise<string | null> {
+  if (!isFirebaseWebConfigured()) return null;
+  try {
+    const auth = getAuth(getFirebaseApp());
+    const user = auth.currentUser;
+    if (!user) return null;
+    return await user.getIdToken();
+  } catch {
+    return null;
+  }
+}
+
 export async function signOutFirebaseClient(): Promise<void> {
   if (!isFirebaseWebConfigured()) return;
   const auth = getAuth(getFirebaseApp());

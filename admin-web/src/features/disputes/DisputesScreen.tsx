@@ -17,6 +17,7 @@ export default function DisputesPage() {
   const [resolution, setResolution] = useState('');
   const [verdict, setVerdict] = useState<'Resolved' | 'Dismissed'>('Resolved');
   const [noteType, setNoteType] = useState<'Decision' | 'RefundRecommendation'>('Decision');
+  const [recommendedRefundAmount, setRecommendedRefundAmount] = useState('');
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -55,11 +56,16 @@ export default function DisputesPage() {
             status: verdict,
             resolution: resolution.trim(),
             noteType,
+            recommendedRefundAmount:
+              noteType === 'RefundRecommendation' && recommendedRefundAmount
+                ? Number(recommendedRefundAmount)
+                : undefined,
           }),
         }
       );
       setSelected(res.dispute);
       setResolution('');
+      setRecommendedRefundAmount('');
       await loadDisputes();
     } catch (err) {
       setError(err instanceof AdminApiError ? err.message : 'Dispute resolution failed.');
@@ -188,6 +194,19 @@ export default function DisputesPage() {
                     <option value="RefundRecommendation">Recommend Refund</option>
                   </select>
                 </div>
+                {noteType === 'RefundRecommendation' && (
+                  <input
+                    type="number"
+                    min="1"
+                    step="1"
+                    required
+                    value={recommendedRefundAmount}
+                    onChange={(e) => setRecommendedRefundAmount(e.target.value)}
+                    placeholder="Recommended Refund Amount (BDT) — queues Maker-Checker approval"
+                    className="w-full rounded-lg border px-3 py-2 text-sm tabular-nums"
+                    style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-subtle)' }}
+                  />
+                )}
                 <textarea
                   rows={3}
                   required

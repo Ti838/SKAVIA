@@ -330,7 +330,14 @@ export class SupabaseAdminRepository implements AdminRepository {
   listDisputes(filters: { branchFilter: string[] | null; status?: string }): Promise<DisputeItem[]> {
     return this.dispatch.listDisputes(filters);
   }
-  resolveDispute(input: { disputeId: string; adminUserId: string; status: 'Resolved' | 'Dismissed'; resolution: string; noteType: 'Internal' | 'Decision' | 'RefundRecommendation' }): Promise<DisputeItem> {
+  resolveDispute(input: {
+    disputeId: string;
+    adminUserId: string;
+    status: 'Resolved' | 'Dismissed';
+    resolution: string;
+    noteType: 'Internal' | 'Decision' | 'RefundRecommendation';
+    recommendedRefundAmount?: number;
+  }): Promise<DisputeItem> {
     return this.dispatch.resolveDispute(input);
   }
   getServiceTaxonomy(): Promise<ServiceTaxonomyItem> {
@@ -343,6 +350,9 @@ export class SupabaseAdminRepository implements AdminRepository {
   // Finance & Reconciliation
   getFinanceSnapshot(branchFilter: string[] | null): Promise<FinanceLedgerSnapshot> {
     return this.finance.getFinanceSnapshot(branchFilter);
+  }
+  getApprovalRequestById(approvalId: string) {
+    return this.finance.getApprovalRequestById(approvalId);
   }
   createApprovalRequest(input: {
     actionType: 'PAYOUT_APPROVAL' | 'REFUND_APPROVAL' | 'COMMISSION_CHANGE' | 'SYSTEM_CONFIG';
@@ -359,8 +369,14 @@ export class SupabaseAdminRepository implements AdminRepository {
   decideApprovalRequest(input: { approvalId: string; checkerUserId: string; decision: 'Approved' | 'Rejected'; checkerNotes: string }) {
     return this.finance.decideApprovalRequest(input);
   }
-  runReconciliation(actorUserId: string) {
-    return this.finance.runReconciliation(actorUserId);
+  settlePayoutRequest(input: { payoutId: string; actorUserId: string; gatewayPayoutRef: string; notes?: string }) {
+    return this.finance.settlePayoutRequest(input);
+  }
+  runReconciliation(
+    actorUserId: string,
+    options?: { periodStart?: string; periodEnd?: string; branchFilter?: string[] | null }
+  ) {
+    return this.finance.runReconciliation(actorUserId, options);
   }
 
   // App Release Management & APK Distribution

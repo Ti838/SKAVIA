@@ -78,15 +78,16 @@ class OrderSummaryCard extends StatelessWidget {
           Divider(height: 28, color: tokens.border),
           _buildCostRow(
             context,
-            'Base Service Amount',
+            'Specialist Payout (85%)',
             Formatters.formatCurrency(baseAmount),
+            subtitle: 'Released after delivery & OTP confirmation',
           ),
           const SizedBox(height: 8),
           _buildCostRow(
             context,
             'SKAVIA Platform Fee (15%)',
             Formatters.formatCurrency(platformFee),
-            subtitle: 'Escrow guarantee & 24/7 insurance',
+            subtitle: '0% client surcharge • Escrow & 24/7 protection',
           ),
           Divider(height: 24, color: tokens.border),
           SizedBox(

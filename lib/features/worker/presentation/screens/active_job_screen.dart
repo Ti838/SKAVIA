@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -9,6 +10,7 @@ import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/storage/local_cache_service.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/utils/uuid_util.dart';
+import '../../../chat/data/datasources/chat_remote_datasource.dart';
 import '../../../chat/presentation/screens/chat_room_screen.dart';
 import '../widgets/active_job_action_button.dart';
 import '../widgets/active_job_client_card.dart';
@@ -21,6 +23,7 @@ import '../widgets/worker_job_otp_sheet.dart';
 /// Aligned with SRS Section 3.1.H (FR-H03 - FR-H05) and Section 3.1.R.
 class ActiveJobScreen extends StatefulWidget {
   final String requestId;
+  final String? clientId;
   final String clientName;
   final String jobTitle;
   final String location;
@@ -33,6 +36,7 @@ class ActiveJobScreen extends StatefulWidget {
   const ActiveJobScreen({
     super.key,
     required this.requestId,
+    this.clientId,
     required this.clientName,
     required this.jobTitle,
     required this.location,
@@ -111,10 +115,18 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
   void _showOtpModal() {
     WorkerJobOtpSheet.show(
       context,
+      serviceRequestId: widget.requestId,
       expectedOtp: widget.expectedOtp,
       onOtpVerified: () async {
         setState(() => _jobPhase = 3);
-        await _persistPhase(3, 'Completed');
+        if (!UuidUtil.isValidUuid(widget.requestId)) {
+          await _persistPhase(3, 'Completed');
+        } else {
+          LocalCacheService.instance.put(
+            'active_job_phase_${widget.requestId}',
+            3,
+          );
+        }
         if (mounted) _showSuccessCelebration();
       },
     );
@@ -252,14 +264,56 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
                           );
                         }
                       },
-                      onChatClient: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => ChatRoomScreen(
-                              conversationId: 'req_${widget.requestId}',
-                              otherParticipantName: widget.clientName,
-                              otherParticipantId: 'client_${widget.clientName}',
+                      onChatClient: () async {
+                        String? currentUid;
+                        try {
+                          currentUid = FirebaseAuth.instance.currentUser?.uid;
+                        } catch (_) {}
+                        var resolvedClientId = widget.clientId?.trim();
+                        if ((resolvedClientId == null || resolvedClientId.isEmpty) &&
+                            UuidUtil.isValidUuid(widget.requestId)) {
+                          final client = tryGetSupabaseClient();
+                          if (client != null) {
+                            try {
+                              final row = await client
+                                  .from('service_requests')
+                                  .select('client_id')
+                                  .eq('service_request_id', widget.requestId)
+                                  .maybeSingle();
+                              resolvedClientId = row?['client_id']?.toString();
+                            } catch (_) {}
+                          }
+                        }
+
+                        if (!context.mounted) return;
+                        if (currentUid != null &&
+                            currentUid.isNotEmpty &&
+                            resolvedClientId != null &&
+                            resolvedClientId.isNotEmpty) {
+                          final conv = await ChatRemoteDataSource()
+                              .getOrCreateConversation(
+                                currentUserId: currentUid,
+                                otherUserId: resolvedClientId,
+                                serviceRequestId: UuidUtil.isValidUuid(widget.requestId)
+                                    ? widget.requestId
+                                    : null,
+                              );
+                          if (!context.mounted) return;
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => ChatRoomScreen(
+                                conversationId: conv.conversationId,
+                                otherParticipantName: widget.clientName,
+                                otherParticipantId: resolvedClientId!,
+                              ),
                             ),
+                          );
+                          return;
+                        }
+
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Client chat requires a verified signed-in session.'),
                           ),
                         );
                       },

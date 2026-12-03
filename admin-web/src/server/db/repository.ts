@@ -340,6 +340,45 @@ export interface FinanceLedgerSnapshot {
     effective_from: string;
     approved_by: string | null;
   }>;
+  payoutRequests: Array<{
+    payout_id: string;
+    worker_profile_id: string;
+    worker_name: string;
+    amount: number;
+    channel: string;
+    destination_masked: string;
+    status: string;
+    approval_id: string | null;
+    gateway_payout_ref: string | null;
+    created_at: string;
+    processed_at: string | null;
+  }>;
+  refundRequests: Array<{
+    refund_id: string;
+    payment_id: string;
+    dispute_id: string | null;
+    refund_amount: number;
+    reason: string;
+    status: string;
+    approval_id: string | null;
+    gateway_refund_id: string | null;
+    created_at: string;
+    refunded_at: string | null;
+  }>;
+  reconciliationRuns: Array<{
+    run_id: string;
+    period_start: string;
+    period_end: string;
+    total_payments: number;
+    total_worker_earnings: number;
+    total_skavia_fee: number;
+    total_refunds: number;
+    total_payouts: number;
+    variance_amount: number;
+    status: string;
+    notes: string | null;
+    created_at: string;
+  }>;
 }
 
 export interface AuditLogEntry {
@@ -561,12 +600,20 @@ export interface AdminRepository {
 
   // Disputes
   listDisputes(filters: { branchFilter: string[] | null; status?: string }): Promise<DisputeItem[]>;
-  resolveDispute(input: { disputeId: string; adminUserId: string; status: 'Resolved' | 'Dismissed'; resolution: string; noteType: 'Internal' | 'Decision' | 'RefundRecommendation' }): Promise<DisputeItem>;
+  resolveDispute(input: {
+    disputeId: string;
+    adminUserId: string;
+    status: 'Resolved' | 'Dismissed';
+    resolution: string;
+    noteType: 'Internal' | 'Decision' | 'RefundRecommendation';
+    recommendedRefundAmount?: number;
+  }): Promise<DisputeItem>;
 
   // Services & Finance
   getServiceTaxonomy(): Promise<ServiceTaxonomyItem>;
   mutateServiceTaxonomy(input: Record<string, unknown>): Promise<void>;
   getFinanceSnapshot(branchFilter: string[] | null): Promise<FinanceLedgerSnapshot>;
+  getApprovalRequestById(approvalId: string): Promise<FinanceLedgerSnapshot['approvals'][number] | null>;
   createApprovalRequest(input: {
     actionType: 'PAYOUT_APPROVAL' | 'REFUND_APPROVAL' | 'COMMISSION_CHANGE' | 'SYSTEM_CONFIG';
     entityType: string;
@@ -582,8 +629,17 @@ export interface AdminRepository {
     checkerUserId: string;
     decision: 'Approved' | 'Rejected';
     checkerNotes: string;
-  }): Promise<{ approval_id: string; status: string }>;
-  runReconciliation(actorUserId: string): Promise<{ run_id: string; status: string; variance_amount: number }>;
+  }): Promise<{ approval_id: string; status: string; executionDetail?: string }>;
+  settlePayoutRequest(input: {
+    payoutId: string;
+    actorUserId: string;
+    gatewayPayoutRef: string;
+    notes?: string;
+  }): Promise<{ payout_id: string; status: string; gateway_payout_ref: string; settled_earnings_count: number }>;
+  runReconciliation(
+    actorUserId: string,
+    options?: { periodStart?: string; periodEnd?: string; branchFilter?: string[] | null }
+  ): Promise<{ run_id: string; status: string; variance_amount: number }>;
 
   // Admin IAM & Security
   listAdmins(): Promise<AdminAccountRecord[]>;

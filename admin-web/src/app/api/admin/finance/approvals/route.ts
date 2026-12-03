@@ -86,10 +86,7 @@ export async function POST(req: Request) {
 export async function PATCH(req: Request) {
   return withAdminRoute(req, { permission: 'payment.view' }, async ({ session, repo, correlationId, ipAddress }) => {
     const input = ApprovalDecisionSchema.parse(await req.json());
-    const snapshot = await repo.getFinanceSnapshot(null);
-    const approval = snapshot.approvals.find(
-      (a) => a.approval_id === input.approvalId
-    );
+    const approval = await repo.getApprovalRequestById(input.approvalId);
 
     if (!approval) {
       throw new AuthorizationError('NOT_FOUND', 'Approval request not found.', 404);

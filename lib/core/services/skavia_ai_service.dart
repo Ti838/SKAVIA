@@ -89,7 +89,7 @@ Key Knowledge & Guidelines:
               headers: {
                 'Content-Type': 'application/json',
                 'Authorization': 'Bearer ${AppConfig.openRouterApiKey}',
-                'HTTP-Referer': 'https://skavia.com',
+                'HTTP-Referer': 'https://skavia-bd.vercel.app',
                 'X-Title': 'SKAVIA AI Mobile',
               },
               body: jsonEncode({

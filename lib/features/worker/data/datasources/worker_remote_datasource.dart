@@ -93,4 +93,33 @@ class WorkerRemoteDataSource {
       return 0.0;
     }
   }
+
+  /// Authoritative wallet summary via `get_worker_wallet_summary` RPC.
+  Future<Map<String, dynamic>> getWalletSummary() async {
+    final raw = await _client.rpc('get_worker_wallet_summary');
+    if (raw is Map) {
+      return Map<String, dynamic>.from(raw);
+    }
+    return const {'success': false, 'error': 'Invalid wallet response'};
+  }
+
+  /// Submits an atomic worker payout request via `request_worker_payout` RPC.
+  Future<Map<String, dynamic>> requestPayout({
+    required double amount,
+    required String channel,
+    required String destinationAccount,
+  }) async {
+    final raw = await _client.rpc(
+      'request_worker_payout',
+      params: {
+        'p_amount': amount,
+        'p_channel': channel,
+        'p_destination_account': destinationAccount,
+      },
+    );
+    if (raw is Map) {
+      return Map<String, dynamic>.from(raw);
+    }
+    return const {'success': false, 'error': 'Invalid payout response'};
+  }
 }

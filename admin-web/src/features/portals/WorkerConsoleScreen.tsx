@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   AlertCircle,
   Banknote,
@@ -12,8 +12,9 @@ import {
   ShieldCheck,
   Wrench,
 } from 'lucide-react';
-import { useTranslation } from '@/lib/l10n/LanguageContext';
+import { getCurrentFirebaseIdToken } from '@/lib/firebase-client';
 import { formatBdt } from '@/lib/formatters';
+import { useTranslation } from '@/lib/l10n/LanguageContext';
 import { EmptyPanel } from '@/components/ui/StatePanels';
 
 interface DispatchItem {
@@ -24,7 +25,7 @@ interface DispatchItem {
   location: string;
   scheduledTime: string;
   amountBdt: number;
-  status: 'assigned' | 'in_route' | 'arrived' | 'completed';
+  status: string;
 }
 
 export function WorkerConsoleScreen() {
@@ -33,18 +34,82 @@ export function WorkerConsoleScreen() {
   const [otpInput, setOtpInput] = useState<Record<string, string>>({});
   const [otpSuccess, setOtpSuccess] = useState<Record<string, boolean>>({});
   const [otpError, setOtpError] = useState<Record<string, string | null>>({});
-
-  // Real-data empty array (zero simulated/fake workers or demo dispatches)
-  const [dispatches] = useState<DispatchItem[]>([]);
-
-  // Real wallet metrics (starts at 0 when no jobs completed)
-  const wallet = {
+  const [dispatches, setDispatches] = useState<DispatchItem[]>([]);
+  const [wallet, setWallet] = useState({
     totalEarned: 0,
     inEscrow: 0,
     availablePayout: 0,
+  });
+
+  const loadConsole = useCallback(async () => {
+    try {
+      const token = await getCurrentFirebaseIdToken();
+      if (!token) return;
+      const res = await fetch('/api/public/portal', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        workerProfile?: { is_available?: boolean } | null;
+        workerDispatches?: Array<Record<string, unknown>>;
+        workerWallet?: { totalEarned?: number; inEscrow?: number; availablePayout?: number };
+      };
+      if (data.workerProfile && typeof data.workerProfile.is_available === 'boolean') {
+        setIsOnline(data.workerProfile.is_available);
+      }
+      if (data.workerWallet) {
+        setWallet({
+          totalEarned: Number(data.workerWallet.totalEarned ?? 0),
+          inEscrow: Number(data.workerWallet.inEscrow ?? 0),
+          availablePayout: Number(data.workerWallet.availablePayout ?? 0),
+        });
+      }
+      const mapped: DispatchItem[] = (data.workerDispatches ?? []).map((d) => {
+        const rawUser = d['users!service_requests_client_id_fkey'] ?? d.users;
+        const u = Array.isArray(rawUser) ? rawUser[0] : rawUser;
+        const notes = String(d.service_notes ?? '');
+        const id = String(d.service_request_id ?? '');
+        return {
+          id,
+          bookingRef: id.slice(0, 8).toUpperCase(),
+          serviceTitle: notes.split('|')[0]?.trim() || 'Assigned Service',
+          customerName: (u as { full_name?: string } | null)?.full_name || 'Customer',
+          location: 'Dhaka',
+          scheduledTime: d.scheduled_at ? String(d.scheduled_at).slice(0, 16).replace('T', ' ') : 'Today',
+          amountBdt: Number(d.agreed_price ?? 0),
+          status: String(d.status ?? 'Requested'),
+        };
+      });
+      setDispatches(mapped);
+    } catch {
+      // Keep honest empty state when unauthenticated or offline
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadConsole();
+  }, [loadConsole]);
+
+  const handleToggleAvailability = async () => {
+    const next = !isOnline;
+    setIsOnline(next);
+    try {
+      const token = await getCurrentFirebaseIdToken();
+      if (!token) return;
+      await fetch('/api/public/portal', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ action: 'toggle_availability', isAvailable: next }),
+      });
+    } catch {
+      setIsOnline(!next);
+    }
   };
 
-  const handleVerifyOtp = (dispatchId: string) => {
+  const handleVerifyOtp = async (dispatchId: string) => {
     const code = (otpInput[dispatchId] ?? '').trim();
     if (!/^\d{4}$/.test(code)) {
       setOtpError((prev) => ({
@@ -53,15 +118,47 @@ export function WorkerConsoleScreen() {
       }));
       return;
     }
-    // Verify handshake
+
+    const token = await getCurrentFirebaseIdToken();
+    if (!token) {
+      setOtpError((prev) => ({
+        ...prev,
+        [dispatchId]: 'Sign in required before verifying Job OTP.',
+      }));
+      return;
+    }
+
+    const res = await fetch('/api/public/portal', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        action: 'verify_otp',
+        serviceRequestId: dispatchId,
+        otp: code,
+      }),
+    });
+
+    if (!res.ok) {
+      const body = (await res.json().catch(() => ({}))) as { error?: string };
+      setOtpError((prev) => ({
+        ...prev,
+        [dispatchId]: body.error || 'OTP verification failed.',
+      }));
+      return;
+    }
+
     setOtpError((prev) => ({ ...prev, [dispatchId]: null }));
     setOtpSuccess((prev) => ({ ...prev, [dispatchId]: true }));
+    await loadConsole();
   };
 
   return (
     <div className="space-y-6">
-      {/* Top Header & Availability Switcher */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl border"
+      <div
+        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-2xl border"
         style={{
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-subtle)',
@@ -81,11 +178,10 @@ export function WorkerConsoleScreen() {
           </p>
         </div>
 
-        {/* Tactical Availability Toggle */}
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={() => setIsOnline((prev) => !prev)}
+            onClick={() => void handleToggleAvailability()}
             className={`sakuga-spring-tap inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition border ${
               isOnline
                 ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
@@ -98,7 +194,6 @@ export function WorkerConsoleScreen() {
         </div>
       </div>
 
-      {/* Financial & Escrow KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="rounded-2xl border p-4 sm:p-5" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
           <div className="flex items-center justify-between text-xs font-medium mb-1.5" style={{ color: 'var(--text-muted)' }}>
@@ -140,7 +235,6 @@ export function WorkerConsoleScreen() {
         </div>
       </div>
 
-      {/* Active Dispatches Queue */}
       <div className="rounded-2xl border p-5 sm:p-6" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-base sm:text-lg font-bold" style={{ color: 'var(--text-primary)' }}>
@@ -152,86 +246,88 @@ export function WorkerConsoleScreen() {
         </div>
 
         {dispatches.length === 0 ? (
-          <EmptyPanel
-            title={t.noDispatchesTitle}
-            description={t.noDispatchesDesc}
-          />
+          <EmptyPanel title={t.noDispatchesTitle} description={t.noDispatchesDesc} />
         ) : (
           <div className="space-y-4">
-            {dispatches.map((item) => (
-              <div
-                key={item.id}
-                className="rounded-xl border p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4"
-                style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-subtle)' }}
-              >
-                <div className="space-y-1.5">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono-code text-xs font-semibold px-2 py-0.5 rounded bg-blue-500/10 text-blue-600 dark:text-blue-400">
-                      {item.bookingRef}
-                    </span>
-                    <h3 className="font-bold text-sm" style={{ color: 'var(--text-primary)' }}>
-                      {item.serviceTitle}
-                    </h3>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-3 text-xs" style={{ color: 'var(--text-secondary)' }}>
-                    <span>{item.customerName}</span>
-                    <span className="flex items-center gap-1">
-                      <MapPin className="h-3.5 w-3.5" />
-                      {item.location}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Clock className="h-3.5 w-3.5" />
-                      {item.scheduledTime}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Arrival Handshake OTP Verification Block */}
-                <div className="flex items-center gap-2">
-                  {otpSuccess[item.id] ? (
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 px-3 py-2 rounded-lg bg-emerald-500/10">
-                      <CheckCircle2 className="h-4 w-4" />
-                      <span>{language === 'bn' ? 'আগমন ওটিপি যাচাইকৃত' : 'Handshake Verified'}</span>
-                    </div>
-                  ) : (
+            {dispatches.map((item) => {
+              const isVerified = otpSuccess[item.id] || item.status === 'Completed';
+              return (
+                <div
+                  key={item.id}
+                  className="rounded-xl border p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                  style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-subtle)' }}
+                >
+                  <div className="space-y-1.5">
                     <div className="flex items-center gap-2">
-                      <div className="relative">
-                        <KeyRound className="h-4 w-4 absolute left-2.5 top-2.5 text-slate-400" />
-                        <input
-                          type="text"
-                          maxLength={4}
-                          value={otpInput[item.id] ?? ''}
-                          onChange={(e) =>
-                            setOtpInput((prev) => ({ ...prev, [item.id]: e.target.value.replace(/\D/g, '') }))
-                          }
-                          placeholder="4-digit OTP"
-                          className="w-28 pl-8 pr-2 py-1.5 text-xs font-mono-code rounded-lg border outline-none focus:ring-1 focus:ring-blue-500"
-                          style={{
-                            backgroundColor: 'var(--bg-surface)',
-                            borderColor: 'var(--border-subtle)',
-                            color: 'var(--text-primary)',
-                          }}
-                        />
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleVerifyOtp(item.id)}
-                        className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white transition hover:opacity-95"
-                        style={{ backgroundColor: '#003399' }}
-                      >
-                        {t.verifyOtpAction}
-                      </button>
+                      <span className="font-mono-code text-xs font-semibold px-2 py-0.5 rounded bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                        {item.bookingRef}
+                      </span>
+                      <h3 className="font-bold text-sm" style={{ color: 'var(--text-primary)' }}>
+                        {item.serviceTitle}
+                      </h3>
                     </div>
+                    <div className="flex flex-wrap items-center gap-3 text-xs" style={{ color: 'var(--text-secondary)' }}>
+                      <span>{item.customerName}</span>
+                      <span className="flex items-center gap-1">
+                        <MapPin className="h-3.5 w-3.5" />
+                        {item.location}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <Clock className="h-3.5 w-3.5" />
+                        {item.scheduledTime}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {isVerified ? (
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 px-3 py-2 rounded-lg bg-emerald-500/10">
+                        <CheckCircle2 className="h-4 w-4" />
+                        <span>{language === 'bn' ? 'আগমন ওটিপি যাচাইকৃত' : 'Handshake Verified'}</span>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        <div className="relative">
+                          <KeyRound className="h-4 w-4 absolute left-2.5 top-2.5 text-slate-400" />
+                          <input
+                            type="text"
+                            maxLength={4}
+                            value={otpInput[item.id] ?? ''}
+                            onChange={(e) =>
+                              setOtpInput((prev) => ({
+                                ...prev,
+                                [item.id]: e.target.value.replace(/\D/g, ''),
+                              }))
+                            }
+                            placeholder="4-digit OTP"
+                            className="w-28 pl-8 pr-2 py-1.5 text-xs font-mono-code rounded-lg border outline-none focus:ring-1 focus:ring-blue-500"
+                            style={{
+                              backgroundColor: 'var(--bg-surface)',
+                              borderColor: 'var(--border-subtle)',
+                              color: 'var(--text-primary)',
+                            }}
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void handleVerifyOtp(item.id)}
+                          className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white transition hover:opacity-95"
+                          style={{ backgroundColor: '#003399' }}
+                        >
+                          {t.verifyOtpAction}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  {otpError[item.id] && (
+                    <p className="text-[11px] text-red-500 flex items-center gap-1 mt-1">
+                      <AlertCircle className="h-3.5 w-3.5" />
+                      {otpError[item.id]}
+                    </p>
                   )}
                 </div>
-                {otpError[item.id] && (
-                  <p className="text-[11px] text-red-500 flex items-center gap-1 mt-1">
-                    <AlertCircle className="h-3.5 w-3.5" />
-                    {otpError[item.id]}
-                  </p>
-                )}
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

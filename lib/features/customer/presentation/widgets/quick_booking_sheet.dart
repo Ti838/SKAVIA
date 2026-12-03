@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/category_resolver.dart';
-import '../../../../core/utils/job_otp_util.dart';
 import '../../../../core/utils/supabase_guard.dart';
+import '../screens/booking_confirmation_screen.dart';
 
 /// 1-Tap Quick Booking BottomSheet for Featured Services
 class QuickBookingSheet extends StatelessWidget {
@@ -77,11 +77,6 @@ class QuickBookingSheet extends StatelessWidget {
     }
 
     try {
-      final scheduleTime = DateTime.now().add(const Duration(hours: 1));
-      final otpCode = JobOtpUtil.generateOtp();
-      final notesText =
-          '1-Tap Quick Booking: $serviceName in $currentLocationZone | OTP: $otpCode';
-
       final catUuid = await CategoryResolver.resolveCategoryUuid(
         client,
         categoryId,
@@ -91,7 +86,7 @@ class QuickBookingSheet extends StatelessWidget {
       if (catUuid != null) {
         candidate = await client
             .from('worker_profiles')
-            .select('worker_profile_id')
+            .select('worker_profile_id, full_name, title, expected_rate')
             .eq('category_id', catUuid)
             .eq('is_available', true)
             .limit(1)
@@ -99,7 +94,7 @@ class QuickBookingSheet extends StatelessWidget {
       }
       candidate ??= await client
           .from('worker_profiles')
-          .select('worker_profile_id')
+          .select('worker_profile_id, full_name, title, expected_rate')
           .eq('is_available', true)
           .limit(1)
           .maybeSingle();
@@ -120,24 +115,32 @@ class QuickBookingSheet extends StatelessWidget {
         return;
       }
 
-      await client.from('service_requests').insert({
-        'client_id': currentUserId,
-        'worker_profile_id': wpId,
-        'agreed_price': startingRate,
-        'service_notes': '$notesText | Location: $currentFormattedLocation',
-        'status': 'Requested',
-        'scheduled_at': scheduleTime.toIso8601String(),
-      });
+      final workerName =
+          candidate?['full_name']?.toString().trim().isNotEmpty == true
+          ? candidate!['full_name'].toString()
+          : 'Verified Specialist';
+      final tradeTitle =
+          candidate?['title']?.toString().trim().isNotEmpty == true
+          ? candidate!['title'].toString()
+          : 'Certified Technician';
+      final rate =
+          (candidate?['expected_rate'] as num?)?.toDouble() ?? startingRate;
 
-      messenger.showSnackBar(
-        SnackBar(
-          backgroundColor: AppColors.successGreen,
-          content: Text(
-            'Booking created (OTP: $otpCode)! Specialists in $currentLocationZone alerted.',
+      onBookingSuccess();
+      navigator.push(
+        MaterialPageRoute(
+          builder: (_) => BookingConfirmationScreen(
+            workerProfileId: wpId,
+            workerName: workerName,
+            tradeTitle: tradeTitle,
+            hourlyRate: rate > 0 ? rate : startingRate,
+            jobTitle: serviceName,
+            location: currentFormattedLocation.isNotEmpty
+                ? currentFormattedLocation
+                : currentLocationZone,
           ),
         ),
       );
-      onBookingSuccess();
     } catch (e) {
       messenger.showSnackBar(
         SnackBar(content: Text('Unable to complete quick booking: $e')),

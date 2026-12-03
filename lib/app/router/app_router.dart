@@ -162,6 +162,7 @@ abstract class AppRouter {
           settings,
           (_) => ActiveJobScreen(
             requestId: args?['requestId'] as String? ?? '',
+            clientId: args?['clientId'] as String?,
             clientName: args?['clientName'] as String? ?? 'Client',
             jobTitle: args?['jobTitle'] as String? ?? 'Service Job',
             location: args?['location'] as String? ?? 'Dhaka',
@@ -295,6 +296,7 @@ abstract class AppRouter {
             workerProfileId: args?['workerProfileId'] as String?,
             specialistName: args?['specialistName'] as String? ?? 'Specialist',
             location: args?['location'] as String? ?? 'Dhaka, Bangladesh',
+            initialPaymentMethod: args?['paymentMethod'] as String?,
           ),
         );
 

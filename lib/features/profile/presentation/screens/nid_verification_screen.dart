@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/constants/database_tables.dart';
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/services/media_picker_service.dart';
+import '../../../../core/storage/remote_storage_datasource.dart';
 import '../../../../shared/widgets/app_app_bar.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_text_field.dart';
@@ -32,9 +35,13 @@ class _NidVerificationScreenState extends State<NidVerificationScreen> {
   bool _isLoading = true;
   bool _isSubmitting = false;
   bool _isResubmitting = false;
+  bool _uploadingFront = false;
+  bool _uploadingBack = false;
 
-  bool _frontPhotoAttached = false;
-  bool _backPhotoAttached = false;
+  String? _frontImageUrl;
+  String? _backImageUrl;
+  bool get _frontPhotoAttached => _frontImageUrl != null && _frontImageUrl!.isNotEmpty;
+  bool get _backPhotoAttached => _backImageUrl != null && _backImageUrl!.isNotEmpty;
 
   ProfileController get _effectiveController =>
       widget.controller ?? ProfileController.shared;
@@ -96,6 +103,89 @@ class _NidVerificationScreenState extends State<NidVerificationScreen> {
     }
   }
 
+  Future<void> _captureAndUploadDoc(bool isFront) async {
+    if ((isFront && _uploadingFront) || (!isFront && _uploadingBack)) return;
+
+    final fromCamera = await showModalBottomSheet<bool>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.camera_alt_outlined),
+              title: Text(isFront ? 'Take NID Front Photo' : 'Take NID Back Photo'),
+              onTap: () => Navigator.pop(ctx, true),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Choose from Gallery'),
+              onTap: () => Navigator.pop(ctx, false),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (fromCamera == null || !mounted) return;
+
+    setState(() {
+      if (isFront) {
+        _uploadingFront = true;
+      } else {
+        _uploadingBack = true;
+      }
+    });
+
+    try {
+      final rawFile = await MediaPickerService.pickImage(fromCamera: fromCamera);
+      if (rawFile == null) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('No image selected.')),
+          );
+        }
+        return;
+      }
+
+      final compressed = await MediaPickerService.compressToJpeg(rawFile);
+      final side = isFront ? 'front' : 'back';
+      final uploadRes = await RemoteStorageDataSource().uploadFileDetailed(
+        file: compressed,
+        path: 'nid_${side}_${DateTime.now().millisecondsSinceEpoch}.jpg',
+        bucket: StorageBuckets.verifications,
+        mimeType: 'image/jpeg',
+      );
+
+      if (!mounted) return;
+      if (uploadRes.isSuccess) {
+        setState(() {
+          if (isFront) {
+            _frontImageUrl = uploadRes.url;
+          } else {
+            _backImageUrl = uploadRes.url;
+          }
+        });
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(uploadRes.errorMessage ?? 'NID document upload failed.'),
+            backgroundColor: AppColors.errorRed,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          if (isFront) {
+            _uploadingFront = false;
+          } else {
+            _uploadingBack = false;
+          }
+        });
+      }
+    }
+  }
+
   Future<void> _handleSubmit() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -103,7 +193,7 @@ class _NidVerificationScreenState extends State<NidVerificationScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Please attach both front and back photographs of your National ID card.',
+            'Please upload real front and back photographs of your National ID card.',
           ),
           backgroundColor: AppColors.accentCoral,
         ),
@@ -131,8 +221,8 @@ class _NidVerificationScreenState extends State<NidVerificationScreen> {
       nidNumber: cleanNid,
       fullName: _nameController.text.trim(),
       dateOfBirth: _dobController.text.trim(),
-      frontImageUrl: 'https://skavia-bd.vercel.app/images/nid-front-sample.png',
-      backImageUrl: 'https://skavia-bd.vercel.app/images/nid-back-sample.png',
+      frontImageUrl: _frontImageUrl,
+      backImageUrl: _backImageUrl,
     );
 
     if (!mounted) return;
@@ -491,9 +581,8 @@ class _NidVerificationScreenState extends State<NidVerificationScreen> {
                 child: _buildDocUploadCard(
                   title: isBn ? 'এনআইডি সামনের দিক' : 'NID Front Side',
                   isAttached: _frontPhotoAttached,
-                  onTap: () {
-                    setState(() => _frontPhotoAttached = !_frontPhotoAttached);
-                  },
+                  isUploading: _uploadingFront,
+                  onTap: () => _captureAndUploadDoc(true),
                   tokens: tokens,
                   colorScheme: colorScheme,
                 ),
@@ -503,9 +592,8 @@ class _NidVerificationScreenState extends State<NidVerificationScreen> {
                 child: _buildDocUploadCard(
                   title: isBn ? 'এনআইডি পেছনের দিক' : 'NID Back Side',
                   isAttached: _backPhotoAttached,
-                  onTap: () {
-                    setState(() => _backPhotoAttached = !_backPhotoAttached);
-                  },
+                  isUploading: _uploadingBack,
+                  onTap: () => _captureAndUploadDoc(false),
                   tokens: tokens,
                   colorScheme: colorScheme,
                 ),
@@ -557,12 +645,13 @@ class _NidVerificationScreenState extends State<NidVerificationScreen> {
   Widget _buildDocUploadCard({
     required String title,
     required bool isAttached,
+    bool isUploading = false,
     required VoidCallback onTap,
     required dynamic tokens,
     required ColorScheme colorScheme,
   }) {
     return InkWell(
-      onTap: onTap,
+      onTap: isUploading ? null : onTap,
       borderRadius: BorderRadius.circular(16),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
@@ -577,11 +666,18 @@ class _NidVerificationScreenState extends State<NidVerificationScreen> {
         ),
         child: Column(
           children: [
-            Icon(
-              isAttached ? Icons.check_circle_rounded : Icons.add_a_photo_outlined,
-              color: isAttached ? AppColors.successGreen : tokens.brandAccent,
-              size: 28,
-            ),
+            if (isUploading)
+              const SizedBox(
+                width: 28,
+                height: 28,
+                child: CircularProgressIndicator(strokeWidth: 2.5),
+              )
+            else
+              Icon(
+                isAttached ? Icons.check_circle_rounded : Icons.add_a_photo_outlined,
+                color: isAttached ? AppColors.successGreen : tokens.brandAccent,
+                size: 28,
+              ),
             const SizedBox(height: 8),
             Text(
               title,
@@ -594,7 +690,9 @@ class _NidVerificationScreenState extends State<NidVerificationScreen> {
             ),
             const SizedBox(height: 4),
             Text(
-              isAttached ? 'Attached ✓' : 'Tap to capture',
+              isUploading
+                  ? 'Uploading...'
+                  : (isAttached ? 'Uploaded ✓' : 'Tap to upload'),
               style: TextStyle(
                 fontSize: 11,
                 color: isAttached ? AppColors.successGreen : tokens.mutedText,

@@ -1,10 +1,9 @@
 'use client';
 
-import { useState } from 'react';
-import {
-  Briefcase,
-  Building2,
-} from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { Briefcase, Building2, RefreshCw } from 'lucide-react';
+import { getCurrentFirebaseIdToken } from '@/lib/firebase-client';
+import { formatBdt } from '@/lib/formatters';
 import { useTranslation } from '@/lib/l10n/LanguageContext';
 import { EmptyPanel } from '@/components/ui/StatePanels';
 
@@ -13,22 +12,90 @@ interface CorporateProject {
   projectCode: string;
   title: string;
   branchName: string;
-  leadArchitect: string;
   progressPercent: number;
-  status: 'planning' | 'active' | 'milestone_review' | 'completed';
-  milestonesCount: number;
-  completedMilestones: number;
+  status: string;
+  totalBudget: number;
+}
+
+interface CorporateInvoice {
+  paymentId: string;
+  invoiceNumber: string;
+  totalAmount: number;
+  status: string;
+  issuedAt: string;
 }
 
 export function BusinessPortalScreen() {
   const { t, language } = useTranslation();
+  const [projects, setProjects] = useState<CorporateProject[]>([]);
+  const [invoices, setInvoices] = useState<CorporateInvoice[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  // Zero simulated corporate projects - starts honestly empty in production
-  const [projects] = useState<CorporateProject[]>([]);
+  const loadBusinessData = useCallback(async () => {
+    setLoading(true);
+    try {
+      const token = await getCurrentFirebaseIdToken();
+      if (!token) {
+        setProjects([]);
+        setInvoices([]);
+        return;
+      }
+      const res = await fetch('/api/public/portal', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        projects?: Array<Record<string, unknown>>;
+        payments?: Array<Record<string, unknown>>;
+      };
+
+      const mappedProjects: CorporateProject[] = (data.projects ?? []).map((p) => {
+        const tasks = Array.isArray(p.tasks) ? (p.tasks as Array<{ status?: string }>) : [];
+        const completed = tasks.filter((tk) => tk.status === 'Completed').length;
+        const progressPercent = tasks.length > 0 ? Math.round((completed / tasks.length) * 100) : 0;
+        const br = p.branches as { name?: string } | Array<{ name?: string }> | null;
+        const branchName = (Array.isArray(br) ? br[0]?.name : br?.name) || 'SKAVIA Corporate';
+        const id = String(p.project_id ?? '');
+        return {
+          id,
+          projectCode: id.slice(0, 8).toUpperCase(),
+          title: String(p.title ?? 'Turnkey Project'),
+          branchName,
+          progressPercent,
+          status: String(p.status ?? 'Planning'),
+          totalBudget: Number(p.total_budget ?? 0),
+        };
+      });
+
+      const mappedInvoices: CorporateInvoice[] = (data.payments ?? [])
+        .filter((pay) => Boolean(pay.project_id))
+        .map((pay) => {
+          const inv = pay.invoices as { invoice_number?: string } | Array<{ invoice_number?: string }> | null;
+          const invoiceNumber =
+            (Array.isArray(inv) ? inv[0]?.invoice_number : inv?.invoice_number) ||
+            String(pay.payment_id ?? '').slice(0, 8).toUpperCase();
+          return {
+            paymentId: String(pay.payment_id ?? ''),
+            invoiceNumber,
+            totalAmount: Number(pay.total_amount ?? 0),
+            status: String(pay.status ?? 'Pending'),
+            issuedAt: String(pay.paid_at ?? pay.created_at ?? '').slice(0, 10),
+          };
+        });
+
+      setProjects(mappedProjects);
+      setInvoices(mappedInvoices);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadBusinessData();
+  }, [loadBusinessData]);
 
   return (
     <div className="space-y-6">
-      {/* Top Header */}
       <div
         className="p-5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4"
         style={{
@@ -51,6 +118,16 @@ export function BusinessPortalScreen() {
         </div>
 
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => void loadBusinessData()}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border"
+            style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            {loading ? 'Loading...' : 'Refresh'}
+          </button>
           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-500/20">
             <Briefcase className="h-4 w-4" />
             {language === 'bn' ? 'কর্পোরেট এসএলএ চুক্তি' : 'Corporate SLA Contract'}
@@ -58,7 +135,6 @@ export function BusinessPortalScreen() {
         </div>
       </div>
 
-      {/* Turnkey Commercial Projects */}
       <div
         className="rounded-2xl border p-5 sm:p-6"
         style={{
@@ -79,10 +155,7 @@ export function BusinessPortalScreen() {
         </div>
 
         {projects.length === 0 ? (
-          <EmptyPanel
-            title={t.noProjectsTitle}
-            description={t.noProjectsDesc}
-          />
+          <EmptyPanel title={t.noProjectsTitle} description={t.noProjectsDesc} />
         ) : (
           <div className="space-y-4">
             {projects.map((p) => (
@@ -101,14 +174,13 @@ export function BusinessPortalScreen() {
                     </h3>
                   </div>
                   <span className="text-xs font-medium px-2.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 self-start sm:self-auto">
-                    {p.branchName}
+                    {p.branchName} · {formatBdt(p.totalBudget)}
                   </span>
                 </div>
 
-                {/* Progress bar */}
                 <div>
                   <div className="flex justify-between text-xs mb-1" style={{ color: 'var(--text-muted)' }}>
-                    <span>{language === 'bn' ? 'অগ্রগতি' : 'Progress'}</span>
+                    <span>{language === 'bn' ? 'অগ্রগতি' : `Progress (${p.status})`}</span>
                     <span>{p.progressPercent}%</span>
                   </div>
                   <div className="h-2 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
@@ -124,7 +196,6 @@ export function BusinessPortalScreen() {
         )}
       </div>
 
-      {/* Corporate Invoices & VAT Statements */}
       <div
         className="rounded-2xl border p-5 sm:p-6"
         style={{
@@ -138,14 +209,35 @@ export function BusinessPortalScreen() {
           </h2>
         </div>
 
-        <EmptyPanel
-          title={language === 'bn' ? 'কোনো অমীমাংসিত চালান নেই' : 'No Pending Corporate Invoices'}
-          description={
-            language === 'bn'
-              ? 'আপনার প্রতিষ্ঠানের সমস্ত মাসিক বিলিং বিবরণী এবং সরকারি ভ্যাট চালান এখানে উপলব্ধ হবে।'
-              : 'All monthly consolidated billing statements and certified VAT invoices will appear here.'
-          }
-        />
+        {invoices.length === 0 ? (
+          <EmptyPanel
+            title={language === 'bn' ? 'কোনো অমীমাংসিত চালান নেই' : 'No Pending Corporate Invoices'}
+            description={
+              language === 'bn'
+                ? 'আপনার প্রতিষ্ঠানের সমস্ত মাসিক বিলিং বিবরণী এবং সরকারি ভ্যাট চালান এখানে উপলব্ধ হবে।'
+                : 'All monthly consolidated billing statements and certified VAT invoices will appear here.'
+            }
+          />
+        ) : (
+          <div className="space-y-3">
+            {invoices.map((inv) => (
+              <div
+                key={inv.paymentId}
+                className="flex items-center justify-between rounded-xl border p-3.5 text-xs"
+                style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-subtle)' }}
+              >
+                <div>
+                  <p className="font-mono-code font-bold">{inv.invoiceNumber}</p>
+                  <p style={{ color: 'var(--text-muted)' }}>{inv.issuedAt}</p>
+                </div>
+                <div className="text-right">
+                  <p className="font-bold">{formatBdt(inv.totalAmount)}</p>
+                  <p style={{ color: 'var(--text-secondary)' }}>{inv.status}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
