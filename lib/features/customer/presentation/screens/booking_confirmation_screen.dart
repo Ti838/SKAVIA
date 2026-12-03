@@ -1,11 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
 
 import '../../../../app/config/app_config.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/utils/formatters.dart';
-import '../../../../core/utils/job_otp_util.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/utils/ui_feedback_helper.dart';
 import '../../../../core/utils/uuid_util.dart';
@@ -99,9 +98,12 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
     super.dispose();
   }
 
+  // Option A pricing: agreed quote has 0% client surcharge;
+  // 15% platform commission is included and deducted from specialist payout.
   double get _basePrice => widget.hourlyRate > 0 ? widget.hourlyRate : 1500.0;
   double get _platformFee => _basePrice * AppConfig.skaviaPlatformFeePercent;
-  double get _totalPrice => _basePrice + _platformFee;
+  double get _workerShare => _basePrice - _platformFee;
+  double get _totalPrice => _basePrice;
 
   User? _safeCurrentUser() {
     try {
@@ -142,9 +144,9 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
 
     setState(() => _isSubmitting = true);
 
-    final randomOtp = JobOtpUtil.generateOtp();
     final clientId = user.uid;
     final extraNotes = _notesController.text.trim();
+    final isCash = _selectedPaymentMethod == 'Cash';
 
     try {
       String? effectiveWorkerProfileId =
@@ -182,11 +184,14 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
               'requirement_id': widget.requirementId,
             'client_id': clientId,
             'worker_profile_id': effectiveWorkerProfileId,
-            'status': 'Requested',
+            'status': isCash ? 'Requested' : 'AwaitingPayment',
+            'payment_status': isCash ? 'CashPending' : 'Unpaid',
+            'escrow_status': 'None',
             'scheduled_at': _selectedDate.toIso8601String(),
             'agreed_price': _totalPrice,
+            // Never write plaintext Job OTP in shared service_notes.
             'service_notes':
-                'OTP:$randomOtp | Method:$_selectedPaymentMethod | Addr:$address${extraNotes.isNotEmpty ? ' | Notes:$extraNotes' : ''}',
+                'Method:$_selectedPaymentMethod | Addr:$address${extraNotes.isNotEmpty ? ' | Notes:$extraNotes' : ''}',
           })
           .select('service_request_id')
           .single();
@@ -202,20 +207,36 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
             ? widget.jobTitle
             : 'Certified Trade Service';
 
-        if (_selectedPaymentMethod != 'Cash') {
+        if (!isCash) {
           Navigator.of(context).pushReplacement(
             MaterialPageRoute(
               builder: (_) => SimulatedCheckoutScreen(
                 title: effectiveTitle,
-                amount: _basePrice,
+                amount: _totalPrice,
                 serviceRequestId: requestId,
                 workerProfileId: effectiveWorkerProfileId,
                 specialistName: widget.workerName,
                 location: address.isNotEmpty ? address : 'Dhaka, Bangladesh',
+                initialPaymentMethod: _selectedPaymentMethod,
               ),
             ),
           );
         } else {
+          // Retrieve server-generated client-only OTP via SECURITY DEFINER RPC (when migrated).
+          var displayOtp = '----';
+          try {
+            final otpRes = await client.rpc(
+              'get_client_job_otp',
+              params: {'p_service_request_id': requestId},
+            );
+            if (otpRes is String && otpRes.isNotEmpty) {
+              displayOtp = otpRes;
+            } else if (otpRes is Map && otpRes['otp'] != null) {
+              displayOtp = otpRes['otp'].toString();
+            }
+          } catch (_) {}
+
+          if (!mounted) return;
           Navigator.of(context).pushReplacement(
             MaterialPageRoute(
               builder: (_) => BookingTimelineScreen(
@@ -228,7 +249,7 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
                     : 'Certified Specialist',
                 scheduledSlot: 'Today',
                 totalPrice: _totalPrice,
-                jobOtp: randomOtp,
+                jobOtp: displayOtp,
                 address: address.isNotEmpty ? address : 'Dhaka, Bangladesh',
               ),
             ),
@@ -296,7 +317,7 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
               BookingPaymentDetailsCard(
                 serviceTitle: displayServiceTitle,
                 displayAmount: displayAmount,
-                baseAmount: _basePrice,
+                baseAmount: _workerShare,
                 platformFee: _platformFee,
                 totalAmount: _totalPrice,
               ),

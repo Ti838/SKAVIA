@@ -68,24 +68,40 @@ serve(async (req: Request) => {
     let valId = "";
     let tranId = "";
     let paymentId = "";
+    let ipnStatus = "";
 
     const contentType = req.headers.get("content-type") || "";
     if (contentType.includes("application/json")) {
       const body = await req.json();
       valId = body.val_id || "";
       tranId = body.tran_id || "";
-      paymentId = body.payment_id || "";
+      paymentId = body.payment_id || body.value_a || "";
+      ipnStatus = String(body.status || "").toUpperCase();
     } else if (contentType.includes("application/x-www-form-urlencoded")) {
       const formData = await req.formData();
       valId = (formData.get("val_id") as string) || "";
       tranId = (formData.get("tran_id") as string) || "";
       paymentId = (formData.get("value_a") as string) || (formData.get("payment_id") as string) || "";
+      ipnStatus = String(formData.get("status") || "").toUpperCase();
     } else {
-      // Also check URL parameters if sent via GET query
       const url = new URL(req.url);
       valId = url.searchParams.get("val_id") || "";
       tranId = url.searchParams.get("tran_id") || "";
-      paymentId = url.searchParams.get("payment_id") || "";
+      paymentId = url.searchParams.get("payment_id") || url.searchParams.get("value_a") || "";
+      ipnStatus = String(url.searchParams.get("status") || "").toUpperCase();
+    }
+
+    if ((ipnStatus === "FAILED" || ipnStatus === "CANCELLED") && paymentId) {
+      await supabase
+        .from("payments")
+        .update({ status: ipnStatus === "CANCELLED" ? "Cancelled" : "Failed" })
+        .eq("payment_id", paymentId)
+        .eq("status", "Pending");
+
+      return new Response(
+        JSON.stringify({ success: false, status: ipnStatus, payment_id: paymentId }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
     if (!valId) {
@@ -158,7 +174,7 @@ serve(async (req: Request) => {
       );
     }
 
-    // 7. Invoke Backend Settlement RPC (Atomically updates payment, creates transaction & invoice, credits wallet)
+    // 7. Invoke Backend Settlement RPC (Atomically updates payment, creates transaction & invoice, holds escrow)
     const { data: settlementResult, error: settlementError } = await supabase.rpc(
       "complete_payment_transaction",
       {
@@ -167,6 +183,8 @@ serve(async (req: Request) => {
         p_gateway_tx_id: gatewayData.bank_tran_id || tranId || valId,
         p_val_id: valId,
         p_verified_amount: verifiedAmount,
+        p_bank_tran_id: gatewayData.bank_tran_id || null,
+        p_raw_payload: gatewayData,
       }
     );
 

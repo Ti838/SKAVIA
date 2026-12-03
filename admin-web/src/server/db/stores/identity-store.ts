@@ -251,7 +251,7 @@ export class SupabaseIdentityStore {
   async listLoginEvents(limit = 100): Promise<AdminLoginEventRecord[]> {
     const { data, error } = await this.db
       .from('admin_login_events')
-      .select('event_id, user_id, email, surface, outcome, mfa_method, ip_address, user_agent, failure_reason, created_at')
+      .select('event_id:login_event_id, user_id, email, surface, outcome, mfa_method, ip_address, user_agent, failure_reason, created_at')
       .order('created_at', { ascending: false })
       .limit(limit);
     if (error) throw new Error(`Failed reading login events: ${error.message}`);

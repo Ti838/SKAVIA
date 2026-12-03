@@ -1,39 +1,119 @@
 import 'dart:convert';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
 
 import '../../../../app/config/app_config.dart';
 
-/// SSLCommerz Gateway Backend Communication Service
-/// Handles API V4 session initiation for Hosted Checkout (bKash, Nagad, Cards, etc.)
+/// SSLCommerz Gateway Backend Communication Service.
+/// Delegates session initialization strictly to the Supabase Edge Function
+/// `create-sslcommerz-session` so merchant credentials never touch the client.
 class SslCommerzGatewayService {
-  // API Endpoints
-  static const String sandboxApiUrl =
-      'https://sandbox.sslcommerz.com/gwprocess/v4/api.php';
-  static const String liveApiUrl =
-      'https://securepay.sslcommerz.com/gwprocess/v4/api.php';
-
-  // Internal Callback URLs for redirect interception
-  static const String successUrl =
-      'https://skavia-platform.web.app/payment/success';
-  static const String failUrl = 'https://skavia-platform.web.app/payment/fail';
-  static const String cancelUrl =
-      'https://skavia-platform.web.app/payment/cancel';
+  static String get sessionEndpoint => AppConfig.sslCommerzSessionUrl;
   static String get ipnUrl => AppConfig.sslCommerzIpnUrl;
 
-  final String storeId;
-  final String storePasswd;
   final bool isSandbox;
+  final Future<String?> Function()? idTokenProvider;
 
   SslCommerzGatewayService({
-    String? storeId,
-    String? storePasswd,
     bool? isSandbox,
-  }) : storeId = storeId ?? AppConfig.sslCommerzStoreId,
-       storePasswd = storePasswd ?? AppConfig.sslCommerzStorePasswd,
-       isSandbox = isSandbox ?? AppConfig.sslCommerzIsSandbox;
+    this.idTokenProvider,
+  }) : isSandbox = isSandbox ?? AppConfig.sslCommerzIsSandbox;
 
-  /// Initiates a payment session with SSLCommerz and returns the GatewayPageURL
+  Future<String?> _getFirebaseIdToken() async {
+    if (idTokenProvider != null) {
+      return idTokenProvider!();
+    }
+    try {
+      return await FirebaseAuth.instance.currentUser?.getIdToken();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Creates an authoritative SSLCommerz v4 hosted checkout session via backend Edge Function.
+  Future<SslCommerzInitResult> createServerSession({
+    String? serviceRequestId,
+    String? projectId,
+    String preferredChannel = 'SSLCommerz',
+    String serviceTitle = 'SKAVIA On-Demand Service',
+    String? idempotencyKey,
+  }) async {
+    final token = await _getFirebaseIdToken();
+    if (token == null || token.trim().isEmpty) {
+      return SslCommerzInitResult(
+        isSuccess: false,
+        errorMessage: 'Authentication required to initiate payment session.',
+      );
+    }
+
+    try {
+      final response = await http
+          .post(
+            Uri.parse(sessionEndpoint),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+              'apikey': AppConfig.supabaseAnonKey,
+            },
+            body: jsonEncode({
+              if (serviceRequestId != null && serviceRequestId.isNotEmpty)
+                'serviceRequestId': serviceRequestId,
+              if (projectId != null && projectId.isNotEmpty)
+                'projectId': projectId,
+              'preferredChannel': preferredChannel,
+              'serviceTitle': serviceTitle,
+              if (idempotencyKey != null && idempotencyKey.isNotEmpty)
+                'idempotencyKey': idempotencyKey,
+            }),
+          )
+          .timeout(AppConfig.receiveTimeout);
+
+      final dynamic decoded = response.body.isNotEmpty
+          ? jsonDecode(response.body)
+          : const <String, dynamic>{};
+      final data = decoded is Map
+          ? Map<String, dynamic>.from(decoded)
+          : const <String, dynamic>{};
+
+      if (response.statusCode >= 200 &&
+          response.statusCode < 300 &&
+          data['success'] == true) {
+        final alreadyCompleted = data['alreadyCompleted'] == true;
+        final gatewayUrl = data['gatewayPageUrl']?.toString();
+        if (alreadyCompleted ||
+            (gatewayUrl != null && gatewayUrl.trim().isNotEmpty)) {
+          return SslCommerzInitResult(
+            isSuccess: true,
+            alreadyCompleted: alreadyCompleted,
+            paymentId: data['paymentId']?.toString(),
+            tranId: data['tranId']?.toString(),
+            gatewayUrl: gatewayUrl,
+            sessionKey: data['sessionKey']?.toString(),
+            totalAmount: (data['totalAmount'] as num?)?.toDouble(),
+            skaviaFee: (data['skaviaFee'] as num?)?.toDouble(),
+            workerAmount: (data['workerAmount'] as num?)?.toDouble(),
+            commissionPercent: (data['commissionPercent'] as num?)?.toDouble(),
+            isSandbox: data['isSandbox'] as bool? ?? isSandbox,
+          );
+        }
+      }
+
+      return SslCommerzInitResult(
+        isSuccess: false,
+        errorMessage:
+            data['error']?.toString() ??
+            'HTTP ${response.statusCode}: Failed to initialize payment session.',
+      );
+    } catch (e) {
+      return SslCommerzInitResult(
+        isSuccess: false,
+        errorMessage: 'Network exception during payment initialization: $e',
+      );
+    }
+  }
+
+  /// Compatibility entrypoint used by legacy callers/tests; delegates to server session creation.
   Future<SslCommerzInitResult> initiatePayment({
     required String tranId,
     required double totalAmount,
@@ -43,92 +123,46 @@ class SslCommerzGatewayService {
     String productName = 'SKAVIA On-Demand Service',
     String productCategory = 'Service',
     String? paymentId,
-  }) async {
-    if (storeId.trim().isEmpty || storePasswd.trim().isEmpty) {
-      return SslCommerzInitResult(
-        isSuccess: false,
-        errorMessage: 'SSLCommerz credentials are not configured (set SSLCOMMERZ_STORE_ID and SSLCOMMERZ_STORE_PASSWD via --dart-define).',
-      );
-    }
-
-    final endpoint = isSandbox ? sandboxApiUrl : liveApiUrl;
-
-    final body = {
-      'store_id': storeId,
-      'store_passwd': storePasswd,
-      'total_amount': totalAmount.toStringAsFixed(2),
-      'currency': 'BDT',
-      'tran_id': tranId,
-      'success_url': successUrl,
-      'fail_url': failUrl,
-      'cancel_url': cancelUrl,
-      'ipn_url': ipnUrl,
-      'cus_name': customerName.isNotEmpty ? customerName : 'SKAVIA Customer',
-      'cus_email': customerEmail.isNotEmpty
-          ? customerEmail
-          : 'customer@skavia.app',
-      'cus_add1': 'Dhaka, Bangladesh',
-      'cus_phone': customerPhone.isNotEmpty ? customerPhone : '01700000000',
-      'cus_city': 'Dhaka',
-      'cus_country': 'Bangladesh',
-      'shipping_method': 'NO',
-      'product_name': productName,
-      'product_category': productCategory,
-      'product_profile': 'general',
-      'value_a': ?paymentId,
-    };
-
-    try {
-      final response = await http.post(Uri.parse(endpoint), body: body);
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body) as Map<String, dynamic>;
-        final status = data['status'] as String?;
-
-        if (status == 'SUCCESS') {
-          final gatewayUrl = data['GatewayPageURL'] as String?;
-          final sessionKey = data['sessionkey'] as String?;
-          if (gatewayUrl != null && gatewayUrl.isNotEmpty) {
-            return SslCommerzInitResult(
-              isSuccess: true,
-              gatewayUrl: gatewayUrl,
-              sessionKey: sessionKey,
-            );
-          }
-        }
-
-        return SslCommerzInitResult(
-          isSuccess: false,
-          errorMessage:
-              data['failedreason'] ??
-              'SSLCommerz session initialization failed.',
-        );
-      } else {
-        return SslCommerzInitResult(
-          isSuccess: false,
-          errorMessage:
-              'HTTP ${response.statusCode}: Failed to connect to SSLCommerz.',
-        );
-      }
-    } catch (e) {
-      return SslCommerzInitResult(
-        isSuccess: false,
-        errorMessage: 'Network exception during SSLCommerz initialization: $e',
-      );
-    }
+    String? serviceRequestId,
+    String? projectId,
+    String preferredChannel = 'SSLCommerz',
+  }) {
+    return createServerSession(
+      serviceRequestId: serviceRequestId,
+      projectId: projectId,
+      preferredChannel: preferredChannel,
+      serviceTitle: productName,
+      idempotencyKey: paymentId,
+    );
   }
 }
 
 class SslCommerzInitResult {
   final bool isSuccess;
+  final bool alreadyCompleted;
+  final String? paymentId;
+  final String? tranId;
   final String? gatewayUrl;
   final String? sessionKey;
+  final double? totalAmount;
+  final double? skaviaFee;
+  final double? workerAmount;
+  final double? commissionPercent;
+  final bool? isSandbox;
   final String? errorMessage;
 
   SslCommerzInitResult({
     required this.isSuccess,
+    this.alreadyCompleted = false,
+    this.paymentId,
+    this.tranId,
     this.gatewayUrl,
     this.sessionKey,
+    this.totalAmount,
+    this.skaviaFee,
+    this.workerAmount,
+    this.commissionPercent,
+    this.isSandbox,
     this.errorMessage,
   });
 }

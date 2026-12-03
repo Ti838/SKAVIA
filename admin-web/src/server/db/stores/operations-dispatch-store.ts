@@ -286,17 +286,34 @@ export class SupabaseOperationsDispatchStore {
     status: 'Resolved' | 'Dismissed';
     resolution: string;
     noteType: 'Internal' | 'Decision' | 'RefundRecommendation';
+    recommendedRefundAmount?: number;
   }): Promise<DisputeItem> {
+    const { data: disputeRow, error: fetchErr } = await this.db
+      .from('disputes')
+      .select('dispute_id, complaint_id, complaints(complaint_id, service_request_id, branch_id, filed_by)')
+      .eq('dispute_id', input.disputeId)
+      .single();
+    if (fetchErr || !disputeRow) throw new Error(fetchErr?.message ?? 'Dispute not found');
+
+    const now = new Date().toISOString();
     const { error } = await this.db
       .from('disputes')
       .update({
         status: input.status,
         resolution: input.resolution,
         assigned_admin_id: input.adminUserId,
-        resolved_at: new Date().toISOString(),
+        resolved_at: now,
       })
       .eq('dispute_id', input.disputeId);
     if (error) throw new Error(error.message);
+
+    // Synchronize parent complaint status
+    if (disputeRow.complaint_id) {
+      await this.db
+        .from('complaints')
+        .update({ status: input.status })
+        .eq('complaint_id', disputeRow.complaint_id);
+    }
 
     await this.db.from('dispute_notes').insert({
       dispute_id: input.disputeId,
@@ -304,6 +321,76 @@ export class SupabaseOperationsDispatchStore {
       note_type: input.noteType,
       content: input.resolution,
     });
+
+    if (
+      input.noteType === 'RefundRecommendation' &&
+      input.recommendedRefundAmount &&
+      input.recommendedRefundAmount > 0
+    ) {
+      const complaint = firstJoined(disputeRow.complaints) as {
+        service_request_id?: string | null;
+        branch_id?: string | null;
+      } | null;
+      const srId = complaint?.service_request_id ?? null;
+      if (srId) {
+        const { data: paymentRow } = await this.db
+          .from('payments')
+          .select('payment_id, total_amount, branch_id')
+          .eq('service_request_id', srId)
+          .eq('status', 'Completed')
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        if (paymentRow) {
+          const refundAmt = Math.min(input.recommendedRefundAmount, Number(paymentRow.total_amount ?? 0));
+          if (refundAmt > 0) {
+            const { data: refundRow } = await this.db
+              .from('refund_requests')
+              .insert({
+                payment_id: paymentRow.payment_id,
+                dispute_id: input.disputeId,
+                refund_amount: refundAmt,
+                reason: input.resolution,
+                status: 'Requested',
+                idempotency_key: `dispute-refund-${input.disputeId}`,
+                requested_by: input.adminUserId,
+              })
+              .select('refund_id')
+              .single();
+
+            if (refundRow) {
+              const { data: appRow } = await this.db
+                .from('maker_checker_approvals')
+                .insert({
+                  action_type: 'REFUND_APPROVAL',
+                  entity_type: 'refund_request',
+                  entity_id: refundRow.refund_id,
+                  branch_id: paymentRow.branch_id ?? complaint?.branch_id ?? null,
+                  payload: {
+                    amount: refundAmt,
+                    payment_id: paymentRow.payment_id,
+                    dispute_id: input.disputeId,
+                  },
+                  idempotency_key: `mc-dispute-refund-${input.disputeId}`,
+                  status: 'Pending',
+                  maker_user_id: input.adminUserId,
+                  maker_reason: `Dispute ${input.disputeId}: ${input.resolution}`,
+                })
+                .select('approval_id')
+                .single();
+
+              if (appRow) {
+                await this.db
+                  .from('refund_requests')
+                  .update({ approval_id: appRow.approval_id })
+                  .eq('refund_id', refundRow.refund_id);
+              }
+            }
+          }
+        }
+      }
+    }
 
     const list = await this.listDisputes({ branchFilter: null, disputeId: input.disputeId });
     const found = list[0];

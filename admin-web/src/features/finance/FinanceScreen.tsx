@@ -22,9 +22,11 @@ export default function FinancePage() {
   const [feePercent, setFeePercent] = useState('0.12');
   const [reason, setReason] = useState('');
   const [checkerNotes, setCheckerNotes] = useState('');
+  const [payoutRefById, setPayoutRefById] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const canRequest =
     session.effectivePermissions.includes('payout.request') ||
@@ -57,6 +59,7 @@ export default function FinancePage() {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
+    setStatusMessage(null);
     try {
       await apiFetch('/api/admin/finance/approvals', {
         method: 'POST',
@@ -73,6 +76,7 @@ export default function FinancePage() {
       setEntityId('');
       setAmount('');
       setReason('');
+      setStatusMessage('Maker approval request submitted.');
       await loadFinance();
     } catch (err) {
       setError(err instanceof AdminApiError ? err.message : 'Maker request failed.');
@@ -81,22 +85,76 @@ export default function FinancePage() {
     }
   }
 
+  async function handleQueuePayoutApproval(payout: FinanceLedgerDto['payoutRequests'][number]) {
+    setSubmitting(true);
+    setError(null);
+    setStatusMessage(null);
+    try {
+      await apiFetch('/api/admin/finance/approvals', {
+        method: 'POST',
+        body: JSON.stringify({
+          actionType: 'PAYOUT_APPROVAL',
+          entityId: payout.payout_id,
+          amount: payout.amount,
+          reason: `Disburse ৳${payout.amount} via ${payout.channel} (${payout.destination_masked}) to ${payout.worker_name}`,
+          idempotencyKey: `payout-mc-${payout.payout_id}`,
+          branchId: selectedBranchId || null,
+        }),
+      });
+      setStatusMessage(`Queued Maker-Checker approval for ${payout.worker_name}.`);
+      await loadFinance();
+    } catch (err) {
+      setError(err instanceof AdminApiError ? err.message : 'Could not queue payout approval.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleSettleApprovedPayout(payoutId: string) {
+    const gatewayPayoutRef = (payoutRefById[payoutId] ?? '').trim();
+    if (gatewayPayoutRef.length < 4) {
+      setError('Enter the real MFS/Bank disbursement reference (min 4 characters).');
+      return;
+    }
+    setSubmitting(true);
+    setError(null);
+    setStatusMessage(null);
+    try {
+      await apiFetch(`/api/admin/finance/payouts/${payoutId}/settle`, {
+        method: 'POST',
+        body: JSON.stringify({ gatewayPayoutRef }),
+      });
+      setPayoutRefById((prev) => ({ ...prev, [payoutId]: '' }));
+      setStatusMessage(`Payout settled with reference ${gatewayPayoutRef}.`);
+      await loadFinance();
+    } catch (err) {
+      setError(err instanceof AdminApiError ? err.message : 'Payout settlement failed.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   async function handleCheckerDecision(approvalId: string, decision: 'Approved' | 'Rejected') {
     setSubmitting(true);
     setError(null);
+    setStatusMessage(null);
     try {
-      await apiFetch('/api/admin/finance/approvals', {
-        method: 'PATCH',
-        body: JSON.stringify({
-          approvalId,
-          decision,
-          checkerNotes:
-            checkerNotes.trim().length >= 5
-              ? checkerNotes.trim()
-              : `${decision} after financial ledger & receipt verification.`,
-        }),
-      });
+      const res = await apiFetch<{ approval: { status: string; executionDetail?: string } }>(
+        '/api/admin/finance/approvals',
+        {
+          method: 'PATCH',
+          body: JSON.stringify({
+            approvalId,
+            decision,
+            checkerNotes:
+              checkerNotes.trim().length >= 5
+                ? checkerNotes.trim()
+                : `${decision} after financial ledger & receipt verification.`,
+          }),
+        }
+      );
       setCheckerNotes('');
+      setStatusMessage(res.approval.executionDetail || `Approval marked ${decision}.`);
       await loadFinance();
     } catch (err) {
       setError(err instanceof AdminApiError ? err.message : 'Approval decision failed.');
@@ -108,8 +166,17 @@ export default function FinancePage() {
   async function handleRunReconciliation() {
     setSubmitting(true);
     setError(null);
+    setStatusMessage(null);
     try {
-      await apiFetch('/api/admin/finance/reconcile', { method: 'POST', body: '{}' });
+      const res = await apiFetch<{
+        reconciliation: { status: string; variance_amount: number };
+      }>('/api/admin/finance/reconcile', {
+        method: 'POST',
+        body: JSON.stringify({ branchId: selectedBranchId || null }),
+      });
+      setStatusMessage(
+        `Reconciliation completed: ${res.reconciliation.status} (Variance ${formatBdt(res.reconciliation.variance_amount)}).`
+      );
       await loadFinance();
     } catch (err) {
       setError(err instanceof AdminApiError ? err.message : 'Reconciliation failed.');
@@ -128,7 +195,7 @@ export default function FinancePage() {
             {r.invoice_number || r.payment_id.slice(0, 8)}
           </p>
           <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-            {r.gateway_name || 'Manual'} {r.gateway_tx_id ? `· ${r.gateway_tx_id}` : ''}
+            {r.gateway_name || 'Pending'} {r.gateway_tx_id ? `· ${r.gateway_tx_id}` : ''}
           </p>
         </div>
       ),
@@ -155,7 +222,7 @@ export default function FinancePage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Financial Operations & Maker-Checker</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
-            Payments ledger, dual-control payout/refund approvals (Maker != Checker), and reconciliation.
+            Payments ledger, dual-control payout/refund execution (Maker != Checker), and reconciliation.
           </p>
         </div>
         {canApprove && (
@@ -173,6 +240,18 @@ export default function FinancePage() {
       </div>
 
       {error && <ErrorPanel message={error} onRetry={() => void loadFinance()} />}
+      {statusMessage && (
+        <div
+          className="rounded-lg border px-4 py-2.5 text-xs font-medium"
+          style={{
+            backgroundColor: 'var(--bg-surface)',
+            borderColor: 'var(--border-subtle)',
+            color: 'var(--text-primary)',
+          }}
+        >
+          {statusMessage}
+        </div>
+      )}
 
       {loading || !finance ? (
         <LoadingPanel />
@@ -191,8 +270,8 @@ export default function FinancePage() {
               tone="aqua"
             />
             <KpiCard
-              label="Specialist Net Earnings"
-              value={formatBdt(finance.summary.workerEarningsTotal)}
+              label="Pending Payouts / Refunds"
+              value={`${formatBdt(finance.summary.pendingPayoutsAmount)} / ${formatBdt(finance.summary.pendingRefundsAmount)}`}
               tone="sky"
             />
             <KpiCard
@@ -235,7 +314,13 @@ export default function FinancePage() {
                   required
                   value={entityId}
                   onChange={(e) => setEntityId(e.target.value)}
-                  placeholder="Target Payment / Worker / Rule UUID"
+                  placeholder={
+                    actionType === 'PAYOUT_APPROVAL'
+                      ? 'Payout UUID'
+                      : actionType === 'REFUND_APPROVAL'
+                        ? 'Payment or Refund UUID'
+                        : 'Commission Rule / Scope ID'
+                  }
                   className="w-full rounded-lg border px-3 py-2 text-sm font-mono-code"
                   style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-subtle)' }}
                 />
@@ -365,7 +450,7 @@ export default function FinancePage() {
                                   className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1 text-white font-semibold"
                                 >
                                   <CheckCircle2 className="h-3.5 w-3.5" />
-                                  Approve
+                                  Approve & Execute
                                 </button>
                               </div>
                             )
@@ -380,6 +465,77 @@ export default function FinancePage() {
           </div>
 
           <section className="space-y-3">
+            <h2 className="text-base font-semibold">Specialist Payout Requests & Disbursement</h2>
+            {finance.payoutRequests.length === 0 ? (
+              <div
+                className="rounded-xl border p-5 text-xs"
+                style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
+              >
+                No specialist payout requests in queue.
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {finance.payoutRequests.map((p) => (
+                  <div
+                    key={p.payout_id}
+                    className="rounded-xl border p-4 flex flex-wrap items-center justify-between gap-3"
+                    style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+                  >
+                    <div>
+                      <p className="text-sm font-semibold">
+                        {p.worker_name} &middot; {formatBdt(p.amount)} ({p.channel})
+                      </p>
+                      <p className="text-xs font-mono-code" style={{ color: 'var(--text-muted)' }}>
+                        {p.destination_masked} &middot; {p.payout_id.slice(0, 8)}
+                        {p.gateway_payout_ref ? ` · Ref: ${p.gateway_payout_ref}` : ''}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <StatusBadge status={p.status} />
+                      {p.status === 'Requested' && canRequest && (
+                        <button
+                          type="button"
+                          disabled={submitting}
+                          onClick={() => void handleQueuePayoutApproval(p)}
+                          className="rounded-lg px-3 py-1.5 text-xs font-semibold text-white"
+                          style={{ backgroundColor: '#003399' }}
+                        >
+                          Queue Maker Approval
+                        </button>
+                      )}
+                      {p.status === 'Approved' && canApprove && (
+                        <>
+                          <input
+                            type="text"
+                            value={payoutRefById[p.payout_id] ?? ''}
+                            onChange={(e) =>
+                              setPayoutRefById((prev) => ({
+                                ...prev,
+                                [p.payout_id]: e.target.value,
+                              }))
+                            }
+                            placeholder="MFS / Bank TRX Ref"
+                            className="rounded-lg border px-2.5 py-1 text-xs w-40"
+                            style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-subtle)' }}
+                          />
+                          <button
+                            type="button"
+                            disabled={submitting}
+                            onClick={() => void handleSettleApprovedPayout(p.payout_id)}
+                            className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white"
+                          >
+                            Mark Disbursed
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="space-y-3">
             <h2 className="text-base font-semibold">Payments & Gateway Ledger</h2>
             <DataTable
               columns={paymentCols}
@@ -392,4 +548,3 @@ export default function FinancePage() {
     </div>
   );
 }
-

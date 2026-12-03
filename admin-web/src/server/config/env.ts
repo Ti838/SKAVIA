@@ -36,6 +36,10 @@ export interface ServerEnvConfig {
   androidApkUrl: string;
   androidVersion: string;
   iosAppStoreUrl: string;
+  sslCommerzStoreId: string;
+  sslCommerzStorePasswd: string;
+  sslCommerzIsSandbox: boolean;
+  payoutDisbursementMode: 'manual_settlement' | 'disabled';
   isTestHarness: boolean;
 }
 
@@ -56,7 +60,7 @@ export function getServerEnvConfig(): ServerEnvConfig {
   const primarySuperAdminUid =
     process.env.PRIMARY_SUPER_ADMIN_UID?.trim() || '';
   const allowedOrigin =
-    process.env.ADMIN_ALLOWED_ORIGIN?.trim() || 'https://admin.skavia.com';
+    process.env.ADMIN_ALLOWED_ORIGIN?.trim() || 'https://skavia-bd.vercel.app';
   const publicHost =
     process.env.NEXT_PUBLIC_PUBLIC_HOST?.trim() || 'www.skavia.com';
   const superadminHost =
@@ -94,6 +98,13 @@ export function getServerEnvConfig(): ServerEnvConfig {
   const androidApkUrl = process.env.NEXT_PUBLIC_ANDROID_APK_URL?.trim() || '';
   const androidVersion = process.env.NEXT_PUBLIC_ANDROID_VERSION?.trim() || '';
   const iosAppStoreUrl = process.env.NEXT_PUBLIC_IOS_APP_STORE_URL?.trim() || '';
+  const sslCommerzStoreId = process.env.SSLCOMMERZ_STORE_ID?.trim() || '';
+  const sslCommerzStorePasswd = process.env.SSLCOMMERZ_STORE_PASSWD?.trim() || '';
+  const sslCommerzIsSandbox = process.env.SSLCOMMERZ_IS_SANDBOX !== 'false';
+  const payoutDisbursementMode =
+    process.env.PAYOUT_DISBURSEMENT_MODE === 'disabled'
+      ? 'disabled'
+      : 'manual_settlement';
 
   if (!isTestHarness && (!supabaseUrl || !supabaseServiceRoleKey)) {
     throw new ServerConfigError(
@@ -126,6 +137,10 @@ export function getServerEnvConfig(): ServerEnvConfig {
     androidApkUrl,
     androidVersion,
     iosAppStoreUrl,
+    sslCommerzStoreId,
+    sslCommerzStorePasswd,
+    sslCommerzIsSandbox,
+    payoutDisbursementMode,
     isTestHarness,
   };
 }

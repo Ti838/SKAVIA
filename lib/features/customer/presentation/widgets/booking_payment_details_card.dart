@@ -82,7 +82,7 @@ class BookingPaymentDetailsCard extends StatelessWidget {
               if (hasBreakdown) ...[
                 _buildBreakdownRow(
                   context,
-                  isBn ? 'মূল সেবা মূল্য' : 'Base Service Rate',
+                  isBn ? 'কারিগরের প্রাপ্য (৮৫%)' : 'Specialist Payout (85%)',
                   Formatters.formatCurrency(baseAmount!, useBnDigits: isBn),
                 ),
                 const SizedBox(height: 8),
@@ -92,6 +92,12 @@ class BookingPaymentDetailsCard extends StatelessWidget {
                       ? 'SKAVIA ম্যানেজমেন্ট ফি (১৫%)'
                       : 'SKAVIA Management Fee (15%)',
                   Formatters.formatCurrency(platformFee!, useBnDigits: isBn),
+                ),
+                const SizedBox(height: 8),
+                _buildBreakdownRow(
+                  context,
+                  isBn ? 'ক্লায়েন্ট অতিরিক্ত ফি' : 'Client Booking Surcharge',
+                  isBn ? '৳ ০ (০%)' : '৳ 0 (0%)',
                 ),
                 Divider(height: 22, color: tokens.border),
               ],

@@ -211,6 +211,51 @@ class TransactionHistoryRemoteDataSource {
         );
       }).toList();
 
+      // Also include worker settled earnings & payout requests when user has a worker profile
+      final wp = await client
+          .from(DatabaseTables.workerProfiles)
+          .select('worker_profile_id')
+          .eq('user_id', userId)
+          .maybeSingle();
+
+      final wpId = wp?['worker_profile_id']?.toString();
+      if (wpId != null && wpId.isNotEmpty) {
+        try {
+          final payoutRows = await client
+              .from('payout_requests')
+              .select('payout_id, amount, channel, destination_masked, status, gateway_payout_ref, created_at, processed_at')
+              .eq('worker_profile_id', wpId)
+              .order('created_at', ascending: false)
+              .limit(20);
+
+          for (final pr in (payoutRows as List).whereType<Map>()) {
+            final amt = (pr['amount'] as num?)?.toDouble() ?? 0.0;
+            final pid = pr['payout_id']?.toString() ?? '';
+            loaded.add(
+              TransactionHistoryEntry(
+                paymentId: pid,
+                invoiceNumber: 'PAYOUT-${pid.substring(0, pid.length >= 6 ? 6 : pid.length).toUpperCase()}',
+                clientName: 'Worker Disbursement',
+                serviceTitle: 'Worker Payout (${pr['channel'] ?? 'bKash'} · ${pr['destination_masked'] ?? ''})',
+                paymentMethod: pr['channel']?.toString() ?? 'bKash',
+                transactionId: pr['gateway_payout_ref']?.toString() ?? pid,
+                status: pr['status']?.toString() ?? 'Requested',
+                baseAmount: amt,
+                platformFee: 0.0,
+                totalAmount: amt,
+                paidAt:
+                    DateTime.tryParse(
+                      pr['processed_at']?.toString() ?? pr['created_at']?.toString() ?? '',
+                    ) ??
+                    DateTime.now(),
+              ),
+            );
+          }
+        } catch (_) {}
+      }
+
+      loaded.sort((a, b) => b.paidAt.compareTo(a.paidAt));
+
       LocalCacheService.instance.put(
         '$_cachePrefix$userId',
         loaded.map((e) => e.toJson()).toList(),

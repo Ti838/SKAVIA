@@ -9,6 +9,7 @@ class ProjectOverviewTabView extends StatelessWidget {
   final double progressPercent;
   final List<Map<String, dynamic>> teamMembers;
   final VoidCallback onAddMember;
+  final VoidCallback? onFundMilestone;
 
   const ProjectOverviewTabView({
     super.key,
@@ -16,6 +17,7 @@ class ProjectOverviewTabView extends StatelessWidget {
     this.progressPercent = 0.60,
     required this.teamMembers,
     required this.onAddMember,
+    this.onFundMilestone,
   });
 
   @override
@@ -30,6 +32,28 @@ class ProjectOverviewTabView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           TeamProgressBar(progressPercent: progressPercent, budget: budget),
+          if (onFundMilestone != null && budget > 0) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: onFundMilestone,
+                icon: const Icon(Icons.account_balance_wallet_outlined, size: 18),
+                label: const Text(
+                  'Fund Milestone Escrow (SSLCommerz)',
+                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: tokens.brandAccent,
+                  side: BorderSide(color: tokens.brandAccent, width: 1.5),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 24),
 
           Row(

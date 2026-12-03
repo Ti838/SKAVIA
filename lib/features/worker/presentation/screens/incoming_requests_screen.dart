@@ -5,7 +5,6 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
-import '../../../../core/utils/job_otp_util.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../../shared/empty_states/empty_data_view.dart';
 import '../../../../shared/error_states/error_view.dart';
@@ -135,16 +134,12 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
       MaterialPageRoute(
         builder: (_) => ActiveJobScreen(
           requestId: reqId ?? '',
+          clientId: request['client_id']?.toString(),
           clientName: request['client_name']?.toString() ?? 'Client',
           jobTitle: request['job_title']?.toString() ?? 'Service Job',
           location: request['location']?.toString() ?? 'Dhaka',
           agreedPrice: (request['agreed_price'] as num?)?.toDouble() ?? 0.0,
-          expectedOtp:
-              request['job_otp']?.toString() ??
-              JobOtpUtil.extractOtp(
-                request['service_notes']?.toString(),
-                fallbackRequestId: reqId,
-              ),
+          expectedOtp: '',
           scheduledTime: request['scheduled_at']?.toString() ?? '',
           serviceNotes: request['service_notes']?.toString() ?? '',
         ),

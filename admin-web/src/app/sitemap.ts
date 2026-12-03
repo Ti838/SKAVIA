@@ -4,7 +4,7 @@ import { PUBLIC_SERVICES } from '@/features/public-website/services-catalog-data
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = process.env.NEXT_PUBLIC_PUBLIC_HOST
     ? `https://${process.env.NEXT_PUBLIC_PUBLIC_HOST}`
-    : 'https://www.skavia.com';
+    : 'https://skavia-bd.vercel.app';
 
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: baseUrl, lastModified: new Date(), changeFrequency: 'daily', priority: 1.0 },

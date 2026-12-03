@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../../app/config/app_config.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/extensions/context_extensions.dart';
 
-/// Transparent disclaimer banner clearly separating Developer Sandbox test simulations from Cash on Completion.
+/// Transparent banner separating SSLCommerz online escrow verification from Cash on Completion.
 class PaymentDisclaimerCard extends StatelessWidget {
   final String selectedMethod;
 
@@ -15,6 +16,7 @@ class PaymentDisclaimerCard extends StatelessWidget {
     final colorScheme = context.colorScheme;
 
     if (selectedMethod != 'Cash') {
+      final isSandbox = AppConfig.sslCommerzIsSandbox;
       return Container(
         margin: const EdgeInsets.only(bottom: 16),
         padding: const EdgeInsets.all(12),
@@ -25,11 +27,17 @@ class PaymentDisclaimerCard extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(Icons.science_rounded, color: tokens.brandAccent, size: 20),
+            Icon(
+              isSandbox ? Icons.science_rounded : Icons.lock_outline_rounded,
+              color: tokens.brandAccent,
+              size: 20,
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'Developer Sandbox: Online rails operate in test simulation. No real funds will be deducted. For real bookings, select Cash on Completion.',
+                isSandbox
+                    ? 'SSLCommerz Sandbox Checkout: Verified via backend IPN webhook. No real funds are charged during sandbox testing.'
+                    : 'Secured by SSLCommerz & SKAVIA Escrow: Funds are verified server-side and released only after you confirm Job OTP.',
                 style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w600,

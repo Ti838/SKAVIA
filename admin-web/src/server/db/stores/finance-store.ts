@@ -1,11 +1,13 @@
 import type { FinanceLedgerSnapshot } from '../repository';
+import { prepareWorkerPayoutDisbursement } from '@/server/payments/payout-adapter';
+import { executeSslCommerzRefund } from '@/server/payments/sslcommerz-refund';
 import { firstJoined, type StoreDbClient } from './base';
 
 export class SupabaseFinanceStore {
   constructor(private readonly db: StoreDbClient) {}
 
   async getFinanceSnapshot(branchFilter: string[] | null): Promise<FinanceLedgerSnapshot> {
-    const [payRes, appRes, rulesRes, earnRes, payoutsRes, refundsRes] = await Promise.all([
+    const [payRes, appRes, rulesRes, earnRes, payoutsRes, refundsRes, reconRes] = await Promise.all([
       this.db
         .from('payments')
         .select('payment_id, branch_id, client_id, total_amount, skavia_fee, commission_percent_snapshot, status, paid_at, created_at, users(full_name), transactions(gateway_name, gateway_tx_id), invoices(invoice_number)')
@@ -22,9 +24,22 @@ export class SupabaseFinanceStore {
         .from('commission_rules')
         .select('rule_id, branch_id, category_id, fee_percent, is_active, effective_from, approved_by')
         .order('created_at', { ascending: false }),
-      this.db.from('worker_earnings').select('amount, status'),
-      this.db.from('payout_requests').select('amount, status').in('status', ['Requested', 'PendingApproval']),
-      this.db.from('refund_requests').select('refund_amount, status').eq('status', 'Requested'),
+      this.db.from('worker_earnings').select('amount, status, worker_profiles(branch_id)'),
+      this.db
+        .from('payout_requests')
+        .select('payout_id, worker_profile_id, amount, channel, destination_masked, status, approval_id, gateway_payout_ref, created_at, processed_at, worker_profiles(branch_id, users(full_name))')
+        .order('created_at', { ascending: false })
+        .limit(100),
+      this.db
+        .from('refund_requests')
+        .select('refund_id, payment_id, dispute_id, refund_amount, reason, status, approval_id, gateway_refund_id, created_at, refunded_at, payments(branch_id)')
+        .order('created_at', { ascending: false })
+        .limit(100),
+      this.db
+        .from('reconciliation_runs')
+        .select('run_id, period_start, period_end, total_payments, total_worker_earnings, total_skavia_fee, total_refunds, total_payouts, variance_amount, status, notes, created_at')
+        .order('created_at', { ascending: false })
+        .limit(20),
     ]);
 
     const payments = (payRes.data ?? [])
@@ -52,22 +67,114 @@ export class SupabaseFinanceStore {
 
     const completedPayments = payments.filter((p) => p.status === 'Completed');
     const approvals = (appRes.data ?? []).filter(
-      (a) => !branchFilter || (a.branch_id && branchFilter.includes(a.branch_id))
+      (a) => !branchFilter || !a.branch_id || branchFilter.includes(a.branch_id)
     );
+
+    const payoutRequests = (payoutsRes.data ?? [])
+      .filter((r) => {
+        if (!branchFilter) return true;
+        const wp = firstJoined(r.worker_profiles) as { branch_id?: string | null } | null;
+        return Boolean(wp?.branch_id && branchFilter.includes(wp.branch_id));
+      })
+      .map((r) => {
+        const wp = firstJoined(r.worker_profiles) as {
+          users?: { full_name?: string } | Array<{ full_name?: string }>;
+        } | null;
+        const wu = wp?.users ? (Array.isArray(wp.users) ? wp.users[0] : wp.users) : null;
+        return {
+          payout_id: r.payout_id,
+          worker_profile_id: r.worker_profile_id,
+          worker_name: wu?.full_name ?? 'Verified Specialist',
+          amount: Number(r.amount ?? 0),
+          channel: r.channel,
+          destination_masked: r.destination_masked,
+          status: r.status,
+          approval_id: r.approval_id ?? null,
+          gateway_payout_ref: r.gateway_payout_ref ?? null,
+          created_at: r.created_at,
+          processed_at: r.processed_at ?? null,
+        };
+      });
+
+    const refundRequests = (refundsRes.data ?? [])
+      .filter((r) => {
+        if (!branchFilter) return true;
+        const pay = firstJoined(r.payments) as { branch_id?: string | null } | null;
+        return Boolean(pay?.branch_id && branchFilter.includes(pay.branch_id));
+      })
+      .map((r) => ({
+        refund_id: r.refund_id,
+        payment_id: r.payment_id,
+        dispute_id: r.dispute_id ?? null,
+        refund_amount: Number(r.refund_amount ?? 0),
+        reason: r.reason,
+        status: r.status,
+        approval_id: r.approval_id ?? null,
+        gateway_refund_id: r.gateway_refund_id ?? null,
+        created_at: r.created_at,
+        refunded_at: r.refunded_at ?? null,
+      }));
+
+    const earningsFiltered = (earnRes.data ?? []).filter((e) => {
+      if (!branchFilter) return true;
+      const wp = firstJoined(e.worker_profiles) as { branch_id?: string | null } | null;
+      return Boolean(wp?.branch_id && branchFilter.includes(wp.branch_id));
+    });
+
+    const pendingPayoutsAmount = payoutRequests
+      .filter((r) => r.status === 'Requested' || r.status === 'PendingApproval' || r.status === 'Approved')
+      .reduce((s, r) => s + r.amount, 0);
+
+    const pendingRefundsAmount = refundRequests
+      .filter((r) => r.status === 'Requested' || r.status === 'Approved')
+      .reduce((s, r) => s + r.refund_amount, 0);
 
     return {
       summary: {
         completedPaymentsTotal: completedPayments.reduce((s, p) => s + p.total_amount, 0),
         skaviaFeeTotal: completedPayments.reduce((s, p) => s + p.skavia_fee, 0),
-        workerEarningsTotal: (earnRes.data ?? []).reduce((s, e) => s + Number(e.amount ?? 0), 0),
+        workerEarningsTotal: earningsFiltered
+          .filter((e) => e.status !== 'Reversed')
+          .reduce((s, e) => s + Number(e.amount ?? 0), 0),
         pendingApprovalsCount: approvals.filter((a) => a.status === 'Pending').length,
-        pendingPayoutsAmount: (payoutsRes.data ?? []).reduce((s, r) => s + Number(r.amount ?? 0), 0),
-        pendingRefundsAmount: (refundsRes.data ?? []).reduce((s, r) => s + Number(r.refund_amount ?? 0), 0),
+        pendingPayoutsAmount,
+        pendingRefundsAmount,
       },
       payments,
       approvals: approvals as FinanceLedgerSnapshot['approvals'],
       commissionRules: (rulesRes.data ?? []) as FinanceLedgerSnapshot['commissionRules'],
+      payoutRequests,
+      refundRequests,
+      reconciliationRuns: (reconRes.data ?? []).map((r) => ({
+        run_id: r.run_id,
+        period_start: r.period_start,
+        period_end: r.period_end,
+        total_payments: Number(r.total_payments ?? 0),
+        total_worker_earnings: Number(r.total_worker_earnings ?? 0),
+        total_skavia_fee: Number(r.total_skavia_fee ?? 0),
+        total_refunds: Number(r.total_refunds ?? 0),
+        total_payouts: Number(r.total_payouts ?? 0),
+        variance_amount: Number(r.variance_amount ?? 0),
+        status: r.status,
+        notes: r.notes ?? null,
+        created_at: r.created_at,
+      })),
     };
+  }
+
+  async getApprovalRequestById(
+    approvalId: string
+  ): Promise<FinanceLedgerSnapshot['approvals'][number] | null> {
+    const { data, error } = await this.db
+      .from('maker_checker_approvals')
+      .select(
+        'approval_id, action_type, entity_type, entity_id, branch_id, payload, idempotency_key, status, maker_user_id, checker_user_id, maker_reason, checker_notes, created_at, decided_at'
+      )
+      .eq('approval_id', approvalId)
+      .maybeSingle();
+
+    if (error || !data) return null;
+    return data as FinanceLedgerSnapshot['approvals'][number];
   }
 
   async createApprovalRequest(input: {
@@ -80,12 +187,76 @@ export class SupabaseFinanceStore {
     makerUserId: string;
     makerReason: string;
   }) {
+    const { data: existingDup } = await this.db
+      .from('maker_checker_approvals')
+      .select('approval_id, status')
+      .eq('idempotency_key', input.idempotencyKey)
+      .maybeSingle();
+
+    if (existingDup) return existingDup;
+
+    let effectiveEntityId = input.entityId;
+    if (input.actionType === 'PAYOUT_APPROVAL') {
+      const { data: payoutRow } = await this.db
+        .from('payout_requests')
+        .select('payout_id, status, amount')
+        .eq('payout_id', input.entityId)
+        .maybeSingle();
+      if (!payoutRow) {
+        throw new Error('Target payout_request was not found.');
+      }
+      if (payoutRow.status === 'Disbursed' || payoutRow.status === 'Rejected') {
+        throw new Error(`Payout request is already ${payoutRow.status}.`);
+      }
+    } else if (input.actionType === 'REFUND_APPROVAL') {
+      const { data: refundRow } = await this.db
+        .from('refund_requests')
+        .select('refund_id, status')
+        .eq('refund_id', input.entityId)
+        .maybeSingle();
+
+      if (!refundRow) {
+        // Also support creating a refund_request directly from a target payment_id
+        const { data: payRow } = await this.db
+          .from('payments')
+          .select('payment_id, total_amount, status')
+          .eq('payment_id', input.entityId)
+          .maybeSingle();
+        if (!payRow) {
+          throw new Error('Target refund_request or payment was not found.');
+        }
+        if (payRow.status !== 'Completed') {
+          throw new Error(`Only Completed payments can be refunded (current status: ${payRow.status}).`);
+        }
+        const refundAmt = Number(input.payload.amount ?? payRow.total_amount);
+        if (refundAmt <= 0 || refundAmt > Number(payRow.total_amount)) {
+          throw new Error('Refund amount exceeds original completed payment total.');
+        }
+        const { data: insertedRefund, error: refInsErr } = await this.db
+          .from('refund_requests')
+          .insert({
+            payment_id: payRow.payment_id,
+            refund_amount: refundAmt,
+            reason: input.makerReason,
+            status: 'Requested',
+            idempotency_key: `refund-${input.idempotencyKey}`,
+            requested_by: input.makerUserId,
+          })
+          .select('refund_id')
+          .single();
+        if (refInsErr || !insertedRefund) {
+          throw new Error(refInsErr?.message ?? 'Failed creating refund_request record');
+        }
+        effectiveEntityId = insertedRefund.refund_id;
+      }
+    }
+
     const { data, error } = await this.db
       .from('maker_checker_approvals')
       .insert({
         action_type: input.actionType,
         entity_type: input.entityType,
-        entity_id: input.entityId,
+        entity_id: effectiveEntityId,
         branch_id: input.branchId,
         payload: input.payload,
         idempotency_key: input.idempotencyKey,
@@ -97,6 +268,20 @@ export class SupabaseFinanceStore {
       .single();
 
     if (error || !data) throw new Error(error?.message ?? 'Failed creating approval request');
+
+    if (input.actionType === 'PAYOUT_APPROVAL') {
+      await this.db
+        .from('payout_requests')
+        .update({ approval_id: data.approval_id, status: 'PendingApproval' })
+        .eq('payout_id', effectiveEntityId)
+        .in('status', ['Requested', 'PendingApproval']);
+    } else if (input.actionType === 'REFUND_APPROVAL') {
+      await this.db
+        .from('refund_requests')
+        .update({ approval_id: data.approval_id })
+        .eq('refund_id', effectiveEntityId);
+    }
+
     return data;
   }
 
@@ -108,7 +293,7 @@ export class SupabaseFinanceStore {
   }) {
     const { data: existing, error: fetchErr } = await this.db
       .from('maker_checker_approvals')
-      .select('approval_id, status, maker_user_id, action_type, branch_id, payload')
+      .select('approval_id, status, maker_user_id, action_type, entity_id, branch_id, payload')
       .eq('approval_id', input.approvalId)
       .single();
 
@@ -120,67 +305,361 @@ export class SupabaseFinanceStore {
       throw new Error('Maker-Checker violation: requester cannot approve own request');
     }
 
+    const now = new Date().toISOString();
     const { error: updErr } = await this.db
       .from('maker_checker_approvals')
       .update({
         status: input.decision,
         checker_user_id: input.checkerUserId,
         checker_notes: input.checkerNotes,
-        decided_at: new Date().toISOString(),
-        executed_at: input.decision === 'Approved' ? new Date().toISOString() : null,
+        decided_at: now,
+        executed_at: input.decision === 'Approved' ? now : null,
       })
       .eq('approval_id', input.approvalId)
       .eq('status', 'Pending');
 
     if (updErr) throw new Error(updErr.message);
 
-    if (input.decision === 'Approved') {
-      if (existing.action_type === 'COMMISSION_CHANGE') {
-        const feePercent = Number((existing.payload as { feePercent?: number })?.feePercent ?? 0.15);
-        await this.db.from('commission_rules').insert({
-          branch_id: existing.branch_id,
-          fee_percent: feePercent,
-          is_active: true,
-          approved_by: input.checkerUserId,
-          approval_id: input.approvalId,
-        });
-      } else if (existing.action_type === 'REFUND_APPROVAL') {
-        await this.db.from('refund_requests').update({ status: 'Approved' }).eq('approval_id', input.approvalId);
+    let executionDetail: string | undefined;
+
+    if (input.decision === 'Rejected') {
+      if (existing.action_type === 'REFUND_APPROVAL') {
+        await this.db
+          .from('refund_requests')
+          .update({ status: 'Rejected' })
+          .or(`approval_id.eq.${input.approvalId},refund_id.eq.${existing.entity_id}`);
       } else if (existing.action_type === 'PAYOUT_APPROVAL') {
-        await this.db.from('payout_requests').update({ status: 'Approved' }).eq('approval_id', input.approvalId);
+        await this.db
+          .from('payout_requests')
+          .update({ status: 'Rejected' })
+          .or(`approval_id.eq.${input.approvalId},payout_id.eq.${existing.entity_id}`);
+      }
+      return { approval_id: input.approvalId, status: input.decision };
+    }
+
+    if (existing.action_type === 'COMMISSION_CHANGE') {
+      const payload = existing.payload as Record<string, unknown>;
+      const feePercent = Number(payload?.fee_percent ?? payload?.feePercent ?? 0.15);
+
+      // Deactivate previous active rules in the matching branch scope
+      const deactQuery = this.db.from('commission_rules').update({ is_active: false }).eq('is_active', true);
+      if (existing.branch_id) {
+        await deactQuery.eq('branch_id', existing.branch_id);
+      } else {
+        await deactQuery.is('branch_id', null);
+      }
+
+      await this.db.from('commission_rules').insert({
+        branch_id: existing.branch_id,
+        fee_percent: feePercent,
+        is_active: true,
+        effective_from: now,
+        approved_by: input.checkerUserId,
+        approval_id: input.approvalId,
+      });
+      executionDetail = `Activated commission rate ${(feePercent * 100).toFixed(1)}%.`;
+    } else if (existing.action_type === 'PAYOUT_APPROVAL') {
+      const { data: payoutRow } = await this.db
+        .from('payout_requests')
+        .select('payout_id, amount, channel, destination_masked')
+        .or(`approval_id.eq.${input.approvalId},payout_id.eq.${existing.entity_id}`)
+        .limit(1)
+        .maybeSingle();
+
+      if (payoutRow) {
+        await this.db
+          .from('payout_requests')
+          .update({ status: 'Approved', approval_id: input.approvalId })
+          .eq('payout_id', payoutRow.payout_id);
+
+        const prep = prepareWorkerPayoutDisbursement({
+          payoutId: payoutRow.payout_id,
+          channel: payoutRow.channel,
+          amount: Number(payoutRow.amount ?? 0),
+          destinationMasked: payoutRow.destination_masked,
+        });
+        executionDetail = prep.note;
+      }
+    } else if (existing.action_type === 'REFUND_APPROVAL') {
+      executionDetail = await this.executeApprovedRefund(input.approvalId, existing.entity_id, input.checkerNotes);
+    }
+
+    return { approval_id: input.approvalId, status: input.decision, executionDetail };
+  }
+
+  private async executeApprovedRefund(
+    approvalId: string,
+    entityId: string,
+    checkerNotes: string
+  ): Promise<string> {
+    const { data: refundRow } = await this.db
+      .from('refund_requests')
+      .select('refund_id, payment_id, dispute_id, refund_amount, reason, status')
+      .or(`approval_id.eq.${approvalId},refund_id.eq.${entityId}`)
+      .limit(1)
+      .maybeSingle();
+
+    if (!refundRow) {
+      throw new Error('Linked refund_requests record not found.');
+    }
+
+    const { data: paymentRow } = await this.db
+      .from('payments')
+      .select('payment_id, client_id, service_request_id, total_amount, bank_tran_id, status')
+      .eq('payment_id', refundRow.payment_id)
+      .single();
+
+    if (!paymentRow) {
+      throw new Error('Target payment record not found for refund.');
+    }
+
+    let bankTranId = paymentRow.bank_tran_id ? String(paymentRow.bank_tran_id) : '';
+    if (!bankTranId) {
+      const { data: txRow } = await this.db
+        .from('transactions')
+        .select('bank_tran_id, gateway_tx_id')
+        .eq('payment_id', paymentRow.payment_id)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      bankTranId = String(txRow?.bank_tran_id ?? txRow?.gateway_tx_id ?? '');
+    }
+
+    const gwResult = await executeSslCommerzRefund({
+      bankTranId,
+      refundAmount: Number(refundRow.refund_amount ?? paymentRow.total_amount),
+      refundRemarks: checkerNotes || refundRow.reason,
+      refeId: refundRow.refund_id,
+    });
+
+    const now = new Date().toISOString();
+    if (!gwResult.success) {
+      await this.db
+        .from('refund_requests')
+        .update({ status: 'Failed' })
+        .eq('refund_id', refundRow.refund_id);
+      await this.db
+        .from('maker_checker_approvals')
+        .update({ status: 'Failed', checker_notes: `${checkerNotes} | Gateway error: ${gwResult.errorReason}` })
+        .eq('approval_id', approvalId);
+      throw new Error(gwResult.errorReason ?? 'SSLCommerz gateway refund execution failed.');
+    }
+
+    await this.db
+      .from('refund_requests')
+      .update({
+        status: 'Refunded',
+        approval_id: approvalId,
+        gateway_refund_id: gwResult.refundRefId,
+        refunded_at: now,
+      })
+      .eq('refund_id', refundRow.refund_id);
+
+    await this.db
+      .from('payments')
+      .update({ status: 'Refunded' })
+      .eq('payment_id', paymentRow.payment_id);
+
+    if (paymentRow.service_request_id) {
+      await this.db
+        .from('service_requests')
+        .update({ payment_status: 'Refunded', escrow_status: 'Refunded', updated_at: now })
+        .eq('service_request_id', paymentRow.service_request_id);
+    }
+
+    // Void unreleased worker earnings for refunded payment
+    await this.db
+      .from('worker_earnings')
+      .update({ status: 'Reversed' })
+      .eq('payment_id', paymentRow.payment_id)
+      .in('status', ['Pending', 'Available']);
+
+    await this.db.from('transactions').insert({
+      payment_id: paymentRow.payment_id,
+      gateway_name: 'sslcommerz_refund',
+      gateway_tx_id: gwResult.refundRefId ?? refundRow.refund_id,
+      bank_tran_id: bankTranId,
+      amount: -Number(refundRow.refund_amount),
+      status: 'Refunded',
+      raw_gateway_payload: gwResult.raw,
+      created_at: now,
+    });
+
+    await this.db.from('notifications').insert({
+      user_id: paymentRow.client_id,
+      title: 'Refund Issued',
+      body: `৳${Number(refundRow.refund_amount).toFixed(0)} has been refunded via SSLCommerz (Ref: ${gwResult.refundRefId}).`,
+      type: 'refund_issued',
+      reference_id: refundRow.refund_id,
+    });
+
+    return `SSLCommerz refund executed (Ref: ${gwResult.refundRefId}).`;
+  }
+
+  async settlePayoutRequest(input: {
+    payoutId: string;
+    actorUserId: string;
+    gatewayPayoutRef: string;
+    notes?: string;
+  }) {
+    const { data: payout, error: pErr } = await this.db
+      .from('payout_requests')
+      .select('payout_id, worker_profile_id, amount, channel, destination_masked, status')
+      .eq('payout_id', input.payoutId)
+      .single();
+
+    if (pErr || !payout) throw new Error('Payout request not found.');
+    if (payout.status !== 'Approved') {
+      throw new Error(`Payout must be Approved by Maker-Checker before settlement (current: ${payout.status}).`);
+    }
+
+    const now = new Date().toISOString();
+    const { error: updErr } = await this.db
+      .from('payout_requests')
+      .update({
+        status: 'Disbursed',
+        gateway_payout_ref: input.gatewayPayoutRef,
+        processed_at: now,
+      })
+      .eq('payout_id', input.payoutId)
+      .eq('status', 'Approved');
+    if (updErr) throw new Error(updErr.message);
+
+    // FIFO transition of Available worker_earnings up to payout.amount
+    let remaining = Number(payout.amount);
+    let settledCount = 0;
+    const { data: availRows } = await this.db
+      .from('worker_earnings')
+      .select('earning_id, amount')
+      .eq('worker_profile_id', payout.worker_profile_id)
+      .eq('status', 'Available')
+      .order('created_at', { ascending: true });
+
+    for (const row of availRows ?? []) {
+      if (remaining <= 0.009) break;
+      const rowAmt = Number(row.amount ?? 0);
+      if (rowAmt <= remaining + 0.009) {
+        await this.db
+          .from('worker_earnings')
+          .update({ status: 'Withdrawn', payout_id: input.payoutId })
+          .eq('earning_id', row.earning_id);
+        remaining -= rowAmt;
+        settledCount++;
+      } else {
+        // Partial deduction from an earning row: keep remainder Available & split withdrawn record
+        const leftover = Number((rowAmt - remaining).toFixed(2));
+        await this.db
+          .from('worker_earnings')
+          .update({ amount: leftover })
+          .eq('earning_id', row.earning_id);
+        await this.db.from('worker_earnings').insert({
+          worker_profile_id: payout.worker_profile_id,
+          amount: Number(remaining.toFixed(2)),
+          status: 'Withdrawn',
+          payout_id: input.payoutId,
+          created_at: now,
+        });
+        remaining = 0;
+        settledCount++;
       }
     }
 
-    return { approval_id: input.approvalId, status: input.decision };
+    const { data: wp } = await this.db
+      .from('worker_profiles')
+      .select('user_id')
+      .eq('worker_profile_id', payout.worker_profile_id)
+      .maybeSingle();
+
+    if (wp?.user_id) {
+      await this.db.from('notifications').insert({
+        user_id: wp.user_id,
+        title: 'Payout Disbursed',
+        body: `৳${Number(payout.amount).toFixed(0)} sent to ${payout.channel} (${payout.destination_masked}). Ref: ${input.gatewayPayoutRef}.`,
+        type: 'payout_disbursed',
+        reference_id: input.payoutId,
+      });
+    }
+
+    return {
+      payout_id: input.payoutId,
+      status: 'Disbursed',
+      gateway_payout_ref: input.gatewayPayoutRef,
+      settled_earnings_count: settledCount,
+    };
   }
 
-  async runReconciliation(actorUserId: string) {
-    const { data: payments } = await this.db
-      .from('payments')
-      .select('payment_id, total_amount, skavia_fee, status')
-      .eq('status', 'Completed');
-    const { data: invoices } = await this.db
-      .from('invoices')
-      .select('payment_id, worker_amount, skavia_fee, total_amount');
+  async runReconciliation(
+    actorUserId: string,
+    options?: { periodStart?: string; periodEnd?: string; branchFilter?: string[] | null }
+  ) {
+    const periodEnd = options?.periodEnd ?? new Date().toISOString();
+    const periodStart =
+      options?.periodStart ?? new Date(new Date(periodEnd).getTime() - 30 * 86400 * 1000).toISOString();
 
-    const totalPayments = (payments ?? []).reduce((s, p) => s + Number(p.total_amount ?? 0), 0);
-    const totalSkaviaFee = (payments ?? []).reduce((s, p) => s + Number(p.skavia_fee ?? 0), 0);
-    const totalInvoices = (invoices ?? []).reduce((s, i) => s + Number(i.total_amount ?? 0), 0);
-    const variance = Number(Math.abs(totalPayments - totalInvoices).toFixed(2));
+    const [{ data: payments }, { data: invoices }, { data: refunds }, { data: payouts }] = await Promise.all([
+      this.db
+        .from('payments')
+        .select('payment_id, branch_id, total_amount, skavia_fee, status, created_at')
+        .in('status', ['Completed', 'Refunded'])
+        .gte('created_at', periodStart)
+        .lte('created_at', periodEnd),
+      this.db
+        .from('invoices')
+        .select('payment_id, worker_amount, skavia_fee, total_amount, issued_at')
+        .gte('issued_at', periodStart)
+        .lte('issued_at', periodEnd),
+      this.db
+        .from('refund_requests')
+        .select('refund_amount, status, refunded_at')
+        .eq('status', 'Refunded')
+        .gte('refunded_at', periodStart)
+        .lte('refunded_at', periodEnd),
+      this.db
+        .from('payout_requests')
+        .select('amount, status, processed_at')
+        .eq('status', 'Disbursed')
+        .gte('processed_at', periodStart)
+        .lte('processed_at', periodEnd),
+    ]);
+
+    const branchFilter = options?.branchFilter ?? null;
+    const scopedPayments = (payments ?? []).filter(
+      (p) => !branchFilter || (p.branch_id && branchFilter.includes(p.branch_id))
+    );
+    const scopedPaymentIds = new Set(scopedPayments.map((p) => p.payment_id));
+    const scopedInvoices = (invoices ?? []).filter(
+      (i) => !branchFilter || scopedPaymentIds.has(i.payment_id)
+    );
+
+    const totalPayments = scopedPayments
+      .filter((p) => p.status === 'Completed')
+      .reduce((s, p) => s + Number(p.total_amount ?? 0), 0);
+    const totalSkaviaFee = scopedPayments
+      .filter((p) => p.status === 'Completed')
+      .reduce((s, p) => s + Number(p.skavia_fee ?? 0), 0);
+    const totalRefunds = (refunds ?? []).reduce((s, r) => s + Number(r.refund_amount ?? 0), 0);
+    const totalPayouts = (payouts ?? []).reduce((s, r) => s + Number(r.amount ?? 0), 0);
+    const totalInvoices = scopedInvoices.reduce((s, i) => s + Number(i.total_amount ?? 0), 0);
+    const variance = Number(Math.abs(totalPayments + totalRefunds - totalInvoices).toFixed(2));
     const status = variance <= 0.01 ? 'Matched' : 'VarianceDetected';
 
     const { data, error } = await this.db
       .from('reconciliation_runs')
       .insert({
-        period_start: new Date(Date.now() - 30 * 86400 * 1000).toISOString(),
-        period_end: new Date().toISOString(),
+        period_start: periodStart,
+        period_end: periodEnd,
         total_payments: totalPayments,
         total_worker_earnings: totalPayments - totalSkaviaFee,
         total_skavia_fee: totalSkaviaFee,
+        total_refunds: totalRefunds,
+        total_payouts: totalPayouts,
         variance_amount: variance,
         status,
         run_by: actorUserId,
-        notes: status === 'Matched' ? 'Completed payments match settled invoices.' : 'Variance detected between payments and invoices.',
+        notes:
+          status === 'Matched'
+            ? `Matched across ${scopedPayments.length} settled payments in window.`
+            : `Variance ৳${variance.toFixed(2)} detected between payments and invoices in window.`,
       })
       .select('run_id, status, variance_amount')
       .single();
@@ -189,4 +668,3 @@ export class SupabaseFinanceStore {
     return { run_id: data.run_id, status: data.status, variance_amount: Number(data.variance_amount) };
   }
 }
-

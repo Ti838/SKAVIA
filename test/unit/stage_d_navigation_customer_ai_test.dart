@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:skavia/app/config/app_config.dart';
 import 'package:skavia/app/router/app_router.dart';
 import 'package:skavia/app/router/app_routes.dart';
 import 'package:skavia/app/theme/app_theme.dart';
@@ -397,8 +396,7 @@ void main() {
           addTearDown(() => tester.view.resetPhysicalSize());
 
           const baseRate = 2000.0;
-          const expectedFee = baseRate * AppConfig.skaviaPlatformFeePercent;
-          const expectedTotal = baseRate + expectedFee;
+          const expectedTotal = baseRate; // Option A: 0% client surcharge
 
           await tester.pumpWidget(
             wrapScreen(
@@ -416,6 +414,7 @@ void main() {
           await tester.pump(const Duration(milliseconds: 150));
           expect(find.byType(BookingPaymentDetailsCard), findsOneWidget);
           expect(find.text('SKAVIA Management Fee (15%)'), findsOneWidget);
+          expect(find.text('Client Booking Surcharge'), findsOneWidget);
           expect(
             find.text(Formatters.formatCurrency(expectedTotal)),
             findsWidgets,

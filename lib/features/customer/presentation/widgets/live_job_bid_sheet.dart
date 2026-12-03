@@ -157,18 +157,39 @@ class _LiveJobBidSheetState extends State<LiveJobBidSheet> {
         return;
       }
 
-      await client.from(DatabaseTables.serviceRequests).insert({
-        'requirement_id': widget.job.id,
-        'client_id': clientId,
-        'worker_profile_id': workerProfileId,
-        'status': 'Requested',
-        'agreed_price': proposedPrice,
-        'service_notes':
-            'Bid Proposal: $note | ETA: ${_arrivalController.text.trim()}',
-        'scheduled_at': DateTime.now()
-            .add(const Duration(hours: 1))
-            .toIso8601String(),
-      });
+      final insertedReq = await client
+          .from(DatabaseTables.serviceRequests)
+          .insert({
+            'requirement_id': widget.job.id,
+            'client_id': clientId,
+            'worker_profile_id': workerProfileId,
+            'status': 'Requested',
+            'payment_status': 'Unpaid',
+            'escrow_status': 'None',
+            'agreed_price': proposedPrice,
+            'service_notes':
+                'Bid Proposal: $note | ETA: ${_arrivalController.text.trim()}',
+            'scheduled_at': DateTime.now()
+                .add(const Duration(hours: 1))
+                .toIso8601String(),
+          })
+          .select('service_request_id')
+          .maybeSingle();
+
+      // Best-effort real notification for client (non-fatal if RLS requires trigger).
+      final reqId = insertedReq?['service_request_id']?.toString();
+      if (reqId != null && UuidUtil.isValidUuid(reqId)) {
+        try {
+          await client.from(DatabaseTables.notifications).insert({
+            'user_id': clientId,
+            'title': 'New Bid on "${widget.job.title}"',
+            'body':
+                'A verified specialist proposed ৳ ${proposedPrice.toStringAsFixed(0)} (ETA: ${_arrivalController.text.trim()}).',
+            'type': 'bid_received',
+            'reference_id': reqId,
+          });
+        } catch (_) {}
+      }
 
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);

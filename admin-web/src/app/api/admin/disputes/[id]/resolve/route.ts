@@ -33,6 +33,7 @@ export async function POST(
         status: input.status,
         resolution: input.resolution,
         noteType: input.noteType,
+        recommendedRefundAmount: input.recommendedRefundAmount,
       });
 
       await recordAdminAudit(repo, {

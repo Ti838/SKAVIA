@@ -104,19 +104,28 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
 
       final client = tryGetSupabaseClient();
       if (client != null && userId != null) {
+        final dbActiveMode = selectedRole == 'worker'
+            ? 'worker'
+            : (selectedRole == 'enterprise' ? 'enterprise' : 'client');
+        try {
+          await client.from(DatabaseTables.users).update({
+            'active_mode': dbActiveMode,
+            'updated_at': DateTime.now().toIso8601String(),
+          }).eq('user_id', userId);
+        } catch (_) {}
+
         if (selectedRole == 'customer' || selectedRole == 'enterprise') {
           await client.from(DatabaseTables.customerProfiles).upsert({
-            'customer_id': userId,
+            'user_id': userId,
             'customer_type': customerType,
             'company_name': selectedRole == 'enterprise' ? '' : null,
-            'updated_at': DateTime.now().toIso8601String(),
-          }, onConflict: 'customer_id');
+          }, onConflict: 'user_id');
         } else if (selectedRole == 'worker') {
           await client.from(DatabaseTables.workerProfiles).upsert({
-            'worker_profile_id': userId,
+            'user_id': userId,
             'title': 'Certified Technician',
             'updated_at': DateTime.now().toIso8601String(),
-          }, onConflict: 'worker_profile_id');
+          }, onConflict: 'user_id');
         }
 
         try {
@@ -124,17 +133,22 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
               .from(DatabaseTables.roles)
               .select('role_id, role_name')
               .limit(20);
+          final targetRoleName = switch (selectedRole) {
+            'worker' => 'worker',
+            'enterprise' => _corporateSubtype.toLowerCase() == 'organization'
+                ? 'organization'
+                : 'business client',
+            _ => 'individual customer',
+          };
           final matched = (roleRows as List).firstWhere(
             (r) =>
-                (r['role_name'] as String?)?.toLowerCase() ==
-                (selectedRole == 'worker' ? 'worker' : 'customer'),
+                (r['role_name'] as String?)?.toLowerCase() == targetRoleName,
             orElse: () => null,
           );
           if (matched != null && matched['role_id'] != null) {
             await client.from(DatabaseTables.userRoles).upsert({
               'user_id': userId,
               'role_id': matched['role_id'],
-              'is_active': true,
             }, onConflict: 'user_id,role_id');
           }
         } catch (_) {}

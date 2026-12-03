@@ -15,7 +15,8 @@ enum PaymentState {
 }
 
 /// Controller managing Payment, Checkout, and Invoice operations.
-/// Strictly implements SRS Section 3.1.O (FR-O01 to FR-O05) and Section 3.1.P (FR-P01 to FR-P04).
+/// Enforces Option A pricing (0% client surcharge; 15% commission from provider payout)
+/// and backend-authoritative SSLCommerz verification.
 class PaymentController extends ChangeNotifier {
   final PaymentRemoteDataSource _remoteDataSource;
   final SslCommerzGatewayService _gatewayService;
@@ -50,6 +51,12 @@ class PaymentController extends ChangeNotifier {
   String? _gatewayPageUrl;
   String? get gatewayPageUrl => _gatewayPageUrl;
 
+  String? _tranId;
+  String? get tranId => _tranId;
+
+  SslCommerzInitResult? _lastSessionResult;
+  SslCommerzInitResult? get lastSessionResult => _lastSessionResult;
+
   // Platform Fee Percentage (Default 15% from AppConfig)
   double _platformFeePercentage = AppConfig.skaviaPlatformFeePercent;
   double get platformFeePercentage => _platformFeePercentage;
@@ -59,8 +66,9 @@ class PaymentController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Calculates fee split transparently (SRS FR-O01 & FR-P01)
-  /// Total Amount = Worker Amount + SKAVIA Fee
+  /// Calculates Option A fee split transparently (SRS FR-O01 & FR-P01):
+  /// Client pays agreed price (0% client surcharge); 15% platform commission comes out of payout.
+  /// Total Amount = Worker Amount + SKAVIA Fee.
   Map<String, double> calculateFeeSplit(double totalAmount) {
     final skaviaFee = totalAmount * _platformFeePercentage;
     final workerAmount = totalAmount - skaviaFee;
@@ -71,7 +79,132 @@ class PaymentController extends ChangeNotifier {
     };
   }
 
-  /// 1. Initialize a pending payment in Supabase and initiate SSLCommerz session
+  /// Primary production flow: creates/reuses an authoritative server-side payment
+  /// row and SSLCommerz v4 hosted checkout session via `create-sslcommerz-session`.
+  Future<SslCommerzInitResult?> initiateServerCheckout({
+    required String clientId,
+    String? serviceRequestId,
+    String? projectId,
+    required String preferredChannel,
+    String serviceTitle = 'SKAVIA On-Demand Service',
+    String? idempotencyKey,
+  }) async {
+    if (isLoading) {
+      return null;
+    }
+
+    _state = PaymentState.loading;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final result = await _gatewayService.createServerSession(
+        serviceRequestId: serviceRequestId,
+        projectId: projectId,
+        preferredChannel: preferredChannel,
+        serviceTitle: serviceTitle,
+        idempotencyKey: idempotencyKey,
+      );
+      _lastSessionResult = result;
+
+      if (!result.isSuccess || result.paymentId == null) {
+        _state = PaymentState.failed;
+        _errorMessage =
+            result.errorMessage ?? 'Failed to initialize payment session.';
+        notifyListeners();
+        return result;
+      }
+
+      final totalAmount = result.totalAmount ?? 0.0;
+      final skaviaFee =
+          result.skaviaFee ?? (totalAmount * _platformFeePercentage);
+
+      _currentPayment = PaymentModel(
+        paymentId: result.paymentId!,
+        serviceRequestId: serviceRequestId,
+        projectId: projectId,
+        clientId: clientId,
+        totalAmount: totalAmount,
+        skaviaFee: skaviaFee,
+        status: result.alreadyCompleted ? 'Completed' : 'Pending',
+        createdAt: DateTime.now(),
+      );
+      _tranId = result.tranId;
+      _gatewayPageUrl = result.gatewayUrl;
+
+      if (result.alreadyCompleted) {
+        await verifyGatewayReturn(paymentId: result.paymentId!);
+        return result;
+      }
+
+      _state = PaymentState.sessionCreated;
+      notifyListeners();
+      return result;
+    } catch (e) {
+      _state = PaymentState.failed;
+      _errorMessage = 'Payment initialization failed: $e';
+      notifyListeners();
+      return SslCommerzInitResult(isSuccess: false, errorMessage: _errorMessage);
+    }
+  }
+
+  /// Authoritatively verifies backend IPN settlement after returning from GatewayWebViewScreen.
+  /// Never marks a payment completed from a WebView redirect alone.
+  Future<bool> verifyGatewayReturn({
+    required String paymentId,
+    int maxAttempts = 8,
+    Duration retryInterval = const Duration(milliseconds: 1500),
+  }) async {
+    if (paymentId.trim().isEmpty) {
+      _errorMessage = 'No active payment session found.';
+      _state = PaymentState.failed;
+      notifyListeners();
+      return false;
+    }
+
+    _state = PaymentState.processing;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final settled = await _remoteDataSource.verifyBackendSettlement(
+        paymentId: paymentId,
+        maxAttempts: maxAttempts,
+        retryInterval: retryInterval,
+      );
+
+      if (settled != null) {
+        _currentPayment = settled.payment;
+        _currentTransaction = settled.transaction;
+        _currentInvoice = settled.invoice;
+        _currentWorkerEarning = settled.workerEarning;
+        _state = PaymentState.success;
+        notifyListeners();
+        return true;
+      }
+
+      final latest = await _remoteDataSource.getPayment(paymentId);
+      if (latest != null) {
+        _currentPayment = latest;
+      }
+      _state = PaymentState.failed;
+      if (latest?.status == 'Failed' || latest?.status == 'Cancelled') {
+        _errorMessage = 'Payment was declined or cancelled at SSLCommerz.';
+      } else {
+        _errorMessage =
+            'Gateway verification is still pending server IPN confirmation. Tap "Re-check Status" in a moment.';
+      }
+      notifyListeners();
+      return false;
+    } catch (e) {
+      _state = PaymentState.failed;
+      _errorMessage = 'Unable to verify backend settlement: $e';
+      notifyListeners();
+      return false;
+    }
+  }
+
+  /// Compatibility method used by security/unit suites and legacy callers.
   Future<String?> initiateCheckout({
     required String clientId,
     String? serviceRequestId,
@@ -83,7 +216,6 @@ class PaymentController extends ChangeNotifier {
     String? workerProfileId,
     String serviceTitle = 'SKAVIA On-Demand Service',
   }) async {
-    // Prevent accidental duplicate payment attempts from repeated button presses
     if (isLoading) {
       return null;
     }
@@ -96,7 +228,6 @@ class PaymentController extends ChangeNotifier {
       final feeSplit = calculateFeeSplit(totalAmount);
       final skaviaFee = feeSplit['skaviaFee']!;
 
-      // 1. Record pending payment in Supabase (FR-O02)
       _currentPayment = await _remoteDataSource.createPendingPayment(
         clientId: clientId,
         serviceRequestId: serviceRequestId,
@@ -106,8 +237,8 @@ class PaymentController extends ChangeNotifier {
       );
 
       final tranId = 'SKV-${DateTime.now().millisecondsSinceEpoch}';
+      _tranId = tranId;
 
-      // 2. Call SSLCommerz Gateway API
       final result = await _gatewayService.initiatePayment(
         tranId: tranId,
         totalAmount: totalAmount,
@@ -116,10 +247,13 @@ class PaymentController extends ChangeNotifier {
         customerPhone: customerPhone,
         productName: serviceTitle,
         paymentId: _currentPayment!.paymentId,
+        serviceRequestId: serviceRequestId,
+        projectId: projectId,
       );
 
       if (result.isSuccess && result.gatewayUrl != null) {
         _gatewayPageUrl = result.gatewayUrl;
+        _tranId = result.tranId ?? tranId;
         _state = PaymentState.sessionCreated;
         notifyListeners();
         return _gatewayPageUrl;
@@ -139,8 +273,7 @@ class PaymentController extends ChangeNotifier {
     }
   }
 
-  /// 2. Authoritatively verify backend settlement when user returns from SSLCommerz WebView
-  /// Never marks payment completed solely on browser/app redirect.
+  /// Authoritatively verify backend settlement (legacy entrypoint).
   Future<bool> handlePaymentSuccess({
     required String gatewayTxId,
     required String gatewayName,
@@ -158,7 +291,6 @@ class PaymentController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      // Step A: Check if authoritative server-side IPN has already settled this payment
       final backendSettlement = await _remoteDataSource.verifyBackendSettlement(
         paymentId: _currentPayment!.paymentId,
         maxAttempts: 3,
@@ -175,7 +307,6 @@ class PaymentController extends ChangeNotifier {
         return true;
       }
 
-      // Step B: Attempt remote RPC if configured (fails safely if client-role RPC is revoked)
       final feeSplit = calculateFeeSplit(_currentPayment!.totalAmount);
       final workerAmount = feeSplit['workerAmount']!;
       final skaviaFee = feeSplit['skaviaFee']!;
@@ -207,7 +338,7 @@ class PaymentController extends ChangeNotifier {
     }
   }
 
-  /// Authoritatively check payment status from backend (for app reopen, refresh, or delayed callback)
+  /// Authoritatively check payment status from backend (for app reopen, refresh, or delayed callback).
   Future<PaymentModel?> checkPaymentStatus(String paymentId) async {
     final payment = await _remoteDataSource.getPayment(paymentId);
     if (payment != null) {
@@ -220,7 +351,7 @@ class PaymentController extends ChangeNotifier {
         _currentTransaction = await _remoteDataSource.getTransactionByPaymentId(
           paymentId,
         );
-      } else if (payment.status == 'Failed') {
+      } else if (payment.status == 'Failed' || payment.status == 'Cancelled') {
         _state = PaymentState.failed;
         _errorMessage = 'Payment failed at gateway.';
       }
@@ -229,7 +360,6 @@ class PaymentController extends ChangeNotifier {
     return payment;
   }
 
-  /// 3. Handle payment cancellation or failure
   void handlePaymentFailure(String reason) {
     _state = PaymentState.failed;
     _errorMessage = reason;
@@ -240,6 +370,8 @@ class PaymentController extends ChangeNotifier {
     _state = PaymentState.initial;
     _errorMessage = null;
     _gatewayPageUrl = null;
+    _tranId = null;
+    _lastSessionResult = null;
     notifyListeners();
   }
 }

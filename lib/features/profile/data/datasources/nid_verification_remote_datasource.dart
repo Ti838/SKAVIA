@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -13,6 +14,20 @@ class NidVerificationRemoteDataSource {
   static const String _cachePrefix = 'skavia_nid_status_';
 
   SupabaseClient? get _supabase => tryGetSupabaseClient();
+
+  Future<Map<String, String>> _authHeaders({bool jsonContentType = false}) async {
+    final headers = <String, String>{};
+    if (jsonContentType) {
+      headers['Content-Type'] = 'application/json';
+    }
+    try {
+      final token = await FirebaseAuth.instance.currentUser?.getIdToken();
+      if (token != null && token.isNotEmpty) {
+        headers['Authorization'] = 'Bearer $token';
+      }
+    } catch (_) {}
+    return headers;
+  }
 
   /// Reads cached status for immediate UI response
   NidVerificationStatusModel? getCachedStatus(String userId) {
@@ -32,7 +47,10 @@ class NidVerificationRemoteDataSource {
       final url = Uri.parse(
         '${AppConfig.releaseApiBaseUrl}/api/public/user/nid-verification?userId=$userId',
       );
-      final response = await http.get(url).timeout(const Duration(seconds: 10));
+      final headers = await _authHeaders();
+      final response = await http
+          .get(url, headers: headers)
+          .timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body) as Map<String, dynamic>;
@@ -99,10 +117,11 @@ class NidVerificationRemoteDataSource {
       final url = Uri.parse(
         '${AppConfig.releaseApiBaseUrl}/api/public/user/nid-verification',
       );
+      final headers = await _authHeaders(jsonContentType: true);
       final response = await http
           .post(
             url,
-            headers: {'Content-Type': 'application/json'},
+            headers: headers,
             body: jsonEncode({
               'userId': userId,
               'nidNumber': cleanNid,

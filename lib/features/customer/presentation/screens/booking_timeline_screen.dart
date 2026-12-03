@@ -49,12 +49,14 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
   // Current active step in lifecycle: 0 = Requested, 1 = Accepted, 2 = In Progress, 3 = Completed
   int _currentStep = 1;
   String? _resolvedWorkerProfileId;
+  late String _displayOtp;
   bool _isUpdating = false;
 
   @override
   void initState() {
     super.initState();
     _resolvedWorkerProfileId = widget.workerProfileId;
+    _displayOtp = widget.jobOtp;
     _loadInitialRequestState();
   }
 
@@ -68,10 +70,25 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
           .select('status, worker_profile_id')
           .eq('service_request_id', widget.requestId)
           .maybeSingle();
+      String? fetchedOtp;
+      if (_displayOtp.trim().isEmpty || _displayOtp.trim() == '----') {
+        try {
+          final otpRes = await client.rpc(
+            'get_client_job_otp',
+            params: {'p_service_request_id': widget.requestId},
+          );
+          if (otpRes is Map && otpRes['success'] == true && otpRes['otp'] != null) {
+            fetchedOtp = otpRes['otp'].toString();
+          }
+        } catch (_) {}
+      }
       if (row != null && mounted) {
         final statusStr = (row['status']?.toString() ?? '').toLowerCase();
         final wpId = row['worker_profile_id']?.toString();
         setState(() {
+          if (fetchedOtp != null && fetchedOtp.isNotEmpty) {
+            _displayOtp = fetchedOtp;
+          }
           if (wpId != null && wpId.isNotEmpty) {
             _resolvedWorkerProfileId = wpId;
           }
@@ -147,7 +164,7 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
       body: Column(
         children: [
           // Header Job OTP Security Card
-          JobOtpBannerCard(jobOtp: widget.jobOtp),
+          JobOtpBannerCard(jobOtp: _displayOtp),
           const SizedBox(height: AppDimensions.paddingSmall),
 
           // Main 32dp Curved Content Sheet

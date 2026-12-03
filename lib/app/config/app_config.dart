@@ -39,15 +39,8 @@ class AppConfig {
   static const Duration receiveTimeout = Duration(seconds: 15);
 
   // SSLCommerz Payment Gateway Configuration
-  // Inject strictly via compile-time --dart-define for sandbox or live credentials.
-  static const String sslCommerzStoreId = String.fromEnvironment(
-    'SSLCOMMERZ_STORE_ID',
-    defaultValue: '',
-  );
-  static const String sslCommerzStorePasswd = String.fromEnvironment(
-    'SSLCOMMERZ_STORE_PASSWD',
-    defaultValue: '',
-  );
+  // Merchant credentials (SSLCOMMERZ_STORE_ID / SSLCOMMERZ_STORE_PASSWD) reside
+  // strictly on Supabase Edge Functions & Next.js server routes — never on the client.
   static const bool sslCommerzIsSandbox = bool.fromEnvironment(
     'SSLCOMMERZ_IS_SANDBOX',
     defaultValue: true,
@@ -56,6 +49,8 @@ class AppConfig {
     'SSLCOMMERZ_IPN_URL',
     defaultValue: '',
   );
+  static String get sslCommerzSessionUrl =>
+      '$supabaseUrl/functions/v1/create-sslcommerz-session';
   static String get sslCommerzIpnUrl => sslCommerzIpnUrlOverride.isNotEmpty
       ? sslCommerzIpnUrlOverride
       : '$supabaseUrl/functions/v1/verify-sslcommerz-ipn';

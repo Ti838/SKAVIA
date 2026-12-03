@@ -321,6 +321,17 @@ export const ApprovalDecisionSchema = z.object({
   checkerNotes: z.string().trim().min(5).max(500),
 });
 
+export const PayoutSettleSchema = z.object({
+  gatewayPayoutRef: z.string().trim().min(4).max(120),
+  notes: z.string().trim().max(500).optional(),
+});
+
+export const RunReconciliationSchema = z.object({
+  periodStart: z.string().datetime().optional(),
+  periodEnd: z.string().datetime().optional(),
+  branchId: z.string().uuid().optional().nullable(),
+});
+
 export const AdminProvisionSchema = z.object({
   userId: z.string().trim().min(4),
   email: z.string().email(),

@@ -3,21 +3,28 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/utils/supabase_guard.dart';
+import '../../../../core/utils/uuid_util.dart';
 import '../../../../shared/widgets/app_button.dart';
 
-/// Modal bottom sheet for workers to enter customer secret 4-digit OTP to release payout
+/// Modal bottom sheet for workers to enter customer 4-digit OTP.
+/// Verifies server-side via `verify_job_otp_and_release_escrow` RPC when
+/// [serviceRequestId] is a live UUID; falls back to [expectedOtp] only in local/unit tests.
 class WorkerJobOtpSheet extends StatefulWidget {
+  final String? serviceRequestId;
   final String expectedOtp;
   final VoidCallback onOtpVerified;
 
   const WorkerJobOtpSheet({
     super.key,
+    this.serviceRequestId,
     required this.expectedOtp,
     required this.onOtpVerified,
   });
 
   static void show(
     BuildContext context, {
+    String? serviceRequestId,
     required String expectedOtp,
     required VoidCallback onOtpVerified,
   }) {
@@ -26,6 +33,7 @@ class WorkerJobOtpSheet extends StatefulWidget {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => WorkerJobOtpSheet(
+        serviceRequestId: serviceRequestId,
         expectedOtp: expectedOtp,
         onOtpVerified: onOtpVerified,
       ),
@@ -47,10 +55,62 @@ class _WorkerJobOtpSheetState extends State<WorkerJobOtpSheet> {
     super.dispose();
   }
 
-  void _verify() {
+  Future<void> _verify() async {
+    if (_isVerifyingOtp) return;
     final entered = _otpController.text.trim();
+    if (!RegExp(r'^\d{4}$').hasMatch(entered)) {
+      setState(() {
+        _errorText = 'Invalid OTP! Enter the 4-digit numeric code from the customer.';
+      });
+      return;
+    }
+
+    final reqId = widget.serviceRequestId;
+    final client = tryGetSupabaseClient();
+    if (reqId != null && UuidUtil.isValidUuid(reqId) && client != null) {
+      setState(() {
+        _isVerifyingOtp = true;
+        _errorText = null;
+      });
+      try {
+        final raw = await client.rpc(
+          'verify_job_otp_and_release_escrow',
+          params: {'p_service_request_id': reqId, 'p_otp': entered},
+        );
+        final res = raw is Map
+            ? Map<String, dynamic>.from(raw)
+            : const <String, dynamic>{};
+
+        if (!mounted) return;
+        if (res['success'] == true) {
+          Navigator.pop(context);
+          widget.onOtpVerified();
+          return;
+        }
+
+        final serverErr =
+            res['error']?.toString() ??
+            'Invalid OTP! Please ask the customer for the correct 4-digit code.';
+        setState(() {
+          _isVerifyingOtp = false;
+          _errorText = serverErr;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(serverErr), backgroundColor: AppColors.error),
+        );
+      } catch (e) {
+        if (!mounted) return;
+        setState(() {
+          _isVerifyingOtp = false;
+          _errorText = 'Unable to verify OTP with server: $e';
+        });
+      }
+      return;
+    }
+
+    // Fallback strictly for isolated widget tests or pre-migration offline rows.
     final expected = widget.expectedOtp.trim();
-    if (entered.length == 4 && expected.isNotEmpty && entered == expected) {
+    if (expected.isNotEmpty && entered == expected) {
       setState(() {
         _isVerifyingOtp = true;
         _errorText = null;

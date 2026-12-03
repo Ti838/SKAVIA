@@ -6,6 +6,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/storage/local_cache_service.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/utils/uuid_util.dart';
+import '../../../billing/presentation/screens/simulated_checkout_screen.dart';
 import '../widgets/project_action_dialogs.dart';
 import '../widgets/project_members_tab_view.dart';
 import '../widgets/project_overview_tab_view.dart';
@@ -262,6 +263,69 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
     }
   }
 
+  void _onFundMilestone() {
+    final targetProjectId = widget.projectId;
+    if (targetProjectId == null || !UuidUtil.isValidUuid(targetProjectId)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Save or open an active turnkey project before funding a milestone.'),
+        ),
+      );
+      return;
+    }
+
+    final controller = TextEditingController(
+      text: (_budget * 0.5).clamp(500.0, _budget).toStringAsFixed(0),
+    );
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Fund Milestone Escrow'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Project Budget: ৳ ${_budget.toStringAsFixed(0)}'),
+            const SizedBox(height: 12),
+            TextField(
+              controller: controller,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Milestone Amount (BDT)',
+                prefixText: '৳ ',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final amt = double.tryParse(controller.text.trim()) ?? 0.0;
+              if (amt <= 0) return;
+              Navigator.pop(ctx);
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => SimulatedCheckoutScreen(
+                    title: '$_title — Milestone Payment',
+                    amount: amt,
+                    projectId: targetProjectId,
+                    specialistName: 'SKAVIA Turnkey Team',
+                  ),
+                ),
+              );
+            },
+            child: const Text('Proceed to Checkout'),
+          ),
+        ],
+      ),
+    ).then((_) => controller.dispose());
+  }
+
   double _computeProgressPercent() {
     if (_tasks.isEmpty) return 0.0;
     final completed = _tasks.where((t) => t['status'] == 'Completed').length;
@@ -418,6 +482,7 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
           progressPercent: _computeProgressPercent(),
           teamMembers: _teamMembers,
           onAddMember: _onAddNewMember,
+          onFundMilestone: _budget > 0 ? _onFundMilestone : null,
         );
       case 1:
         return ProjectTasksTabView(

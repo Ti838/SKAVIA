@@ -1,31 +1,50 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://mfsrvtvgjrwrwapkmlxg.supabase.co';
-const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1mc3J2dHZnanJ3cndhcGttbHhnIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc5MDQxMjQ4MCwiZXhwIjoyMTA1OTg4NDgwfQ.8PBwWXW8sRokpqb1rG2fl0UFx5y9ZbzOWg-ci-sSNBc';
+import { verifyFirebaseIdToken } from '@/server/auth/firebase-jwt';
+import { getServerEnvConfig, ServerConfigError } from '@/server/config/env';
 
 function getAdminClient() {
-  return createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY, {
+  const { supabaseUrl, supabaseServiceRoleKey } = getServerEnvConfig();
+  return createClient(supabaseUrl, supabaseServiceRoleKey, {
     auth: { persistSession: false },
   });
 }
 
+function extractBearerToken(req: Request): string | null {
+  const authHeader = req.headers.get('authorization') || '';
+  if (!authHeader.startsWith('Bearer ')) return null;
+  const token = authHeader.slice(7).trim();
+  return token.length > 0 ? token : null;
+}
+
 /**
  * GET /api/public/user/nid-verification?userId=...
- * Returns the current NID verification status of a user
+ * Returns the authenticated caller's own NID verification status.
  */
 export async function GET(req: Request) {
-  const url = new URL(req.url);
-  const userId = url.searchParams.get('userId');
-
-  if (!userId) {
-    return NextResponse.json({ error: 'userId is required' }, { status: 400 });
+  const token = extractBearerToken(req);
+  if (!token) {
+    return NextResponse.json(
+      { error: 'Unauthorized: Bearer token required.' },
+      { status: 401 }
+    );
   }
 
   try {
+    const verified = await verifyFirebaseIdToken(token);
+    const url = new URL(req.url);
+    const requestedUserId = url.searchParams.get('userId')?.trim();
+
+    if (requestedUserId && requestedUserId !== verified.uid) {
+      return NextResponse.json(
+        { error: 'Forbidden: cannot read another user verification status.' },
+        { status: 403 }
+      );
+    }
+
+    const userId = verified.uid;
     const supabase = getAdminClient();
-    
-    // 1. Fetch user record
+
     const { data: user, error: userErr } = await supabase
       .from('users')
       .select('user_id, full_name, verification_status, privacy_settings')
@@ -39,22 +58,30 @@ export async function GET(req: Request) {
     const verificationStatus = user?.verification_status || 'unverified';
     const privacy = (user?.privacy_settings as Record<string, unknown>) || {};
 
-    // 2. Also check if there is an active review note from verifications table
     let reviewNotes: string | null = null;
     let submittedAt = privacy.nid_submitted_at as string | null;
     let nidNumber = privacy.nid_number as string | null;
 
-    const { data: verifRow } = await supabase
-      .from('verifications')
-      .select('status, review_notes, created_at, document_number')
-      .order('created_at', { ascending: false })
-      .limit(1)
+    const { data: wp } = await supabase
+      .from('worker_profiles')
+      .select('worker_profile_id')
+      .eq('user_id', userId)
       .maybeSingle();
 
-    if (verifRow) {
-      reviewNotes = verifRow.review_notes;
-      if (!submittedAt) submittedAt = verifRow.created_at;
-      if (!nidNumber) nidNumber = verifRow.document_number;
+    if (wp?.worker_profile_id) {
+      const { data: verifRow } = await supabase
+        .from('verifications')
+        .select('status, review_notes, created_at, document_number')
+        .eq('worker_profile_id', wp.worker_profile_id)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (verifRow) {
+        reviewNotes = verifRow.review_notes;
+        if (!submittedAt) submittedAt = verifRow.created_at;
+        if (!nidNumber) nidNumber = verifRow.document_number;
+      }
     }
 
     return NextResponse.json({
@@ -66,20 +93,32 @@ export async function GET(req: Request) {
       fullName: user?.full_name || null,
     });
   } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : 'Internal Server Error';
-    return NextResponse.json({ error: msg }, { status: 500 });
+    if (err instanceof ServerConfigError) {
+      return NextResponse.json({ error: err.message }, { status: err.statusCode });
+    }
+    const msg = err instanceof Error ? err.message : 'Unauthorized';
+    return NextResponse.json({ error: msg }, { status: 401 });
   }
 }
 
 /**
  * POST /api/public/user/nid-verification
- * Submits user NID document for compliance inspection
+ * Submits the authenticated caller's NID document for compliance inspection.
  */
 export async function POST(req: Request) {
+  const token = extractBearerToken(req);
+  if (!token) {
+    return NextResponse.json(
+      { error: 'Unauthorized: Bearer token required.' },
+      { status: 401 }
+    );
+  }
+
   try {
+    const verified = await verifyFirebaseIdToken(token);
     const body = await req.json();
     const {
-      userId,
+      userId: requestedUserId,
       nidNumber,
       fullName,
       dateOfBirth,
@@ -88,9 +127,17 @@ export async function POST(req: Request) {
       documentType = 'National ID (NID)',
     } = body;
 
-    if (!userId || !nidNumber) {
+    if (requestedUserId && requestedUserId !== verified.uid) {
       return NextResponse.json(
-        { error: 'userId and nidNumber are required' },
+        { error: 'Forbidden: cannot submit verification for another user.' },
+        { status: 403 }
+      );
+    }
+
+    const userId = verified.uid;
+    if (!nidNumber) {
+      return NextResponse.json(
+        { error: 'nidNumber is required' },
         { status: 400 }
       );
     }
@@ -99,14 +146,12 @@ export async function POST(req: Request) {
     const cleanNid = String(nidNumber).replace(/\D/g, '');
     if (cleanNid.length !== 10 && cleanNid.length !== 13 && cleanNid.length !== 17) {
       return NextResponse.json(
-        { error: 'Bangladesh National ID must be 10 digits (Smart NID) or 17 digits (Classic NID).' },
+        { error: 'Bangladesh National ID must be 10 digits (Smart NID) or 13/17 digits (Classic NID).' },
         { status: 400 }
       );
     }
 
     const supabase = getAdminClient();
-
-    // 1. Ensure user row exists and update its verification status to 'pending'
     const nowIso = new Date().toISOString();
 
     const { data: existingUser } = await supabase
@@ -135,7 +180,6 @@ export async function POST(req: Request) {
       })
       .eq('user_id', userId);
 
-    // 2. Ensure user has a worker_profiles entry so it integrates seamlessly into the KYC review queue
     let workerProfileId: string | null = null;
     const { data: existingWp } = await supabase
       .from('worker_profiles')
@@ -150,7 +194,6 @@ export async function POST(req: Request) {
         .update({ verification_status: 'Pending' })
         .eq('worker_profile_id', workerProfileId);
     } else {
-      // Find a default branch (e.g. Dhaka Central)
       const { data: branch } = await supabase
         .from('branches')
         .select('branch_id')
@@ -175,15 +218,14 @@ export async function POST(req: Request) {
       }
     }
 
-    // 3. Insert KYC verification queue record
     if (workerProfileId) {
       await supabase.from('verifications').insert({
         worker_profile_id: workerProfileId,
         document_type: documentType,
         document_number: cleanNid,
-        document_file_url: frontImageUrl || 'https://skavia-bd.vercel.app/images/nid-placeholder.png',
+        document_file_url: frontImageUrl || '',
         status: 'Pending',
-        review_notes: `NID: ${cleanNid} | Name: ${fullName || 'Citizen'} | DOB: ${dateOfBirth || 'N/A'}`,
+        review_notes: `NID submission | Name: ${fullName || 'Citizen'} | DOB: ${dateOfBirth || 'N/A'}`,
       });
     }
 
@@ -193,7 +235,11 @@ export async function POST(req: Request) {
       message: 'NID submitted successfully. Our compliance team will review your verification.',
     });
   } catch (err: unknown) {
+    if (err instanceof ServerConfigError) {
+      return NextResponse.json({ error: err.message }, { status: err.statusCode });
+    }
     const msg = err instanceof Error ? err.message : 'Internal Server Error';
-    return NextResponse.json({ error: msg }, { status: 500 });
+    const status = msg.toLowerCase().includes('token') || msg.toLowerCase().includes('jwt') ? 401 : 500;
+    return NextResponse.json({ error: msg }, { status });
   }
 }

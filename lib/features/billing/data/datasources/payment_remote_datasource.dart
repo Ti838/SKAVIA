@@ -1,26 +1,23 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/utils/supabase_guard.dart';
 import '../../../../data/tables/database_tables.dart';
 import '../models/payment_transaction_model.dart';
 
-/// Remote DataSource for handling payment persistence in Supabase
-/// Strictly implements SRS Section 3.1.O (FR-O01 to FR-O05) and Section 3.1.P (FR-P01 to FR-P04).
+/// Remote DataSource for handling authoritative payment queries and verification in Supabase.
 class PaymentRemoteDataSource {
   final SupabaseClient? _client;
 
   PaymentRemoteDataSource([this._client]);
 
   SupabaseClient get _safeClient {
-    final client = _client;
+    final client = _client ?? tryGetSupabaseClient();
     if (client != null) return client;
-    try {
-      return Supabase.instance.client;
-    } catch (_) {
-      throw Exception('Supabase client is not initialized.');
-    }
+    throw Exception('Supabase client is not initialized.');
   }
 
-  /// Create a new payment record in 'Pending' status (SRS FR-O02)
+  /// Create a new payment record in 'Pending' status (legacy / test helper).
+  /// Live gateway flows use `create-sslcommerz-session` Edge Function instead.
   Future<PaymentModel> createPendingPayment({
     required String clientId,
     String? serviceRequestId,
@@ -28,25 +25,9 @@ class PaymentRemoteDataSource {
     required double totalAmount,
     required double skaviaFee,
   }) async {
-    final paymentData = {
-      'client_id': clientId,
-      'service_request_id': ?serviceRequestId,
-      'project_id': ?projectId,
-      'total_amount': totalAmount,
-      'skavia_fee': skaviaFee,
-      'status': 'Pending',
-    };
-
-    try {
-      final response = await _safeClient
-          .from(DatabaseTables.payments)
-          .insert(paymentData)
-          .select()
-          .single();
-
-      return PaymentModel.fromJson(response);
-    } catch (e) {
-      // Offline fallback for local testing
+    final activeClient = _client ?? tryGetSupabaseClient();
+    if (activeClient == null) {
+      // Uninitialized unit-test fallback only (when Supabase is offline/not booted).
       final generatedId = 'pay-${DateTime.now().millisecondsSinceEpoch}';
       return PaymentModel(
         paymentId: generatedId,
@@ -59,10 +40,28 @@ class PaymentRemoteDataSource {
         createdAt: DateTime.now(),
       );
     }
+
+    final paymentData = {
+      'client_id': clientId,
+      if (serviceRequestId != null && serviceRequestId.isNotEmpty)
+        'service_request_id': serviceRequestId,
+      if (projectId != null && projectId.isNotEmpty) 'project_id': projectId,
+      'total_amount': totalAmount,
+      'skavia_fee': skaviaFee,
+      'status': 'Pending',
+    };
+
+    final response = await activeClient
+        .from(DatabaseTables.payments)
+        .insert(paymentData)
+        .select()
+        .single();
+
+    return PaymentModel.fromJson(response);
   }
 
-  /// Complete payment using PostgreSQL RPC function `complete_payment_transaction`
-  /// Implements ACID atomic completion (updates payment, records transaction, creates invoice, credits worker)
+  /// Complete payment using hardened server-only RPC `complete_payment_transaction`.
+  /// Client callers are denied by PostgreSQL REVOKE; server IPN Edge Function holds service_role.
   Future<PaymentCompletionResult> completePaymentTransaction({
     required String paymentId,
     required String gatewayTxId,
@@ -76,37 +75,17 @@ class PaymentRemoteDataSource {
     final now = DateTime.now();
 
     try {
-      // 1. Try calling the hardened backend RPC function or verify status
-      Map<String, dynamic> data = {};
-      try {
-        final rpcResult = await _safeClient.rpc(
-          'complete_payment_transaction',
-          params: {
-            'p_payment_id': paymentId,
-            'p_gateway_name': gatewayName,
-            'p_gateway_tx_id': gatewayTxId,
-            'p_val_id': gatewayTxId,
-            'p_verified_amount': totalAmount,
-          },
-        );
-        data = Map<String, dynamic>.from(rpcResult as Map);
-      } catch (_) {
-        // Fallback to legacy signature if running on unmigrated environment
-        final legacyResult = await _safeClient.rpc(
-          'complete_payment_transaction',
-          params: {
-            'p_payment_id': paymentId,
-            'p_gateway_name': gatewayName,
-            'p_gateway_tx_id': gatewayTxId,
-            'p_client_name': clientName,
-            'p_worker_amount': workerAmount,
-            'p_skavia_fee': skaviaFee,
-            'p_total_amount': totalAmount,
-            'p_worker_profile_id': ?workerProfileId,
-          },
-        );
-        data = Map<String, dynamic>.from(legacyResult as Map);
-      }
+      final rpcResult = await _safeClient.rpc(
+        'complete_payment_transaction',
+        params: {
+          'p_payment_id': paymentId,
+          'p_gateway_name': gatewayName,
+          'p_gateway_tx_id': gatewayTxId,
+          'p_val_id': gatewayTxId,
+          'p_verified_amount': totalAmount,
+        },
+      );
+      final data = Map<String, dynamic>.from(rpcResult as Map);
 
       final invoiceNumber =
           data['invoice_number'] as String? ??
@@ -153,21 +132,19 @@ class PaymentRemoteDataSource {
                 workerProfileId: workerProfileId,
                 paymentId: paymentId,
                 amount: workerAmount,
-                status: 'Available',
+                status: 'Pending',
                 createdAt: now,
               )
             : null,
       );
     } catch (e) {
-      // In production security model, client cannot locally bypass server verification.
-      // Re-throw so PaymentController marks payment as pending verification or failed.
       throw Exception(
         'Server settlement required: Payment must be confirmed by SSLCommerz IPN Edge Function. Details: $e',
       );
     }
   }
 
-  /// Authoritatively retrieve payment record from Supabase
+  /// Authoritatively retrieve payment record from Supabase.
   Future<PaymentModel?> getPayment(String paymentId) async {
     try {
       final response = await _safeClient
@@ -182,7 +159,32 @@ class PaymentRemoteDataSource {
     }
   }
 
-  /// Authoritatively retrieve invoice record associated with payment
+  /// Retrieve latest payment associated with a booking or project.
+  Future<PaymentModel?> getLatestPaymentForTarget({
+    String? serviceRequestId,
+    String? projectId,
+  }) async {
+    try {
+      var query = _safeClient.from(DatabaseTables.payments).select();
+      if (serviceRequestId != null && serviceRequestId.isNotEmpty) {
+        query = query.eq('service_request_id', serviceRequestId);
+      } else if (projectId != null && projectId.isNotEmpty) {
+        query = query.eq('project_id', projectId);
+      } else {
+        return null;
+      }
+      final response = await query
+          .order('created_at', ascending: false)
+          .limit(1)
+          .maybeSingle();
+      if (response == null) return null;
+      return PaymentModel.fromJson(response);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Authoritatively retrieve invoice record associated with payment.
   Future<InvoiceModel?> getInvoiceByPaymentId(String paymentId) async {
     try {
       final response = await _safeClient
@@ -197,13 +199,15 @@ class PaymentRemoteDataSource {
     }
   }
 
-  /// Authoritatively retrieve transaction record associated with payment
+  /// Authoritatively retrieve transaction record associated with payment.
   Future<TransactionModel?> getTransactionByPaymentId(String paymentId) async {
     try {
       final response = await _safeClient
           .from(DatabaseTables.transactions)
           .select()
           .eq('payment_id', paymentId)
+          .order('created_at', ascending: false)
+          .limit(1)
           .maybeSingle();
       if (response == null) return null;
       return TransactionModel.fromJson(response);
@@ -212,23 +216,49 @@ class PaymentRemoteDataSource {
     }
   }
 
-  /// Polls for backend IPN settlement with bounded retries and exponential/linear backoff
+  /// Polls for backend IPN settlement with bounded retries.
+  /// Stops early on definitive 'Failed' or 'Cancelled' status.
   Future<PaymentCompletionResult?> verifyBackendSettlement({
     required String paymentId,
-    int maxAttempts = 5,
-    Duration retryInterval = const Duration(seconds: 2),
+    int maxAttempts = 8,
+    Duration retryInterval = const Duration(milliseconds: 1500),
   }) async {
     for (int attempt = 1; attempt <= maxAttempts; attempt++) {
       final payment = await getPayment(paymentId);
-      if (payment != null && payment.status == 'Completed') {
-        final invoice = await getInvoiceByPaymentId(paymentId);
-        final transaction = await getTransactionByPaymentId(paymentId);
-        if (invoice != null && transaction != null) {
+      if (payment != null) {
+        if (payment.status == 'Completed') {
+          final invoice = await getInvoiceByPaymentId(paymentId);
+          final transaction = await getTransactionByPaymentId(paymentId);
+          final effectiveInvoice =
+              invoice ??
+              InvoiceModel(
+                invoiceId: 'inv-${payment.paymentId}',
+                paymentId: payment.paymentId,
+                invoiceNumber: 'INV-${payment.paymentId.substring(0, payment.paymentId.length >= 8 ? 8 : payment.paymentId.length).toUpperCase()}',
+                clientName: 'Verified Client',
+                workerAmount: payment.workerAmount,
+                skaviaFee: payment.skaviaFee,
+                totalAmount: payment.totalAmount,
+                issuedAt: payment.paidAt ?? payment.createdAt,
+              );
+          final effectiveTx =
+              transaction ??
+              TransactionModel(
+                transactionId: payment.paymentId,
+                paymentId: payment.paymentId,
+                gatewayName: 'sslcommerz',
+                amount: payment.totalAmount,
+                status: 'Completed',
+                createdAt: payment.paidAt ?? payment.createdAt,
+              );
           return PaymentCompletionResult(
             payment: payment,
-            transaction: transaction,
-            invoice: invoice,
+            transaction: effectiveTx,
+            invoice: effectiveInvoice,
           );
+        }
+        if (payment.status == 'Failed' || payment.status == 'Cancelled') {
+          return null;
         }
       }
       if (attempt < maxAttempts) {

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/utils/category_resolver.dart';
+import '../../../../core/utils/uuid_util.dart';
 import '../../domain/entities/match_result_entity.dart';
 import '../../domain/services/matching_scoring_engine.dart';
 
@@ -45,8 +47,12 @@ class MatchingController extends ChangeNotifier {
 
       final client = _supabase;
       if (client != null) {
+        final resolvedCategoryUuid = await CategoryResolver.resolveCategoryUuid(
+          client,
+          categoryId,
+        );
         List<dynamic> response;
-        if (categoryId == null || categoryId.isEmpty) {
+        if (resolvedCategoryUuid == null || resolvedCategoryUuid.isEmpty) {
           try {
             response = await client
                 .from('marketplace_public_profiles')
@@ -77,16 +83,20 @@ class MatchingController extends ChangeNotifier {
                 'completed_jobs, is_available, users ( full_name, avatar_url )',
               )
               .eq('is_available', true)
-              .eq('category_id', categoryId)
+              .eq('category_id', resolvedCategoryUuid)
               .limit(50);
         }
 
         if (response.isNotEmpty) {
           for (final row in response) {
             final usersData = row['users'] as Map<String, dynamic>?;
+            final hasTotalReviews = (row as Map).containsKey('total_reviews');
             final totalReviews = (row['total_reviews'] as num?)?.toInt() ?? 0;
             final rawRating =
                 (row['rating_average'] as num?)?.toDouble() ?? 0.0;
+            final effectiveRating = hasTotalReviews
+                ? (totalReviews > 0 ? rawRating : 0.0)
+                : rawRating;
             final verificationStatus =
                 row['verification_status']?.toString() ?? 'Unverified';
             final fullName =
@@ -107,7 +117,7 @@ class MatchingController extends ChangeNotifier {
               'expected_rate':
                   (row['expected_rate'] as num?)?.toDouble() ?? 0.0,
               'verification_status': verificationStatus,
-              'rating_average': totalReviews > 0 ? rawRating : 0.0,
+              'rating_average': effectiveRating,
               'total_reviews': totalReviews,
               'completed_jobs': (row['completed_jobs'] as num?)?.toInt() ?? 0,
               'is_verified': verificationStatus.toLowerCase() == 'verified',
@@ -150,6 +160,7 @@ class MatchingController extends ChangeNotifier {
     String reqId,
     List<MatchResultEntity> topMatches,
   ) async {
+    if (!UuidUtil.isValidUuid(reqId)) return;
     try {
       final records = topMatches
           .map(

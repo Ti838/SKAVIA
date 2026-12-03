@@ -1023,7 +1023,14 @@ export class InMemoryAdminRepository implements AdminRepository {
     });
   }
 
-  async resolveDispute(input: { disputeId: string; adminUserId: string; status: 'Resolved' | 'Dismissed'; resolution: string; noteType: 'Internal' | 'Decision' | 'RefundRecommendation' }) {
+  async resolveDispute(input: {
+    disputeId: string;
+    adminUserId: string;
+    status: 'Resolved' | 'Dismissed';
+    resolution: string;
+    noteType: 'Internal' | 'Decision' | 'RefundRecommendation';
+    recommendedRefundAmount?: number;
+  }) {
     const d = this.disputes.find((x) => x.dispute_id === input.disputeId);
     if (!d) throw new Error('Dispute not found');
     d.status = input.status;
@@ -1037,6 +1044,30 @@ export class InMemoryAdminRepository implements AdminRepository {
       content: input.resolution,
       created_at: new Date().toISOString(),
     });
+    if (
+      input.noteType === 'RefundRecommendation' &&
+      input.recommendedRefundAmount &&
+      input.recommendedRefundAmount > 0
+    ) {
+      const approval_id = randomUUID();
+      const refund_id = randomUUID();
+      this.approvals.unshift({
+        approval_id,
+        action_type: 'REFUND_APPROVAL',
+        entity_type: 'refund_request',
+        entity_id: refund_id,
+        branch_id: d.branch_id,
+        payload: { amount: input.recommendedRefundAmount, dispute_id: d.dispute_id },
+        idempotency_key: `mc-dispute-refund-${d.dispute_id}`,
+        status: 'Pending',
+        maker_user_id: input.adminUserId,
+        checker_user_id: null,
+        maker_reason: input.resolution,
+        checker_notes: null,
+        created_at: new Date().toISOString(),
+        decided_at: null,
+      });
+    }
     return d;
   }
 
@@ -1079,6 +1110,10 @@ export class InMemoryAdminRepository implements AdminRepository {
     }
   }
 
+  private readonly payoutRequestsList: FinanceLedgerSnapshot['payoutRequests'] = [];
+  private readonly refundRequestsList: FinanceLedgerSnapshot['refundRequests'] = [];
+  private readonly reconciliationRunsList: FinanceLedgerSnapshot['reconciliationRuns'] = [];
+
   async getFinanceSnapshot(branchFilter: string[] | null): Promise<FinanceLedgerSnapshot> {
     const payments = branchFilter
       ? this.payments.filter((p) => p.branch_id && branchFilter.includes(p.branch_id))
@@ -1094,13 +1129,28 @@ export class InMemoryAdminRepository implements AdminRepository {
         skaviaFeeTotal: feeTotal,
         workerEarningsTotal: completedTotal - feeTotal,
         pendingApprovalsCount: approvals.filter((a) => a.status === 'Pending').length,
-        pendingPayoutsAmount: 0,
-        pendingRefundsAmount: 0,
+        pendingPayoutsAmount: this.payoutRequestsList
+          .filter((r) => r.status === 'Requested' || r.status === 'PendingApproval' || r.status === 'Approved')
+          .reduce((s, r) => s + r.amount, 0),
+        pendingRefundsAmount: this.refundRequestsList
+          .filter((r) => r.status === 'Requested' || r.status === 'Approved')
+          .reduce((s, r) => s + r.refund_amount, 0),
       },
       payments,
       approvals,
       commissionRules: this.commissionRules,
+      payoutRequests: this.payoutRequestsList,
+      refundRequests: this.refundRequestsList,
+      reconciliationRuns: this.reconciliationRunsList,
     };
+  }
+
+  seedTestPayout(row: FinanceLedgerSnapshot['payoutRequests'][number]) {
+    this.payoutRequestsList.unshift(row);
+  }
+
+  async getApprovalRequestById(approvalId: string) {
+    return this.approvals.find((a) => a.approval_id === approvalId) ?? null;
   }
 
   async createApprovalRequest(input: {
@@ -1144,15 +1194,65 @@ export class InMemoryAdminRepository implements AdminRepository {
   }) {
     const a = this.approvals.find((x) => x.approval_id === input.approvalId);
     if (!a) throw new Error('Approval not found');
+    if (a.maker_user_id === input.checkerUserId) {
+      throw new Error('Maker-Checker violation: requester cannot approve own request');
+    }
     a.status = input.decision;
     a.checker_user_id = input.checkerUserId;
     a.checker_notes = input.checkerNotes;
     a.decided_at = new Date().toISOString();
+    if (a.action_type === 'PAYOUT_APPROVAL') {
+      const p = this.payoutRequestsList.find((x) => x.payout_id === a.entity_id || x.approval_id === a.approval_id);
+      if (p) {
+        p.status = input.decision === 'Approved' ? 'Approved' : 'Rejected';
+        p.approval_id = a.approval_id;
+      }
+    }
     return { approval_id: a.approval_id, status: a.status };
   }
 
-  async runReconciliation() {
-    return { run_id: randomUUID(), status: 'Matched', variance_amount: 0 };
+  async settlePayoutRequest(input: {
+    payoutId: string;
+    actorUserId: string;
+    gatewayPayoutRef: string;
+    notes?: string;
+  }) {
+    const p = this.payoutRequestsList.find((x) => x.payout_id === input.payoutId);
+    if (!p) throw new Error('Payout request not found.');
+    if (p.status !== 'Approved') {
+      throw new Error('Payout must be Approved before settlement.');
+    }
+    p.status = 'Disbursed';
+    p.gateway_payout_ref = input.gatewayPayoutRef;
+    p.processed_at = new Date().toISOString();
+    return {
+      payout_id: p.payout_id,
+      status: p.status,
+      gateway_payout_ref: input.gatewayPayoutRef,
+      settled_earnings_count: 1,
+    };
+  }
+
+  async runReconciliation(
+    _actorUserId: string,
+    options?: { periodStart?: string; periodEnd?: string; branchFilter?: string[] | null }
+  ) {
+    const run = {
+      run_id: randomUUID(),
+      period_start: options?.periodStart ?? new Date(Date.now() - 30 * 86400 * 1000).toISOString(),
+      period_end: options?.periodEnd ?? new Date().toISOString(),
+      total_payments: this.payments.reduce((s, p) => s + p.total_amount, 0),
+      total_worker_earnings: this.payments.reduce((s, p) => s + (p.total_amount - p.skavia_fee), 0),
+      total_skavia_fee: this.payments.reduce((s, p) => s + p.skavia_fee, 0),
+      total_refunds: 0,
+      total_payouts: 0,
+      variance_amount: 0,
+      status: 'Matched',
+      notes: 'In-memory ledger reconciliation matched.',
+      created_at: new Date().toISOString(),
+    };
+    this.reconciliationRunsList.unshift(run);
+    return { run_id: run.run_id, status: run.status, variance_amount: 0 };
   }
 
   async listAdmins(): Promise<AdminAccountRecord[]> {

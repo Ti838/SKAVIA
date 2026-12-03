@@ -293,7 +293,19 @@ class ChatRemoteDataSource {
 
     final newConvId = UuidUtil.generateV4();
 
-    if (client != null) {
+    final validServiceRequestId =
+        serviceRequestId != null && UuidUtil.isValidUuid(serviceRequestId)
+        ? serviceRequestId.trim()
+        : null;
+    final validProjectId = projectId != null && UuidUtil.isValidUuid(projectId)
+        ? projectId.trim()
+        : null;
+    final hasValidRemoteParticipants =
+        currentUserId.trim().isNotEmpty &&
+        otherUserId.trim().isNotEmpty &&
+        !otherUserId.startsWith('client_');
+
+    if (client != null && hasValidRemoteParticipants) {
       try {
         final newConv = await client
             .from(DatabaseTables.conversations)
@@ -301,8 +313,8 @@ class ChatRemoteDataSource {
               'conversation_id': newConvId,
               'participant_one': currentUserId,
               'participant_two': otherUserId,
-              'service_request_id': serviceRequestId,
-              'project_id': projectId,
+              'service_request_id': validServiceRequestId,
+              'project_id': validProjectId,
               'last_message_at': now.toIso8601String(),
               'created_at': now.toIso8601String(),
             })

@@ -91,14 +91,14 @@ class InvoiceBreakdownSection extends StatelessWidget {
         _buildItem(
           context,
           serviceTitle,
-          'Certified execution by $specialistName',
+          'Specialist net payout (85%) by $specialistName',
           Formatters.formatCurrency(baseAmount),
         ),
         Divider(height: 20, color: tokens.border),
         _buildItem(
           context,
           'SKAVIA Platform & Trust Escrow (15%)',
-          'Insurance protection, dispute mediation & Job OTP verification',
+          '0% client surcharge • Insurance, mediation & Job OTP escrow',
           Formatters.formatCurrency(platformFee),
         ),
         Divider(height: 24, color: tokens.border),
