@@ -149,6 +149,7 @@ class _RadarMapArtworkWidgetState extends State<RadarMapArtworkWidget>
                   ),
                   children: [
                     TileLayer(
+                      key: ValueKey(tileUrl),
                       urlTemplate: tileUrl,
                       fallbackUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                       retinaMode: isRetina,
