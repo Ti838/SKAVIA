@@ -43,9 +43,10 @@ jobs:
           java-version: '17'
           cache: gradle
 
-      - name: Setup Flutter (stable)
+      - name: Setup Flutter (3.47.2)
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.47.2'
           channel: stable
           cache: true
 
