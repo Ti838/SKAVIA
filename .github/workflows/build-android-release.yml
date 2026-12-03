@@ -110,7 +110,7 @@ jobs:
           body: |
             ## 🚀 SKAVIA Official Android Production Release v${{ steps.meta.outputs.version }}
             - **Build Number:** `${{ steps.meta.outputs.build_num }}`
-            - **Package Name:** `com.skavia.skavia`
+            - **Package Name:** `com.example.skavia`
             - **Universal APK Size:** `${{ steps.meta.outputs.size_mb }} MB`
             - **SHA-256 Fingerprint:** `${{ steps.meta.outputs.sha256 }}`
             
