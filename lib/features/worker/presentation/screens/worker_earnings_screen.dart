@@ -26,6 +26,7 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
   double _availableBalance = 0.0;
   double _pendingEscrow = 0.0;
   double _totalEarned = 0.0;
+  double _commissionDue = 0.0;
   bool _isLoading = true;
   bool _isSubmittingWithdrawal = false;
   String? _defaultPhone;
@@ -62,15 +63,20 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
         double available = 0.0;
         double pending = 0.0;
         double total = 0.0;
+        double commissionDue = 0.0;
+        bool summaryLoaded = false;
 
         try {
           final summary = await ds.getWalletSummary();
           if (summary['success'] == true) {
+            summaryLoaded = true;
             workerProfileId = summary['worker_profile_id']?.toString();
             available =
                 (summary['available_balance'] as num?)?.toDouble() ?? 0.0;
             pending = (summary['pending_escrow'] as num?)?.toDouble() ?? 0.0;
             total = (summary['total_earned'] as num?)?.toDouble() ?? 0.0;
+            commissionDue =
+                (summary['commission_due_balance'] as num?)?.toDouble() ?? 0.0;
           }
         } catch (_) {
           // Graceful fallback query when DB is pre-migration
@@ -147,13 +153,34 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
             });
           }
 
-          if (available == 0.0 && pending == 0.0 && total == 0.0) {
-            available = (fallbackAvail - openReserves).clamp(
-              0.0,
-              double.infinity,
-            );
+          double fallbackCommissionDue = 0.0;
+          try {
+            final ledgerRes = await client
+                .from('worker_commission_ledger')
+                .select('entry_type, amount_bdt')
+                .eq('worker_profile_id', workerProfileId);
+            double dueTotal = 0.0;
+            double offsetTotal = 0.0;
+            for (final row in ledgerRes) {
+              final amt = (row['amount_bdt'] as num?)?.toDouble() ?? 0.0;
+              if (row['entry_type'] == 'CASH_COMMISSION_DUE') {
+                dueTotal += amt;
+              } else if (row['entry_type'] == 'EARNINGS_OFFSET_APPLIED') {
+                offsetTotal += amt;
+              }
+            }
+            fallbackCommissionDue =
+                (dueTotal - offsetTotal).clamp(0.0, double.infinity);
+          } catch (_) {
+            // Optional pre-migration fallback
+          }
+
+          if (!summaryLoaded) {
+            available = (fallbackAvail - openReserves - fallbackCommissionDue)
+                .clamp(0.0, double.infinity);
             pending = fallbackPend;
             total = fallbackTotal;
+            commissionDue = fallbackCommissionDue;
           }
 
           final merged = [...payoutTx, ...earningsTx];
@@ -169,6 +196,7 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
           _availableBalance = available;
           _pendingEscrow = pending;
           _totalEarned = total;
+          _commissionDue = commissionDue;
         }
       }
     } catch (e) {
@@ -285,6 +313,7 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
                   availableBalance: _availableBalance,
                   pendingEscrow: _pendingEscrow,
                   totalEarned: _totalEarned,
+                  commissionDue: _commissionDue,
                 ),
                 const SizedBox(height: AppDimensions.paddingSmall),
               ],

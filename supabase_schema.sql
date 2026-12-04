@@ -16,7 +16,8 @@
 --     07_releases_and_ota.sql           -- App Releases, OTA Telemetry & Storage Bucket
 --     08_rls_functions_and_indexes.sql  -- RLS Policies, Triggers & B-Tree Indexes
 --     09_payment_and_schema_hardening.sql -- Payment/Escrow Hardening, Payouts & RLS/RPC Fixes
+--     10_phase1_commission_milestones_and_rls_parity.sql -- STABLE JWT UID, Cash 15% Ledger, Milestones & 8 Branches
 --
 -- Execution Order (in Supabase SQL Editor / psql):
---   Run files 01 through 09 sequentially. All DDL statements are idempotent.
+--   Run files 01 through 10 sequentially. All DDL statements are idempotent.
 -- ==============================================================================

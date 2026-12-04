@@ -30,7 +30,7 @@ SKAVIA is a unified, single-enterprise accountable service and workforce platfor
 - **Why It Works**: Customers love knowing the price range before making a call. It removes hesitation and builds immediate pricing confidence.
 - **What SKAVIA Can Learn**: Provide clear, upfront BDT price guidelines and turnaround SLAs across every trade in `/services-catalog` and `/services-catalog/[slug]`.
 - **SKAVIA Application**: Embedded in the **Services Directory (`/services-catalog`)**: transparent price ranges, estimated duration, included tools, and diagnostic checklists.
-- **What Must NOT Be Copied**: Do NOT copy Thumbtack's lead-generation bidding model where contractors pay for leads. On SKAVIA, specialists receive direct dispatches with 90% revenue retention.
+- **What Must NOT Be Copied**: Do NOT copy Thumbtack's lead-generation bidding model where contractors pay for leads. On SKAVIA, specialists receive direct dispatches with 85% revenue retention (15% platform commission).
 
 ### Reference 3: Urban Company (`https://www.urbancompany.com/`)
 - **Inspected Surfaces**: Standardized service packages, multi-step booking drawer, safety and hygiene charters, warranty badges.
@@ -82,7 +82,7 @@ SKAVIA is a unified, single-enterprise accountable service and workforce platfor
 - **Visual Characteristics**:
   - Upfront fee breakdowns, honest comparative cost tables, high-contrast trust badges, clear CTA buttons with immediate action verbs.
 - **Why It Works**: Builds unshakeable financial trust by removing hidden fees and clarifying exactly where money goes before any commitment is made.
-- **What SKAVIA Can Learn**: Explain the **90/10 Escrow Split** and transparent pricing model openly on public pages, highlighting that 90% goes directly to the specialist.
+- **What SKAVIA Can Learn**: Explain the **85/15 Escrow Split** and transparent pricing model openly on public pages, highlighting that 85% goes directly to the specialist.
 - **SKAVIA Application**: Codified into **Pricing & Escrow Explanations** on `/how-it-works`, `/experience`, and `/services`: zero hidden booking fees, funds locked until digital sign-off.
 - **What Must NOT Be Copied**: Do NOT mimic Wise's international foreign-exchange rate tickers or banking-only UI. SKAVIA deals in local BDT on-demand workforce dispatches.
 
@@ -101,7 +101,7 @@ SKAVIA is a unified, single-enterprise accountable service and workforce platfor
   - Two-pillar audience segmentation (Consumers vs. Earners), clear mobile app download CTAs, instant safety guarantee callouts.
 - **Why It Works**: Visitors immediately understand whether they are hiring a service or signing up to work. Eliminates navigation confusion with simple two-way entry points.
 - **What SKAVIA Can Learn**: Provide clear dual-audience pathways on the public site: one for individuals/businesses requesting services, and one for skilled specialists seeking jobs.
-- **SKAVIA Application**: Reflected in navigation and public sections: "Book Services (Get App)" vs. "Become a Verified Specialist (90% Direct Pay)".
+- **SKAVIA Application**: Reflected in navigation and public sections: "Book Services (Get App)" vs. "Become a Verified Specialist (85% Direct Pay)".
 - **What Must NOT Be Copied**: Do NOT implement an unmonitored gig-marketplace where anyone can sign up without background check. SKAVIA enforces mandatory NID and trade vetting.
 
 ---
@@ -122,7 +122,7 @@ SKAVIA is a unified, single-enterprise accountable service and workforce platfor
 - **Visual Characteristics**:
   - Clear numerical ledger alignment (numbers right-aligned), escrow hold balances, dispute evidence submission checklists, chronological audit trails.
 - **Why It Works**: Provides total financial clarity and auditability. Every debit, credit, and escrow hold is verifiable with immutable transaction IDs.
-- **What SKAVIA Can Learn**: Model the `/finance` and `/disputes` screens after Stripe: clear separation of gross booking value, platform operations fee (10%), and specialist net payout (90%).
+- **What SKAVIA Can Learn**: Model the `/finance` and `/disputes` screens after Stripe: clear separation of gross booking value, platform operations fee (15%), and specialist net payout (85%).
 - **SKAVIA Application**: Applied in `/finance` (escrow holds, weekly MFS settlement batches) and `/disputes` (photo evidence viewer, technician GPS timestamp, OTP logs).
 - **What Must NOT Be Copied**: Do NOT implement multi-currency international merchant payment routing. SKAVIA operations settle in Bangladeshi Taka (BDT) via SSLCommerz, bKash, and Nagad.
 

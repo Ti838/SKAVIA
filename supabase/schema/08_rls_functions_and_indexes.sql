@@ -21,6 +21,20 @@ CREATE TRIGGER trg_audit_logs_immutable
     FOR EACH ROW
     EXECUTE FUNCTION public.prevent_audit_log_mutation();
 
+-- 8.1B FIREBASE / SUPABASE TEXT UID HELPER (STABLE, NEVER IMMUTABLE)
+CREATE OR REPLACE FUNCTION public.skavia_uid()
+RETURNS TEXT
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = pg_catalog, public
+AS $$
+    SELECT COALESCE(
+        NULLIF(current_setting('request.jwt.claim.sub', true), ''),
+        NULLIF(auth.jwt() ->> 'sub', '')
+    );
+$$;
+
 -- 8.2 ENABLE ROW-LEVEL SECURITY ACROSS ALL TABLES
 ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.user_roles ENABLE ROW LEVEL SECURITY;
@@ -76,26 +90,26 @@ ALTER TABLE public.app_release_events ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "User Addresses Owner Access" ON public.user_addresses;
 CREATE POLICY "User Addresses Owner Access" ON public.user_addresses
     FOR ALL TO authenticated
-    USING (user_id = auth.uid()::text)
-    WITH CHECK (user_id = auth.uid()::text);
+    USING (user_id = (SELECT public.skavia_uid()))
+    WITH CHECK (user_id = (SELECT public.skavia_uid()));
 
 DROP POLICY IF EXISTS "User Sessions Owner Access" ON public.user_sessions;
 CREATE POLICY "User Sessions Owner Access" ON public.user_sessions
     FOR ALL TO authenticated
-    USING (user_id = auth.uid()::text)
-    WITH CHECK (user_id = auth.uid()::text);
+    USING (user_id = (SELECT public.skavia_uid()))
+    WITH CHECK (user_id = (SELECT public.skavia_uid()));
 
 DROP POLICY IF EXISTS "Offline Sync Queue Owner Access" ON public.offline_sync_queue;
 CREATE POLICY "Offline Sync Queue Owner Access" ON public.offline_sync_queue
     FOR ALL TO authenticated
-    USING (user_id = auth.uid()::text)
-    WITH CHECK (user_id = auth.uid()::text);
+    USING (user_id = (SELECT public.skavia_uid()))
+    WITH CHECK (user_id = (SELECT public.skavia_uid()));
 
 DROP POLICY IF EXISTS "User Notifications Owner Access" ON public.user_notifications;
 CREATE POLICY "User Notifications Owner Access" ON public.user_notifications
     FOR ALL TO authenticated
-    USING (user_id = auth.uid()::text)
-    WITH CHECK (user_id = auth.uid()::text);
+    USING (user_id = (SELECT public.skavia_uid()))
+    WITH CHECK (user_id = (SELECT public.skavia_uid()));
 
 -- 8.4 PERFORMANCE B-TREE & PARTIAL INDEXES
 CREATE INDEX IF NOT EXISTS idx_users_active_mode ON public.users(active_mode);
@@ -144,43 +158,102 @@ CREATE INDEX IF NOT EXISTS idx_app_release_events_installed_build ON public.app_
 
 
 -- ==============================================================================
--- 8.5 STORAGE BUCKETS (AVATARS, BANNERS, PORTFOLIOS, CERTIFICATES, VERIFICATIONS, ATTACHMENTS)
+-- 8.5 STORAGE BUCKETS (AVATARS, PORTFOLIOS, CERTIFICATES, VERIFICATIONS, ATTACHMENTS)
 --     AND FULL RLS POLICIES + RPC FUNCTIONS
 -- ==============================================================================
-
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES
+    ('avatars', 'avatars', true, 5242880, ARRAY['image/png', 'image/jpeg', 'image/webp']::text[]),
     ('portfolios', 'portfolios', true, 10485760, ARRAY['image/png', 'image/jpeg', 'image/webp']::text[]),
-    ('certificates', 'certificates', true, 10485760, ARRAY['image/png', 'image/jpeg', 'application/pdf']::text[]),
-    ('verifications', 'verifications', true, 10485760, ARRAY['image/png', 'image/jpeg', 'application/pdf']::text[]),
+    ('certificates', 'certificates', false, 10485760, ARRAY['image/png', 'image/jpeg', 'application/pdf']::text[]),
+    ('verifications', 'verifications', false, 10485760, ARRAY['image/png', 'image/jpeg', 'application/pdf']::text[]),
     ('attachments', 'attachments', true, 20971520, NULL)
-ON CONFLICT (id) DO UPDATE SET public = true;
+ON CONFLICT (id) DO UPDATE SET
+    public = EXCLUDED.public,
+    file_size_limit = EXCLUDED.file_size_limit,
+    allowed_mime_types = EXCLUDED.allowed_mime_types;
 
 -- Drop Existing Storage Policies to prevent "policy already exists" error
 DROP POLICY IF EXISTS "Public Read Avatars" ON storage.objects;
 DROP POLICY IF EXISTS "Public Upload Avatars" ON storage.objects;
+DROP POLICY IF EXISTS "Owner Upload Avatars" ON storage.objects;
+DROP POLICY IF EXISTS "Owner Modify Avatars" ON storage.objects;
+DROP POLICY IF EXISTS "Owner Delete Avatars" ON storage.objects;
 DROP POLICY IF EXISTS "Public Read Portfolios" ON storage.objects;
 DROP POLICY IF EXISTS "Public Upload Portfolios" ON storage.objects;
+DROP POLICY IF EXISTS "Owner Upload Portfolios" ON storage.objects;
+DROP POLICY IF EXISTS "Owner Modify Portfolios" ON storage.objects;
+DROP POLICY IF EXISTS "Owner Delete Portfolios" ON storage.objects;
 DROP POLICY IF EXISTS "Public Read Certificates" ON storage.objects;
 DROP POLICY IF EXISTS "Public Upload Certificates" ON storage.objects;
+DROP POLICY IF EXISTS "Owner Read Certificates" ON storage.objects;
+DROP POLICY IF EXISTS "Owner Upload Certificates" ON storage.objects;
+DROP POLICY IF EXISTS "Owner Delete Certificates" ON storage.objects;
 DROP POLICY IF EXISTS "Public Read Verifications" ON storage.objects;
 DROP POLICY IF EXISTS "Public Upload Verifications" ON storage.objects;
+DROP POLICY IF EXISTS "Owner Read Verifications" ON storage.objects;
+DROP POLICY IF EXISTS "Owner Upload Verifications" ON storage.objects;
+DROP POLICY IF EXISTS "Owner Delete Verifications" ON storage.objects;
 DROP POLICY IF EXISTS "Public Read Attachments" ON storage.objects;
 DROP POLICY IF EXISTS "Public Upload Attachments" ON storage.objects;
+DROP POLICY IF EXISTS "Owner Upload Attachments" ON storage.objects;
+DROP POLICY IF EXISTS "Owner Delete Attachments" ON storage.objects;
 
--- Create Secure Storage Policies
-CREATE POLICY "Public Read Avatars" ON storage.objects FOR SELECT USING (bucket_id = 'avatars');
-CREATE POLICY "Public Upload Avatars" ON storage.objects FOR INSERT WITH CHECK (bucket_id = 'avatars');
+-- Create Secure Storage Policies (UID-prefixed ownership matching RemoteStorageDataSource)
+CREATE POLICY "Public Read Avatars" ON storage.objects
+    FOR SELECT USING (bucket_id = 'avatars');
+CREATE POLICY "Owner Upload Avatars" ON storage.objects
+    FOR INSERT TO authenticated
+    WITH CHECK (bucket_id = 'avatars' AND (storage.foldername(name))[1] = (SELECT public.skavia_uid()));
+CREATE POLICY "Owner Modify Avatars" ON storage.objects
+    FOR UPDATE TO authenticated
+    USING (bucket_id = 'avatars' AND (storage.foldername(name))[1] = (SELECT public.skavia_uid()));
+CREATE POLICY "Owner Delete Avatars" ON storage.objects
+    FOR DELETE TO authenticated
+    USING (bucket_id = 'avatars' AND (storage.foldername(name))[1] = (SELECT public.skavia_uid()));
 
-CREATE POLICY "Public Read Portfolios" ON storage.objects FOR SELECT USING (bucket_id = 'portfolios');
-CREATE POLICY "Public Upload Portfolios" ON storage.objects FOR INSERT WITH CHECK (bucket_id = 'portfolios');
+CREATE POLICY "Public Read Portfolios" ON storage.objects
+    FOR SELECT USING (bucket_id = 'portfolios');
+CREATE POLICY "Owner Upload Portfolios" ON storage.objects
+    FOR INSERT TO authenticated
+    WITH CHECK (bucket_id = 'portfolios' AND (storage.foldername(name))[1] = (SELECT public.skavia_uid()));
+CREATE POLICY "Owner Modify Portfolios" ON storage.objects
+    FOR UPDATE TO authenticated
+    USING (bucket_id = 'portfolios' AND (storage.foldername(name))[1] = (SELECT public.skavia_uid()));
+CREATE POLICY "Owner Delete Portfolios" ON storage.objects
+    FOR DELETE TO authenticated
+    USING (bucket_id = 'portfolios' AND (storage.foldername(name))[1] = (SELECT public.skavia_uid()));
 
-CREATE POLICY "Public Read Certificates" ON storage.objects FOR SELECT USING (bucket_id = 'certificates');
-CREATE POLICY "Public Upload Certificates" ON storage.objects FOR INSERT WITH CHECK (bucket_id = 'certificates');
+-- Private KYC & Trade Certificate Buckets (Owner read/write only; Admin uses service_role signed URLs)
+CREATE POLICY "Owner Read Certificates" ON storage.objects
+    FOR SELECT TO authenticated
+    USING (bucket_id = 'certificates' AND (storage.foldername(name))[1] = (SELECT public.skavia_uid()));
+CREATE POLICY "Owner Upload Certificates" ON storage.objects
+    FOR INSERT TO authenticated
+    WITH CHECK (bucket_id = 'certificates' AND (storage.foldername(name))[1] = (SELECT public.skavia_uid()));
+CREATE POLICY "Owner Delete Certificates" ON storage.objects
+    FOR DELETE TO authenticated
+    USING (bucket_id = 'certificates' AND (storage.foldername(name))[1] = (SELECT public.skavia_uid()));
 
-CREATE POLICY "Public Read Verifications" ON storage.objects FOR SELECT USING (bucket_id = 'verifications');
-CREATE POLICY "Public Upload Verifications" ON storage.objects FOR INSERT WITH CHECK (bucket_id = 'verifications');
+CREATE POLICY "Owner Read Verifications" ON storage.objects
+    FOR SELECT TO authenticated
+    USING (bucket_id = 'verifications' AND (storage.foldername(name))[1] = (SELECT public.skavia_uid()));
+CREATE POLICY "Owner Upload Verifications" ON storage.objects
+    FOR INSERT TO authenticated
+    WITH CHECK (bucket_id = 'verifications' AND (storage.foldername(name))[1] = (SELECT public.skavia_uid()));
+CREATE POLICY "Owner Delete Verifications" ON storage.objects
+    FOR DELETE TO authenticated
+    USING (bucket_id = 'verifications' AND (storage.foldername(name))[1] = (SELECT public.skavia_uid()));
 
-CREATE POLICY "Public Read Attachments" ON storage.objects FOR SELECT USING (bucket_id = 'attachments');
-CREATE POLICY "Public Upload Attachments" ON storage.objects FOR INSERT WITH CHECK (bucket_id = 'attachments');
+CREATE POLICY "Public Read Attachments" ON storage.objects
+    FOR SELECT TO authenticated
+    USING (bucket_id = 'attachments');
+CREATE POLICY "Owner Upload Attachments" ON storage.objects
+    FOR INSERT TO authenticated
+    WITH CHECK (bucket_id = 'attachments' AND (storage.foldername(name))[1] = (SELECT public.skavia_uid()));
+CREATE POLICY "Owner Delete Attachments" ON storage.objects
+    FOR DELETE TO authenticated
+    USING (bucket_id = 'attachments' AND (storage.foldername(name))[1] = (SELECT public.skavia_uid()));
 
 -- ==============================================================================
 -- 15. ROW LEVEL SECURITY (RLS) POLICIES (Hardened & Audit-Safe)
@@ -259,176 +332,202 @@ CREATE POLICY "Public Read Reputations" ON reputations FOR SELECT USING (true);
 
 -- 15.2 Operational & Identity Policies (Owner-Bound Authorization)
 DROP POLICY IF EXISTS "Users Read Access" ON users;
-CREATE POLICY "Users Read Access" ON users FOR SELECT USING (true);
+CREATE POLICY "Users Read Access" ON users FOR SELECT TO authenticated USING (true);
 
 DROP POLICY IF EXISTS "Users Insert Access" ON users;
-CREATE POLICY "Users Insert Access" ON users FOR INSERT WITH CHECK (auth.uid()::text = user_id);
+CREATE POLICY "Users Insert Access" ON users FOR INSERT TO authenticated WITH CHECK ((SELECT public.skavia_uid()) = user_id);
 
 DROP POLICY IF EXISTS "Users Update Access" ON users;
-CREATE POLICY "Users Update Access" ON users FOR UPDATE USING (auth.uid()::text = user_id) WITH CHECK (auth.uid()::text = user_id);
+CREATE POLICY "Users Update Access" ON users FOR UPDATE TO authenticated USING ((SELECT public.skavia_uid()) = user_id) WITH CHECK ((SELECT public.skavia_uid()) = user_id);
 
 DROP POLICY IF EXISTS "Customer Profiles Read" ON customer_profiles;
-CREATE POLICY "Customer Profiles Read" ON customer_profiles FOR SELECT USING (auth.uid()::text = user_id);
+CREATE POLICY "Customer Profiles Read" ON customer_profiles FOR SELECT TO authenticated USING ((SELECT public.skavia_uid()) = user_id);
 
 DROP POLICY IF EXISTS "Customer Profiles Insert" ON customer_profiles;
-CREATE POLICY "Customer Profiles Insert" ON customer_profiles FOR INSERT WITH CHECK (auth.uid()::text = user_id);
+CREATE POLICY "Customer Profiles Insert" ON customer_profiles FOR INSERT TO authenticated WITH CHECK ((SELECT public.skavia_uid()) = user_id);
 
 DROP POLICY IF EXISTS "Customer Profiles Update" ON customer_profiles;
-CREATE POLICY "Customer Profiles Update" ON customer_profiles FOR UPDATE USING (auth.uid()::text = user_id) WITH CHECK (auth.uid()::text = user_id);
+CREATE POLICY "Customer Profiles Update" ON customer_profiles FOR UPDATE TO authenticated USING ((SELECT public.skavia_uid()) = user_id) WITH CHECK ((SELECT public.skavia_uid()) = user_id);
 
 DROP POLICY IF EXISTS "Worker Profiles Modify Access" ON worker_profiles;
-CREATE POLICY "Worker Profiles Modify Access" ON worker_profiles FOR INSERT WITH CHECK (auth.uid()::text = user_id);
+CREATE POLICY "Worker Profiles Modify Access" ON worker_profiles FOR INSERT TO authenticated WITH CHECK ((SELECT public.skavia_uid()) = user_id);
 
 DROP POLICY IF EXISTS "Worker Profiles Update Access" ON worker_profiles;
-CREATE POLICY "Worker Profiles Update Access" ON worker_profiles FOR UPDATE USING (auth.uid()::text = user_id) WITH CHECK (auth.uid()::text = user_id);
+CREATE POLICY "Worker Profiles Update Access" ON worker_profiles FOR UPDATE TO authenticated USING ((SELECT public.skavia_uid()) = user_id) WITH CHECK ((SELECT public.skavia_uid()) = user_id);
 
 DROP POLICY IF EXISTS "Worker Skills Modify" ON worker_skills;
-CREATE POLICY "Worker Skills Modify" ON worker_skills FOR ALL 
-    USING (EXISTS (SELECT 1 FROM worker_profiles wp WHERE wp.worker_profile_id = worker_skills.worker_profile_id AND wp.user_id = auth.uid()::text))
-    WITH CHECK (EXISTS (SELECT 1 FROM worker_profiles wp WHERE wp.worker_profile_id = worker_skills.worker_profile_id AND wp.user_id = auth.uid()::text));
+CREATE POLICY "Worker Skills Modify" ON worker_skills FOR ALL TO authenticated
+    USING (EXISTS (SELECT 1 FROM worker_profiles wp WHERE wp.worker_profile_id = worker_skills.worker_profile_id AND wp.user_id = (SELECT public.skavia_uid())))
+    WITH CHECK (EXISTS (SELECT 1 FROM worker_profiles wp WHERE wp.worker_profile_id = worker_skills.worker_profile_id AND wp.user_id = (SELECT public.skavia_uid())));
 
 DROP POLICY IF EXISTS "Portfolio Items Modify" ON portfolio_items;
-CREATE POLICY "Portfolio Items Modify" ON portfolio_items FOR ALL 
-    USING (EXISTS (SELECT 1 FROM worker_profiles wp WHERE wp.worker_profile_id = portfolio_items.worker_profile_id AND wp.user_id = auth.uid()::text))
-    WITH CHECK (EXISTS (SELECT 1 FROM worker_profiles wp WHERE wp.worker_profile_id = portfolio_items.worker_profile_id AND wp.user_id = auth.uid()::text));
+CREATE POLICY "Portfolio Items Modify" ON portfolio_items FOR ALL TO authenticated
+    USING (EXISTS (SELECT 1 FROM worker_profiles wp WHERE wp.worker_profile_id = portfolio_items.worker_profile_id AND wp.user_id = (SELECT public.skavia_uid())))
+    WITH CHECK (EXISTS (SELECT 1 FROM worker_profiles wp WHERE wp.worker_profile_id = portfolio_items.worker_profile_id AND wp.user_id = (SELECT public.skavia_uid())));
 
 DROP POLICY IF EXISTS "Certificates Modify" ON certificates;
-CREATE POLICY "Certificates Modify" ON certificates FOR ALL 
-    USING (EXISTS (SELECT 1 FROM worker_profiles wp WHERE wp.worker_profile_id = certificates.worker_profile_id AND wp.user_id = auth.uid()::text))
-    WITH CHECK (EXISTS (SELECT 1 FROM worker_profiles wp WHERE wp.worker_profile_id = certificates.worker_profile_id AND wp.user_id = auth.uid()::text));
+CREATE POLICY "Certificates Modify" ON certificates FOR ALL TO authenticated
+    USING (EXISTS (SELECT 1 FROM worker_profiles wp WHERE wp.worker_profile_id = certificates.worker_profile_id AND wp.user_id = (SELECT public.skavia_uid())))
+    WITH CHECK (EXISTS (SELECT 1 FROM worker_profiles wp WHERE wp.worker_profile_id = certificates.worker_profile_id AND wp.user_id = (SELECT public.skavia_uid())));
 
 DROP POLICY IF EXISTS "Availability Modify" ON availability_slots;
-CREATE POLICY "Availability Modify" ON availability_slots FOR ALL 
-    USING (EXISTS (SELECT 1 FROM worker_profiles wp WHERE wp.worker_profile_id = availability_slots.worker_profile_id AND wp.user_id = auth.uid()::text))
-    WITH CHECK (EXISTS (SELECT 1 FROM worker_profiles wp WHERE wp.worker_profile_id = availability_slots.worker_profile_id AND wp.user_id = auth.uid()::text));
+CREATE POLICY "Availability Modify" ON availability_slots FOR ALL TO authenticated
+    USING (EXISTS (SELECT 1 FROM worker_profiles wp WHERE wp.worker_profile_id = availability_slots.worker_profile_id AND wp.user_id = (SELECT public.skavia_uid())))
+    WITH CHECK (EXISTS (SELECT 1 FROM worker_profiles wp WHERE wp.worker_profile_id = availability_slots.worker_profile_id AND wp.user_id = (SELECT public.skavia_uid())));
 
 -- KYC & Sensitive Document Security: Only owning worker or reviewer may access identity documents
 DROP POLICY IF EXISTS "Verifications Read" ON verifications;
-CREATE POLICY "Verifications Read" ON verifications FOR SELECT 
-    USING (EXISTS (SELECT 1 FROM worker_profiles wp WHERE wp.worker_profile_id = verifications.worker_profile_id AND wp.user_id = auth.uid()::text) OR reviewed_by = auth.uid()::text);
+CREATE POLICY "Verifications Read" ON verifications FOR SELECT TO authenticated
+    USING (EXISTS (SELECT 1 FROM worker_profiles wp WHERE wp.worker_profile_id = verifications.worker_profile_id AND wp.user_id = (SELECT public.skavia_uid())) OR reviewed_by = (SELECT public.skavia_uid()));
 
 DROP POLICY IF EXISTS "Verifications Submit" ON verifications;
-CREATE POLICY "Verifications Submit" ON verifications FOR INSERT 
-    WITH CHECK (EXISTS (SELECT 1 FROM worker_profiles wp WHERE wp.worker_profile_id = verifications.worker_profile_id AND wp.user_id = auth.uid()::text));
+CREATE POLICY "Verifications Submit" ON verifications FOR INSERT TO authenticated
+    WITH CHECK (EXISTS (SELECT 1 FROM worker_profiles wp WHERE wp.worker_profile_id = verifications.worker_profile_id AND wp.user_id = (SELECT public.skavia_uid())));
 
 -- Requirements & Marketplace Authorization
 DROP POLICY IF EXISTS "Requirements Read" ON requirements;
-CREATE POLICY "Requirements Read" ON requirements FOR SELECT USING (status = 'Open' OR submitted_by = auth.uid()::text);
+CREATE POLICY "Requirements Read" ON requirements FOR SELECT USING (status = 'Open' OR submitted_by = (SELECT public.skavia_uid()));
 
 DROP POLICY IF EXISTS "Requirements Insert" ON requirements;
-CREATE POLICY "Requirements Insert" ON requirements FOR INSERT WITH CHECK (submitted_by = auth.uid()::text);
+CREATE POLICY "Requirements Insert" ON requirements FOR INSERT TO authenticated WITH CHECK (submitted_by = (SELECT public.skavia_uid()));
 
 DROP POLICY IF EXISTS "Requirements Update" ON requirements;
-CREATE POLICY "Requirements Update" ON requirements FOR UPDATE USING (submitted_by = auth.uid()::text) WITH CHECK (submitted_by = auth.uid()::text);
+CREATE POLICY "Requirements Update" ON requirements FOR UPDATE TO authenticated USING (submitted_by = (SELECT public.skavia_uid())) WITH CHECK (submitted_by = (SELECT public.skavia_uid()));
 
 DROP POLICY IF EXISTS "Requirement Skills Read" ON requirement_skills;
 CREATE POLICY "Requirement Skills Read" ON requirement_skills FOR SELECT USING (true);
 
 DROP POLICY IF EXISTS "Requirement Skills Modify" ON requirement_skills;
-CREATE POLICY "Requirement Skills Modify" ON requirement_skills FOR ALL 
-    USING (EXISTS (SELECT 1 FROM requirements r WHERE r.requirement_id = requirement_skills.requirement_id AND r.submitted_by = auth.uid()::text))
-    WITH CHECK (EXISTS (SELECT 1 FROM requirements r WHERE r.requirement_id = requirement_skills.requirement_id AND r.submitted_by = auth.uid()::text));
+CREATE POLICY "Requirement Skills Modify" ON requirement_skills FOR ALL TO authenticated
+    USING (EXISTS (SELECT 1 FROM requirements r WHERE r.requirement_id = requirement_skills.requirement_id AND r.submitted_by = (SELECT public.skavia_uid())))
+    WITH CHECK (EXISTS (SELECT 1 FROM requirements r WHERE r.requirement_id = requirement_skills.requirement_id AND r.submitted_by = (SELECT public.skavia_uid())));
 
 DROP POLICY IF EXISTS "Match Results Access" ON match_results;
-CREATE POLICY "Match Results Access" ON match_results FOR SELECT 
-    USING (EXISTS (SELECT 1 FROM requirements r WHERE r.requirement_id = match_results.requirement_id AND r.submitted_by = auth.uid()::text)
-        OR EXISTS (SELECT 1 FROM worker_profiles wp WHERE wp.worker_profile_id = match_results.worker_profile_id AND wp.user_id = auth.uid()::text));
+CREATE POLICY "Match Results Access" ON match_results FOR SELECT TO authenticated
+    USING (EXISTS (SELECT 1 FROM requirements r WHERE r.requirement_id = match_results.requirement_id AND r.submitted_by = (SELECT public.skavia_uid()))
+        OR EXISTS (SELECT 1 FROM worker_profiles wp WHERE wp.worker_profile_id = match_results.worker_profile_id AND wp.user_id = (SELECT public.skavia_uid())));
 
 -- Service Requests & Project Execution (Dual Client-Worker Scope)
 DROP POLICY IF EXISTS "Service Requests Access" ON service_requests;
-CREATE POLICY "Service Requests Access" ON service_requests FOR SELECT 
-    USING (client_id = auth.uid()::text OR EXISTS (SELECT 1 FROM worker_profiles wp WHERE wp.worker_profile_id = service_requests.worker_profile_id AND wp.user_id = auth.uid()::text));
+CREATE POLICY "Service Requests Access" ON service_requests FOR SELECT TO authenticated
+    USING (client_id = (SELECT public.skavia_uid()) OR EXISTS (SELECT 1 FROM worker_profiles wp WHERE wp.worker_profile_id = service_requests.worker_profile_id AND wp.user_id = (SELECT public.skavia_uid())));
 
 DROP POLICY IF EXISTS "Service Requests Insert" ON service_requests;
-CREATE POLICY "Service Requests Insert" ON service_requests FOR INSERT WITH CHECK (client_id = auth.uid()::text);
+CREATE POLICY "Service Requests Insert" ON service_requests FOR INSERT TO authenticated WITH CHECK (client_id = (SELECT public.skavia_uid()));
 
 DROP POLICY IF EXISTS "Service Requests Update" ON service_requests;
-CREATE POLICY "Service Requests Update" ON service_requests FOR UPDATE 
-    USING (client_id = auth.uid()::text OR EXISTS (SELECT 1 FROM worker_profiles wp WHERE wp.worker_profile_id = service_requests.worker_profile_id AND wp.user_id = auth.uid()::text));
+CREATE POLICY "Service Requests Update" ON service_requests FOR UPDATE TO authenticated
+    USING (client_id = (SELECT public.skavia_uid()) OR EXISTS (SELECT 1 FROM worker_profiles wp WHERE wp.worker_profile_id = service_requests.worker_profile_id AND wp.user_id = (SELECT public.skavia_uid())));
 
 DROP POLICY IF EXISTS "Projects Access" ON projects;
-CREATE POLICY "Projects Access" ON projects FOR ALL USING (client_id = auth.uid()::text) WITH CHECK (client_id = auth.uid()::text);
+DROP POLICY IF EXISTS "Projects Participant Read" ON projects;
+DROP POLICY IF EXISTS "Projects Client Write" ON projects;
+DROP POLICY IF EXISTS "Projects Client Update" ON projects;
+CREATE POLICY "Projects Participant Read" ON projects FOR SELECT TO authenticated
+    USING (
+        client_id = (SELECT public.skavia_uid())
+        OR EXISTS (
+            SELECT 1 FROM teams t
+            JOIN team_members tm ON t.team_id = tm.team_id
+            JOIN worker_profiles wp ON tm.worker_profile_id = wp.worker_profile_id
+            WHERE t.project_id = projects.project_id
+              AND wp.user_id = (SELECT public.skavia_uid())
+        )
+    );
+CREATE POLICY "Projects Client Write" ON projects FOR INSERT TO authenticated
+    WITH CHECK (client_id = (SELECT public.skavia_uid()));
+CREATE POLICY "Projects Client Update" ON projects FOR UPDATE TO authenticated
+    USING (client_id = (SELECT public.skavia_uid()))
+    WITH CHECK (client_id = (SELECT public.skavia_uid()));
 
 DROP POLICY IF EXISTS "User Roles Read" ON user_roles;
-CREATE POLICY "User Roles Read" ON user_roles FOR SELECT USING (user_id = auth.uid()::text);
+CREATE POLICY "User Roles Read" ON user_roles FOR SELECT TO authenticated USING (user_id = (SELECT public.skavia_uid()));
 
 DROP POLICY IF EXISTS "User Roles Modify" ON user_roles;
 CREATE POLICY "User Roles Modify" ON user_roles FOR ALL USING (false);
 
 -- Teams: Project client or assigned team member
 DROP POLICY IF EXISTS "Teams Read" ON teams;
-CREATE POLICY "Teams Read" ON teams FOR SELECT 
+CREATE POLICY "Teams Read" ON teams FOR SELECT TO authenticated
     USING (
-        EXISTS (SELECT 1 FROM projects p WHERE p.project_id = teams.project_id AND p.client_id = auth.uid()::text)
-        OR EXISTS (SELECT 1 FROM team_members tm JOIN worker_profiles wp ON tm.worker_profile_id = wp.worker_profile_id WHERE tm.team_id = teams.team_id AND wp.user_id = auth.uid()::text)
+        EXISTS (SELECT 1 FROM projects p WHERE p.project_id = teams.project_id AND p.client_id = (SELECT public.skavia_uid()))
+        OR EXISTS (SELECT 1 FROM team_members tm JOIN worker_profiles wp ON tm.worker_profile_id = wp.worker_profile_id WHERE tm.team_id = teams.team_id AND wp.user_id = (SELECT public.skavia_uid()))
     );
 
--- Team Members: Project client or member themselves
+-- Team Members: Project client or member on same team
 DROP POLICY IF EXISTS "Team Members Read" ON team_members;
-CREATE POLICY "Team Members Read" ON team_members FOR SELECT 
+CREATE POLICY "Team Members Read" ON team_members FOR SELECT TO authenticated
     USING (
-        EXISTS (SELECT 1 FROM teams t JOIN projects p ON t.project_id = p.project_id WHERE t.team_id = team_members.team_id AND p.client_id = auth.uid()::text)
-        OR EXISTS (SELECT 1 FROM worker_profiles wp WHERE wp.worker_profile_id = team_members.worker_profile_id AND wp.user_id = auth.uid()::text)
+        EXISTS (SELECT 1 FROM teams t JOIN projects p ON t.project_id = p.project_id WHERE t.team_id = team_members.team_id AND p.client_id = (SELECT public.skavia_uid()))
+        OR EXISTS (SELECT 1 FROM team_members tm2 JOIN worker_profiles wp ON tm2.worker_profile_id = wp.worker_profile_id WHERE tm2.team_id = team_members.team_id AND wp.user_id = (SELECT public.skavia_uid()))
     );
 
 -- Tasks: Project client, assigned team member, or any team member on project
 DROP POLICY IF EXISTS "Tasks Read" ON tasks;
-CREATE POLICY "Tasks Read" ON tasks FOR SELECT 
+CREATE POLICY "Tasks Read" ON tasks FOR SELECT TO authenticated
     USING (
-        EXISTS (SELECT 1 FROM projects p WHERE p.project_id = tasks.project_id AND p.client_id = auth.uid()::text)
-        OR EXISTS (SELECT 1 FROM team_members tm JOIN worker_profiles wp ON tm.worker_profile_id = wp.worker_profile_id WHERE tm.team_member_id = tasks.assigned_team_member_id AND wp.user_id = auth.uid()::text)
-        OR EXISTS (SELECT 1 FROM teams t JOIN team_members tm ON t.team_id = tm.team_id JOIN worker_profiles wp ON tm.worker_profile_id = wp.worker_profile_id WHERE t.project_id = tasks.project_id AND wp.user_id = auth.uid()::text)
+        EXISTS (SELECT 1 FROM projects p WHERE p.project_id = tasks.project_id AND p.client_id = (SELECT public.skavia_uid()))
+        OR EXISTS (SELECT 1 FROM team_members tm JOIN worker_profiles wp ON tm.worker_profile_id = wp.worker_profile_id WHERE tm.team_member_id = tasks.assigned_team_member_id AND wp.user_id = (SELECT public.skavia_uid()))
+        OR EXISTS (SELECT 1 FROM teams t JOIN team_members tm ON t.team_id = tm.team_id JOIN worker_profiles wp ON tm.worker_profile_id = wp.worker_profile_id WHERE t.project_id = tasks.project_id AND wp.user_id = (SELECT public.skavia_uid()))
     );
 
 -- 15.3 Financial Transparency & Anti-Tampering Protections
 -- Payments: Client can view their own payments; worker can view payments related to their booked jobs
 DROP POLICY IF EXISTS "Payments Read" ON payments;
-CREATE POLICY "Payments Read" ON payments FOR SELECT 
-    USING (client_id = auth.uid()::text OR EXISTS (SELECT 1 FROM service_requests sr JOIN worker_profiles wp ON sr.worker_profile_id = wp.worker_profile_id WHERE sr.service_request_id = payments.service_request_id AND wp.user_id = auth.uid()::text));
+CREATE POLICY "Payments Read" ON payments FOR SELECT TO authenticated
+    USING (client_id = (SELECT public.skavia_uid()) OR EXISTS (SELECT 1 FROM service_requests sr JOIN worker_profiles wp ON sr.worker_profile_id = wp.worker_profile_id WHERE sr.service_request_id = payments.service_request_id AND wp.user_id = (SELECT public.skavia_uid())));
 
 DROP POLICY IF EXISTS "Payments Insert" ON payments;
-CREATE POLICY "Payments Insert" ON payments FOR INSERT WITH CHECK (client_id = auth.uid()::text);
+CREATE POLICY "Payments Insert" ON payments FOR INSERT TO authenticated WITH CHECK (client_id = (SELECT public.skavia_uid()));
 
 -- Payments Update: Clients CANNOT update payment status directly; settlement requires backend RPC complete_payment_transaction
 DROP POLICY IF EXISTS "Payments Update" ON payments;
 CREATE POLICY "Payments Update" ON payments FOR UPDATE USING (false);
 
 DROP POLICY IF EXISTS "Invoices Read" ON invoices;
-CREATE POLICY "Invoices Read" ON invoices FOR SELECT 
-    USING (EXISTS (SELECT 1 FROM payments p WHERE p.payment_id = invoices.payment_id AND p.client_id = auth.uid()::text));
+CREATE POLICY "Invoices Read" ON invoices FOR SELECT TO authenticated
+    USING (EXISTS (SELECT 1 FROM payments p WHERE p.payment_id = invoices.payment_id AND p.client_id = (SELECT public.skavia_uid())));
 
 DROP POLICY IF EXISTS "Transactions Read" ON transactions;
-CREATE POLICY "Transactions Read" ON transactions FOR SELECT 
-    USING (EXISTS (SELECT 1 FROM payments p WHERE p.payment_id = transactions.payment_id AND p.client_id = auth.uid()::text));
+CREATE POLICY "Transactions Read" ON transactions FOR SELECT TO authenticated
+    USING (EXISTS (SELECT 1 FROM payments p WHERE p.payment_id = transactions.payment_id AND p.client_id = (SELECT public.skavia_uid())));
 
 -- Worker Earnings: Strictly private to the individual worker profile owner; only trusted backend can credit/insert
 DROP POLICY IF EXISTS "Worker Earnings Read" ON worker_earnings;
-CREATE POLICY "Worker Earnings Read" ON worker_earnings FOR SELECT 
-    USING (EXISTS (SELECT 1 FROM worker_profiles wp WHERE wp.worker_profile_id = worker_earnings.worker_profile_id AND wp.user_id = auth.uid()::text));
+CREATE POLICY "Worker Earnings Read" ON worker_earnings FOR SELECT TO authenticated
+    USING (EXISTS (SELECT 1 FROM worker_profiles wp WHERE wp.worker_profile_id = worker_earnings.worker_profile_id AND wp.user_id = (SELECT public.skavia_uid())));
 
 DROP POLICY IF EXISTS "Worker Earnings Modify" ON worker_earnings;
 CREATE POLICY "Worker Earnings Modify" ON worker_earnings FOR ALL USING (false);
 
 -- Realtime Messaging & Notification Privacy
 DROP POLICY IF EXISTS "Conversations Access" ON conversations;
-CREATE POLICY "Conversations Access" ON conversations FOR ALL 
-    USING (auth.uid()::text IN (participant_one, participant_two))
-    WITH CHECK (auth.uid()::text IN (participant_one, participant_two));
+CREATE POLICY "Conversations Access" ON conversations FOR ALL TO authenticated
+    USING ((SELECT public.skavia_uid()) IN (participant_one, participant_two))
+    WITH CHECK ((SELECT public.skavia_uid()) IN (participant_one, participant_two));
 
 DROP POLICY IF EXISTS "Messages Read" ON messages;
-CREATE POLICY "Messages Read" ON messages FOR SELECT 
-    USING (EXISTS (SELECT 1 FROM conversations c WHERE c.conversation_id = messages.conversation_id AND auth.uid()::text IN (c.participant_one, c.participant_two)));
+CREATE POLICY "Messages Read" ON messages FOR SELECT TO authenticated
+    USING (EXISTS (SELECT 1 FROM conversations c WHERE c.conversation_id = messages.conversation_id AND (SELECT public.skavia_uid()) IN (c.participant_one, c.participant_two)));
 
 DROP POLICY IF EXISTS "Messages Insert" ON messages;
-CREATE POLICY "Messages Insert" ON messages FOR INSERT WITH CHECK (sender_id = auth.uid()::text);
+CREATE POLICY "Messages Insert" ON messages FOR INSERT TO authenticated
+    WITH CHECK (
+        sender_id = (SELECT public.skavia_uid())
+        AND EXISTS (
+            SELECT 1 FROM conversations c
+            WHERE c.conversation_id = messages.conversation_id
+              AND (SELECT public.skavia_uid()) IN (c.participant_one, c.participant_two)
+        )
+    );
 
 DROP POLICY IF EXISTS "Notifications Access" ON notifications;
-CREATE POLICY "Notifications Access" ON notifications FOR ALL 
-    USING (user_id = auth.uid()::text)
-    WITH CHECK (user_id = auth.uid()::text);
+CREATE POLICY "Notifications Access" ON notifications FOR ALL TO authenticated
+    USING (user_id = (SELECT public.skavia_uid()))
+    WITH CHECK (user_id = (SELECT public.skavia_uid()));
 
 DROP POLICY IF EXISTS "Audit Logs Access" ON audit_logs;
-CREATE POLICY "Audit Logs Access" ON audit_logs FOR SELECT USING (user_id = auth.uid()::text);
+CREATE POLICY "Audit Logs Access" ON audit_logs FOR SELECT TO authenticated USING (user_id = (SELECT public.skavia_uid()));
 
 -- 15.4 ATOMIC PAYMENT COMPLETION TRANSACTION (PostgreSQL RPC Function)
 -- Guarantees ACID compliance: Updates payment, records transaction, creates invoice, and credits worker in one atomic call.
@@ -507,11 +606,16 @@ INSERT INTO roles (role_id, role_name, description) VALUES
     ('00000000-0000-4000-8000-000000000007', 'Organization', 'External organization / institutional client')
 ON CONFLICT (role_id) DO NOTHING;
 
--- 16.2 Branches
+-- 16.2 Branches (8 Canonical Specialization Branches)
 INSERT INTO branches (branch_id, name, code, description) VALUES
     ('b1111111-1111-4111-8111-111111111111', 'SKAVIA Technical', 'TECH', 'Electrical, HVAC, Networking & Electronics'),
     ('b2222222-2222-4222-8222-222222222222', 'SKAVIA Home', 'HOME', 'Sanitary, Plumbing, Painting & Carpentry'),
-    ('b3333333-3333-4333-8333-333333333333', 'SKAVIA Corporate', 'CORP', 'Office Renovation & Commercial IT Infrastructure')
+    ('b3333333-3333-4333-8333-333333333333', 'SKAVIA Business', 'BIZ', 'Turnkey commercial fit-outs & enterprise SLAs'),
+    ('b4444444-4444-4444-8444-444444444444', 'SKAVIA Agriculture', 'AGRI', 'Drip irrigation & agricultural pump automation'),
+    ('b5555555-5555-4555-8555-555555555555', 'SKAVIA Logistics', 'LOGI', 'Trade equipment transport & dispatch'),
+    ('b6666666-6666-4666-8666-666666666666', 'SKAVIA Digital', 'DIGI', 'Structured cabling, PoE CCTV & POS networking'),
+    ('b7777777-7777-4777-8777-777777777777', 'SKAVIA Construction', 'CONS', 'Civil renovation, masonry & gypsum partitions'),
+    ('b8888888-8888-4888-8888-888888888888', 'SKAVIA Events', 'EVNT', 'Staging, AV rigging & high-voltage event power')
 ON CONFLICT (branch_id) DO NOTHING;
 
 -- 16.3 Categories

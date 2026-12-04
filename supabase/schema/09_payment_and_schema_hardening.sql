@@ -142,12 +142,12 @@ ALTER TABLE public.payout_requests
 DROP POLICY IF EXISTS "Complaints Owner Read" ON public.complaints;
 CREATE POLICY "Complaints Owner Read" ON public.complaints
     FOR SELECT TO authenticated
-    USING (filed_by = auth.uid()::text);
+    USING (filed_by = (SELECT public.skavia_uid()));
 
 DROP POLICY IF EXISTS "Complaints Owner Insert" ON public.complaints;
 CREATE POLICY "Complaints Owner Insert" ON public.complaints
     FOR INSERT TO authenticated
-    WITH CHECK (filed_by = auth.uid()::text);
+    WITH CHECK (filed_by = (SELECT public.skavia_uid()));
 
 DROP POLICY IF EXISTS "Disputes Participant Read" ON public.disputes;
 CREATE POLICY "Disputes Participant Read" ON public.disputes
@@ -156,7 +156,7 @@ CREATE POLICY "Disputes Participant Read" ON public.disputes
         EXISTS (
             SELECT 1 FROM public.complaints c
             WHERE c.complaint_id = disputes.complaint_id
-              AND c.filed_by = auth.uid()::text
+              AND c.filed_by = (SELECT public.skavia_uid())
         )
     );
 
@@ -164,11 +164,11 @@ DROP POLICY IF EXISTS "Payout Requests Owner Read" ON public.payout_requests;
 CREATE POLICY "Payout Requests Owner Read" ON public.payout_requests
     FOR SELECT TO authenticated
     USING (
-        requested_by = auth.uid()::text
+        requested_by = (SELECT public.skavia_uid())
         OR EXISTS (
             SELECT 1 FROM public.worker_profiles wp
             WHERE wp.worker_profile_id = payout_requests.worker_profile_id
-              AND wp.user_id = auth.uid()::text
+              AND wp.user_id = (SELECT public.skavia_uid())
         )
     );
 
@@ -176,11 +176,11 @@ DROP POLICY IF EXISTS "Refund Requests Owner Read" ON public.refund_requests;
 CREATE POLICY "Refund Requests Owner Read" ON public.refund_requests
     FOR SELECT TO authenticated
     USING (
-        requested_by = auth.uid()::text
+        requested_by = (SELECT public.skavia_uid())
         OR EXISTS (
             SELECT 1 FROM public.payments p
             WHERE p.payment_id = refund_requests.payment_id
-              AND p.client_id = auth.uid()::text
+              AND p.client_id = (SELECT public.skavia_uid())
         )
     );
 
@@ -430,7 +430,7 @@ SET search_path = pg_catalog, public
 AS $$
 DECLARE
     v_client_id TEXT;
-    v_caller TEXT := auth.uid()::text;
+    v_caller TEXT := public.skavia_uid();
     v_otp TEXT;
     v_verified_at TIMESTAMPTZ;
 BEGIN
@@ -488,7 +488,7 @@ SECURITY DEFINER
 SET search_path = pg_catalog, public
 AS $$
 DECLARE
-    v_caller TEXT := auth.uid()::text;
+    v_caller TEXT := public.skavia_uid();
     v_req RECORD;
     v_worker_user_id TEXT;
     v_otp_rec RECORD;
@@ -623,7 +623,7 @@ SECURITY DEFINER
 SET search_path = pg_catalog, public
 AS $$
 DECLARE
-    v_caller TEXT := auth.uid()::text;
+    v_caller TEXT := public.skavia_uid();
     v_wp_id UUID;
     v_available_gross DECIMAL(12, 2) := 0;
     v_open_reserves DECIMAL(12, 2) := 0;
@@ -689,7 +689,7 @@ SECURITY DEFINER
 SET search_path = pg_catalog, public
 AS $$
 DECLARE
-    v_caller TEXT := auth.uid()::text;
+    v_caller TEXT := public.skavia_uid();
     v_wp RECORD;
     v_available_gross DECIMAL(12, 2) := 0;
     v_open_reserves DECIMAL(12, 2) := 0;

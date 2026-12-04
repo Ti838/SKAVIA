@@ -27,11 +27,11 @@ class AppConfig {
     defaultValue: 'sb_publishable_pdNZXWOsIM757lVSYOjwdw_LTk6aCDN',
   );
 
-  // Enable only after configuring Firebase as a Third-Party Auth provider in
-  // Supabase Dashboard -> Authentication -> Third-Party Auth.
+  // Firebase Third-Party Auth JWT Bridge for Supabase PostgREST & RLS.
+  // Can be overridden via --dart-define=ENABLE_FIREBASE_SUPABASE_JWT=false if needed.
   static const bool enableFirebaseSupabaseJwtBridge = bool.fromEnvironment(
     'ENABLE_FIREBASE_SUPABASE_JWT',
-    defaultValue: false,
+    defaultValue: true,
   );
 
   // Network timeouts

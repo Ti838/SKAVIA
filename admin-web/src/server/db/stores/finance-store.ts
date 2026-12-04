@@ -564,6 +564,72 @@ export class SupabaseFinanceStore {
       }
     }
 
+    // Consume outstanding Cash-job commission due via immutable EARNINGS_OFFSET_APPLIED
+    const { data: ledgerRows } = await this.db
+      .from('worker_commission_ledger')
+      .select('entry_type, amount_bdt')
+      .eq('worker_profile_id', payout.worker_profile_id);
+
+    let dueTotal = 0;
+    let offsetTotal = 0;
+    for (const entry of ledgerRows ?? []) {
+      const amt = Number(entry.amount_bdt ?? 0);
+      if (entry.entry_type === 'CASH_COMMISSION_DUE') dueTotal += amt;
+      if (entry.entry_type === 'EARNINGS_OFFSET_APPLIED') offsetTotal += amt;
+    }
+    let outstandingCommissionDue = Math.max(0, Number((dueTotal - offsetTotal).toFixed(2)));
+    let appliedCommissionOffset = 0;
+
+    if (outstandingCommissionDue > 0.009) {
+      const { data: postAvailRows } = await this.db
+        .from('worker_earnings')
+        .select('earning_id, amount')
+        .eq('worker_profile_id', payout.worker_profile_id)
+        .eq('status', 'Available')
+        .order('created_at', { ascending: true });
+
+      for (const row of postAvailRows ?? []) {
+        if (outstandingCommissionDue <= 0.009) break;
+        const rowAmt = Number(row.amount ?? 0);
+        if (rowAmt <= outstandingCommissionDue + 0.009) {
+          await this.db
+            .from('worker_earnings')
+            .update({ status: 'Withdrawn', payout_id: input.payoutId })
+            .eq('earning_id', row.earning_id);
+          outstandingCommissionDue -= rowAmt;
+          appliedCommissionOffset += rowAmt;
+        } else {
+          const leftover = Number((rowAmt - outstandingCommissionDue).toFixed(2));
+          await this.db
+            .from('worker_earnings')
+            .update({ amount: leftover })
+            .eq('earning_id', row.earning_id);
+          await this.db.from('worker_earnings').insert({
+            worker_profile_id: payout.worker_profile_id,
+            amount: Number(outstandingCommissionDue.toFixed(2)),
+            status: 'Withdrawn',
+            payout_id: input.payoutId,
+            created_at: now,
+          });
+          appliedCommissionOffset += outstandingCommissionDue;
+          outstandingCommissionDue = 0;
+        }
+      }
+
+      if (appliedCommissionOffset > 0.009) {
+        await this.db.from('worker_commission_ledger').insert({
+          worker_profile_id: payout.worker_profile_id,
+          payout_id: input.payoutId,
+          entry_type: 'EARNINGS_OFFSET_APPLIED',
+          amount_bdt: Number(appliedCommissionOffset.toFixed(2)),
+          commission_percent_snapshot: 0.15,
+          notes: `Automatic Cash-commission offset applied during payout ${input.payoutId}`,
+          created_by: input.actorUserId,
+          created_at: now,
+        });
+      }
+    }
+
     const { data: wp } = await this.db
       .from('worker_profiles')
       .select('user_id')

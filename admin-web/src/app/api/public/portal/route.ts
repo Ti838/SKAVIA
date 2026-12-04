@@ -58,11 +58,12 @@ export async function GET(req: Request) {
       totalEarned: 0,
       inEscrow: 0,
       availablePayout: 0,
+      commissionDueBalance: 0,
     };
 
     const wpId = workerRes.data?.worker_profile_id as string | undefined;
     if (wpId) {
-      const [dispRes, earnRes, payoutRes] = await Promise.all([
+      const [dispRes, earnRes, payoutRes, ledgerRes] = await Promise.all([
         db
           .from('service_requests')
           .select('service_request_id, status, scheduled_at, agreed_price, service_notes, users!service_requests_client_id_fkey(full_name)')
@@ -79,6 +80,10 @@ export async function GET(req: Request) {
           .select('amount, status')
           .eq('worker_profile_id', wpId)
           .in('status', ['Requested', 'PendingApproval', 'Approved']),
+        db
+          .from('worker_commission_ledger')
+          .select('entry_type, amount_bdt')
+          .eq('worker_profile_id', wpId),
       ]);
 
       workerDispatches = (dispRes.data ?? []) as Array<Record<string, unknown>>;
@@ -92,8 +97,19 @@ export async function GET(req: Request) {
         }
         if (e.status === 'Withdrawn') workerWallet.totalEarned += amt;
       }
+      let dueTotal = 0;
+      let offsetTotal = 0;
+      for (const l of ledgerRes.data ?? []) {
+        const amt = Number(l.amount_bdt ?? 0);
+        if (l.entry_type === 'CASH_COMMISSION_DUE') dueTotal += amt;
+        if (l.entry_type === 'EARNINGS_OFFSET_APPLIED') offsetTotal += amt;
+      }
+      workerWallet.commissionDueBalance = Math.max(0, dueTotal - offsetTotal);
       const reserved = (payoutRes.data ?? []).reduce((s, r) => s + Number(r.amount ?? 0), 0);
-      workerWallet.availablePayout = Math.max(0, availGross - reserved);
+      workerWallet.availablePayout = Math.max(
+        0,
+        availGross - reserved - workerWallet.commissionDueBalance
+      );
     }
 
     return NextResponse.json({
@@ -163,7 +179,7 @@ export async function POST(req: Request) {
 
       const { data: sr } = await db
         .from('service_requests')
-        .select('service_request_id, worker_profile_id, client_id, payment_status')
+        .select('service_request_id, worker_profile_id, client_id, payment_status, agreed_price')
         .eq('service_request_id', serviceRequestId)
         .single();
 
@@ -239,6 +255,25 @@ export async function POST(req: Request) {
           .update({ status: 'Available' })
           .in('payment_id', paidIds)
           .eq('status', 'Pending');
+      }
+
+      if (sr.payment_status === 'CashPending' && Number(sr.agreed_price ?? 0) > 0) {
+        const cashCommission = Number((Number(sr.agreed_price) * 0.15).toFixed(2));
+        if (cashCommission > 0) {
+          await db.from('worker_commission_ledger').upsert(
+            {
+              worker_profile_id: wp.worker_profile_id,
+              service_request_id: serviceRequestId,
+              entry_type: 'CASH_COMMISSION_DUE',
+              amount_bdt: cashCommission,
+              commission_percent_snapshot: 0.15,
+              notes: `15% SKAVIA commission on completed Cash job (৳${Number(sr.agreed_price).toFixed(2)})`,
+              created_by: uid,
+              created_at: now,
+            },
+            { onConflict: 'service_request_id', ignoreDuplicates: true }
+          );
+        }
       }
 
       return NextResponse.json({ success: true, verifiedAt: now });

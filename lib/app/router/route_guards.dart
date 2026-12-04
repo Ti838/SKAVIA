@@ -56,17 +56,19 @@ abstract class RouteGuards {
   }
 }
 
-/// Fail-closed Flutter route guard wrapper protecting legacy mobile admin screens.
-/// Caches the verification future in State so theme/locale rebuilds do not
-/// re-trigger backend permission queries.
+/// Fail-closed Flutter route guard wrapper locking legacy mobile admin routes.
+/// Per Phase 1 Decision 4, sensitive administrative operations are hidden and
+/// disabled in the mobile app; SKAVIA Admin Web is the authoritative interface.
 class ProtectedAdminRoute extends StatefulWidget {
   final Widget child;
   final Future<bool> Function()? checkAdminAccess;
+  final bool enforceWebOnlyAdminLock;
 
   const ProtectedAdminRoute({
     super.key,
     required this.child,
     this.checkAdminAccess,
+    this.enforceWebOnlyAdminLock = true,
   });
 
   @override
@@ -79,7 +81,7 @@ class _ProtectedAdminRouteState extends State<ProtectedAdminRoute> {
   @override
   void initState() {
     super.initState();
-    if (RouteGuards.isAuthenticated()) {
+    if (!widget.enforceWebOnlyAdminLock && RouteGuards.isAuthenticated()) {
       _accessFuture =
           (widget.checkAdminAccess ?? RouteGuards.hasAnyAdminRole)();
     }
@@ -87,11 +89,19 @@ class _ProtectedAdminRouteState extends State<ProtectedAdminRoute> {
 
   @override
   Widget build(BuildContext context) {
-    if (!RouteGuards.isAuthenticated() || _accessFuture == null) {
+    if (!RouteGuards.isAuthenticated()) {
       return const _UnauthorizedAdminView(
         title: 'Authentication Required',
         message:
-            'Please sign in with an authorized SKAVIA administrator account.',
+            'Please sign in with an authorized SKAVIA administrator account on the SKAVIA Admin Web Portal.',
+      );
+    }
+
+    if (widget.enforceWebOnlyAdminLock || _accessFuture == null) {
+      return const _UnauthorizedAdminView(
+        title: 'Admin Web Portal Required',
+        message:
+            'Sensitive administrative operations are disabled on mobile. Sign in at SKAVIA Admin Web with Passkey/MFA to manage governance, verification, and finance.',
       );
     }
 
