@@ -3,17 +3,20 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import 'earnings_metric_tile.dart';
 
-/// Top header card displaying available wallet balance, pending escrow, and lifetime earnings.
+/// Top header card displaying net available wallet balance, pending escrow,
+/// lifetime earnings, and any pending Cash-job commission offset.
 class WorkerBalanceCard extends StatelessWidget {
   final double availableBalance;
   final double pendingEscrow;
   final double totalEarned;
+  final double commissionDue;
 
   const WorkerBalanceCard({
     super.key,
     required this.availableBalance,
     required this.pendingEscrow,
     required this.totalEarned,
+    this.commissionDue = 0.0,
   });
 
   @override
@@ -68,6 +71,11 @@ class WorkerBalanceCard extends StatelessWidget {
                   label: 'Total Lifetime',
                   value: '৳ ${totalEarned.toStringAsFixed(0)}',
                 ),
+                if (commissionDue > 0)
+                  EarningsMetricTile(
+                    label: 'Commission Offset Due',
+                    value: '৳ ${commissionDue.toStringAsFixed(0)}',
+                  ),
               ],
             ),
           ],

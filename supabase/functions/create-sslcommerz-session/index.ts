@@ -103,6 +103,8 @@ Deno.serve(async (req: Request) => {
       typeof body.serviceRequestId === "string" ? body.serviceRequestId.trim() : null;
     const projectId =
       typeof body.projectId === "string" ? body.projectId.trim() : null;
+    const milestoneId =
+      typeof body.milestoneId === "string" ? body.milestoneId.trim() : null;
     const preferredChannel =
       typeof body.preferredChannel === "string" && body.preferredChannel.trim()
         ? body.preferredChannel.trim()
@@ -154,6 +156,31 @@ Deno.serve(async (req: Request) => {
       }
       totalAmount = Number(sr.agreed_price || 0);
       branchId = sr.branch_id || null;
+    } else if (milestoneId) {
+      const { data: ms, error: msErr } = await supabase
+        .from("project_milestones")
+        .select("milestone_id, project_id, amount_bdt, status, projects!inner(client_id, branch_id)")
+        .eq("milestone_id", milestoneId)
+        .maybeSingle();
+
+      if (msErr || !ms) {
+        return jsonResponse({ error: "Project milestone not found." }, 404);
+      }
+      const parentProj: any = Array.isArray(ms.projects) ? ms.projects[0] : ms.projects;
+      if (!parentProj || parentProj.client_id !== callerUid) {
+        return jsonResponse(
+          { error: "Forbidden: you do not own this project milestone." },
+          403
+        );
+      }
+      if (ms.status === "EscrowHeld" || ms.status === "Released") {
+        return jsonResponse(
+          { error: "This milestone is already funded or released." },
+          409
+        );
+      }
+      totalAmount = Number(ms.amount_bdt || 0);
+      branchId = parentProj.branch_id || null;
     } else if (projectId) {
       const { data: proj, error: projErr } = await supabase
         .from("projects")
@@ -245,6 +272,7 @@ Deno.serve(async (req: Request) => {
         .insert({
           service_request_id: serviceRequestId,
           project_id: projectId,
+          project_milestone_id: milestoneId,
           client_id: callerUid,
           branch_id: branchId,
           total_amount: totalAmount,
@@ -310,7 +338,7 @@ Deno.serve(async (req: Request) => {
       product_profile: "general",
       value_a: paymentRow.payment_id,
       value_b: callerUid,
-      value_c: serviceRequestId || projectId || "",
+      value_c: serviceRequestId || milestoneId || projectId || "",
       value_d: preferredChannel,
     });
 

@@ -8,6 +8,7 @@ import 'package:skavia/features/billing/data/models/payment_transaction_model.da
 import 'package:skavia/features/billing/presentation/controllers/payment_controller.dart';
 import 'package:skavia/features/customer/data/models/requirement_model.dart';
 import 'package:skavia/features/profile/data/models/user_profile_model.dart';
+import 'package:skavia/features/worker/presentation/widgets/worker_balance_card.dart';
 
 void main() {
   group(
@@ -184,6 +185,46 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.text('SECRET_ADMIN_PANEL'), findsNothing);
           expect(find.text('Authentication Required'), findsOneWidget);
+        },
+      );
+
+      test('AUDIT-SEC-11: Firebase-to-Supabase Third-Party JWT Bridge is enabled by default', () {
+        expect(AppConfig.enableFirebaseSupabaseJwtBridge, isTrue);
+        expect(AppConfig.skaviaPlatformFeePercent, equals(0.15));
+      });
+
+      testWidgets(
+        'AUDIT-SEC-12: ProtectedAdminRoute locks mobile admin routes to Admin Web by default',
+        (tester) async {
+          const widget = ProtectedAdminRoute(
+            child: Scaffold(body: Text('MOBILE_ADMIN_UI')),
+          );
+          expect(widget.enforceWebOnlyAdminLock, isTrue);
+
+          await tester.pumpWidget(const MaterialApp(home: widget));
+          await tester.pumpAndSettle();
+          expect(find.text('MOBILE_ADMIN_UI'), findsNothing);
+        },
+      );
+
+      testWidgets(
+        'AUDIT-SEC-13: WorkerBalanceCard renders Commission Offset Due only when positive',
+        (tester) async {
+          await tester.pumpWidget(
+            const MaterialApp(
+              home: Scaffold(
+                body: WorkerBalanceCard(
+                  availableBalance: 700,
+                  pendingEscrow: 0,
+                  totalEarned: 850,
+                  commissionDue: 150,
+                ),
+              ),
+            ),
+          );
+          expect(find.text('Commission Offset Due'), findsOneWidget);
+          expect(find.text('৳ 150'), findsOneWidget);
+          expect(find.text('৳ 700'), findsOneWidget);
         },
       );
     },
