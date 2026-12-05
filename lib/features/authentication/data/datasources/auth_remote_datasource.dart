@@ -7,7 +7,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../app/config/app_config.dart';
 import '../../../../core/utils/supabase_guard.dart';
-import '../../../../core/constants/database_tables.dart';
 import '../../../profile/data/datasources/profile_remote_datasource.dart';
 
 class AuthRemoteDataSource {
@@ -99,7 +98,8 @@ class AuthRemoteDataSource {
   /// Sign In with Google & Sync to Supabase
   Future<fb.UserCredential?> signInWithGoogle() async {
     try {
-      await _googleSignIn.signOut();
+      // Clear any cached Google session so account picker stays predictable
+      await _googleSignIn.signOut().catchError((_) => null);
 
       final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
       if (googleUser == null) return null;
@@ -145,7 +145,99 @@ class AuthRemoteDataSource {
     }
   }
 
-  /// Synchronize User Record into Supabase `users`, `customer_profiles`, `worker_profiles` & `user_sessions`
+  /// Returns true if the decoded Firebase ID token already carries the
+  /// Postgres `authenticated` role claim required by Supabase RLS policies.
+  static bool jwtHasAuthenticatedRole(String? token) {
+    if (token == null || token.isEmpty) return false;
+    final parts = token.split('.');
+    if (parts.length < 2) return false;
+    try {
+      final normalized = base64Url.normalize(parts[1]);
+      final decoded = utf8.decode(base64Url.decode(normalized));
+      final payload = jsonDecode(decoded);
+      if (payload is Map<String, dynamic>) {
+        return payload['role'] == 'authenticated';
+      }
+    } catch (_) {
+      return false;
+    }
+    return false;
+  }
+
+  /// Ensures an already-signed-in Firebase session carries `role: "authenticated"`
+  /// before PostgREST queries run on cold start.
+  Future<void> ensureSessionClaimsReady() async {
+    final user = _firebaseAuth?.currentUser;
+    if (user == null) return;
+    try {
+      final currentToken = await user.getIdToken();
+      if (jwtHasAuthenticatedRole(currentToken)) return;
+      await _callFirebaseAuthSync(
+        user: user,
+        idToken: currentToken,
+        syncProfile: true,
+      );
+    } catch (e) {
+      debugPrint('[Firebase Claim Bootstrap Notice]: $e');
+    }
+  }
+
+  Future<void> _callFirebaseAuthSync({
+    required fb.User user,
+    required String? idToken,
+    String? fullName,
+    String? email,
+    String? phone,
+    String primaryRole = 'Individual Customer',
+    bool syncProfile = true,
+  }) async {
+    final token = (idToken != null && idToken.isNotEmpty)
+        ? idToken
+        : await user.getIdToken();
+    if (token == null || token.isEmpty) {
+      throw Exception('Firebase ID token could not be retrieved.');
+    }
+
+    final response = await http
+        .post(
+          Uri.parse(AppConfig.firebaseSyncUrl),
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer $token',
+            'apikey': AppConfig.supabaseAnonKey,
+          },
+          body: jsonEncode({
+            'syncProfile': syncProfile,
+            if (fullName != null && fullName.trim().isNotEmpty)
+              'fullName': fullName.trim(),
+            if (email != null && email.trim().isNotEmpty)
+              'email': email.trim(),
+            if (phone != null && phone.trim().isNotEmpty)
+              'phone': phone.trim(),
+            'primaryRole': primaryRole,
+          }),
+        )
+        .timeout(AppConfig.receiveTimeout);
+
+    Map<String, dynamic> decoded = <String, dynamic>{};
+    try {
+      final parsed = jsonDecode(response.body);
+      if (parsed is Map<String, dynamic>) decoded = parsed;
+    } catch (_) {}
+
+    if (response.statusCode != 200 || decoded['ok'] != true) {
+      final detail =
+          decoded['error']?.toString() ??
+          'HTTP ${response.statusCode} while syncing session';
+      throw Exception('Account sync failed: $detail');
+    }
+
+    if (decoded['claimsUpdated'] == true || !jwtHasAuthenticatedRole(token)) {
+      await user.getIdToken(true);
+    }
+  }
+
+  /// Synchronize User Record into Firebase Claims + Supabase `users`, `customer_profiles`, `worker_profiles` & `user_sessions`
   Future<void> _syncUserToSupabase({
     required String userId,
     required String fullName,
@@ -153,96 +245,27 @@ class AuthRemoteDataSource {
     String? phone,
     String primaryRole = 'Individual Customer',
   }) async {
-    final supabase = _supabase;
-    if (supabase == null) return;
+    final firebaseUser = _firebaseAuth?.currentUser;
+    if (firebaseUser == null) return;
 
     try {
-      final existingUser = await supabase
-          .from(DatabaseTables.users)
-          .select('user_id, active_mode, full_name')
-          .eq('user_id', userId)
-          .maybeSingle();
+      final idToken = await firebaseUser.getIdToken();
+      await _callFirebaseAuthSync(
+        user: firebaseUser,
+        idToken: idToken,
+        fullName: fullName,
+        email: email,
+        phone: phone,
+        primaryRole: primaryRole,
+        syncProfile: true,
+      );
 
-      if (existingUser != null) {
-        final updateMap = <String, dynamic>{
-          'updated_at': DateTime.now().toIso8601String(),
-        };
-        if (email != null && email.isNotEmpty) updateMap['email'] = email;
-        if (phone != null && phone.isNotEmpty) updateMap['phone'] = phone;
-        await supabase
-            .from(DatabaseTables.users)
-            .update(updateMap)
-            .eq('user_id', userId);
-        await ProfileRemoteDataSource(supabase: supabase)
-            .registerCurrentSession(userId);
-        return;
+      final supabase = _supabase;
+      if (supabase != null) {
+        await ProfileRemoteDataSource(
+          supabase: supabase,
+        ).registerCurrentSession(userId);
       }
-
-      final lowerRole = primaryRole.toLowerCase();
-      final isWorker = lowerRole.contains('worker');
-      final isBusiness =
-          lowerRole.contains('business') || lowerRole.contains('enterprise');
-      final isOrg = lowerRole.contains('organization');
-      final customerType = isBusiness
-          ? 'Business Client'
-          : (isOrg ? 'Organization' : 'Individual');
-      final defaultMode = isWorker
-          ? 'worker'
-          : ((isBusiness || isOrg) ? 'business' : 'customer');
-
-      final firebasePhotoUrl = _firebaseAuth?.currentUser?.photoURL;
-
-      final existingByPhone = (phone != null && phone.isNotEmpty)
-          ? await supabase
-                .from(DatabaseTables.users)
-                .select('user_id, email')
-                .eq('phone', phone)
-                .maybeSingle()
-          : null;
-
-      // 1. Sync Base User Record for new user (leave active_mode null until RoleSelection confirms onboarding)
-      await supabase.from(DatabaseTables.users).insert({
-        'user_id': userId,
-        'full_name': fullName,
-        'email': email,
-        if (phone != null && phone.isNotEmpty && existingByPhone == null)
-          'phone': phone,
-        if (firebasePhotoUrl != null && firebasePhotoUrl.trim().isNotEmpty)
-          'avatar_url': firebasePhotoUrl.trim(),
-        'status': 'Active',
-        if (defaultMode == 'worker' || defaultMode == 'business')
-          'active_mode': defaultMode,
-        'location': 'Dhaka, Bangladesh',
-        'created_at': DateTime.now().toIso8601String(),
-        'updated_at': DateTime.now().toIso8601String(),
-      });
-
-      // 2. Ensure Customer Profile exists
-      await supabase.from(DatabaseTables.customerProfiles).upsert({
-        'user_id': userId,
-        'customer_type': customerType,
-      }, onConflict: 'user_id');
-
-      // 3. Only create Worker Profile when the user explicitly signed up as a Worker
-      //    (Strict Real Data & Role Integrity: never enroll pure customers as available workers)
-      if (isWorker) {
-        await supabase.from(DatabaseTables.workerProfiles).upsert({
-          'user_id': userId,
-          'title': 'Skilled Technician',
-          'bio': '',
-          'location': 'Dhaka',
-          'expected_rate': 0.0,
-          'verification_status': 'Unverified',
-          'rating_average': 0.0,
-          'total_reviews': 0,
-          'completed_jobs': 0,
-          'is_available': false,
-        }, onConflict: 'user_id');
-      }
-
-      // 4. Register current device session
-      await ProfileRemoteDataSource(supabase: supabase)
-          .registerCurrentSession(userId);
     } catch (e) {
       debugPrint('[Supabase Sync Error]: $e');
       rethrow;

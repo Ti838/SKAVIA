@@ -150,20 +150,44 @@ class AuthController extends ChangeNotifier {
       final errStr = e.toString();
       // PlatformException from google_sign_in plugin
       if (errStr.contains('sign_in_canceled') ||
-          errStr.contains('sign_in_cancelled')) {
+          errStr.contains('sign_in_cancelled') ||
+          errStr.contains('ApiException: 12501')) {
         _setLoading(false);
         return false; // User cancelled — don't show error
       }
       if (errStr.contains('network_error') ||
-          errStr.contains('ApiException: 7')) {
+          errStr.contains('ApiException: 7') ||
+          errStr.contains('SocketException') ||
+          errStr.contains('TimeoutException')) {
         _setError('Network error. Please check your internet connection.');
-      } else if (errStr.contains('ApiException: 10')) {
+      } else if (errStr.contains('ApiException: 10') ||
+          errStr.contains('DEVELOPER_ERROR')) {
         _setError(
-          'Google Sign-In is not configured correctly. '
+          'Google Sign-In is not configured correctly (code 10). '
           'SHA-1 fingerprint may need to be added to Firebase.',
         );
+      } else if (errStr.contains('ApiException: 12500') ||
+          errStr.contains('SIGN_IN_CURRENTLY_UNAVAILABLE')) {
+        _setError(
+          'Google Sign-In failed (code 12500). Please update Google Play Services '
+          'and ensure a support email is configured in Firebase Google Sign-In settings.',
+        );
+      } else if (errStr.contains('Account sync failed:')) {
+        final cleaned = errStr.replaceFirst('Exception: ', '').trim();
+        _setError(cleaned);
       } else {
-        _setError('Google Sign-In failed. Please try again.');
+        final cleaned = errStr
+            .replaceFirst('Exception: ', '')
+            .replaceAll('\n', ' ')
+            .trim();
+        final preview = cleaned.length > 140
+            ? '${cleaned.substring(0, 140)}...'
+            : cleaned;
+        _setError(
+          preview.isEmpty
+              ? 'Google Sign-In failed. Please try again.'
+              : 'Google Sign-In failed: $preview',
+        );
       }
       _setLoading(false);
       return false;

@@ -3,7 +3,7 @@ class AppConfig {
   AppConfig._();
 
   static const String appName = 'SKAVIA';
-  static const String appVersion = '1.0.2';
+  static const String appVersion = '1.0.3';
 
   // Official SKAVIA Web & Release Distribution API Origin (e.g. your Vercel deployment)
   // Override via --dart-define=SKAVIA_WEB_ORIGIN=https://your-project.vercel.app (never trailing slash).
@@ -54,6 +54,8 @@ class AppConfig {
   static String get sslCommerzIpnUrl => sslCommerzIpnUrlOverride.isNotEmpty
       ? sslCommerzIpnUrlOverride
       : '$supabaseUrl/functions/v1/verify-sslcommerz-ipn';
+  static String get firebaseSyncUrl =>
+      '$supabaseUrl/functions/v1/sync-firebase-auth';
 
   // Platform Business Model Configuration (SRS Section 3.1.O: Transparent SKAVIA Fee)
   static const double skaviaPlatformFeePercent =

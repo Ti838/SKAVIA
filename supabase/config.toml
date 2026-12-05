@@ -51,3 +51,6 @@ verify_jwt = false
 
 [functions.send-push-notification]
 verify_jwt = false
+
+[functions.sync-firebase-auth]
+verify_jwt = false
