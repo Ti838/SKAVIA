@@ -154,11 +154,11 @@ export function DownloadSection({
   const primaryApkUrl =
     distribution.android.apkUrl || '/downloads/skavia-latest.apk';
   const armv7ApkUrl =
-    distribution.android.armv7Url || '/downloads/skavia-v1.0.0-armeabi-v7a.apk';
+    distribution.android.armv7Url || '/downloads/skavia-armeabi-v7a.apk';
   const sha256 =
     distribution.android.sha256Checksum ||
-    'c2ff57a1c6c6b64f1f52ecff435419bb63353486e4940cdb853b04b64ec365e3';
-  const version = distribution.android.version ?? '1.0.0';
+    'd3b7306a9c72acc35fd02fa3c4e08219eb08d8e5632f886a9662f6eb8887dec0';
+  const version = distribution.android.version ?? '1.0.2';
 
   const publishedDateLabel = distribution.android.publishedAt
     ? new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' }).format(
@@ -169,7 +169,11 @@ export function DownloadSection({
   const apkSizeLabel =
     distribution.android.fileSizeBytes && distribution.android.fileSizeBytes > 0
       ? formatBytes(distribution.android.fileSizeBytes, 1)
-      : '22.6 MB';
+      : '45.7 MB';
+  const armv7SizeLabel =
+    distribution.android.armv7SizeBytes && distribution.android.armv7SizeBytes > 0
+      ? formatBytes(distribution.android.armv7SizeBytes, 1)
+      : '23.8 MB';
 
   const telemetry = useDeviceDetection();
 
@@ -284,14 +288,14 @@ export function DownloadSection({
                   )}
                   <a
                     href={armv7ApkUrl}
-                    download="skavia-v1.0.0-armeabi-v7a.apk"
+                    download="skavia-armeabi-v7a.apk"
                     className={`inline-flex items-center justify-center gap-2 px-4 py-4 rounded-2xl border text-xs font-semibold transition-all text-center hover:scale-[1.01] ${
                       telemetry.isLoaded && telemetry.recommendedApk === 'armv7'
                         ? 'border-amber-400 text-amber-300 ring-2 ring-amber-400/60 bg-amber-500/10'
                         : `${t.railBorder} ${t.surfaceBg} ${t.textSecondary} hover:${t.textPrimary}`
                     }`}
                   >
-                    <span>ARMv7 32-bit Legacy (20.3 MB)</span>
+                    <span>ARMv7 32-bit Legacy ({armv7SizeLabel})</span>
                   </a>
                 </div>
               </div>

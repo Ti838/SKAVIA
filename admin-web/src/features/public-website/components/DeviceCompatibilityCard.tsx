@@ -76,11 +76,13 @@ export function DeviceCompatibilityCard({
 
   const universalSize = distribution?.android.fileSizeBytes
     ? formatBytes(distribution.android.fileSizeBytes, 1)
-    : '66.5 MB';
-  const arm64Size = '24.5 MB';
+    : '45.7 MB';
+  const arm64Size = distribution?.android.arm64SizeBytes
+    ? formatBytes(distribution.android.arm64SizeBytes, 1)
+    : '25.7 MB';
   const armv7Size = distribution?.android.armv7SizeBytes
     ? formatBytes(distribution.android.armv7SizeBytes, 1)
-    : '22.5 MB';
+    : '23.8 MB';
 
   return (
     <div

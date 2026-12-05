@@ -46,6 +46,9 @@ export interface DistributionInfo {
     armv7Url?: string | null;
     armv7SizeBytes?: number | null;
     armv7Sha256Checksum?: string | null;
+    arm64Url?: string | null;
+    arm64SizeBytes?: number | null;
+    arm64Sha256Checksum?: string | null;
   };
   ios: {
     published: boolean;
@@ -83,25 +86,28 @@ export function getPublicThemeTokens(dark: boolean): PublicThemeTokens {
 export const INITIAL_DISTRIBUTION: DistributionInfo = {
   android: {
     published: true,
-    releaseId: 'skavia-v1-0-0-prod',
+    releaseId: '139c639d-780d-4e5e-b168-444774f48bfd',
     apkUrl: '/downloads/skavia-latest.apk',
-    version: '1.0.0',
-    buildNumber: 1,
+    version: '1.0.2',
+    buildNumber: 3,
     minSupportedBuild: 1,
     minSdkVersion: 24,
     fileName: 'skavia-latest.apk',
-    fileSizeBytes: 70442649,
-    sha256Checksum: '039af46c0525b29c5829a65f0558a49a217ce218118154112c1df99f72c4c230',
-    signingCertSha256: '8ae8d16712e610e8a69dc832f961388e93c2dbb214159db290be466593c9b83f',
+    fileSizeBytes: 47903028,
+    sha256Checksum: 'd3b7306a9c72acc35fd02fa3c4e08219eb08d8e5632f886a9662f6eb8887dec0',
+    signingCertSha256: 'a6c6ad658e258775d27e56e280f75c61f707aa8c27de62274e3ebd0a6f0c02c1',
     releaseNotes:
-      'SKAVIA v1.0.0 official production release. Bangladesh Cloud Phone & Email OTP, NID verification, OpenStreetMap/CARTO map tiles, and dark mode splash support.',
+      'SKAVIA v1.0.2 official production release. Live Groq & OpenRouter AI Copilot, SSLCommerz checkout, Brevo email, and FCM push.',
     isMandatory: false,
-    publishedAt: '2026-12-04T00:00:00.000Z',
+    publishedAt: '2026-12-05T16:27:54.283Z',
     channel: 'stable',
     distributionMethod: 'Official Universal Signed Production APK',
-    armv7Url: '/downloads/skavia-v1.0.0-armeabi-v7a.apk',
-    armv7SizeBytes: 24177505,
-    armv7Sha256Checksum: '0c0edb89db09b74142e6eed2c815f6b6a068332ccd778d3348d4e571105dab87',
+    arm64Url: '/downloads/skavia-arm64-v8a.apk',
+    arm64SizeBytes: 26941474,
+    arm64Sha256Checksum: 'f4a85bfb8313ddbbe3687324523b1e183fabbce9ddfc7ceb9393bd7b93cc087a',
+    armv7Url: '/downloads/skavia-armeabi-v7a.apk',
+    armv7SizeBytes: 24940009,
+    armv7Sha256Checksum: '1ebdf64f58cd769907e2f5b8e37b0b6d8e4055a055a4b4a10541ea3bcae1cda7',
   },
   ios: {
     published: false,
