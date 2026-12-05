@@ -139,6 +139,7 @@ Deno.serve(async (req: any) => {
     }
 
     const groqKey = Deno.env.get("GROQ_API_KEY");
+    const groqModel = Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-20b";
     const openRouterKey = Deno.env.get("OPENROUTER_API_KEY");
     const hfToken = Deno.env.get("HUGGINGFACE_TOKEN");
 
@@ -153,7 +154,7 @@ Deno.serve(async (req: any) => {
             "User-Agent": "SKAVIA-Backend/1.0",
           },
           body: JSON.stringify({
-            model: "llama-3.3-70b-versatile",
+            model: groqModel,
             messages: [
               { role: "system", content: SYSTEM_PROMPT },
               { role: "user", content: description },
