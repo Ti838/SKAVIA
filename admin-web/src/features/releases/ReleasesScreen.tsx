@@ -73,12 +73,20 @@ export default function ReleasesScreen() {
     deployedAt: string;
     releaseNotes: string;
   } | null>(null);
+  const [githubRelease, setGithubRelease] = useState<{
+    available: boolean;
+    tagName?: string;
+    versionName?: string;
+    apkUrl?: string;
+    fileName?: string;
+    fileSizeBytes?: number | null;
+  } | null>(null);
 
   const loadReleases = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [res, stagedRes] = await Promise.allSettled([
+      const [res, stagedRes, ghRes] = await Promise.allSettled([
         apiFetch<{
           releases: AppReleaseDto[];
           currentStable: AppReleaseDto | null;
@@ -86,6 +94,9 @@ export default function ReleasesScreen() {
           analytics: AppReleaseAnalyticsDto;
         }>('/api/admin/releases'),
         fetch('/downloads/staged-release.json').then((r) => (r.ok ? r.json() : null)),
+        fetch('/api/admin/releases/github-latest', { credentials: 'include' }).then((r) =>
+          r.ok ? r.json() : null
+        ),
       ]);
 
       if (res.status === 'fulfilled') {
@@ -105,6 +116,11 @@ export default function ReleasesScreen() {
 
       if (stagedRes.status === 'fulfilled' && stagedRes.value) {
         setStagedRelease(stagedRes.value);
+      }
+      if (ghRes.status === 'fulfilled' && ghRes.value?.available) {
+        setGithubRelease(ghRes.value);
+      } else {
+        setGithubRelease(null);
       }
     } catch (err) {
       setError(
@@ -237,7 +253,15 @@ export default function ReleasesScreen() {
   const filteredReleases =
     channelFilter === 'all' ? releases : releases.filter((r) => r.channel === channelFilter);
 
+  const isGithubPending = Boolean(
+    githubRelease?.available &&
+    githubRelease.versionName &&
+    (!currentStable || githubRelease.versionName !== currentStable.version_name) &&
+    !releases.some((r) => r.version_name === githubRelease.versionName && r.status === 'published')
+  );
+
   const isStagedPending = Boolean(
+    !isGithubPending &&
     stagedRelease &&
     (!currentStable || stagedRelease.buildNumber > currentStable.build_number) &&
     !releases.some((r) => r.build_number === stagedRelease.buildNumber && r.status === 'published')
@@ -348,6 +372,47 @@ export default function ReleasesScreen() {
           </button>
         </div>
       </div>
+
+      {isGithubPending && githubRelease && (
+        <div
+          className="rounded-xl border p-4 flex flex-wrap items-center justify-between gap-4 shadow-sm"
+          style={{
+            backgroundColor: 'rgba(16, 185, 129, 0.08)',
+            borderColor: '#10b981',
+          }}
+        >
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow">
+              <Sparkles className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  Auto-Detected GitHub Release Build
+                </span>
+                {typeof githubRelease.fileSizeBytes === 'number' && (
+                  <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                    {formatBytes(githubRelease.fileSizeBytes)}
+                  </span>
+                )}
+              </div>
+              <h3 className="text-sm font-semibold mt-0.5">
+                SKAVIA {githubRelease.tagName || `v${githubRelease.versionName}`} is ready on GitHub Releases and pending your approval.
+              </h3>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setTab('publish')}
+            className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold text-white transition shadow-sm hover:opacity-95"
+            style={{ backgroundColor: '#003399' }}
+          >
+            <CheckCircle2 className="h-4 w-4" />
+            <span>1-Click Review &amp; Approve</span>
+          </button>
+        </div>
+      )}
 
       {isStagedPending && stagedRelease && (
         <div
