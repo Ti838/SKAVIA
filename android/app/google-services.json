@@ -30,6 +30,14 @@
           }
         },
         {
+          "client_id": "691596725478-tugca8hfrico16je8om2ljita83a0d86.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.skavia",
+            "certificate_hash": "a7b13ef60320249adf5b12b2e1de6c661dcfd5e1"
+          }
+        },
+        {
           "client_id": "691596725478-qf8kcvtltvjh8mio4su339jh9iqp24s1.apps.googleusercontent.com",
           "client_type": 3
         }
