@@ -271,14 +271,18 @@ export function DownloadHubScreen({
                         <Cpu className="h-3.5 w-3.5 text-[#3898EC]" />
                         <span>ARM64-v8a Only</span>
                       </span>
-                      <span className="text-[11px] font-mono text-neutral-400">24.5 MB</span>
+                      <span className="text-[11px] font-mono text-neutral-400">
+                        {activeDist.arm64SizeBytes
+                          ? formatBytes(activeDist.arm64SizeBytes, 1)
+                          : '25.7 MB'}
+                      </span>
                     </div>
                     <p className="text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed">
                       Optimized specifically for 64-bit phones with smaller download size.
                     </p>
                     <a
-                      href="/downloads/skavia-v1.0.0-arm64-v8a.apk"
-                      download="skavia-v1.0.0-arm64-v8a.apk"
+                      href={activeDist.arm64Url ?? '/downloads/skavia-arm64-v8a.apk'}
+                      download="skavia-arm64-v8a.apk"
                       className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#003399] dark:text-[#3898EC] hover:underline"
                     >
                       <Download className="h-3.5 w-3.5" />
@@ -293,14 +297,18 @@ export function DownloadHubScreen({
                         <Smartphone className="h-3.5 w-3.5 text-[#15E7CA]" />
                         <span>ARMv7 32-Bit</span>
                       </span>
-                      <span className="text-[11px] font-mono text-neutral-400">20.3 MB</span>
+                      <span className="text-[11px] font-mono text-neutral-400">
+                        {activeDist.armv7SizeBytes
+                          ? formatBytes(activeDist.armv7SizeBytes, 1)
+                          : '23.8 MB'}
+                      </span>
                     </div>
                     <p className="text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed">
                       Legacy build for older 32-bit Android devices and budget tablets.
                     </p>
                     <a
-                      href={dist.armv7Url ?? '/downloads/skavia-v1.0.0-armeabi-v7a.apk'}
-                      download="skavia-v1.0.0-armeabi-v7a.apk"
+                      href={activeDist.armv7Url ?? '/downloads/skavia-armeabi-v7a.apk'}
+                      download="skavia-armeabi-v7a.apk"
                       className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#003399] dark:text-[#3898EC] hover:underline"
                     >
                       <Download className="h-3.5 w-3.5" />
