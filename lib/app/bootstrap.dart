@@ -17,6 +17,7 @@ import '../core/services/sound_haptic_preferences.dart';
 import '../core/storage/local_cache_service.dart';
 import '../core/storage/secure_storage_service.dart';
 import '../features/app_update/providers/app_update_provider.dart';
+import '../features/authentication/data/datasources/auth_remote_datasource.dart';
 import '../features/notifications/presentation/controllers/notification_center_controller.dart';
 import '../firebase_options.dart';
 import 'app.dart';
@@ -86,6 +87,7 @@ abstract class AppBootstrap {
       final currentUser = FirebaseAuth.instance.currentUser;
       bool hadAuthenticatedUser = currentUser != null;
       if (currentUser != null) {
+        unawaited(AuthRemoteDataSource().ensureSessionClaimsReady());
         NotificationCenterController.instance.initialize(currentUser.uid);
         unawaited(FcmPushService.instance.syncUserToken(currentUser.uid));
       }

@@ -1,12 +1,12 @@
 {
-  "versionName": "1.0.2",
-  "buildNumber": 3,
+  "versionName": "1.0.3",
+  "buildNumber": 4,
   "channel": "stable",
   "apkUrl": "https://skavia-bd.vercel.app/downloads/skavia-latest.apk",
   "latestApkUrl": "https://skavia-bd.vercel.app/downloads/skavia-latest.apk",
   "fileName": "skavia-latest.apk",
-  "fileSizeBytes": 47903028,
-  "sha256Checksum": "d3b7306a9c72acc35fd02fa3c4e08219eb08d8e5632f886a9662f6eb8887dec0",
-  "deployedAt": "2026-12-05T16:35:00Z",
-  "releaseNotes": "- SKAVIA v1.0.2 official universal production release\n- 100% live Groq & OpenRouter AI Copilot Chat and Requirement Diagnosis\n- SSLCommerz Sandbox checkout, Brevo HTTP v3 email & Firebase FCM v1 push"
+  "fileSizeBytes": 47919680,
+  "sha256Checksum": "91c52f941f59addb12810ddbab181c389b56d6f22deebdb2428baf04053c8b08",
+  "deployedAt": "2026-12-05T18:15:00Z",
+  "releaseNotes": "- SKAVIA v1.0.3 official universal & ABI-split production release\n- Fixed Google Sign-In + Firebase-to-Supabase Third-Party Auth JWT role & profile sync\n- Includes updated release SHA-1 google-services.json, live AI Copilot, SSLCommerz checkout & FCM push"
 }
