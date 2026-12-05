@@ -42,7 +42,7 @@ export async function getPublicDistributionSnapshot(
         published: true,
         releaseId: androidRelease.release_id,
         apkUrl: downloadPath,
-        armv7Url: '/downloads/skavia-v1.0.0-armeabi-v7a.apk',
+        armv7Url: null,
         version: androidRelease.version_name,
         buildNumber: androidRelease.build_number,
         minSupportedBuild: androidRelease.min_supported_build,

@@ -1,12 +1,12 @@
 {
-  "versionName": "1.0.0",
-  "buildNumber": 1,
+  "versionName": "1.0.2",
+  "buildNumber": 3,
   "channel": "stable",
-  "apkUrl": "https://skavia-bd.vercel.app/downloads/skavia-v1.0.0.apk",
+  "apkUrl": "https://skavia-bd.vercel.app/downloads/skavia-latest.apk",
   "latestApkUrl": "https://skavia-bd.vercel.app/downloads/skavia-latest.apk",
-  "fileName": "skavia-v1.0.0.apk",
-  "fileSizeBytes": 70442649,
-  "sha256Checksum": "039af46c0525b29c5829a65f0558a49a217ce218118154112c1df99f72c4c230",
-  "deployedAt": "2026-11-25T07:10:30Z",
-  "releaseNotes": "- SKAVIA v1.0.0 official production release\n- BITA STUDIO parent organization branding & official portal link\n- Real Google Maps standard OpenStreetMap & Stadia tiles\n- Free Cloud Phone OTP & NID verification support\n- Dark mode splash screen & clean pristine new account experience"
+  "fileName": "skavia-latest.apk",
+  "fileSizeBytes": 47903028,
+  "sha256Checksum": "d3b7306a9c72acc35fd02fa3c4e08219eb08d8e5632f886a9662f6eb8887dec0",
+  "deployedAt": "2026-12-05T16:35:00Z",
+  "releaseNotes": "- SKAVIA v1.0.2 official universal production release\n- 100% live Groq & OpenRouter AI Copilot Chat and Requirement Diagnosis\n- SSLCommerz Sandbox checkout, Brevo HTTP v3 email & Firebase FCM v1 push"
 }
