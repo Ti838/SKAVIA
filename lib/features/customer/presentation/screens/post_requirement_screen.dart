@@ -171,25 +171,33 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
 
     setState(() => _isDiagnosing = true);
     try {
-        final diag = await SkaviaAiService().diagnoseRequirement(text);
-        if (diag != null && mounted) {
-          final catId = diag['category_id'] as String?;
-          final title = diag['suggested_title'] as String?;
-          final budget = diag['budget_estimate'];
-          final diagSkills = (diag['skills'] as List?)
-              ?.map((e) => e.toString().trim())
-              .where((e) => e.isNotEmpty)
-              .toList() ??
-              const <String>[];
-          final summary =
-              diag['technical_summary'] as String? ?? 'Analysis complete';
+      final diag = await SkaviaAiService().diagnoseRequirement(
+        text,
+        allowOfflineFallback: false,
+      );
+      if (diag != null && mounted) {
+        final catId = diag['category_id'] as String?;
+        final title = diag['suggested_title'] as String?;
+        final budget = diag['budget_estimate'];
+        final diagSkills =
+            (diag['skills'] as List?)
+                ?.map((e) => e.toString().trim())
+                .where((e) => e.isNotEmpty)
+                .toList() ??
+            const <String>[];
+        final summary =
+            diag['technical_summary'] as String? ?? 'Analysis complete';
+        final providerLabel =
+            (diag['provider']?.toString().trim().isNotEmpty == true)
+            ? diag['provider'].toString().toUpperCase()
+            : 'LIVE AI';
 
-          setState(() {
-            _lastAiAnalysis = diag;
-            _candidateSkills = diagSkills;
-            if (catId != null && catId.trim().isNotEmpty) {
-              _selectedCategory = _normalizeCategoryOption(catId);
-            }
+        setState(() {
+          _lastAiAnalysis = diag;
+          _candidateSkills = diagSkills;
+          if (catId != null && catId.trim().isNotEmpty) {
+            _selectedCategory = _normalizeCategoryOption(catId);
+          }
           if (title != null && title.isNotEmpty) {
             _titleController.text = title;
           }
@@ -202,7 +210,7 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
 
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('SKAVIA AI: $summary'),
+            content: Text('SKAVIA AI ($providerLabel): $summary'),
             backgroundColor: AppColors.primaryRoyal,
             duration: const Duration(seconds: 4),
           ),

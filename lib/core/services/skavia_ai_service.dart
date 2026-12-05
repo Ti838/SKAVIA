@@ -34,22 +34,94 @@ Key Knowledge & Guidelines:
 5. Communicate fluently in English or Bengali (বাংলা) depending on user preference. Keep responses polite, highly structured, practical, and concise.
 ''';
 
-  /// Sends a conversational query to SKAVIA AI (Groq / OpenRouter with offline deterministic fallback).
+  String? lastProvider;
+  bool lastIsAiAssisted = false;
+
+  static const Duration _aiRequestTimeout = Duration(seconds: 25);
+
+  /// Sends a conversational query to live SKAVIA AI (via Supabase Edge Function
+  /// backed by Groq & OpenRouter). Never returns fake offline canned chat text.
   Future<String> askSkaviaAi({
     required String prompt,
     List<Map<String, String>>? conversationHistory,
   }) async {
+    final trimmedPrompt = prompt.trim();
+    if (trimmedPrompt.isEmpty) {
+      throw ArgumentError('Prompt cannot be empty.');
+    }
+
     final messages = <Map<String, String>>[
       {'role': 'system', 'content': _defaultSystemPrompt},
       ...?conversationHistory,
-      {'role': 'user', 'content': prompt},
+      {'role': 'user', 'content': trimmedPrompt},
     ];
 
+    // 1. Primary secure production path: Supabase Edge Function (Groq -> OpenRouter)
+    String? backendError;
+    final callerToken = await _resolveCallerBearerToken();
+    final baseUrl = AppConfig.supabaseUrl.replaceAll(RegExp(r'/+$'), '');
+    if (callerToken != null &&
+        callerToken.isNotEmpty &&
+        baseUrl.isNotEmpty &&
+        AppConfig.supabaseAnonKey.isNotEmpty) {
+      try {
+        final historyPayload = (conversationHistory ?? const <Map<String, String>>[])
+            .where(
+              (m) =>
+                  (m['role'] == 'user' || m['role'] == 'assistant') &&
+                  (m['content']?.trim().isNotEmpty ?? false),
+            )
+            .map(
+              (m) => {
+                'role': m['role']!,
+                'content': m['content']!.trim(),
+              },
+            )
+            .toList();
+
+        final edgeRes = await _httpClient
+            .post(
+              Uri.parse('$baseUrl/functions/v1/analyze-requirement'),
+              headers: {
+                'Content-Type': 'application/json',
+                'apikey': AppConfig.supabaseAnonKey,
+                'Authorization': 'Bearer $callerToken',
+              },
+              body: jsonEncode({
+                'mode': 'chat',
+                'prompt': trimmedPrompt,
+                'messages': historyPayload,
+              }),
+            )
+            .timeout(_aiRequestTimeout);
+
+        if (edgeRes.statusCode == 200) {
+          final data =
+              jsonDecode(utf8.decode(edgeRes.bodyBytes)) as Map<String, dynamic>;
+          final reply = data['reply']?.toString().trim();
+          final isAi = data['is_ai_assisted'] == true;
+          if (reply != null && reply.isNotEmpty && isAi) {
+            lastProvider = data['provider']?.toString() ?? 'groq';
+            lastIsAiAssisted = true;
+            return reply;
+          }
+          backendError = 'Empty response from live AI backend.';
+        } else if (edgeRes.statusCode == 401) {
+          backendError = 'Please sign in to chat with live SKAVIA AI.';
+        } else if (edgeRes.statusCode == 429) {
+          backendError = 'SKAVIA AI rate limit reached. Please retry in a few seconds.';
+        } else {
+          backendError = 'Live AI service returned HTTP ${edgeRes.statusCode}.';
+        }
+      } catch (e) {
+        debugPrint('[SkaviaAiService Edge Chat notice]: $e');
+        backendError = 'Network error reaching SKAVIA AI backend.';
+      }
+    }
+
+    // 2. Optional direct dev-build override (only if --dart-define keys were supplied)
     if (AppConfig.groqApiKey.isNotEmpty) {
-      for (final modelName in [
-        'llama-3.3-70b-versatile',
-        'llama-3.1-8b-instant',
-      ]) {
+      for (final modelName in const ['openai/gpt-oss-20b', 'openai/gpt-oss-120b']) {
         try {
           final response = await _httpClient
               .post(
@@ -65,13 +137,15 @@ Key Knowledge & Guidelines:
                   'max_tokens': 1024,
                 }),
               )
-              .timeout(const Duration(seconds: 8));
+              .timeout(_aiRequestTimeout);
 
           if (response.statusCode == 200) {
             final data = jsonDecode(utf8.decode(response.bodyBytes));
             final reply =
                 data['choices']?[0]?['message']?['content'] as String?;
             if (reply != null && reply.trim().isNotEmpty) {
+              lastProvider = 'groq';
+              lastIsAiAssisted = true;
               return reply.trim();
             }
           }
@@ -82,38 +156,53 @@ Key Knowledge & Guidelines:
     }
 
     if (AppConfig.openRouterApiKey.isNotEmpty) {
-      try {
-        final response = await _httpClient
-            .post(
-              Uri.parse(_openRouterEndpoint),
-              headers: {
-                'Content-Type': 'application/json',
-                'Authorization': 'Bearer ${AppConfig.openRouterApiKey}',
-                'HTTP-Referer': 'https://skavia-bd.vercel.app',
-                'X-Title': 'SKAVIA AI Mobile',
-              },
-              body: jsonEncode({
-                'model': 'meta-llama/llama-3.3-70b-instruct',
-                'messages': messages,
-                'temperature': 0.7,
-                'max_tokens': 1024,
-              }),
-            )
-            .timeout(const Duration(seconds: 8));
+      for (final modelName in const [
+        'nvidia/nemotron-3.5-lightning:free',
+        'openrouter/free',
+      ]) {
+        try {
+          final response = await _httpClient
+              .post(
+                Uri.parse(_openRouterEndpoint),
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': 'Bearer ${AppConfig.openRouterApiKey}',
+                  'HTTP-Referer': 'https://skavia-bd.vercel.app',
+                  'X-Title': 'SKAVIA AI Mobile',
+                },
+                body: jsonEncode({
+                  'model': modelName,
+                  'messages': messages,
+                  'temperature': 0.7,
+                  'max_tokens': 1024,
+                }),
+              )
+              .timeout(_aiRequestTimeout);
 
-        if (response.statusCode == 200) {
-          final data = jsonDecode(utf8.decode(response.bodyBytes));
-          final reply = data['choices']?[0]?['message']?['content'] as String?;
-          if (reply != null && reply.trim().isNotEmpty) {
-            return reply.trim();
+          if (response.statusCode == 200) {
+            final data = jsonDecode(utf8.decode(response.bodyBytes));
+            final reply =
+                data['choices']?[0]?['message']?['content'] as String?;
+            if (reply != null && reply.trim().isNotEmpty) {
+              lastProvider = 'openrouter';
+              lastIsAiAssisted = true;
+              return reply.trim();
+            }
           }
+        } catch (e) {
+          debugPrint('[SkaviaAiService OpenRouter notice]: $e');
         }
-      } catch (e) {
-        debugPrint('[SkaviaAiService OpenRouter notice]: $e');
       }
     }
 
-    return SkaviaAiFallbackEngine.generateChatResponse(prompt);
+    lastProvider = null;
+    lastIsAiAssisted = false;
+    throw StateError(
+      backendError ??
+          (callerToken == null
+              ? 'Please sign in to chat with live SKAVIA AI.'
+              : 'Unable to reach live SKAVIA AI service.'),
+    );
   }
 
   Future<String?> _resolveCallerBearerToken() async {
@@ -141,13 +230,49 @@ Key Knowledge & Guidelines:
     return null;
   }
 
-  /// Diagnoses a customer requirement from natural language using the Edge
-  /// Function when signed in, with LLM and deterministic SRS fallbacks.
+  static String _mapCategoryId(String categoryName) {
+    final lower = categoryName.toLowerCase();
+    if (lower.contains('hvac') || lower.contains('cool')) {
+      return 'cat_ac_hvac';
+    }
+    if (lower.contains('plumb') || lower.contains('water')) {
+      return 'cat_plumbing';
+    }
+    if (lower.contains('carpent') ||
+        lower.contains('wood') ||
+        lower.contains('renovat') ||
+        lower.contains('paint') ||
+        lower.contains('civil')) {
+      return 'cat_civil_carpentry';
+    }
+    if (lower.contains('it') ||
+        lower.contains('security') ||
+        lower.contains('network') ||
+        lower.contains('camera')) {
+      return 'cat_it_creative';
+    }
+    if (lower.contains('agri') || lower.contains('irrig')) {
+      return 'cat_agriculture';
+    }
+    if (lower.contains('logist') || lower.contains('shift')) {
+      return 'cat_logistics';
+    }
+    if (lower.contains('event') || lower.contains('av')) {
+      return 'cat_events';
+    }
+    return 'cat_electrical';
+  }
+
+  /// Diagnoses a customer requirement from natural language using the live
+  /// Supabase Edge Function (Groq -> OpenRouter).
+  /// When [allowOfflineFallback] is `false`, throws if live AI inference fails.
   Future<Map<String, dynamic>?> diagnoseRequirement(
-    String userDescription,
-  ) async {
+    String userDescription, {
+    bool allowOfflineFallback = true,
+  }) async {
+    String? backendError;
+    final callerToken = await _resolveCallerBearerToken();
     try {
-      final callerToken = await _resolveCallerBearerToken();
       if (callerToken != null && callerToken.isNotEmpty) {
         final baseUrl = AppConfig.supabaseUrl.replaceAll(RegExp(r'/+$'), '');
         final edgeRes = await _httpClient
@@ -158,70 +283,97 @@ Key Knowledge & Guidelines:
                 'apikey': AppConfig.supabaseAnonKey,
                 'Authorization': 'Bearer $callerToken',
               },
-              body: jsonEncode({'description': userDescription}),
+              body: jsonEncode({
+                'mode': 'diagnose',
+                'description': userDescription,
+              }),
             )
-            .timeout(const Duration(seconds: 8));
+            .timeout(_aiRequestTimeout);
 
         if (edgeRes.statusCode == 200) {
           final parsed = jsonDecode(
             utf8.decode(edgeRes.bodyBytes),
           ) as Map<String, dynamic>;
-          final catName = parsed['category_name']?.toString() ?? '';
-          String catId = 'cat_electrical';
-          if (catName.contains('HVAC') || catName.contains('Cooling')) {
-            catId = 'cat_ac_hvac';
-          } else if (catName.contains('Plumbing')) {
-            catId = 'cat_plumbing';
-          } else if (catName.contains('Carpentry') ||
-              catName.contains('Renovation')) {
-            catId = 'cat_civil_carpentry';
-          } else if (catName.contains('IT') || catName.contains('Security')) {
-            catId = 'cat_it_creative';
+          final isAi = parsed['is_ai_assisted'] == true;
+          if (!allowOfflineFallback && !isAi) {
+            backendError =
+                'Live cloud AI providers are currently unavailable.';
+          } else {
+            final catName = parsed['category_name']?.toString() ?? '';
+            final catId = _mapCategoryId(catName);
+
+            final candidateSkills =
+                (parsed['candidate_skills'] as List?)
+                    ?.map((e) => e.toString().trim())
+                    .where((e) => e.isNotEmpty)
+                    .toList() ??
+                <String>[];
+            final recommendedTeam =
+                (parsed['recommended_team'] as List?)?.map((e) {
+                  if (e is Map) {
+                    return <String, String>{
+                      'role': e['role']?.toString() ?? 'Verified Specialist',
+                      'index': e['index']?.toString() ?? '1',
+                    };
+                  }
+                  return <String, String>{
+                    'role': e.toString(),
+                    'index': '1',
+                  };
+                }).toList() ??
+                const <Map<String, String>>[];
+
+            final ruleFallback = SkaviaAiFallbackEngine.diagnoseRequirement(
+              userDescription,
+            );
+            final estBudget =
+                (parsed['estimated_budget'] as num?)?.toDouble() ??
+                (ruleFallback['budget_estimate'] as num?)?.toDouble() ??
+                1500.0;
+            final rawUrgency = parsed['urgency']?.toString() ?? '';
+            final urgency = rawUrgency.isNotEmpty ? rawUrgency : 'Medium';
+            final rawSummary = parsed['technical_summary']?.toString().trim();
+
+            lastProvider = parsed['provider']?.toString() ?? 'edge_function';
+            lastIsAiAssisted = isAi;
+
+            return {
+              'category_id': catId,
+              'category_name': catName.isNotEmpty
+                  ? catName
+                  : 'Electrical Solutions',
+              'suggested_title':
+                  parsed['suggested_title']?.toString().trim().isNotEmpty ==
+                      true
+                  ? parsed['suggested_title'].toString().trim()
+                  : ruleFallback['suggested_title'],
+              'budget_estimate': estBudget,
+              'requirement_type':
+                  parsed['requirement_type']?.toString() ?? 'Simple',
+              'urgency': urgency,
+              'skills': candidateSkills.isNotEmpty
+                  ? candidateSkills
+                  : ruleFallback['skills'],
+              'recommended_team': recommendedTeam,
+              'technical_summary':
+                  rawSummary != null && rawSummary.isNotEmpty
+                  ? rawSummary
+                  : (candidateSkills.isNotEmpty
+                        ? 'Required Skills: ${candidateSkills.join(", ")}'
+                        : ruleFallback['technical_summary']),
+              'extracted_location': parsed['extracted_location'],
+              'clarifying_questions': parsed['clarifying_questions'] ?? [],
+              'is_ai_assisted': isAi,
+              'provider': parsed['provider'] ?? 'edge_function',
+            };
           }
-
-          final candidateSkills =
-              (parsed['candidate_skills'] as List?)
-                  ?.map((e) => e.toString())
-                  .toList() ??
-              <String>[];
-          final ruleFallback = SkaviaAiFallbackEngine.diagnoseRequirement(
-            userDescription,
-          );
-          final estBudget =
-              (parsed['estimated_budget'] as num?)?.toDouble() ??
-              (ruleFallback['budget_estimate'] as num?)?.toDouble() ??
-              1500.0;
-          final rawUrgency = parsed['urgency']?.toString() ?? '';
-          final urgency = rawUrgency.isNotEmpty ? rawUrgency : 'Medium';
-
-          return {
-            'category_id': catId,
-            'category_name': catName.isNotEmpty
-                ? catName
-                : 'Electrical Solutions',
-            'suggested_title':
-                parsed['suggested_title']?.toString().trim().isNotEmpty == true
-                ? parsed['suggested_title']
-                : ruleFallback['suggested_title'],
-            'budget_estimate': estBudget,
-            'requirement_type':
-                parsed['requirement_type']?.toString() ?? 'Simple',
-            'urgency': urgency,
-            'skills': candidateSkills.isNotEmpty
-                ? candidateSkills
-                : ruleFallback['skills'],
-            'technical_summary': candidateSkills.isNotEmpty
-                ? 'Required Skills: ${candidateSkills.join(", ")}'
-                : ruleFallback['technical_summary'],
-            'extracted_location': parsed['extracted_location'],
-            'clarifying_questions': parsed['clarifying_questions'] ?? [],
-            'is_ai_assisted': parsed['is_ai_assisted'] ?? true,
-            'provider': parsed['provider'] ?? 'edge_function',
-          };
+        } else {
+          backendError = 'Live AI backend returned HTTP ${edgeRes.statusCode}.';
         }
       }
     } catch (e) {
       debugPrint('[SkaviaAiService Edge Function notice]: $e');
+      backendError = 'Network error reaching SKAVIA AI backend.';
     }
 
     if (AppConfig.groqApiKey.isNotEmpty ||
@@ -269,6 +421,7 @@ Analyze the user's service requirement in Bangladesh. Return ONLY a valid JSON o
               : ruleFallback['skills'],
           'technical_summary':
               parsed['technical_summary'] ?? ruleFallback['technical_summary'],
+          'is_ai_assisted': true,
           'provider': 'ai_inference',
         };
       } catch (e) {
@@ -276,6 +429,20 @@ Analyze the user's service requirement in Bangladesh. Return ONLY a valid JSON o
       }
     }
 
-    return SkaviaAiFallbackEngine.diagnoseRequirement(userDescription);
+    if (!allowOfflineFallback) {
+      lastProvider = null;
+      lastIsAiAssisted = false;
+      throw StateError(
+        backendError ??
+            (callerToken == null
+                ? 'Please sign in to run live AI requirement diagnosis.'
+                : 'Live AI requirement diagnosis is unavailable right now.'),
+      );
+    }
+
+    lastProvider = 'deterministic_srs_engine';
+    lastIsAiAssisted = false;
+    final offline = SkaviaAiFallbackEngine.diagnoseRequirement(userDescription);
+    return {...offline, 'is_ai_assisted': false};
   }
 }
