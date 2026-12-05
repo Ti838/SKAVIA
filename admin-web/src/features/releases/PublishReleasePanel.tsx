@@ -171,7 +171,6 @@ export function PublishReleasePanel({
       const stagedData = stagedResult.status === 'fulfilled' && stagedResult.value ? stagedResult.value : null;
 
       if (ghData) setGithubLatest(ghData);
-      if (stagedData) setStagedManifest(stagedData);
 
       const stagedUrl = stagedData
         ? typeof window !== 'undefined'
@@ -182,7 +181,11 @@ export function PublishReleasePanel({
       const preferGithub =
         Boolean(ghData?.apkUrl) &&
         (!stagedData?.versionName ||
-          compareVersions(ghData.versionName || '0.0.0', stagedData.versionName) > 0);
+          compareVersions(ghData.versionName || '0.0.0', stagedData.versionName) >= 0);
+
+      if (stagedData && !preferGithub) {
+        setStagedManifest(stagedData);
+      }
 
       if (preferGithub && ghData?.apkUrl) {
         setGithubUrl((prev) => prev || ghData.apkUrl);
