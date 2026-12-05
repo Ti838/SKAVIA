@@ -71,9 +71,9 @@ async function verifyCaller(req: Request): Promise<string | null> {
   return null;
 }
 
-const SYSTEM_PROMPT = `
-You are the SKAVIA AI Assistance Layer (SRS Section 3.1.F).
-Analyze the user's natural language service request (which may be in English, Bengali, or Banglish) and extract:
+const DIAGNOSE_SYSTEM_PROMPT = `
+You are the SKAVIA AI Assistance Layer (SRS Section 3.1.F) for Bangladesh's skilled workforce marketplace.
+Analyze the user's natural language service request (in English, Bengali, or Banglish) and extract valid JSON with these exact keys:
 1. "category_name": Must be one of:
    - "Electrical Solutions"
    - "HVAC & Cooling Systems"
@@ -81,16 +81,34 @@ Analyze the user's natural language service request (which may be in English, Be
    - "IT & Security Infrastructure"
    - "Interior Renovation & Paint"
    - "Carpentry & Woodcraft"
-2. "candidate_skills": Array of technical skills required.
-3. "requirement_type": "Simple" (1 worker/skill) or "Complex" (multi-skill/team).
-4. "urgency": "Low", "Medium", "High", or "Emergency".
-5. "extracted_location": Location if mentioned (or null).
-6. "estimated_budget": Numeric budget in BDT if mentioned (or null).
-7. "clarifying_questions": Array of questions if location, timing, or required skill is unclear (SRS FR-F03).
+   - "Agriculture & Irrigation Ops"
+   - "Logistics & Equipment Shifting"
+   - "Events & Technical AV Ops"
+2. "suggested_title": Concise professional title (3 to 6 words) summarizing the exact work.
+3. "candidate_skills": Array of 2 to 5 specific technical skills required.
+4. "requirement_type": "Simple" (1 worker/skill) or "Complex" (multi-skill/team).
+5. "urgency": "Low", "Medium", "High", or "Emergency".
+6. "extracted_location": Bangladesh/Dhaka location if mentioned, or null.
+7. "estimated_budget": Realistic numeric estimate in BDT (use user budget if stated, otherwise estimate Dhaka market rate as a positive integer).
+8. "technical_summary": 1-2 sentence practical technical summary of scope and tools needed.
+9. "recommended_team": Array of 1 to 4 objects [{"role": "<role title>", "index": "1"}, ...] tailored to the task.
+10. "clarifying_questions": Array of short questions if location, timing, or scope needs clarification.
 
 Strict rules:
-- Output MUST be valid JSON only. Do not add markdown backticks.
-- Do NOT fabricate skills or qualifications (SRS FR-F06).
+- Output MUST be valid JSON only. Do not include markdown backticks or explanation text.
+- Do NOT fabricate credentials; estimate realistic Dhaka trade pricing only.
+`;
+
+const CHAT_SYSTEM_PROMPT = `
+You are SKAVIA AI, the official intelligent copilot and technical consultant for SKAVIA in Bangladesh.
+SKAVIA is an on-demand skilled workforce and turnkey business project platform operating across Dhaka and Bangladesh.
+
+Guidelines:
+1. Give practical, accurate advice across Electrical, Plumbing, HVAC/AC, Carpentry, Painting & Renovation, Appliances, IT/CCTV/POS Networking, Logistics, and Events AV.
+2. Provide realistic cost and timeline estimates in Bangladeshi Taka (৳ BDT) reflecting Dhaka market rates.
+3. For commercial/business setups (restaurants, offices, clinics, retail), outline turnkey team roles and milestone execution.
+4. Highlight SKAVIA safety practices when relevant: SSLCommerz-verified online payments, 4-digit Job OTP arrival/completion verification, and NID/skill verification.
+5. Reply naturally in the user's language (English, বাংলা, or Banglish). Keep answers structured, concise, and genuinely helpful.
 `;
 
 const aiRateMap = new Map<string, { count: number; resetAt: number }>();
@@ -102,15 +120,126 @@ function checkAiRateLimit(callerKey: string): boolean {
     aiRateMap.set(callerKey, { count: 1, resetAt: now + 60_000 });
     return true;
   }
-  if (current.count >= 20) return false;
+  if (current.count >= 25) return false;
   current.count += 1;
   return true;
+}
+
+interface LlmProviderAttempt {
+  provider: string;
+  endpoint: string;
+  apiKey: string;
+  model: string;
+  extraHeaders?: Record<string, string>;
+}
+
+async function callCloudLlm(
+  messages: Array<{ role: string; content: string }>,
+  options: { temperature: number; maxTokens: number; requireJson: boolean }
+): Promise<{ provider: string; model: string; content: string; parsed?: any } | null> {
+  const groqKey = Deno.env.get("GROQ_API_KEY")?.trim() || "";
+  const groqModel = Deno.env.get("GROQ_MODEL")?.trim() || "openai/gpt-oss-20b";
+  const openRouterKey = Deno.env.get("OPENROUTER_API_KEY")?.trim() || "";
+  const openRouterModel =
+    Deno.env.get("OPENROUTER_MODEL")?.trim() || "nvidia/nemotron-3.5-lightning:free";
+  const hfToken = Deno.env.get("HUGGINGFACE_TOKEN")?.trim() || "";
+
+  const attempts: LlmProviderAttempt[] = [];
+  if (groqKey) {
+    attempts.push({
+      provider: "groq",
+      endpoint: "https://api.groq.com/openai/v1/chat/completions",
+      apiKey: groqKey,
+      model: groqModel,
+      extraHeaders: { "User-Agent": "SKAVIA-Backend/1.0" },
+    });
+  }
+  if (openRouterKey) {
+    const orHeaders = {
+      "HTTP-Referer": "https://skavia-bd.vercel.app",
+      "X-Title": "SKAVIA AI",
+    };
+    attempts.push({
+      provider: "openrouter",
+      endpoint: "https://openrouter.ai/api/v1/chat/completions",
+      apiKey: openRouterKey,
+      model: openRouterModel,
+      extraHeaders: orHeaders,
+    });
+    if (openRouterModel !== "openrouter/free") {
+      attempts.push({
+        provider: "openrouter",
+        endpoint: "https://openrouter.ai/api/v1/chat/completions",
+        apiKey: openRouterKey,
+        model: "openrouter/free",
+        extraHeaders: orHeaders,
+      });
+    }
+  }
+  if (hfToken) {
+    attempts.push({
+      provider: "huggingface",
+      endpoint: "https://router.huggingface.co/v1/chat/completions",
+      apiKey: hfToken,
+      model: "meta-llama/Meta-Llama-3.1-8B-Instruct-Turbo",
+    });
+  }
+
+  for (const attempt of attempts) {
+    try {
+      const res = await fetch(attempt.endpoint, {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${attempt.apiKey}`,
+          "Content-Type": "application/json",
+          ...(attempt.extraHeaders || {}),
+        },
+        body: JSON.stringify({
+          model: attempt.model,
+          messages,
+          temperature: options.temperature,
+          max_tokens: options.maxTokens,
+        }),
+      });
+      if (!res.ok) continue;
+
+      const data = await res.json();
+      const content = data?.choices?.[0]?.message?.content;
+      if (typeof content !== "string" || !content.trim()) continue;
+
+      if (options.requireJson) {
+        const parsed = parseJson(content);
+        if (!parsed || typeof parsed !== "object") continue;
+        return {
+          provider: attempt.provider,
+          model: data?.model || attempt.model,
+          content: content.trim(),
+          parsed,
+        };
+      }
+
+      return {
+        provider: attempt.provider,
+        model: data?.model || attempt.model,
+        content: content.trim(),
+      };
+    } catch (_) {
+      // Fail over cleanly to the next configured cloud provider.
+    }
+  }
+  return null;
 }
 
 Deno.serve(async (req: any) => {
   const corsHeaders = buildCorsHeaders(req);
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
+  }
+  if (req.method !== "POST") {
+    return new Response(
+      JSON.stringify({ error: "Method not allowed" }),
+      { status: 405, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
   }
 
   try {
@@ -129,8 +258,68 @@ Deno.serve(async (req: any) => {
       );
     }
 
-    const { description } = await req.json();
+    const body = await req.json();
+    const mode = body?.mode === "chat" ? "chat" : "diagnose";
 
+    if (mode === "chat") {
+      const prompt = typeof body?.prompt === "string" ? body.prompt.trim() : "";
+      const rawMessages = Array.isArray(body?.messages) ? body.messages : [];
+      const history: Array<{ role: string; content: string }> = [];
+      for (const item of rawMessages.slice(-12)) {
+        const role = item?.role === "assistant" ? "assistant" : item?.role === "user" ? "user" : null;
+        const content = typeof item?.content === "string" ? item.content.trim().slice(0, 3000) : "";
+        if (role && content) {
+          history.push({ role, content });
+        }
+      }
+
+      if (!prompt && history.length === 0) {
+        return new Response(
+          JSON.stringify({ error: "Missing 'prompt' or 'messages' for chat mode." }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const chatMessages: Array<{ role: string; content: string }> = [
+        { role: "system", content: CHAT_SYSTEM_PROMPT },
+        ...history,
+      ];
+      if (prompt) {
+        const last = history[history.length - 1];
+        if (!last || last.role !== "user" || last.content !== prompt) {
+          chatMessages.push({ role: "user", content: prompt.slice(0, 3000) });
+        }
+      }
+
+      const result = await callCloudLlm(chatMessages, {
+        temperature: 0.65,
+        maxTokens: 1024,
+        requireJson: false,
+      });
+
+      if (!result) {
+        return new Response(
+          JSON.stringify({
+            error: "LIVE_AI_UNAVAILABLE",
+            message: "No cloud AI provider responded. Please retry shortly.",
+            is_ai_assisted: false,
+          }),
+          { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      return new Response(
+        JSON.stringify({
+          reply: result.content,
+          provider: result.provider,
+          model: result.model,
+          is_ai_assisted: true,
+        }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const description = body?.description;
     if (!description || typeof description !== "string" || description.trim().length > 2000) {
       return new Response(
         JSON.stringify({ error: "Missing or invalid 'description' parameter (max 2000 chars)." }),
@@ -138,120 +327,27 @@ Deno.serve(async (req: any) => {
       );
     }
 
-    const groqKey = Deno.env.get("GROQ_API_KEY");
-    const groqModel = Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-20b";
-    const openRouterKey = Deno.env.get("OPENROUTER_API_KEY");
-    const hfToken = Deno.env.get("HUGGINGFACE_TOKEN");
+    const result = await callCloudLlm(
+      [
+        { role: "system", content: DIAGNOSE_SYSTEM_PROMPT },
+        { role: "user", content: description.trim() },
+      ],
+      { temperature: 0.1, maxTokens: 700, requireJson: true }
+    );
 
-    // 1. Try Groq (Ultra-fast inference)
-    if (groqKey) {
-      try {
-        const groqRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-          method: "POST",
-          headers: {
-            "Authorization": `Bearer ${groqKey}`,
-            "Content-Type": "application/json",
-            "User-Agent": "SKAVIA-Backend/1.0",
-          },
-          body: JSON.stringify({
-            model: groqModel,
-            messages: [
-              { role: "system", content: SYSTEM_PROMPT },
-              { role: "user", content: description },
-            ],
-            temperature: 0.1,
-          }),
-        });
-
-        if (groqRes.ok) {
-          const data = await groqRes.json();
-          const content = data.choices?.[0]?.message?.content;
-          const parsed = parseJson(content);
-          if (parsed) {
-            return new Response(
-              JSON.stringify({ ...parsed, provider: "groq", is_ai_assisted: true }),
-              { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-            );
-          }
-        }
-      } catch (_) {
-        // Fall through to OpenRouter
-      }
+    if (result?.parsed) {
+      return new Response(
+        JSON.stringify({
+          ...result.parsed,
+          provider: result.provider,
+          model: result.model,
+          is_ai_assisted: true,
+        }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
-    // 2. Try OpenRouter (Free model failover)
-    if (openRouterKey) {
-      try {
-        const orRes = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-          method: "POST",
-          headers: {
-            "Authorization": `Bearer ${openRouterKey}`,
-            "Content-Type": "application/json",
-            "HTTP-Referer": "https://skavia-bd.vercel.app",
-            "X-Title": "SKAVIA",
-          },
-          body: JSON.stringify({
-            model: "nvidia/nemotron-3.5-lightning:free",
-            messages: [
-              { role: "system", content: SYSTEM_PROMPT },
-              { role: "user", content: description },
-            ],
-            temperature: 0.1,
-          }),
-        });
-
-        if (orRes.ok) {
-          const data = await orRes.json();
-          const content = data.choices?.[0]?.message?.content;
-          const parsed = parseJson(content);
-          if (parsed) {
-            return new Response(
-              JSON.stringify({ ...parsed, provider: "openrouter", is_ai_assisted: true }),
-              { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-            );
-          }
-        }
-      } catch (_) {
-        // Fall through to Hugging Face
-      }
-    }
-
-    // 3. Try Hugging Face Router
-    if (hfToken) {
-      try {
-        const hfRes = await fetch("https://router.huggingface.co/v1/chat/completions", {
-          method: "POST",
-          headers: {
-            "Authorization": `Bearer ${hfToken}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            model: "meta-llama/Meta-Llama-3.1-8B-Instruct-Turbo",
-            messages: [
-              { role: "system", content: SYSTEM_PROMPT },
-              { role: "user", content: description },
-            ],
-            temperature: 0.1,
-          }),
-        });
-
-        if (hfRes.ok) {
-          const data = await hfRes.json();
-          const content = data.choices?.[0]?.message?.content;
-          const parsed = parseJson(content);
-          if (parsed) {
-            return new Response(
-              JSON.stringify({ ...parsed, provider: "huggingface", is_ai_assisted: true }),
-              { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-            );
-          }
-        }
-      } catch (_) {
-        // Fall through to Rule-based
-      }
-    }
-
-    // 4. Deterministic Rule-Based Fallback (SRS FR-F05)
+    // 4. Deterministic Rule-Based Emergency Fallback (SRS FR-F05)
     const fallback = ruleBasedFallback(description);
     return new Response(
       JSON.stringify({ ...fallback, provider: "local_rule_fallback", is_ai_assisted: false }),
@@ -273,6 +369,15 @@ function parseJson(content: string) {
       const cleaned = content.replace(/```json\s*/g, "").replace(/```\s*/g, "").trim();
       return JSON.parse(cleaned);
     } catch (_) {
+      const start = content.indexOf("{");
+      const end = content.lastIndexOf("}");
+      if (start >= 0 && end > start) {
+        try {
+          return JSON.parse(content.slice(start, end + 1));
+        } catch (_) {
+          return null;
+        }
+      }
       return null;
     }
   }

@@ -38,6 +38,10 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
   late AiScreenMode _currentMode;
   final TextEditingController _textController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+  Map<String, dynamic>? _liveAnalysisData;
+  String? _lastDiagnosedPrompt;
+  String? _liveProvider;
+  bool _isDiagnosingLive = false;
 
   final List<Map<String, String>> _messages = [
     {
@@ -66,6 +70,8 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
   void initState() {
     super.initState();
     _currentMode = widget.initialMode;
+    _liveAnalysisData = widget.analysisData;
+    _liveProvider = widget.analysisData?['provider']?.toString();
     if (widget.initialMode == AiScreenMode.chat &&
         widget.initialPrompt != null &&
         widget.initialPrompt!.trim().isNotEmpty) {
@@ -81,10 +87,18 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
     if (oldWidget.initialMode != widget.initialMode) {
       _currentMode = widget.initialMode;
     }
+    if (oldWidget.analysisData != widget.analysisData &&
+        widget.analysisData != null) {
+      _liveAnalysisData = widget.analysisData;
+      _liveProvider = widget.analysisData?['provider']?.toString();
+    }
   }
 
+  Map<String, dynamic>? get _effectiveAnalysisData =>
+      _liveAnalysisData ?? widget.analysisData;
+
   List<String> get _resolvedRequiredSkills {
-    final fromAnalysis = widget.analysisData?['skills'];
+    final fromAnalysis = _effectiveAnalysisData?['skills'];
     if (fromAnalysis is List && fromAnalysis.isNotEmpty) {
       return fromAnalysis.map((e) => e.toString()).toList();
     }
@@ -92,7 +106,7 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
   }
 
   List<Map<String, String>> get _resolvedRecommendedTeam {
-    final fromTeam = widget.analysisData?['recommended_team'];
+    final fromTeam = _effectiveAnalysisData?['recommended_team'];
     if (fromTeam is List && fromTeam.isNotEmpty) {
       final result = <Map<String, String>>[];
       for (var i = 0; i < fromTeam.length; i++) {
@@ -109,7 +123,7 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
       if (result.isNotEmpty) return result;
     }
 
-    final skills = widget.analysisData?['skills'];
+    final skills = _effectiveAnalysisData?['skills'];
     if (skills is List && skills.isNotEmpty) {
       final result = <Map<String, String>>[];
       for (var i = 0; i < skills.length && i < 4; i++) {
@@ -128,7 +142,7 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
   }
 
   String get _resolvedSummary {
-    final summary = widget.analysisData?['technical_summary']
+    final summary = _effectiveAnalysisData?['technical_summary']
         ?.toString()
         .trim();
     if (summary != null && summary.isNotEmpty) return summary;
@@ -138,9 +152,11 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
   }
 
   String get _resolvedProjectTitle {
-    final title = widget.analysisData?['suggested_title']?.toString().trim();
+    final title = _effectiveAnalysisData?['suggested_title']
+        ?.toString()
+        .trim();
     if (title != null && title.isNotEmpty) return title;
-    final categoryName = widget.analysisData?['category_name']
+    final categoryName = _effectiveAnalysisData?['category_name']
         ?.toString()
         .trim();
     if (categoryName != null && categoryName.isNotEmpty) {
@@ -156,6 +172,70 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
     super.dispose();
   }
 
+  String? _latestUserPrompt() {
+    for (var i = _messages.length - 1; i >= 0; i--) {
+      if (_messages[i]['role'] == 'user') {
+        final txt = _messages[i]['content']?.trim() ?? '';
+        if (txt.isNotEmpty) return txt;
+      }
+    }
+    final initial = widget.initialPrompt?.trim() ?? '';
+    return initial.isNotEmpty ? initial : null;
+  }
+
+  Future<void> _switchToMatchMode() async {
+    final prompt = _latestUserPrompt();
+    if (prompt == null) {
+      setState(() => _currentMode = AiScreenMode.analyzing);
+      return;
+    }
+    if (_liveAnalysisData != null && _lastDiagnosedPrompt == prompt) {
+      setState(() => _currentMode = AiScreenMode.results);
+      return;
+    }
+    if (_isDiagnosingLive) return;
+
+    setState(() {
+      _currentMode = AiScreenMode.analyzing;
+      _isDiagnosingLive = true;
+    });
+
+    try {
+      final ai = SkaviaAiService();
+      final diag = await ai.diagnoseRequirement(
+        prompt,
+        allowOfflineFallback: false,
+      );
+      if (!mounted) return;
+      if (diag != null) {
+        setState(() {
+          _liveAnalysisData = diag;
+          _lastDiagnosedPrompt = prompt;
+          _liveProvider = diag['provider']?.toString() ?? ai.lastProvider;
+          _isDiagnosingLive = false;
+          _currentMode = AiScreenMode.results;
+        });
+      } else {
+        setState(() {
+          _isDiagnosingLive = false;
+          _currentMode = AiScreenMode.chat;
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isDiagnosingLive = false;
+        _currentMode = AiScreenMode.chat;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Live AI Match Error: $e'),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+    }
+  }
+
   Future<void> _sendMessage(String userText) async {
     final trimmed = userText.trim();
     if (trimmed.isEmpty || _isGenerating) return;
@@ -168,7 +248,8 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
     _scrollToBottom();
 
     try {
-      final reply = await SkaviaAiService().askSkaviaAi(
+      final ai = SkaviaAiService();
+      final reply = await ai.askSkaviaAi(
         prompt: trimmed,
         conversationHistory: _messages
             .take(_messages.length - 1)
@@ -184,6 +265,7 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
       if (mounted) {
         setState(() {
           _messages.add({'role': 'assistant', 'content': reply});
+          _liveProvider = ai.lastProvider ?? _liveProvider;
           _isGenerating = false;
         });
         _scrollToBottom();
@@ -193,8 +275,7 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
         setState(() {
           _messages.add({
             'role': 'assistant',
-            'content':
-                '⚠️ Unable to reach SKAVIA AI ($e). Please verify backend credentials (GROQ_API_KEY or OPENROUTER_API_KEY) or check your internet connection.',
+            'content': '⚠️ $e',
             'isError': 'true',
           });
           _isGenerating = false;
@@ -239,7 +320,7 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
           recommendedTeam: _resolvedRecommendedTeam,
           projectSummary: _resolvedSummary,
           projectTitle: _resolvedProjectTitle,
-          projectId: widget.analysisData?['project_id']?.toString(),
+          projectId: _effectiveAnalysisData?['project_id']?.toString(),
           onEditRequest: () => setState(() => _currentMode = AiScreenMode.chat),
         );
       case AiScreenMode.chat:
@@ -315,7 +396,7 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
           buildOption(
             label: isBn ? 'ম্যাচিং' : 'Match',
             active: !isChat,
-            onTap: () => setState(() => _currentMode = AiScreenMode.analyzing),
+            onTap: _switchToMatchMode,
           ),
         ],
       ),
@@ -391,7 +472,9 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
                   ),
                   Text(
                     _currentMode == AiScreenMode.chat
-                        ? (isBn ? 'কপাইলট • অনলাইন' : 'Copilot • Online')
+                        ? (isBn
+                              ? 'কপাইলট • ${_liveProvider?.toUpperCase() ?? 'লাইভ এআই'}'
+                              : 'Copilot • ${_liveProvider?.toUpperCase() ?? 'Live AI'}')
                         : (isBn ? 'ডায়াগনস্টিক মোড' : 'Diagnostic Mode'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
