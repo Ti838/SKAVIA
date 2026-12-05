@@ -3,7 +3,10 @@ import 'package:intl/intl.dart';
 
 import '../../../../app/router/app_routes.dart';
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/services/media_picker_service.dart';
+import '../../../../core/storage/remote_storage_datasource.dart';
 import '../../../../core/utils/ui_feedback_helper.dart';
+import '../../../../core/constants/database_tables.dart';
 import '../../../../shared/empty_states/empty_data_view.dart';
 import '../../../../shared/error_states/error_view.dart';
 import '../../../../shared/widgets/user_avatar.dart';
@@ -36,8 +39,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
   final ScrollController _scrollController = ScrollController();
   final ChatRemoteDataSource _chatDataSource = ChatRemoteDataSource();
   final AuthController _authController = AuthController();
+  final RemoteStorageDataSource _storageDataSource = RemoteStorageDataSource();
 
   bool _isSending = false;
+  bool _isUploadingAttachment = false;
   int _lastMessageCount = 0;
   late final String _currentUserId;
   late final String _conversationId;
@@ -113,6 +118,52 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       }
     } finally {
       if (mounted) setState(() => _isSending = false);
+    }
+  }
+
+  Future<void> _sendAttachment() async {
+    if (_isSending || _isUploadingAttachment) return;
+    if (_currentUserId.isEmpty) {
+      UiFeedbackHelper.showError(context, 'Please sign in to send files.');
+      return;
+    }
+
+    final picked = await MediaPickerService.pickImage();
+    if (picked == null || !mounted) return;
+
+    setState(() => _isUploadingAttachment = true);
+    try {
+      final compressed = await MediaPickerService.compressToJpeg(picked);
+      final fileName =
+          'chat_${DateTime.now().millisecondsSinceEpoch}_${compressed.uri.pathSegments.last}';
+      final uploadRes = await _storageDataSource.uploadFileDetailed(
+        file: compressed,
+        path: '$_conversationId/attachments/$fileName',
+        bucket: StorageBuckets.messageAttachments,
+      );
+      if (!mounted) return;
+      if (!uploadRes.isSuccess) {
+        UiFeedbackHelper.showError(
+          context,
+          uploadRes.errorMessage ?? 'Attachment upload failed.',
+        );
+        return;
+      }
+
+      final caption = _messageController.text.trim();
+      _messageController.clear();
+      await _chatDataSource.sendMessage(
+        conversationId: _conversationId,
+        senderId: _currentUserId,
+        text: caption.isNotEmpty ? caption : 'Shared a photo attachment',
+        attachmentUrl: uploadRes.url,
+      );
+    } catch (_) {
+      if (mounted) {
+        UiFeedbackHelper.showError(context, 'Could not upload chat attachment.');
+      }
+    } finally {
+      if (mounted) setState(() => _isUploadingAttachment = false);
     }
   }
 
@@ -220,7 +271,13 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
 
                   if (messages.length > _lastMessageCount) {
                     _lastMessageCount = messages.length;
+                    final hasUnreadIncoming = messages.any(
+                      (m) => m.senderId != _currentUserId && !m.isRead,
+                    );
                     WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (hasUnreadIncoming) {
+                        _markRead();
+                      }
                       if (mounted && _scrollController.hasClients) {
                         _scrollController.animateTo(
                           _scrollController.position.maxScrollExtent,
@@ -255,7 +312,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
             ChatInputBar(
               controller: _messageController,
               isSending: _isSending,
+              isUploadingAttachment: _isUploadingAttachment,
               onSend: _sendMessage,
+              onAttach: _sendAttachment,
             ),
           ],
         ),

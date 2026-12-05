@@ -79,23 +79,21 @@ export async function PUT(req: Request) {
       );
     }
 
-    await repo.setRecoveryCodeHashes(verified.uid, consumed.remainingHashes);
-
-    await repo.recordLoginEvent({
-      userId: verified.uid,
-      email: verified.email,
-      surface: input.surface ?? null,
-      outcome: 'RecoveryCode_Used',
-      mfaMethod: 'recovery_code',
-      ipAddress,
-      userAgent,
-    });
-
     if (input.mode === 'step_up') {
       return withAdminRoute(req, {}, async ({ session }) => {
         if (session.userId !== verified.uid) {
           throw new AuthorizationError('USER_MISMATCH', 'Recovery code owner mismatch.', 403);
         }
+        await repo.setRecoveryCodeHashes(verified.uid, consumed.remainingHashes);
+        await repo.recordLoginEvent({
+          userId: verified.uid,
+          email: verified.email,
+          surface: input.surface ?? null,
+          outcome: 'RecoveryCode_Used',
+          mfaMethod: 'recovery_code',
+          ipAddress,
+          userAgent,
+        });
         const stepUpExpiresAt = new Date(Date.now() + STEP_UP_WINDOW_MS).toISOString();
         await repo.refreshSessionStepUp(session.sessionId, stepUpExpiresAt);
         await recordAdminAudit(repo, {
@@ -113,6 +111,18 @@ export async function PUT(req: Request) {
         });
       });
     }
+
+    await repo.setRecoveryCodeHashes(verified.uid, consumed.remainingHashes);
+
+    await repo.recordLoginEvent({
+      userId: verified.uid,
+      email: verified.email,
+      surface: input.surface ?? null,
+      outcome: 'RecoveryCode_Used',
+      mfaMethod: 'recovery_code',
+      ipAddress,
+      userAgent,
+    });
 
     return await issueVerifiedAdminSessionResponse({
       req,

@@ -35,6 +35,7 @@ class SslCommerzGatewayService {
   Future<SslCommerzInitResult> createServerSession({
     String? serviceRequestId,
     String? projectId,
+    String? milestoneId,
     String preferredChannel = 'SSLCommerz',
     String serviceTitle = 'SKAVIA On-Demand Service',
     String? idempotencyKey,
@@ -61,6 +62,8 @@ class SslCommerzGatewayService {
                 'serviceRequestId': serviceRequestId,
               if (projectId != null && projectId.isNotEmpty)
                 'projectId': projectId,
+              if (milestoneId != null && milestoneId.isNotEmpty)
+                'milestoneId': milestoneId,
               'preferredChannel': preferredChannel,
               'serviceTitle': serviceTitle,
               if (idempotencyKey != null && idempotencyKey.isNotEmpty)

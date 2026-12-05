@@ -50,7 +50,7 @@ export function ServicesCatalogScreen() {
               </h1>
 
               <p className="mt-4 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed text-neutral-600 dark:text-neutral-400">
-                Zero hidden surcharges. All services executed by verified specialists under 4-digit arrival OTP handshakes and atomic escrow guarantees.
+                Zero hidden surcharges. All services executed by verified specialists under 4-digit arrival OTP handshakes and SSLCommerz verified billing.
               </p>
             </div>
           </section>
@@ -227,7 +227,7 @@ export function ServicesCatalogScreen() {
                 <span>&bull;</span>
                 <span className="flex items-center gap-1">
                   <BadgeCheck className="h-4 w-4 text-amber-500" />
-                  <span>Atomic Escrow Protection</span>
+                  <span>SSLCommerz Verified Payment</span>
                 </span>
               </div>
             </div>

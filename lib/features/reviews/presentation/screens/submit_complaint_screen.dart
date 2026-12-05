@@ -33,15 +33,31 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
   final TextEditingController _descriptionController = TextEditingController();
 
   String _selectedCategory = 'Work Quality';
+  String _selectedRole = 'customer';
   bool _isSubmitting = false;
   List<Map<String, dynamic>> _complaints = [];
+  List<Map<String, dynamic>> _tickets = [];
 
-  static const List<String> _categories = [
+  static const List<String> _customerCategories = [
     'Work Quality',
     'Delay',
     'Behavior',
     'Billing',
+    'Payment & Receipt',
+    'Technical Issue',
   ];
+
+  static const List<String> _workerCategories = [
+    'Account Problem',
+    'Verification Problem',
+    'Project Assignment Issue',
+    'Payment & Payout Question',
+    'Customer Dispute',
+    'Technical Problem',
+  ];
+
+  List<String> get _categories =>
+      _selectedRole == 'worker' ? _workerCategories : _customerCategories;
 
   @override
   void initState() {
@@ -67,17 +83,31 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
       }
     }
 
-    final list = await _dataSource.fetchComplaints(userId);
+    final [list, ticketRows] = await Future.wait([
+      _dataSource.fetchComplaints(userId),
+      _dataSource.fetchSupportTickets(userId),
+    ]);
     if (mounted) {
-      setState(() => _complaints = list);
+      setState(() {
+        _complaints = list;
+        _tickets = ticketRows;
+      });
     }
   }
 
   Future<void> _submitComplaint() async {
     if (!_formKey.currentState!.validate() || _isSubmitting) return;
+    final userId = _dataSource.resolveUserId();
+    if (userId.isEmpty) {
+      UiFeedbackHelper.showError(
+        context,
+        'Authentication required. Please sign in to file a complaint.',
+      );
+      return;
+    }
+
     setState(() => _isSubmitting = true);
 
-    final userId = _dataSource.resolveUserId();
     final refInput = _referenceController.text.trim();
     final isUuid = UuidUtil.isValidUuid(refInput);
     final fullDesc = (!isUuid && refInput.isNotEmpty)
@@ -100,23 +130,51 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
       'created_at': DateTime.now().toIso8601String(),
     };
 
-    final submittedOnline = await _dataSource.submitComplaint(
+    final result = await _dataSource.submitComplaintDetailed(
       userId: userId,
       payload: payload,
     );
+    final ticketRes = await _dataSource.createSupportTicket(
+      userId: userId,
+      requesterRole: _selectedRole,
+      category: _selectedCategory,
+      priority: 'Medium',
+      subject: '$_selectedCategory Support Request',
+      description: fullDesc,
+      serviceRequestId: widget.serviceRequestId != null &&
+              UuidUtil.isValidUuid(widget.serviceRequestId!)
+          ? widget.serviceRequestId
+          : (isUuid && widget.projectId == null ? refInput : null),
+      projectId: widget.projectId != null && UuidUtil.isValidUuid(widget.projectId!)
+          ? widget.projectId
+          : null,
+    );
 
     if (!mounted) return;
+    if (result.error != null && ticketRes.error != null) {
+      setState(() => _isSubmitting = false);
+      UiFeedbackHelper.showError(context, ticketRes.error ?? result.error!);
+      return;
+    }
+
+    final newTicket = ticketRes.ticket;
     setState(() {
       _complaints = [payload, ..._complaints];
+      if (newTicket != null) {
+        _tickets = [newTicket, ..._tickets];
+      }
       _descriptionController.clear();
       _isSubmitting = false;
     });
 
+    final ticketNum = newTicket?['ticket_number']?.toString();
     UiFeedbackHelper.showSuccess(
       context,
-      submittedOnline
-          ? 'Complaint submitted for admin mediation.'
-          : 'Complaint saved offline and queued for sync.',
+      ticketNum != null
+          ? 'Support Ticket $ticketNum opened cleanly.'
+          : result.submittedOnline
+              ? 'Complaint submitted for admin mediation.'
+              : 'Complaint queued offline and will sync when connectivity restores.',
     );
   }
 
@@ -138,6 +196,29 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        ChoiceChip(
+                          label: const Text('Customer Support'),
+                          selected: _selectedRole == 'customer',
+                          onSelected: (_) => setState(() {
+                            _selectedRole = 'customer';
+                            _selectedCategory = _customerCategories.first;
+                          }),
+                        ),
+                        ChoiceChip(
+                          label: const Text('Worker Support'),
+                          selected: _selectedRole == 'worker',
+                          onSelected: (_) => setState(() {
+                            _selectedRole = 'worker';
+                            _selectedCategory = _workerCategories.first;
+                          }),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
                     Text(
                       'Issue Category',
                       style: TextStyle(
@@ -231,6 +312,81 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
               ),
             ),
 
+            if (_tickets.isNotEmpty) ...[
+              const SizedBox(height: 22),
+              Text(
+                'Tracked Support Tickets',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: colorScheme.onSurface,
+                ),
+              ),
+              const SizedBox(height: 10),
+              ..._tickets.map((t) {
+                final tNum = t['ticket_number']?.toString() ?? 'SKV-TKT';
+                final tStatus = t['status']?.toString() ?? 'OPEN';
+                final canReopen = tStatus == 'RESOLVED' || tStatus == 'CLOSED';
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: AppCard(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              '$tNum · ${t['category'] ?? ''}',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                                color: tokens.brandAccent,
+                              ),
+                            ),
+                            Text(
+                              tStatus,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                color: canReopen ? AppColors.success : AppColors.warning,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          t['description']?.toString() ?? '',
+                          style: TextStyle(fontSize: 12.5, color: colorScheme.onSurfaceVariant),
+                        ),
+                        if (canReopen) ...[
+                          const SizedBox(height: 8),
+                          TextButton(
+                            onPressed: () async {
+                              final err = await _dataSource.reopenSupportTicket(
+                                userId: _dataSource.resolveUserId(),
+                                ticketId: t['ticket_id'].toString(),
+                                requesterRole: _selectedRole,
+                                reason: 'Reopened by user from SKAVIA mobile app',
+                              );
+                              if (!context.mounted) return;
+                              if (err != null) {
+                                UiFeedbackHelper.showError(context, err);
+                              } else {
+                                UiFeedbackHelper.showSuccess(context, 'Ticket $tNum reopened.');
+                                _loadComplaints();
+                              }
+                            },
+                            child: const Text('Reopen Ticket'),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                );
+              }),
+            ],
             if (_complaints.isNotEmpty) ...[
               const SizedBox(height: 22),
               Text(

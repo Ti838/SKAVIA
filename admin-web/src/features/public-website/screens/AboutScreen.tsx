@@ -122,7 +122,7 @@ export function AboutScreen() {
                     <ul className={`space-y-2.5 text-xs sm:text-sm leading-relaxed ${t.textSecondary}`}>
                       <li className="flex items-start gap-2">
                         <span className="text-emerald-500 shrink-0">•</span>
-                        <span>Mandatory Government NID, police check &amp; trade assessment.</span>
+                        <span>Mandatory Government NID, background review &amp; trade assessment.</span>
                       </li>
                       <li className="flex items-start gap-2">
                         <span className="text-emerald-500 shrink-0">•</span>
@@ -130,11 +130,11 @@ export function AboutScreen() {
                       </li>
                       <li className="flex items-start gap-2">
                         <span className="text-emerald-500 shrink-0">•</span>
-                        <span>Funds locked safely in atomic escrow until you inspect and approve.</span>
+                        <span>Online payments verified via SSLCommerz and tracked in ledger until job completion.</span>
                       </li>
                       <li className="flex items-start gap-2">
                         <span className="text-emerald-500 shrink-0">•</span>
-                        <span>90% direct payout to verified technicians with transparent 10% platform fee.</span>
+                        <span>85% direct payout to verified technicians with transparent 15% platform fee.</span>
                       </li>
                     </ul>
                   </div>
@@ -185,10 +185,10 @@ export function AboutScreen() {
                     <Lock className="h-6 w-6" />
                   </div>
                   <h3 className={`font-bold text-base ${t.textPrimary}`}>
-                    90/10 Atomic Escrow
+                    85/15 Ledger Settlement
                   </h3>
                   <p className={`text-xs leading-relaxed ${t.textSecondary}`}>
-                    Payments are locked in secure escrow and released to the worker’s balance only after customer sign-off.
+                    Online payments are server-verified via SSLCommerz and released to the worker’s ledger balance after completion verification.
                   </p>
                 </div>
 
@@ -269,7 +269,7 @@ export function AboutScreen() {
                     <span>CENTRAL COMMAND &amp; HQ</span>
                   </div>
                   <h3 className={`text-xl sm:text-2xl font-bold ${t.textPrimary}`}>
-                    Gulshan-2, Dhaka-1212, Bangladesh
+                    Dhaka, Bangladesh (Operations Hub)
                   </h3>
                   <p className={`text-xs sm:text-sm leading-relaxed ${t.textSecondary}`}>
                     Operating the central dispatch coordination center, dispute resolution desk, and technical engineering supervision across all Dhaka zones.

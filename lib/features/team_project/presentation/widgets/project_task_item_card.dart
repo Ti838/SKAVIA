@@ -6,20 +6,27 @@ import '../../../../core/extensions/context_extensions.dart';
 class ProjectTaskItemCard extends StatelessWidget {
   final Map<String, dynamic> task;
   final VoidCallback onToggleStatus;
+  final VoidCallback? onSubmitDeliverable;
+  final VoidCallback? onReviewTask;
 
   const ProjectTaskItemCard({
     super.key,
     required this.task,
     required this.onToggleStatus,
+    this.onSubmitDeliverable,
+    this.onReviewTask,
   });
 
   @override
   Widget build(BuildContext context) {
     final title = task['title'] as String? ?? 'Task';
     final status = task['status'] as String? ?? 'Pending';
-    final date = task['date'] as String? ?? 'Apr 24';
+    final date = task['date'] as String? ?? 'TBD';
+    final submissionNotes = task['submissionNotes']?.toString() ?? '';
+    final revisionNotes = task['revisionNotes']?.toString() ?? '';
 
-    final isCompleted = status == 'Completed';
+    final isCompleted = status == 'Completed' || status == 'Verified';
+    final isSubmitted = status == 'Submitted';
     final isInProgress = status == 'In Progress';
 
     final tokens = context.skavia;
@@ -119,6 +126,76 @@ class ProjectTaskItemCard extends StatelessWidget {
                     ),
                   ],
                 ),
+                if (revisionNotes.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    'Revision requested: $revisionNotes',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: colorScheme.error,
+                    ),
+                  ),
+                ],
+                if (submissionNotes.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    'Deliverable: $submissionNotes',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: tokens.secondaryText,
+                    ),
+                  ),
+                ],
+                if (!isCompleted &&
+                    (onSubmitDeliverable != null || onReviewTask != null)) ...[
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      if (!isSubmitted && onSubmitDeliverable != null)
+                        TextButton.icon(
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          onPressed: onSubmitDeliverable,
+                          icon: const Icon(Icons.upload_file_rounded, size: 15),
+                          label: const Text(
+                            'Submit Work',
+                            style: TextStyle(fontSize: 12),
+                          ),
+                        ),
+                      if (isSubmitted && onReviewTask != null)
+                        TextButton.icon(
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          onPressed: onReviewTask,
+                          icon: const Icon(
+                            Icons.rate_review_outlined,
+                            size: 15,
+                          ),
+                          label: const Text(
+                            'Review / Verify',
+                            style: TextStyle(fontSize: 12),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),

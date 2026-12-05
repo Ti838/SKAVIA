@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/utils/uuid_util.dart';
 import '../../../../shared/widgets/app_app_bar.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../authentication/presentation/controllers/auth_controller.dart';
@@ -63,6 +64,15 @@ class _SubmitReviewScreenState extends State<SubmitReviewScreen> {
           content: Text(
             'Please sign in to submit a verified specialist review.',
           ),
+          backgroundColor: AppColors.errorRed,
+        ),
+      );
+      return;
+    }
+    if (!UuidUtil.isValidUuid(widget.workerProfileId)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Specialist identifier is missing for this review.'),
           backgroundColor: AppColors.errorRed,
         ),
       );

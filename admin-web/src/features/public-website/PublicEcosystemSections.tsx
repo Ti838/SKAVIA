@@ -23,7 +23,7 @@ import { formatBytes } from '@/lib/formatters';
 import { SmartphoneDeviceMockup } from './SmartphoneDeviceMockup';
 import { DeviceCompatibilityCard } from './components/DeviceCompatibilityCard';
 import { HeroAtmosphere } from './components/HeroAtmosphere';
-import { useDeviceDetection } from './hooks/useDeviceDetection';
+import { useDeviceDetection } from './hooks/use-device-detection';
 import {
   getFaqItems,
   getMobileFeatures,
@@ -61,7 +61,7 @@ export function WorkerAndFeaturesSection({ t }: { t: PublicThemeTokens }) {
             }`}
           >
             <span className={`w-1.5 h-1.5 rounded-full ${t.dark ? 'bg-cyan-400' : 'bg-sky-600'} animate-pulse`} />
-            <span>VERIFIED SKILLED WORKFORCE &middot; 90% DIRECT EARNINGS</span>
+            <span>VERIFIED SKILLED WORKFORCE &middot; 85% DIRECT EARNINGS</span>
           </div>
 
           <h2 className={`text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight ${t.textPrimary}`}>
@@ -69,7 +69,7 @@ export function WorkerAndFeaturesSection({ t }: { t: PublicThemeTokens }) {
           </h2>
 
           <p className={`text-base sm:text-lg max-w-2xl mx-auto leading-relaxed ${t.textSecondary}`}>
-            SKAVIA treats technicians as valued professionals. On our platform, 90% of every customer booking is credited directly to the verified specialist with weekly bank or MFS settlements.
+            SKAVIA treats technicians as valued professionals. On our platform, 85% of every customer booking is credited directly to the verified specialist with transparent 15% platform governance and bank or MFS settlements.
           </p>
         </div>
 
@@ -301,7 +301,7 @@ export function DownloadSection({
                 <div className="flex items-center gap-1.5 text-emerald-500">
                   <ShieldCheck className="h-4 w-4" />
                   <span className="font-semibold">
-                    Play Protect &amp; VirusTotal Verified
+                    SHA-256 Checksum Integrity Verified
                   </span>
                 </div>
                 <span className={t.textMuted}>&bull;</span>
@@ -534,7 +534,7 @@ export function FaqAndContactSection({
                       Official Operations Desk
                     </p>
                     <p className="text-slate-500 dark:text-slate-400 font-mono-code text-[11px] mt-0.5">
-                      operations@skavia.com &middot; support@skavia.com
+                      timonbiswas33@gmail.com
                     </p>
                   </div>
                 </div>
@@ -545,10 +545,10 @@ export function FaqAndContactSection({
                   </div>
                   <div>
                     <p className={`font-semibold ${t.textPrimary}`}>
-                      Emergency Dispatch Hotline (Dhaka Hub)
+                      Support Escalation Channel
                     </p>
                     <p className="text-slate-500 dark:text-slate-400 font-mono-code text-[11px] mt-0.5">
-                      +880 9612-SKAVIA (09:00 – 21:00 BST Daily)
+                      In-app ticket &amp; email desk (Phone hotline unconfigured)
                     </p>
                   </div>
                 </div>
@@ -559,10 +559,10 @@ export function FaqAndContactSection({
                   </div>
                   <div>
                     <p className={`font-semibold ${t.textPrimary}`}>
-                      Headquarters &amp; Dispatch Center
+                      Operations Hub
                     </p>
                     <p className={`text-[11px] mt-0.5 ${t.textSecondary}`}>
-                      Gulshan-2, Dhaka-1212, Bangladesh
+                      Dhaka, Bangladesh
                     </p>
                   </div>
                 </div>

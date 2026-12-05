@@ -5,7 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/utils/uuid_util.dart';
-import '../../../../data/tables/database_tables.dart';
+import '../../../../core/constants/database_tables.dart';
 import '../models/chat_message_model.dart';
 
 class ChatRemoteDataSource {
@@ -106,44 +106,85 @@ class ChatRemoteDataSource {
       createdAt: now,
     );
 
-    // 1. Optimistic instant local storage & broadcast
+    // Require real backend session and valid conversation UUID (Zero-Fake Policy)
+    final client = _supabase;
+    if (client == null) {
+      throw StateError(
+        'Messaging service is currently unavailable. Please reconnect and try again.',
+      );
+    }
+    if (!UuidUtil.isValidUuid(validConvId)) {
+      throw ArgumentError('Valid conversation UUID is required to send messages.');
+    }
+
+    // 1. Optimistic UI broadcast while persisting to Supabase
     _localMessages.putIfAbsent(validConvId, () => []).add(localMsg);
     _optimisticMessageBus.add(localMsg);
 
-    // 2. Persist to Supabase if initialized and valid UUID
-    final client = _supabase;
-    if (client != null && UuidUtil.isValidUuid(validConvId)) {
+    // 2. Persist to Supabase
+    try {
+      final res = await client
+          .from(DatabaseTables.messages)
+          .insert({
+            'message_id': messageId,
+            'conversation_id': validConvId,
+            'sender_id': senderId,
+            'message_text': text.trim(),
+            'attachment_url': attachmentUrl,
+            'is_read': false,
+            'created_at': now.toIso8601String(),
+          })
+          .select()
+          .maybeSingle();
+
       try {
-        final res = await client
-            .from(DatabaseTables.messages)
-            .insert({
-              'message_id': messageId,
-              'conversation_id': validConvId,
-              'sender_id': senderId,
-              'message_text': text.trim(),
-              'attachment_url': attachmentUrl,
-              'is_read': false,
-              'created_at': now.toIso8601String(),
-            })
-            .select()
+        await client
+            .from(DatabaseTables.conversations)
+            .update({'last_message_at': now.toIso8601String()})
+            .eq('conversation_id', validConvId);
+      } catch (_) {}
+
+      // Trigger push notification to recipient best-effort
+      try {
+        final convRow = await client
+            .from(DatabaseTables.conversations)
+            .select('participant_one, participant_two')
+            .eq('conversation_id', validConvId)
             .maybeSingle();
-
-        try {
-          await client
-              .from(DatabaseTables.conversations)
-              .update({'last_message_at': now.toIso8601String()})
-              .eq('conversation_id', validConvId);
-        } catch (_) {}
-
-        if (res != null) {
-          return ChatMessageModel.fromJson(res);
+        if (convRow != null) {
+          final p1 = convRow['participant_one']?.toString() ?? '';
+          final p2 = convRow['participant_two']?.toString() ?? '';
+          final recipientId = p1 == senderId ? p2 : p1;
+          if (recipientId.isNotEmpty) {
+            await client.functions.invoke(
+              'send-push-notification',
+              body: {
+                'userId': recipientId,
+                'title': 'New Message',
+                'body': text.trim().isNotEmpty
+                    ? text.trim()
+                    : 'Sent an attachment',
+                'category': 'chat_message',
+                'actionRoute': '/chat-list',
+              },
+            );
+          }
         }
-      } catch (e) {
-        debugPrint('[ChatRemoteDataSource sendMessage Supabase notice]: $e');
+      } catch (pushErr) {
+        debugPrint('[ChatRemoteDataSource push notify notice]: $pushErr');
       }
-    }
 
-    return localMsg;
+      if (res != null) {
+        return ChatMessageModel.fromJson(res);
+      }
+      throw StateError('Message insert returned no persisted record.');
+    } catch (e) {
+      _localMessages[validConvId]?.removeWhere(
+        (m) => m.messageId == messageId,
+      );
+      debugPrint('[ChatRemoteDataSource sendMessage Supabase error]: $e');
+      rethrow;
+    }
   }
 
   /// Retrieves all real conversations for the user, populating the other participant's details.
@@ -268,30 +309,11 @@ class ChatRemoteDataSource {
   }) async {
     final now = DateTime.now();
     final client = _supabase;
-
-    if (client != null) {
-      try {
-        final existing = await client
-            .from(DatabaseTables.conversations)
-            .select()
-            .or(
-              'and(participant_one.eq.$currentUserId,participant_two.eq.$otherUserId),'
-              'and(participant_one.eq.$otherUserId,participant_two.eq.$currentUserId)',
-            )
-            .maybeSingle();
-
-        if (existing != null) {
-          return ConversationModel.fromJson(
-            Map<String, dynamic>.from(existing),
-            currentUserId: currentUserId,
-          );
-        }
-      } catch (e) {
-        debugPrint('[ChatRemoteDataSource checkExisting notice]: $e');
-      }
+    if (client == null) {
+      throw StateError(
+        'Messaging service is currently unavailable. Please reconnect and try again.',
+      );
     }
-
-    final newConvId = UuidUtil.generateV4();
 
     final validServiceRequestId =
         serviceRequestId != null && UuidUtil.isValidUuid(serviceRequestId)
@@ -300,47 +322,60 @@ class ChatRemoteDataSource {
     final validProjectId = projectId != null && UuidUtil.isValidUuid(projectId)
         ? projectId.trim()
         : null;
-    final hasValidRemoteParticipants =
-        currentUserId.trim().isNotEmpty &&
-        otherUserId.trim().isNotEmpty &&
-        !otherUserId.startsWith('client_');
 
-    if (client != null && hasValidRemoteParticipants) {
-      try {
-        final newConv = await client
-            .from(DatabaseTables.conversations)
-            .insert({
-              'conversation_id': newConvId,
-              'participant_one': currentUserId,
-              'participant_two': otherUserId,
-              'service_request_id': validServiceRequestId,
-              'project_id': validProjectId,
-              'last_message_at': now.toIso8601String(),
-              'created_at': now.toIso8601String(),
-            })
-            .select()
-            .maybeSingle();
+    var existingQuery = client
+        .from(DatabaseTables.conversations)
+        .select()
+        .or(
+          'and(participant_one.eq.$currentUserId,participant_two.eq.$otherUserId),'
+          'and(participant_one.eq.$otherUserId,participant_two.eq.$currentUserId)',
+        );
+    if (validServiceRequestId != null) {
+      existingQuery = existingQuery.eq(
+        'service_request_id',
+        validServiceRequestId,
+      );
+    }
+    if (validProjectId != null) {
+      existingQuery = existingQuery.eq('project_id', validProjectId);
+    }
+    final existing = await existingQuery.maybeSingle();
 
-        if (newConv != null) {
-          return ConversationModel.fromJson(
-            Map<String, dynamic>.from(newConv),
-            currentUserId: currentUserId,
-          );
-        }
-      } catch (e) {
-        debugPrint('[ChatRemoteDataSource createConversation notice]: $e');
-      }
+    if (existing != null) {
+      return ConversationModel.fromJson(
+        Map<String, dynamic>.from(existing),
+        currentUserId: currentUserId,
+      );
     }
 
-    return ConversationModel(
-      conversationId: newConvId,
-      participantOne: currentUserId,
-      participantTwo: otherUserId,
-      serviceRequestId: serviceRequestId,
-      projectId: projectId,
-      lastMessageAt: now,
-      createdAt: now,
-    );
+    final newConvId = UuidUtil.generateV4();
+    final hasValidRemoteParticipants =
+        currentUserId.trim().isNotEmpty && otherUserId.trim().isNotEmpty;
+
+    if (!hasValidRemoteParticipants) {
+      throw ArgumentError('Valid sender and recipient user IDs are required.');
+    }
+    final newConv = await client
+        .from(DatabaseTables.conversations)
+        .insert({
+          'conversation_id': newConvId,
+          'participant_one': currentUserId,
+          'participant_two': otherUserId,
+          'service_request_id': validServiceRequestId,
+          'project_id': validProjectId,
+          'last_message_at': now.toIso8601String(),
+          'created_at': now.toIso8601String(),
+        })
+        .select()
+        .maybeSingle();
+
+    if (newConv != null) {
+      return ConversationModel.fromJson(
+        Map<String, dynamic>.from(newConv),
+        currentUserId: currentUserId,
+      );
+    }
+    throw StateError('Failed to create conversation.');
   }
 
   /// Marks unread messages in conversation as read for the current recipient.

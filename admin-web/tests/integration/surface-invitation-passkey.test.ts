@@ -140,14 +140,15 @@ describe('SKAVIA 4-Surface Isolation, Primary Super Admin Protection, Invitation
     expect(bmOnSuper.res.status).toBe(403);
     expect(bmOnSuper.body.error.code).toBe('SUPERADMIN_SURFACE_REQUIRED');
 
-    // 3. Primary Super Admin cannot sign in on admin.skavia.com (must use superadmin host)
+    // 3. Primary Super Admin holds root governance access on admin.skavia.com as well
     const superOnAdmin = await loginOnSurface({
       uid: TEST_IDS.users.superAdmin,
       email: 'superadmin@skavia.com',
       host: 'admin.skavia.com',
     });
-    expect(superOnAdmin.res.status).toBe(403);
-    expect(superOnAdmin.body.error.code).toBe('USE_SUPERADMIN_PORTAL');
+    expect(superOnAdmin.res.status).toBe(200);
+    expect(superOnAdmin.body.session.isPrimarySuperAdmin).toBe(true);
+    expect(superOnAdmin.body.session.portalSurface).toBe('admin');
 
     // 4. Company Admin logs in cleanly on admin.skavia.com, but is denied /api/admin/admins & /api/admin/security/overview
     const companyOnAdmin = await loginOnSurface({

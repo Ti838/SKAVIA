@@ -2,7 +2,7 @@
 
 Thank you for your interest in the **SKAVIA** project. 
 
-SKAVIA is an independently authored, proprietary service and workforce management platform developed and maintained by **Timon Biswas** ([@Ti838](https://github.com/Ti838)).
+SKAVIA is maintained under the `bita-studio` project reference with primary author **Timon Biswas** ([@Ti838](https://github.com/Ti838)) and contributor **Golam Rakib** ([@Rakib-96](https://github.com/Rakib-96)).
 
 While the core source code is proprietary, external code reviews, bug reports, and structured improvements from invited collaborators are welcome under the terms set forth below.
 
@@ -29,8 +29,8 @@ All code submissions must comply with the established **Modular Clean Architectu
 - **Strict Architecture Boundaries:** Business logic must reside in domain repositories or controllers (`ChangeNotifier` / `StateNotifier`), completely decoupled from UI widgets.
 - **Zero Analyzer Errors:** Every PR must cleanly pass:
   ```powershell
-  dart analyze --fatal-infos
-  flutter test
+  flutter analyze --no-pub lib test
+  flutter test --no-pub
   ```
 - **Responsive Layout Guarantee:** Every screen must support small 320dp widths, 1.5x/2.0x text scaling, and both Light and Dark modes without `RenderFlex` overflow.
 
@@ -58,3 +58,11 @@ All code submissions must comply with the established **Modular Clean Architectu
    Follow Conventional Commits (`feat(auth): ...`, `fix(router): ...`, `refactor(worker): ...`, `docs(api): ...`).
 3. **Testing Requirements:**
    Every new feature or bug fix must be accompanied by comprehensive unit or integration tests verifying edge cases and boundary conditions.
+
+## 4. Repository Naming Conventions
+
+Refer to [docs/maintenance/CODEBASE_STRUCTURE.md](docs/maintenance/CODEBASE_STRUCTURE.md) before creating new directories or files:
+- **Flutter / Dart (`lib/`, `test/`):** `snake_case.dart` filenames & `snake_case` subfolders; `PascalCase` classes; domain-descriptive test names (never `phaseN_` or `stage_X_` prefixes).
+- **Next.js (`admin-web/`):** `PascalCase.tsx` UI components, reserved Next.js App Router filenames (`page.tsx`, `layout.tsx`, `route.ts`), and `lowercase-kebab-case` hooks/utilities/tests/public images.
+- **Documentation (`docs/`):** Strictly `lowercase` folder names (`docs/api/`, `docs/database/`, `docs/testing/`) for Linux/Windows path parity.
+- **Supabase (`supabase/`):** Preserve sequential timestamped SQL migrations (`YYYYMMDDHHMMSS_*.sql`); `kebab-case` Edge Function directories.

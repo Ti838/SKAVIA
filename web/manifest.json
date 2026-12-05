@@ -1,11 +1,11 @@
 {
-    "name": "skavia",
-    "short_name": "skavia",
+    "name": "SKAVIA",
+    "short_name": "SKAVIA",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#003399",
+    "theme_color": "#003399",
+    "description": "SKAVIA — Every Skill. Every Opportunity. Verified Skilled Workforce & Turnkey Services Platform.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

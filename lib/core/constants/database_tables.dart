@@ -31,6 +31,7 @@ abstract class DatabaseTables {
   // Requirements, Feed & Matching Engine
   static const String requirements = 'requirements';
   static const String requirementSkills = 'requirement_skills';
+  static const String requirementAnalyses = 'requirement_analyses';
   static const String matchResults = 'match_results';
   static const String postComments = 'post_comments';
   static const String postBids = 'post_bids';
@@ -45,6 +46,8 @@ abstract class DatabaseTables {
   // Financials, Wallets & Earnings
   static const String payments = 'payments';
   static const String invoices = 'invoices';
+  static const String paymentReceipts = 'payment_receipts';
+  static const String creditNotes = 'credit_notes';
   static const String transactions = 'transactions';
   static const String workerEarnings = 'worker_earnings';
   static const String payoutRequests = 'payout_requests';
@@ -80,14 +83,22 @@ abstract class DatabaseTables {
   static const String messages = 'messages';
   static const String notifications = 'notifications';
   static const String auditLogs = 'audit_logs';
+  static const String fileMetadata = 'file_metadata';
 }
 
 /// Central registry of Supabase Storage bucket identifiers.
 abstract class StorageBuckets {
-  static const String avatars = 'avatars';
-  static const String portfolios = 'portfolios';
-  static const String certificates = 'certificates';
-  static const String verifications = 'verifications';
-  static const String attachments = 'attachments';
+  static const String userProfiles = 'user-profiles';
+  static const String organizationAssets = 'organization-assets';
+  static const String projectFiles = 'project-files';
+  static const String messageAttachments = 'message-attachments';
+  static const String systemAssets = 'system-assets';
   static const String appReleases = 'app-releases';
+
+  // Legacy aliases routed cleanly to structured domain buckets
+  static const String avatars = userProfiles;
+  static const String portfolios = projectFiles;
+  static const String certificates = userProfiles;
+  static const String verifications = userProfiles;
+  static const String attachments = projectFiles;
 }

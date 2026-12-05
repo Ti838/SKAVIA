@@ -106,7 +106,7 @@ class _RadarMapCanvasState extends State<RadarMapCanvas> {
                 urlTemplate:
                     'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
                 fallbackUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.skavia.app',
+                userAgentPackageName: 'com.example.skavia',
                 maxZoom: 20,
               ),
             ] else if (activeStyle == SkaviaMapStyle.dark)
@@ -117,7 +117,7 @@ class _RadarMapCanvasState extends State<RadarMapCanvas> {
                     'https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
                 fallbackUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                 retinaMode: RetinaMode.isHighDensity(context),
-                userAgentPackageName: 'com.skavia.app',
+                userAgentPackageName: 'com.example.skavia',
                 maxZoom: 19,
               )
             else
@@ -128,7 +128,7 @@ class _RadarMapCanvasState extends State<RadarMapCanvas> {
                     'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
                 fallbackUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                 retinaMode: RetinaMode.isHighDensity(context),
-                userAgentPackageName: 'com.skavia.app',
+                userAgentPackageName: 'com.example.skavia',
                 maxZoom: 19,
               ),
 

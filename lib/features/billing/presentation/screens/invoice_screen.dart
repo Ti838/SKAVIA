@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -88,7 +89,40 @@ class InvoiceScreen extends StatelessWidget {
     ].join('\n');
   }
 
+  bool get _isDocumentExportable {
+    final normStatus = status.trim().toLowerCase();
+    final settled =
+        normStatus.contains('paid') ||
+        normStatus.contains('completed') ||
+        normStatus.contains('escrow') ||
+        normStatus.contains('released') ||
+        normStatus.contains('settled');
+    final hasValidNum =
+        invoiceNumber.isNotEmpty &&
+        !invoiceNumber.startsWith('ORDER-') &&
+        !invoiceNumber.startsWith('AWAITING-');
+    return settled && hasValidNum;
+  }
+
   Future<void> _exportPdf(BuildContext context) async {
+    if (!_isDocumentExportable) {
+      if (context.mounted) {
+        UiFeedbackHelper.showError(
+          context,
+          'Official PDF receipts can only be generated after verified payment settlement.',
+        );
+      }
+      return;
+    }
+    if (kIsWeb) {
+      if (context.mounted) {
+        UiFeedbackHelper.showInfo(
+          context,
+          'Use your browser print dialog or Copy Summary on Web.',
+        );
+      }
+      return;
+    }
     try {
       final bytes = PdfInvoiceGenerator.generateInvoicePdf(
         invoiceNumber: invoiceNumber,

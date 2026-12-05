@@ -102,7 +102,11 @@ class _CustomerDashboardScreenState extends State<CustomerDashboardScreen> {
   }
 
   Future<void> _callHelpline() async {
-    final uri = Uri(scheme: 'tel', path: '16524');
+    final uri = Uri(
+      scheme: 'mailto',
+      path: 'timonbiswas33@gmail.com',
+      queryParameters: {'subject': 'SKAVIA Urgent Dispatch Help'},
+    );
     try {
       if (await canLaunchUrl(uri)) {
         await launchUrl(uri);
@@ -112,7 +116,7 @@ class _CustomerDashboardScreenState extends State<CustomerDashboardScreen> {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Emergency Hotline: 16524 (SKAVIA 24/7 Helpline)'),
+          content: Text('Support Desk: timonbiswas33@gmail.com (Dispatch phone hotline unconfigured)'),
         ),
       );
     }

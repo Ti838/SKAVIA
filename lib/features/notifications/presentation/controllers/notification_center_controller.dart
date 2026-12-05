@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/storage/local_cache_service.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/utils/uuid_util.dart';
-import '../../../../data/tables/database_tables.dart';
+import '../../../../core/constants/database_tables.dart';
 import '../../../profile/data/models/user_profile_model.dart';
 import '../../../profile/domain/services/profile_completion_engine.dart';
 import '../../data/models/app_notification_model.dart';
@@ -132,21 +132,35 @@ class NotificationCenterController extends ChangeNotifier {
       final fetched = [...results[0], ...results[1]];
 
       if (fetched.isNotEmpty) {
-        final existingIds = _notifications.map((n) => n.id).toSet();
-        bool added = false;
+        final byId = {for (final n in _notifications) n.id: n};
+        bool changed = false;
         for (final item in fetched) {
+          final existing = byId[item.id];
+          if (existing != null) {
+            if (existing.isRead != item.isRead || existing.title != item.title) {
+              final idx = _notifications.indexWhere((n) => n.id == item.id);
+              if (idx >= 0) {
+                _notifications[idx] = existing.copyWith(
+                  isRead: item.isRead || existing.isRead,
+                  title: item.title,
+                  body: item.body,
+                );
+                changed = true;
+              }
+            }
+            continue;
+          }
           final existsByKey =
               item.dedupKey != null && _seenDedupKeys.contains(item.dedupKey);
-          if (!existingIds.contains(item.id) && !existsByKey) {
-            existingIds.add(item.id);
+          if (!existsByKey) {
             if (item.dedupKey != null) {
               _seenDedupKeys.add(item.dedupKey!);
             }
             _notifications.add(item);
-            added = true;
+            changed = true;
           }
         }
-        if (added) {
+        if (changed) {
           _notifications.sort((a, b) => b.createdAt.compareTo(a.createdAt));
           _saveToCache();
         }

@@ -84,6 +84,7 @@ class LocalCacheService {
     if (entry != null) {
       if (entry.isExpired) {
         _memoryStore.remove(key);
+        _prefs?.remove(key);
         _persistAsync();
         return null;
       }
@@ -114,6 +115,7 @@ class LocalCacheService {
     if (entry == null) return false;
     if (entry.isExpired) {
       _memoryStore.remove(key);
+      _prefs?.remove(key);
       _persistAsync();
       return false;
     }
@@ -123,12 +125,17 @@ class LocalCacheService {
   /// Removes a cached key.
   void remove(String key) {
     _memoryStore.remove(key);
+    _prefs?.remove(key);
     _persistAsync();
   }
 
   /// Clears the entire local cache.
   void clear() {
+    for (final key in _memoryStore.keys.toList()) {
+      _prefs?.remove(key);
+    }
     _memoryStore.clear();
+    _prefs?.remove(_diskStorageKey);
     _persistAsync();
   }
 

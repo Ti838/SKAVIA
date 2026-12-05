@@ -8,7 +8,7 @@ import '../../../../core/network/network_connectivity_service.dart';
 import '../../../../core/storage/local_cache_service.dart';
 import '../../../../core/storage/secure_storage_service.dart';
 import '../../../../core/utils/uuid_util.dart';
-import '../../../../data/tables/database_tables.dart';
+import '../../../../core/constants/database_tables.dart';
 import '../models/user_session_model.dart';
 
 /// Handles device ID persistence, session registration, listing, and revocation.
@@ -108,6 +108,9 @@ class ProfileSessionDataSource {
   }
 
   Future<List<UserSessionModel>> getUserSessions(String userId) async {
+    if (userId.isEmpty || userId == 'guest') {
+      return const [];
+    }
     final deviceId = await getOrCreateDeviceId();
     final cacheKey = '$_sessionsCachePrefix$userId';
 
@@ -159,11 +162,7 @@ class ProfileSessionDataSource {
           .toList();
     }
 
-    final fallback = await _buildCurrentDeviceSession(userId, deviceId);
-    LocalCacheService.instance.put(cacheKey, [
-      fallback.toJson(),
-    ], ttl: const Duration(days: 7));
-    return [fallback];
+    return const [];
   }
 
   Future<bool> revokeSession(String sessionId, String userId) async {

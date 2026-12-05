@@ -22,8 +22,17 @@ export class SupabaseOperationsDispatchStore {
       .order('created_at', { ascending: false })
       .limit(200);
 
-    if (filters.status) q = q.eq('status', filters.status);
+    if (filters.status) {
+      if (filters.status === 'Cancelled' || filters.status === 'Canceled') {
+        q = q.in('status', ['Cancelled', 'Canceled']);
+      } else {
+        q = q.eq('status', filters.status);
+      }
+    }
     if (filters.bookingId) q = q.eq('service_request_id', filters.bookingId);
+    if (filters.branchFilter && filters.branchFilter.length > 0 && !filters.bookingId) {
+      q = q.in('branch_id', filters.branchFilter);
+    }
 
     const { data, error } = await q;
     if (error) throw new Error(`Failed reading bookings: ${error.message}`);
@@ -71,7 +80,15 @@ export class SupabaseOperationsDispatchStore {
       actorUserId: string;
     }
   ): Promise<BookingListItem> {
-    const update: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    const now = new Date().toISOString();
+    const { data: existingSr, error: existingErr } = await this.db
+      .from('service_requests')
+      .select('service_request_id, status, payment_status, escrow_status')
+      .eq('service_request_id', bookingId)
+      .maybeSingle();
+    if (existingErr || !existingSr) throw new Error('Booking not found');
+
+    const update: Record<string, unknown> = { updated_at: now };
     if (patch.action === 'assign_worker') {
       if (!patch.workerProfileId) throw new Error('workerProfileId is required');
       update.worker_profile_id = patch.workerProfileId;
@@ -80,11 +97,21 @@ export class SupabaseOperationsDispatchStore {
       if (!patch.scheduledAt) throw new Error('scheduledAt is required');
       update.scheduled_at = patch.scheduledAt;
     } else if (patch.action === 'cancel') {
-      update.status = 'Canceled';
+      if (existingSr.status === 'Completed') {
+        throw new Error('Completed bookings cannot be cancelled; open a dispute or refund instead.');
+      }
+      update.status = 'Cancelled';
       update.cancellation_reason = patch.reason;
       update.cancelled_by = patch.actorUserId;
     } else if (patch.action === 'complete') {
       update.status = 'Completed';
+      update.completed_at = now;
+      if (existingSr.payment_status === 'EscrowHeld') {
+        update.escrow_status = 'Released';
+        update.payment_status = 'Released';
+      } else if (existingSr.payment_status === 'CashPending') {
+        update.payment_status = 'Paid';
+      }
     }
 
     const { error } = await this.db
@@ -92,6 +119,34 @@ export class SupabaseOperationsDispatchStore {
       .update(update)
       .eq('service_request_id', bookingId);
     if (error) throw new Error(error.message);
+
+    if (patch.action === 'cancel' && existingSr.payment_status === 'EscrowHeld') {
+      const { data: paidRow } = await this.db
+        .from('payments')
+        .select('payment_id, total_amount')
+        .eq('service_request_id', bookingId)
+        .eq('status', 'Completed')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (paidRow && Number(paidRow.total_amount ?? 0) > 0) {
+        const { data: existingRefund } = await this.db
+          .from('refund_requests')
+          .select('refund_id')
+          .eq('idempotency_key', `cancel-sr-${bookingId}`)
+          .maybeSingle();
+        if (!existingRefund) {
+          await this.db.from('refund_requests').insert({
+            payment_id: paidRow.payment_id,
+            refund_amount: Number(paidRow.total_amount),
+            reason: patch.reason || 'Booking cancelled by platform administrator',
+            status: 'Requested',
+            idempotency_key: `cancel-sr-${bookingId}`,
+            requested_by: patch.actorUserId,
+          });
+        }
+      }
+    }
 
     const list = await this.listBookings({ branchFilter: null, bookingId });
     const found = list[0];
@@ -106,7 +161,7 @@ export class SupabaseOperationsDispatchStore {
     let q = this.db
       .from('projects')
       .select(
-        'project_id, client_id, branch_id, title, description, status, deadline, total_budget, created_at, users(full_name), branches(name), teams(team_id, name, status, team_members(team_member_id, worker_profile_id, role_in_team, is_team_leader, worker_profiles(users(full_name)))), tasks(task_id, title, status, priority, deadline)'
+        'project_id, client_id, branch_id, title, description, status, deadline, total_budget, created_at, users(full_name), branches(name), teams(team_id, name, status, team_members(team_member_id, worker_profile_id, role_in_team, is_team_leader, allocation_type, allocation_value, worker_profiles(users(full_name)))), tasks(task_id, title, status, priority, deadline)'
       )
       .order('created_at', { ascending: false })
       .limit(100);
@@ -146,6 +201,9 @@ export class SupabaseOperationsDispatchStore {
               worker_name: wu?.full_name ?? 'Specialist',
               role_in_team: String(m.role_in_team),
               is_team_leader: Boolean(m.is_team_leader),
+              allocation_type:
+                m.allocation_type === 'FIXED_AMOUNT' ? 'FIXED_AMOUNT' : 'PERCENTAGE',
+              allocation_value: Number(m.allocation_value ?? 0),
             };
           }),
         })),
@@ -163,7 +221,15 @@ export class SupabaseOperationsDispatchStore {
   async assembleProjectTeam(input: {
     projectId: string;
     teamName: string;
-    members: Array<{ workerProfileId: string; roleInTeam: string; isTeamLeader: boolean }>;
+    actorUserId?: string;
+    expectedPoolBdt?: number;
+    members: Array<{
+      workerProfileId: string;
+      roleInTeam: string;
+      isTeamLeader: boolean;
+      allocationType?: 'PERCENTAGE' | 'FIXED_AMOUNT';
+      allocationValue?: number;
+    }>;
     initialTasks: Array<{
       title: string;
       description?: string;
@@ -184,6 +250,8 @@ export class SupabaseOperationsDispatchStore {
       worker_profile_id: m.workerProfileId,
       role_in_team: m.roleInTeam,
       is_team_leader: m.isTeamLeader,
+      allocation_type: m.allocationType ?? 'PERCENTAGE',
+      allocation_value: Number(m.allocationValue ?? 0),
     }));
 
     const { data: insertedMembers, error: memErr } = await this.db
@@ -195,6 +263,23 @@ export class SupabaseOperationsDispatchStore {
     const memberMap = new Map<string, string>();
     for (const row of insertedMembers ?? []) {
       memberMap.set(row.worker_profile_id, row.team_member_id);
+    }
+
+    if (input.actorUserId && insertedMembers && insertedMembers.length > 0) {
+      const rpcAllocations = input.members.map((m) => ({
+        worker_profile_id: m.workerProfileId,
+        allocation_type: m.allocationType ?? 'PERCENTAGE',
+        allocation_value: Number(m.allocationValue ?? 0),
+      }));
+      const { error: allocErr } = await this.db.rpc('set_team_member_allocations', {
+        p_team_id: team.team_id,
+        p_allocations: rpcAllocations,
+        p_actor_user_id: input.actorUserId,
+        p_expected_pool_bdt: input.expectedPoolBdt ?? null,
+      });
+      if (allocErr) {
+        throw new Error(`Failed verifying worker pool allocations: ${allocErr.message}`);
+      }
     }
 
     if (input.initialTasks.length > 0) {
@@ -229,6 +314,33 @@ export class SupabaseOperationsDispatchStore {
     status?: string;
     disputeId?: string;
   }): Promise<DisputeItem[]> {
+    // Ensure Flutter-submitted complaints without a dispute row yet are surfaced for mediation
+    if (!filters.disputeId) {
+      const { data: unlinkedComplaints } = await this.db
+        .from('complaints')
+        .select('complaint_id')
+        .in('status', ['Open', 'Under Review', 'Pending'])
+        .order('created_at', { ascending: false })
+        .limit(50);
+
+      if (unlinkedComplaints && unlinkedComplaints.length > 0) {
+        const ids = unlinkedComplaints.map((c) => String(c.complaint_id));
+        const { data: existingDisputes } = await this.db
+          .from('disputes')
+          .select('complaint_id')
+          .in('complaint_id', ids);
+        const existingSet = new Set((existingDisputes ?? []).map((d) => String(d.complaint_id)));
+        const missingRows = ids
+          .filter((id) => !existingSet.has(id))
+          .map((complaint_id) => ({ complaint_id, status: 'Investigating' }));
+        if (missingRows.length > 0) {
+          await this.db
+            .from('disputes')
+            .upsert(missingRows, { onConflict: 'complaint_id', ignoreDuplicates: true });
+        }
+      }
+    }
+
     let q = this.db
       .from('disputes')
       .select(
@@ -337,7 +449,7 @@ export class SupabaseOperationsDispatchStore {
           .from('payments')
           .select('payment_id, total_amount, branch_id')
           .eq('service_request_id', srId)
-          .eq('status', 'Completed')
+          .in('status', ['Completed', 'EscrowHeld'])
           .order('created_at', { ascending: false })
           .limit(1)
           .maybeSingle();

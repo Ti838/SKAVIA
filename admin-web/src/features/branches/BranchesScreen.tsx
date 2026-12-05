@@ -10,7 +10,7 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ErrorPanel, LoadingPanel } from '@/components/ui/StatePanels';
 
 export default function BranchesPage() {
-  const { session } = useAdminSession();
+  const { session, openStepUp } = useAdminSession();
   const [branches, setBranches] = useState<BranchSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -18,6 +18,9 @@ export default function BranchesPage() {
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
   const [description, setDescription] = useState('');
+  const [editingBranchId, setEditingBranchId] = useState<string | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editDescription, setEditDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const canManage = session.effectivePermissions.includes('branch.manage');
@@ -73,7 +76,40 @@ export default function BranchesPage() {
       });
       await loadBranches();
     } catch (err) {
+      if (err instanceof AdminApiError && err.code === 'STEP_UP_REQUIRED') {
+        openStepUp();
+      }
       setError(err instanceof AdminApiError ? err.message : 'Failed updating branch.');
+    }
+  }
+
+  function startEditing(b: BranchSummary) {
+    setEditingBranchId(b.branch_id);
+    setEditName(b.name);
+    setEditDescription(b.description || '');
+  }
+
+  async function handleSaveEdit(e: React.FormEvent, branchId: string) {
+    e.preventDefault();
+    setSubmitting(true);
+    setError(null);
+    try {
+      await apiFetch(`/api/admin/branches/${branchId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          name: editName.trim(),
+          description: editDescription.trim() || null,
+        }),
+      });
+      setEditingBranchId(null);
+      await loadBranches();
+    } catch (err) {
+      if (err instanceof AdminApiError && err.code === 'STEP_UP_REQUIRED') {
+        openStepUp();
+      }
+      setError(err instanceof AdminApiError ? err.message : 'Failed updating branch.');
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -181,18 +217,72 @@ export default function BranchesPage() {
                 {b.description || 'Internal SKAVIA operational branch unit.'}
               </p>
 
+              {editingBranchId === b.branch_id && (
+                <form
+                  onSubmit={(e) => void handleSaveEdit(e, b.branch_id)}
+                  className="space-y-2 rounded-lg border p-3"
+                  style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-subtle)' }}
+                >
+                  <input
+                    type="text"
+                    required
+                    minLength={3}
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                    placeholder="Branch name"
+                    className="w-full rounded border px-2.5 py-1.5 text-xs"
+                    style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+                  />
+                  <input
+                    type="text"
+                    value={editDescription}
+                    onChange={(e) => setEditDescription(e.target.value)}
+                    placeholder="Description"
+                    className="w-full rounded border px-2.5 py-1.5 text-xs"
+                    style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+                  />
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setEditingBranchId(null)}
+                      className="text-xs font-medium"
+                      style={{ color: 'var(--text-muted)' }}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="rounded px-2.5 py-1 text-xs font-semibold text-white"
+                      style={{ backgroundColor: '#003399' }}
+                    >
+                      Save
+                    </button>
+                  </div>
+                </form>
+              )}
+
               <div className="pt-2 border-t flex items-center justify-between text-xs" style={{ borderColor: 'var(--border-subtle)' }}>
                 <span style={{ color: 'var(--text-muted)' }}>
                   Created {formatDateTime(b.created_at)}
                 </span>
                 {canManage && (
-                  <button
-                    type="button"
-                    onClick={() => void handleToggleActive(b)}
-                    className="font-semibold text-blue-700 dark:text-sky-400 hover:underline"
-                  >
-                    {b.is_active ? 'Deactivate' : 'Activate'}
-                  </button>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => startEditing(b)}
+                      className="font-semibold text-slate-700 dark:text-slate-300 hover:underline"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleToggleActive(b)}
+                      className="font-semibold text-blue-700 dark:text-sky-400 hover:underline"
+                    >
+                      {b.is_active ? 'Deactivate' : 'Activate'}
+                    </button>
+                  </div>
                 )}
               </div>
             </div>

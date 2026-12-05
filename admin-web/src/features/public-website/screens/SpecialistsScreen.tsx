@@ -31,7 +31,7 @@ export function SpecialistsScreen() {
               </h1>
 
               <p className="mt-4 text-base sm:text-lg leading-relaxed max-w-2xl mx-auto text-neutral-600 dark:text-neutral-400">
-                Say goodbye to arbitrary broker cuts. On SKAVIA, 90% of every customer booking is credited directly to the verified technician’s wallet with weekly bank and MFS settlements.
+                Say goodbye to arbitrary broker cuts. On SKAVIA, 85% of every customer booking is credited directly to the verified technician’s wallet with weekly bank and MFS settlements.
               </p>
 
               <div className="pt-2 flex flex-wrap items-center justify-center gap-4">
@@ -69,25 +69,25 @@ export function SpecialistsScreen() {
                   <Wallet className="h-5 w-5 text-[#15E7CA]" />
                 </div>
                 <div className={`text-3xl sm:text-4xl font-extrabold ${t.textPrimary}`}>
-                  90% <span className="text-sm font-normal text-slate-400">Direct</span>
+                  85% <span className="text-sm font-normal text-slate-400">Direct</span>
                 </div>
                 <p className={`text-xs sm:text-sm leading-relaxed ${t.textSecondary}`}>
-                  90% of order value goes directly to you. The 10% platform fee funds 24/7 client dispatch, safety insurance, and tool support.
+                  85% of order value goes directly to you. The 15% platform fee funds 24/7 client dispatch, escrow protection, and dispute support.
                 </p>
               </div>
 
               <div className={`rounded-3xl border p-8 space-y-3 ${t.railBorder} ${t.cardBg} shadow-lg`}>
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-mono-code uppercase tracking-wider text-[#3898EC] font-bold">
-                    Weekly Settlements
+                    Finance Settlement
                   </span>
                   <Coins className="h-5 w-5 text-[#3898EC]" />
                 </div>
                 <div className={`text-3xl sm:text-4xl font-extrabold ${t.textPrimary}`}>
-                  100% <span className="text-sm font-normal text-slate-400">On Time</span>
+                  Manual <span className="text-sm font-normal text-slate-400">Maker-Checker</span>
                 </div>
                 <p className={`text-xs sm:text-sm leading-relaxed ${t.textSecondary}`}>
-                  Regular weekly settlement batches directly to your bank account or bKash / Nagad wallet without delays.
+                  Payout batches are currently reviewed and settled manually by Finance Admins to your bank or bKash/Nagad account after completion.
                 </p>
               </div>
 

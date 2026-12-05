@@ -1,5 +1,7 @@
-﻿import SecurityScreen from '@/features/security/SecurityScreen';
+import SecurityScreen from '@/features/security/SecurityScreen';
+import { requireAdminPortalAccess } from '@/server/auth/portal-guard';
 
-export default function RoutePage() {
+export default async function RoutePage() {
+  await requireAdminPortalAccess({ permission: 'security.audit.view', primarySuperAdminOnly: true });
   return <SecurityScreen />;
 }

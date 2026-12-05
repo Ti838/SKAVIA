@@ -2,17 +2,21 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/extensions/context_extensions.dart';
 
-/// Text input field with send button for chat conversations.
+/// Text input field with attachment & send buttons for chat conversations.
 class ChatInputBar extends StatelessWidget {
   final TextEditingController controller;
   final bool isSending;
   final VoidCallback onSend;
+  final VoidCallback? onAttach;
+  final bool isUploadingAttachment;
 
   const ChatInputBar({
     super.key,
     required this.controller,
     required this.isSending,
     required this.onSend,
+    this.onAttach,
+    this.isUploadingAttachment = false,
   });
 
   @override
@@ -22,7 +26,7 @@ class ChatInputBar extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: tokens.sheetBg,
         border: Border(top: BorderSide(color: tokens.border)),
@@ -36,6 +40,30 @@ class ChatInputBar extends StatelessWidget {
       ),
       child: Row(
         children: [
+          if (onAttach != null) ...[
+            IconButton(
+              tooltip: 'Attach Photo',
+              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+              padding: const EdgeInsets.all(6),
+              icon: isUploadingAttachment
+                  ? SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: tokens.brandAccent,
+                      ),
+                    )
+                  : Icon(
+                      Icons.attach_file_rounded,
+                      color: tokens.secondaryText,
+                      size: 21,
+                    ),
+              onPressed: (isSending || isUploadingAttachment) ? null : onAttach,
+            ),
+            const SizedBox(width: 4),
+          ],
           Expanded(
             child: Container(
               decoration: BoxDecoration(

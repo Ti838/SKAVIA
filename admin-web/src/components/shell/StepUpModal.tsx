@@ -242,7 +242,7 @@ export function StepUpModal({
                   style={{ borderColor: 'var(--border-subtle)' }}
                 >
                   <Image
-                    src="/images/google_logo.png"
+                    src="/images/google-logo.png"
                     alt=""
                     width={14}
                     height={14}

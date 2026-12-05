@@ -5,8 +5,10 @@ import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/utils/supabase_guard.dart';
-import '../../../../data/tables/database_tables.dart';
+import '../../../../core/constants/database_tables.dart';
 import '../../../../shared/widgets/app_app_bar.dart';
+import '../../../../shared/widgets/storage_network_image.dart';
+import '../widgets/create_project_dialog.dart';
 
 /// Screen 15: Project Showcase ("Project Showcase") with "My Projects" and "Explore" tabs.
 /// Completely data-driven with live Supabase integration and clean empty states.
@@ -20,6 +22,7 @@ class ProjectShowcaseScreen extends StatefulWidget {
 class _ProjectShowcaseScreenState extends State<ProjectShowcaseScreen> {
   int _selectedTab = 0; // 0: My Projects, 1: Explore
   bool _isLoading = true;
+  bool _hasError = false;
   List<Map<String, dynamic>> _myProjects = [];
   List<Map<String, dynamic>> _exploreProjects = [];
 
@@ -30,6 +33,10 @@ class _ProjectShowcaseScreenState extends State<ProjectShowcaseScreen> {
   }
 
   Future<void> _loadProjects() async {
+    setState(() {
+      _isLoading = true;
+      _hasError = false;
+    });
     final client = tryGetSupabaseClient();
     if (client == null) {
       if (mounted) setState(() => _isLoading = false);
@@ -52,16 +59,52 @@ class _ProjectShowcaseScreenState extends State<ProjectShowcaseScreen> {
           .order('created_at', ascending: false)
           .limit(20);
 
+      final projRows = List<Map<String, dynamic>>.from(res as List);
+      final projectIds = projRows
+          .map((p) => p['project_id']?.toString() ?? '')
+          .where((id) => id.isNotEmpty)
+          .toList();
+
+      final Map<String, ({int done, int total})> progressByProject = {};
+      if (projectIds.isNotEmpty) {
+        try {
+          final taskRows = await client
+              .from(DatabaseTables.tasks)
+              .select('project_id, status')
+              .inFilter('project_id', projectIds);
+          for (final tr in (taskRows as List)) {
+            final pid = tr['project_id']?.toString() ?? '';
+            if (pid.isEmpty) continue;
+            final prev = progressByProject[pid] ?? (done: 0, total: 0);
+            final st = tr['status']?.toString().toLowerCase() ?? '';
+            final isDone = st == 'completed' || st == 'verified';
+            progressByProject[pid] = (
+              done: prev.done + (isDone ? 1 : 0),
+              total: prev.total + 1,
+            );
+          }
+        } catch (e) {
+          debugPrint('[ProjectShowcase] task progress notice: $e');
+        }
+      }
+
       if (mounted) {
-        final all = (res as List).map((p) {
+        final all = projRows.map((p) {
+          final pid = p['project_id']?.toString() ?? '';
           final status = p['status']?.toString().toLowerCase() ?? '';
+          final stats = progressByProject[pid];
+          final computedProgress = status == 'completed'
+              ? 1.0
+              : (stats != null && stats.total > 0
+                    ? stats.done / stats.total
+                    : 0.0);
           return {
-            'id': p['project_id']?.toString() ?? '',
+            'id': pid,
             'title': p['title']?.toString() ?? 'Project',
             'category': status == 'completed' ? 'Completed' : 'Active Project',
             'thumbnail': '',
             'tagColor': const Color(0xFF0F766E),
-            'progress': status == 'completed' ? 1.0 : 0.0,
+            'progress': computedProgress,
             'client_id': p['client_id']?.toString(),
           };
         }).toList();
@@ -75,7 +118,12 @@ class _ProjectShowcaseScreenState extends State<ProjectShowcaseScreen> {
         });
       }
     } catch (_) {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _hasError = true;
+        });
+      }
     }
   }
 
@@ -110,12 +158,42 @@ class _ProjectShowcaseScreenState extends State<ProjectShowcaseScreen> {
             ),
             const SizedBox(height: 8),
 
-            // Responsive Projects Grid or Contextual Empty State
+            // Responsive Projects Grid or Contextual Empty / Error State
             Expanded(
               child: _isLoading
                   ? Center(
                       child: CircularProgressIndicator(
                         color: tokens.brandAccent,
+                      ),
+                    )
+                  : _hasError
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.cloud_off_rounded,
+                              size: 48,
+                              color: context.colorScheme.error,
+                            ),
+                            const SizedBox(height: 12),
+                            const Text(
+                              'Unable to load projects',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            ElevatedButton.icon(
+                              onPressed: _loadProjects,
+                              icon: const Icon(Icons.refresh_rounded, size: 18),
+                              label: const Text('Retry'),
+                            ),
+                          ],
+                        ),
                       ),
                     )
                   : activeList.isEmpty
@@ -156,10 +234,10 @@ class _ProjectShowcaseScreenState extends State<ProjectShowcaseScreen> {
                             if (_selectedTab == 0) ...[
                               const SizedBox(height: 16),
                               ElevatedButton.icon(
-                                onPressed: () => Navigator.pushNamed(
-                                  context,
-                                  AppRoutes.postRequirement,
-                                ),
+                                onPressed: () async {
+                                  await CreateProjectDialog.show(context);
+                                  if (mounted) _loadProjects();
+                                },
                                 icon: const Icon(Icons.add_rounded, size: 18),
                                 label: const Text('Start New Project'),
                                 style: ElevatedButton.styleFrom(
@@ -274,10 +352,10 @@ class _ProjectShowcaseScreenState extends State<ProjectShowcaseScreen> {
                       : tagColor.withValues(alpha: 0.12),
                 ),
                 child: thumbUrl.isNotEmpty
-                    ? Image.network(
-                        thumbUrl,
+                    ? StorageNetworkImage(
+                        source: thumbUrl,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => Center(
+                        errorBuilder: (_) => Center(
                           child: Icon(
                             Icons.work_outline_rounded,
                             size: 32,

@@ -84,9 +84,9 @@ class SettingsSupportLegalSection extends StatelessWidget {
               Divider(color: tokens.subtleBorder, height: 1),
               _navTile(
                 context,
-                icon: Icons.phone_in_talk_outlined,
-                title: isBn ? '২৪/৭ হেল্পলাইন: ১৬৫২৪' : '24/7 Helpline: 16524',
-                subtitle: 'Immediate dispatch and emergency assistance',
+                icon: Icons.support_agent_outlined,
+                title: isBn ? 'সহায়তা যোগাযোগ' : 'Support Contact Desk',
+                subtitle: 'timonbiswas33@gmail.com · Dispute & account support',
                 onTap: onCallHelpline,
               ),
               Divider(color: tokens.subtleBorder, height: 1),

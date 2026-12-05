@@ -17,6 +17,8 @@ export default function TeamsPage() {
   const [teamName, setTeamName] = useState('');
   const [selectedWorkers, setSelectedWorkers] = useState<string[]>([]);
   const [leaderId, setLeaderId] = useState('');
+  const [allocationType, setAllocationType] = useState<'PERCENTAGE' | 'FIXED_AMOUNT'>('PERCENTAGE');
+  const [allocations, setAllocations] = useState<Record<string, string>>({});
   const [taskTitle, setTaskTitle] = useState('');
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -45,6 +47,31 @@ export default function TeamsPage() {
     void loadData();
   }, [loadData]);
 
+  const activeProject = projects.find((p) => p.project_id === selectedProjectId);
+  const workerPoolBdt = Math.round(Math.max(0, activeProject?.total_budget ?? 0) * 0.85 * 100) / 100;
+
+  function distributeEqually(
+    workerIds: string[],
+    mode: 'PERCENTAGE' | 'FIXED_AMOUNT' = allocationType,
+    poolBdt: number = workerPoolBdt
+  ) {
+    if (workerIds.length === 0) {
+      setAllocations({});
+      return;
+    }
+    const targetTotal = mode === 'PERCENTAGE' ? 100 : poolBdt;
+    const base = Math.floor((targetTotal * 100) / workerIds.length) / 100;
+    const nextMap: Record<string, string> = {};
+    workerIds.forEach((wid, idx) => {
+      const val =
+        idx === 0
+          ? Math.round((targetTotal - base * (workerIds.length - 1)) * 100) / 100
+          : base;
+      nextMap[wid] = val.toFixed(2);
+    });
+    setAllocations(nextMap);
+  }
+
   function toggleWorker(workerProfileId: string) {
     setSelectedWorkers((prev) => {
       const next = prev.includes(workerProfileId)
@@ -53,8 +80,30 @@ export default function TeamsPage() {
       if (!next.includes(leaderId)) {
         setLeaderId(next[0] || '');
       }
+      distributeEqually(next);
       return next;
     });
+  }
+
+  const allocatedTotal = selectedWorkers.reduce((sum, wid) => {
+    const parsed = Number.parseFloat(allocations[wid] || '0');
+    return sum + (Number.isFinite(parsed) ? parsed : 0);
+  }, 0);
+
+  async function handleTaskStatusChange(
+    taskId: string,
+    status: 'Assigned' | 'In Progress' | 'Submitted' | 'Verified' | 'Rejected'
+  ) {
+    setError(null);
+    try {
+      await apiFetch('/api/admin/teams', {
+        method: 'PATCH',
+        body: JSON.stringify({ taskId, status }),
+      });
+      await loadData();
+    } catch (err) {
+      setError(err instanceof AdminApiError ? err.message : 'Failed updating task status.');
+    }
   }
 
   async function handleAssembleTeam(e: React.FormEvent) {
@@ -72,6 +121,8 @@ export default function TeamsPage() {
             workerProfileId: wid,
             roleInTeam: wid === leaderId ? 'Team Lead' : 'Specialist',
             isTeamLeader: wid === leaderId,
+            allocationType,
+            allocationValue: Number.parseFloat(allocations[wid] || '0') || 0,
           })),
           initialTasks: taskTitle.trim()
             ? [
@@ -86,6 +137,7 @@ export default function TeamsPage() {
       });
       setTeamName('');
       setSelectedWorkers([]);
+      setAllocations({});
       setTaskTitle('');
       await loadData();
     } catch (err) {
@@ -164,11 +216,64 @@ export default function TeamsPage() {
                             style={{ borderColor: 'var(--border-subtle)' }}
                           >
                             {m.worker_name} ({m.is_team_leader ? 'Lead' : m.role_in_team})
+                            {typeof m.allocation_value === 'number' && m.allocation_value > 0 && (
+                              <span className="ml-1 font-semibold text-blue-600">
+                                {m.allocation_type === 'FIXED_AMOUNT'
+                                  ? `· ${formatBdt(m.allocation_value)}`
+                                  : `· ${m.allocation_value}%`}
+                              </span>
+                            )}
                           </span>
                         ))}
                       </div>
                     </div>
                   ))}
+
+                  {p.tasks.length > 0 && (
+                    <div className="space-y-1.5 pt-1">
+                      <p className="text-[11px] font-semibold uppercase" style={{ color: 'var(--text-muted)' }}>
+                        Tracked Tasks ({p.tasks.length})
+                      </p>
+                      <div className="space-y-1.5">
+                        {p.tasks.map((task) => (
+                          <div
+                            key={task.task_id}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-xs"
+                            style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-subtle)' }}
+                          >
+                            <span className="font-medium truncate max-w-[260px]">
+                              {task.title} ({task.priority})
+                            </span>
+                            <div className="flex items-center gap-2">
+                              <StatusBadge status={task.status} />
+                              <select
+                                aria-label={`Task status for ${task.title}`}
+                                value={
+                                  (['Assigned', 'In Progress', 'Submitted', 'Verified', 'Rejected'].includes(task.status)
+                                    ? task.status
+                                    : 'Assigned') as string
+                                }
+                                onChange={(e) =>
+                                  void handleTaskStatusChange(
+                                    task.task_id,
+                                    e.target.value as 'Assigned' | 'In Progress' | 'Submitted' | 'Verified' | 'Rejected'
+                                  )
+                                }
+                                className="rounded border px-2 py-0.5 text-[11px]"
+                                style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+                              >
+                                <option value="Assigned">Assigned</option>
+                                <option value="In Progress">In Progress</option>
+                                <option value="Submitted">Submitted</option>
+                                <option value="Verified">Verified</option>
+                                <option value="Rejected">Rejected</option>
+                              </select>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               ))
             )}
@@ -217,41 +322,115 @@ export default function TeamsPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase mb-1.5">
-                Select Specialists ({selectedWorkers.length} selected)
-              </label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block text-xs font-semibold uppercase">
+                  Select Specialists ({selectedWorkers.length} selected)
+                </label>
+                {selectedWorkers.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => distributeEqually(selectedWorkers)}
+                    className="text-xs font-semibold text-blue-600 hover:underline"
+                  >
+                    Split Equally
+                  </button>
+                )}
+              </div>
+              <div className="flex items-center gap-2 mb-2 text-xs">
+                <span style={{ color: 'var(--text-muted)' }}>85% Pool Split:</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAllocationType('PERCENTAGE');
+                    distributeEqually(selectedWorkers, 'PERCENTAGE', workerPoolBdt);
+                  }}
+                  className={`rounded-md border px-2 py-0.5 font-semibold ${
+                    allocationType === 'PERCENTAGE' ? 'bg-blue-600 text-white border-blue-600' : ''
+                  }`}
+                >
+                  % of Pool
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAllocationType('FIXED_AMOUNT');
+                    distributeEqually(selectedWorkers, 'FIXED_AMOUNT', workerPoolBdt);
+                  }}
+                  disabled={workerPoolBdt <= 0}
+                  className={`rounded-md border px-2 py-0.5 font-semibold disabled:opacity-40 ${
+                    allocationType === 'FIXED_AMOUNT' ? 'bg-blue-600 text-white border-blue-600' : ''
+                  }`}
+                >
+                  Fixed (৳{workerPoolBdt.toFixed(0)})
+                </button>
+              </div>
               <div
-                className="max-h-44 overflow-y-auto rounded-lg border divide-y"
+                className="max-h-52 overflow-y-auto rounded-lg border divide-y"
                 style={{ borderColor: 'var(--border-subtle)' }}
               >
                 {workers.map((w) => {
                   const checked = selectedWorkers.includes(w.worker_profile_id);
                   return (
-                    <label
+                    <div
                       key={w.worker_profile_id}
-                      className="flex items-center justify-between gap-2 px-3 py-2 text-xs cursor-pointer"
+                      className="flex items-center justify-between gap-2 px-3 py-2 text-xs"
                     >
-                      <span className="flex items-center gap-2">
+                      <label className="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
                         <input
                           type="checkbox"
                           checked={checked}
                           onChange={() => toggleWorker(w.worker_profile_id)}
                         />
-                        {w.full_name} ({w.title})
-                      </span>
+                        <span className="truncate">
+                          {w.full_name} ({w.title})
+                        </span>
+                      </label>
                       {checked && (
-                        <input
-                          type="radio"
-                          name="teamLeader"
-                          checked={leaderId === w.worker_profile_id}
-                          onChange={() => setLeaderId(w.worker_profile_id)}
-                          title="Set as Team Leader"
-                        />
+                        <div className="flex items-center gap-2 shrink-0">
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            value={allocations[w.worker_profile_id] ?? ''}
+                            onChange={(e) =>
+                              setAllocations((prev) => ({
+                                ...prev,
+                                [w.worker_profile_id]: e.target.value,
+                              }))
+                            }
+                            aria-label={`Pool share for ${w.full_name}`}
+                            className="w-20 rounded border px-1.5 py-0.5 text-right text-xs"
+                            style={{
+                              backgroundColor: 'var(--bg-canvas)',
+                              borderColor: 'var(--border-subtle)',
+                            }}
+                          />
+                          <span style={{ color: 'var(--text-muted)' }}>
+                            {allocationType === 'PERCENTAGE' ? '%' : '৳'}
+                          </span>
+                          <input
+                            type="radio"
+                            name="teamLeader"
+                            checked={leaderId === w.worker_profile_id}
+                            onChange={() => setLeaderId(w.worker_profile_id)}
+                            title="Set as Team Leader"
+                          />
+                        </div>
                       )}
-                    </label>
+                    </div>
                   );
                 })}
               </div>
+              {selectedWorkers.length > 0 && (
+                <p className="text-xs mt-1.5" style={{ color: 'var(--text-muted)' }}>
+                  Allocated Total:{' '}
+                  <strong className="text-slate-900 dark:text-white">
+                    {allocationType === 'PERCENTAGE'
+                      ? `${allocatedTotal.toFixed(2)}% / 100.00%`
+                      : `${formatBdt(allocatedTotal)} / ${formatBdt(workerPoolBdt)}`}
+                  </strong>
+                </p>
+              )}
             </div>
 
             <div>

@@ -3,19 +3,28 @@
 ## 1. Current Development Phase
 
 - **Product:** SKAVIA
-- **Current Version:** `1.0.0` (Production Milestone)
-- **Author / Developer:** Timon Biswas ([@Ti838](https://github.com/Ti838))
-- **Status:** Complete Modular Architecture, Automated Test Verification, and Production Distribution Active.
+- **Current Version:** `1.0.1+2` (Hardened Release Candidate — Conditionally Ready Pending Owner/Credential Sign-Offs)
+- **Maintainers:** Timon Biswas ([@Ti838](https://github.com/Ti838)), Golam Rakib ([@Rakib-96](https://github.com/Rakib-96)), `bita-studio`
+- **Status:** Stage B–L cleanup, database hardening (Migration 17), Edge Functions (4 deployed), Flutter/Admin-Web integration fixes, branding/domain cleanup, 20 Mermaid diagrams, and automated checks verified.
 
 ---
 
-## 2. Verification & Test Metrics
+## 2. Verified Final Test & Build Metrics
 
-| Component | Test Harness | Tests Count | Status | Notes |
-| :--- | :--- | :--- | :--- | :--- |
-| **Flutter Mobile App** | `flutter test` | **182 Tests** | ✅ 100% Passing | Unit tests, widget tests, 320dp small screen constraints, dark mode & font scalers. |
-| **Flutter Analyzer** | `dart analyze --fatal-infos` | Whole codebase | ✅ Clean (Exit 0) | Zero errors, zero warnings, zero deprecation hints. |
-| **Admin Web Console** | `vitest` | **43 Tests** | ✅ 100% Passing | RBAC/ABAC tests, passkey verification, device detection & responsive tests. |
-| **Admin Web TypeScript** | `tsc --noEmit` | Whole codebase | ✅ Clean (Exit 0) | Zero type errors. |
-| **Admin Web Linter** | `eslint --max-warnings=0` | Whole codebase | ✅ Clean (Exit 0) | Strict zero warning policy enforced. |
-| **Admin Web Build** | `next build` | 49 Pages | ✅ Clean (Exit 0) | All static and dynamic server routes compiled successfully. |
+| Component | Test Harness | Scope / Count | Status |
+| :--- | :--- | :--- | :--- |
+| **Flutter Mobile App** | `flutter test --no-pub` | **222 Tests** | Passed (0 failed) |
+| **Flutter Analyzer** | `flutter analyze --no-pub lib test` | Whole codebase (`lib` + `test`) | Clean (0 issues) |
+| **Admin Web Console** | `vitest run` | **79 Tests (17 files)** | Passed (0 failed) |
+| **Admin Web TypeScript** | `tsc --noEmit` | Whole `admin-web` codebase | Clean (0 errors) |
+| **Admin Web Linter** | `eslint . --max-warnings=0` | Whole `admin-web` codebase | Clean (0 warnings) |
+| **Admin Web Build** | `next build` | Production bundle (66 generated pages + API routes) | Clean (exit 0) |
+| **Live Supabase Schema** | `npx supabase migration list --remote` | Migrations `01..17` synced | Verified (`mfsrvtvgjrwrwapkmlxg`, 0 ERROR advisors) |
+| **Supabase Edge Functions** | `npx supabase functions deploy` | 4 Active Functions | Deployed (`analyze-requirement`, `create-sslcommerz-session`, `verify-sslcommerz-ipn`, `send-push-notification`) |
+
+---
+
+## 3. Authoritative References
+- **Migrations:** `supabase/migrations/20261204000001_...sql` through `20261204000017_production_completeness_and_security_hardening.sql`
+- **Database CLI Reset Guard:** [`reset_test_data.sql`](../../supabase/scripts/reset_test_data.sql)
+- **Verification Playbook:** [`E2E_VERIFICATION_PLAYBOOK.md`](../testing/E2E_VERIFICATION_PLAYBOOK.md)

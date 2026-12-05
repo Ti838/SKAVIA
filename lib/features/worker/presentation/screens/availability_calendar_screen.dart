@@ -6,11 +6,10 @@ import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/storage/local_cache_service.dart';
-import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/utils/ui_feedback_helper.dart';
-import '../../../../data/tables/database_tables.dart';
 import '../../../../shared/widgets/app_app_bar.dart';
 import '../../../../shared/widgets/app_button.dart';
+import '../../data/datasources/worker_profile_remote_datasource.dart';
 
 /// Screen allowing specialists to manage their working hours, shifts, and active availability slots.
 class AvailabilityCalendarScreen extends StatefulWidget {
@@ -23,10 +22,18 @@ class AvailabilityCalendarScreen extends StatefulWidget {
 
 class _AvailabilityCalendarScreenState
     extends State<AvailabilityCalendarScreen> {
-  static const String _cacheKey = 'worker_availability_prefs_v1';
+  String get _cacheKey {
+    final uid = _safeCurrentUid();
+    return uid.isEmpty
+        ? 'worker_availability_prefs_v1'
+        : 'worker_availability_prefs_${uid}_v1';
+  }
+  final WorkerProfileRemoteDataSource _dataSource =
+      WorkerProfileRemoteDataSource();
 
   bool _isAvailableForDispatches = true;
   bool _emergencyCallsEnabled = true;
+  bool _isSaving = false;
 
   final Map<String, bool> _days = {
     'Saturday': true,
@@ -51,8 +58,17 @@ class _AvailabilityCalendarScreenState
     _loadPreferences();
   }
 
-  void _loadPreferences() {
-    final cached = LocalCacheService.instance.get(_cacheKey);
+  String _safeCurrentUid() {
+    try {
+      return FirebaseAuth.instance.currentUser?.uid ?? '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  Future<void> _loadPreferences() async {
+    final uid = _safeCurrentUid();
+    final cached = uid.isEmpty ? null : LocalCacheService.instance.get(_cacheKey);
     if (cached is Map) {
       if (cached['available'] is bool) {
         _isAvailableForDispatches = cached['available'] as bool;
@@ -75,39 +91,65 @@ class _AvailabilityCalendarScreenState
         });
       }
     }
+
+    if (uid.isEmpty) return;
+
+    final remote = await _dataSource.fetchAvailabilitySchedule(uid);
+    if (!mounted || remote.isEmpty) return;
+
+    setState(() {
+      if (remote['available'] is bool) {
+        _isAvailableForDispatches = remote['available'] as bool;
+      }
+      final remoteSlots = remote['slots'];
+      if (remoteSlots is List && remoteSlots.isNotEmpty) {
+        _days.updateAll((_, _) => false);
+        _slots.updateAll((_, _) => false);
+        for (final row in remoteSlots.whereType<Map>()) {
+          final day = row['day_of_week']?.toString() ?? '';
+          final startTime = row['start_time']?.toString() ?? '';
+          if (_days.containsKey(day)) {
+            _days[day] = true;
+          }
+          for (final entry
+              in WorkerProfileRemoteDataSource.shiftTimeWindows.entries) {
+            if (startTime.startsWith(entry.value.$1.substring(0, 5))) {
+              _slots[entry.key] = true;
+            }
+          }
+        }
+      }
+    });
   }
 
   Future<void> _saveAvailability() async {
-    LocalCacheService.instance.put(_cacheKey, {
-      'available': _isAvailableForDispatches,
-      'emergency': _emergencyCallsEnabled,
-      'days': _days,
-      'slots': _slots,
-    });
-
-    final client = tryGetSupabaseClient();
-    if (client != null) {
-      try {
-        final uid = FirebaseAuth.instance.currentUser?.uid;
-        if (uid != null) {
-          await client
-              .from(DatabaseTables.workerProfiles)
-              .update({
-                'is_available': _isAvailableForDispatches,
-                'updated_at': DateTime.now().toIso8601String(),
-              })
-              .eq('user_id', uid);
-        }
-      } catch (e) {
-        debugPrint('[AvailabilityCalendar] Sync notice: $e');
+    if (_isSaving) return;
+    setState(() => _isSaving = true);
+    try {
+      final uid = _safeCurrentUid();
+      await _dataSource.saveAvailabilitySchedule(
+        userId: uid,
+        isAvailable: _isAvailableForDispatches,
+        emergencyEnabled: _emergencyCallsEnabled,
+        days: Map<String, bool>.from(_days),
+        slots: Map<String, bool>.from(_slots),
+      );
+      if (!mounted) return;
+      UiFeedbackHelper.showSuccess(
+        context,
+        'Working schedule saved! Dispatch availability synced.',
+      );
+    } catch (e) {
+      debugPrint('[AvailabilityCalendar] Sync notice: $e');
+      if (mounted) {
+        UiFeedbackHelper.showError(
+          context,
+          'Could not sync availability slots: $e',
+        );
       }
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
     }
-
-    if (!mounted) return;
-    UiFeedbackHelper.showSuccess(
-      context,
-      'Working schedule saved! Dispatch availability updated.',
-    );
   }
 
   @override
@@ -320,8 +362,9 @@ class _AvailabilityCalendarScreenState
             const SizedBox(height: AppDimensions.paddingXLarge),
 
             AppButton(
-              text: 'Save Availability Preferences',
-              onPressed: _saveAvailability,
+              text: _isSaving ? 'Saving...' : 'Save Availability Preferences',
+              isLoading: _isSaving,
+              onPressed: _isSaving ? null : _saveAvailability,
             ),
             const SizedBox(height: 24),
           ],

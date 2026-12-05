@@ -184,7 +184,15 @@ void main() {
         );
         expect(syncManager.pendingCount, 1);
 
-        final successCount = await syncManager.processQueue();
+        // Fail closed when no backend sync handler is bound
+        final blockedCount = await syncManager.processQueue();
+        expect(blockedCount, 0);
+        expect(syncManager.pendingCount, 1);
+
+        // Process with explicit backend handler attached
+        final successCount = await syncManager.processQueue(
+          customHandler: (item) async => item.operationType == 'update_address',
+        );
         expect(successCount, 1);
         expect(syncManager.pendingCount, 0);
 

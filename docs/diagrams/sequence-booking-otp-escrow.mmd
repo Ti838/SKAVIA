@@ -1,0 +1,23 @@
+sequenceDiagram
+    autonumber
+    actor Client
+    actor Worker
+    participant App as Flutter App
+    participant InitFn as Edge: create-sslcommerz-session
+    participant SSLC as SSLCommerz v4 Gateway
+    participant IpnFn as Edge: verify-sslcommerz-ipn
+    participant DB as Supabase PG (service_requests, payments, worker_earnings, reviews, reputations)
+
+    Client->>App: Book Specialist -> Confirm Booking
+    App->>DB: Create service_requests row (Pending, Arrival OTP)
+    Client->>App: Pay via bKash / Nagad / Card / SSLCommerz
+    App->>InitFn: POST /functions/v1/create-sslcommerz-session
+    InitFn->>DB: Verify order ownership, calculate 15% commission & create Pending payment
+    InitFn->>SSLC: Create v4 Gateway Session
+    SSLC-->>App: Redirect URL -> GatewayWebViewScreen
+    SSLC->>IpnFn: Server-to-Server IPN + val_id
+    IpnFn->>SSLC: Validate transaction via Validator API
+    IpnFn->>DB: Atomic complete_payment_transaction -> Held Escrow + Invoices + Ledger
+    Worker->>App: Arrive on-site & verify 4-digit Arrival OTP
+    Client->>App: Confirm Work Completion & Submit Review
+    DB->>DB: Trigger sync_worker_reputation_completed_jobs -> Release 85% earnings

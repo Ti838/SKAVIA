@@ -67,9 +67,20 @@ export async function POST(req: Request) {
       .eq('phone', normalized)
       .maybeSingle();
 
+    if (existingUser?.email && !existingUser.email.endsWith('@skavia.internal')) {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            'This phone number is linked to an email/Google account. Please sign in with your email and password or Google Sign-In.',
+        },
+        { status: 409 }
+      );
+    }
+
     const displayName =
       fullName || existingUser?.full_name || 'SKAVIA Member';
-    const activeMode = existingUser?.active_mode || 'client';
+    const activeMode = existingUser?.active_mode || 'customer';
 
     if (existingUser && fullName && fullName !== existingUser.full_name) {
       await supabase
@@ -97,9 +108,9 @@ export async function POST(req: Request) {
       message: 'Phone verified successfully.',
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Unknown error';
+    console.error('[public/auth/phone/verify-otp]', err);
     return NextResponse.json(
-      { success: false, error: `Verification failed: ${message}` },
+      { success: false, error: 'Phone verification failed. Please retry.' },
       { status: 500 }
     );
   }

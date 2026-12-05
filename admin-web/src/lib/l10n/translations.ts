@@ -36,6 +36,8 @@ export interface TranslationDictionary {
   navVerifications: string;
   navTeams: string;
   navDisputes: string;
+  navSupport: string;
+  navHr: string;
   navCustomers: string;
   navWorkers: string;
   navServices: string;
@@ -43,6 +45,7 @@ export interface TranslationDictionary {
   navReports: string;
   navAdmins: string;
   navSecurity: string;
+  navNotifications: string;
   navReleases: string;
   navSettings: string;
   
@@ -166,6 +169,8 @@ export const translations: Record<LanguageCode, TranslationDictionary> = {
     navVerifications: 'Verification Queue',
     navTeams: 'Turnkey Teams',
     navDisputes: 'Dispute Mediation',
+    navSupport: 'Support & Helpline',
+    navHr: 'HR & Staff',
     navCustomers: 'Customer Directory',
     navWorkers: 'Worker Directory',
     navServices: 'Services & Skills',
@@ -173,6 +178,7 @@ export const translations: Record<LanguageCode, TranslationDictionary> = {
     navReports: 'Reports & Export',
     navAdmins: 'Admins & Invitations',
     navSecurity: 'Security Center',
+    navNotifications: 'Notifications',
     navReleases: 'App Releases',
     navSettings: 'Passkeys & Profile',
     
@@ -255,7 +261,7 @@ export const translations: Record<LanguageCode, TranslationDictionary> = {
     footerLegalTitle: 'Governance & Legal',
     footerPrivacy: 'Privacy Policy',
     footerTerms: 'Terms of Service',
-    footerRights: 'All rights reserved. SKAVIA Technologies Ltd.',
+    footerRights: 'All rights reserved. SKAVIA Platform (bita-studio).',
   },
   bn: {
     brandName: 'স্ক্যাভিয়া',
@@ -286,6 +292,8 @@ export const translations: Record<LanguageCode, TranslationDictionary> = {
     navVerifications: 'ভেরিফিকেশন কিউ',
     navTeams: 'টার্নকি টিম',
     navDisputes: 'বিরোধ মীমাংসা',
+    navSupport: 'সাপোর্ট ও হেল্পলাইন',
+    navHr: 'এইচআর ও স্টাফ',
     navCustomers: 'গ্রাহক তালিকা',
     navWorkers: 'কর্মী তালিকা',
     navServices: 'সার্ভিস ও স্কিল',
@@ -293,6 +301,7 @@ export const translations: Record<LanguageCode, TranslationDictionary> = {
     navReports: 'রিপোর্ট ও এক্সপোর্ট',
     navAdmins: 'এডমিন ও আমন্ত্রণ',
     navSecurity: 'সিকিউরিটি সেন্টার',
+    navNotifications: 'বিজ্ঞপ্তি ও ব্রডকাস্ট',
     navReleases: 'অ্যাপ রিলিজ',
     navSettings: 'পাসকি ও প্রোফাইল',
     

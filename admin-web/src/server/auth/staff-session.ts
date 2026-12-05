@@ -1,0 +1,186 @@
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createClient } from '@supabase/supabase-js';
+import { cookies } from 'next/headers';
+import { getServerEnvConfig } from '@/server/config/env';
+import { AuthorizationError } from './rbac';
+import { ADMIN_SESSION_COOKIE, resolveVerifiedAdminSession } from './session';
+import { getAdminRepository } from '@/server/db/store-factory';
+
+export const STAFF_SESSION_COOKIE = 'skavia_staff_session';
+
+export interface StaffSessionContext {
+  userId: string;
+  staffId: string;
+  employeeCode: string;
+  fullName: string;
+  email: string;
+  designation: string;
+  staffRole: string;
+  departmentId: string | null;
+  departmentName: string | null;
+  branchId: string | null;
+  employmentStatus: string;
+}
+
+interface StaffCookiePayload {
+  uid: string;
+  sid: string;
+  exp: number;
+}
+
+function signPayload(b64: string, secret: string): string {
+  return createHmac('sha256', `staff:${secret}`).update(b64, 'utf8').digest('base64url');
+}
+
+export function issueStaffSessionCookieToken(input: {
+  userId: string;
+  staffId: string;
+  ttlHours?: number;
+}): { token: string; expiresAt: Date } {
+  const { adminSessionSecret } = getServerEnvConfig();
+  const ttlMs = (input.ttlHours ?? 12) * 3_600_000;
+  const exp = Date.now() + ttlMs;
+  const payload: StaffCookiePayload = { uid: input.userId, sid: input.staffId, exp };
+  const b64 = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const sig = signPayload(b64, adminSessionSecret);
+  return { token: `${b64}.${sig}`, expiresAt: new Date(exp) };
+}
+
+export function verifyStaffSessionToken(token: string): StaffCookiePayload | null {
+  if (!token || !token.includes('.')) return null;
+  const [b64, sig] = token.split('.');
+  if (!b64 || !sig) return null;
+  const { adminSessionSecret } = getServerEnvConfig();
+  const expected = signPayload(b64, adminSessionSecret);
+  const a = Buffer.from(sig, 'utf8');
+  const b = Buffer.from(expected, 'utf8');
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(b64, 'base64url').toString('utf8')) as StaffCookiePayload;
+    if (!parsed.uid || !parsed.sid || !parsed.exp || Date.now() > parsed.exp) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export async function resolveVerifiedStaffSession(): Promise<StaffSessionContext> {
+  const cookieStore = await cookies();
+  const rawToken = cookieStore.get(STAFF_SESSION_COOKIE)?.value;
+  if (!rawToken) {
+    throw new AuthorizationError('STAFF_AUTH_REQUIRED', 'Staff portal sign-in required.', 401);
+  }
+  const parsed = verifyStaffSessionToken(rawToken);
+  if (!parsed) {
+    throw new AuthorizationError('STAFF_SESSION_INVALID', 'Staff session expired or invalid.', 401);
+  }
+
+  const cfg = getServerEnvConfig();
+  const db = createClient(cfg.supabaseUrl, cfg.supabaseServiceRoleKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  const { data: staff } = await db
+    .from('staff_profiles')
+    .select(
+      'staff_id, user_id, employee_code, department_id, branch_id, designation, staff_role, employment_status, departments(name), users!staff_profiles_user_id_fkey(full_name, email, status, account_status)'
+    )
+    .eq('staff_id', parsed.sid)
+    .eq('user_id', parsed.uid)
+    .maybeSingle();
+
+  if (!staff) {
+    throw new AuthorizationError('STAFF_NOT_FOUND', 'Internal staff profile not found.', 403);
+  }
+
+  const userRel = staff.users as
+    | { full_name?: string; email?: string; status?: string; account_status?: string }
+    | Array<{ full_name?: string; email?: string; status?: string; account_status?: string }>
+    | null;
+  const userObj = Array.isArray(userRel) ? userRel[0] : userRel;
+  if (
+    !userObj ||
+    userObj.status !== 'Active' ||
+    (userObj.account_status && userObj.account_status !== 'active') ||
+    staff.employment_status === 'Terminated' ||
+    staff.employment_status === 'Suspended'
+  ) {
+    throw new AuthorizationError(
+      'STAFF_INACTIVE',
+      'Staff employment is suspended or terminated.',
+      403
+    );
+  }
+
+  const deptRel = staff.departments as { name?: string } | Array<{ name?: string }> | null;
+  const deptObj = Array.isArray(deptRel) ? deptRel[0] : deptRel;
+
+  return {
+    userId: String(staff.user_id),
+    staffId: String(staff.staff_id),
+    employeeCode: String(staff.employee_code),
+    fullName: String(userObj.full_name || 'SKAVIA Staff'),
+    email: String(userObj.email || ''),
+    designation: String(staff.designation),
+    staffRole: String(staff.staff_role),
+    departmentId: staff.department_id ? String(staff.department_id) : null,
+    departmentName: deptObj?.name ?? null,
+    branchId: staff.branch_id ? String(staff.branch_id) : null,
+    employmentStatus: String(staff.employment_status),
+  };
+}
+
+export interface HrActorContext {
+  userId: string;
+  fullName: string;
+  roleLabel: string;
+  canManage: boolean;
+}
+
+export async function resolveHrActor(requireManage = false): Promise<HrActorContext> {
+  const cookieStore = await cookies();
+  if (cookieStore.get(ADMIN_SESSION_COOKIE)?.value) {
+    try {
+      const admin = await resolveVerifiedAdminSession(getAdminRepository());
+      const canView =
+        admin.isPrimarySuperAdmin || admin.effectivePermissions.includes('hr.view');
+      const canManage =
+        admin.isPrimarySuperAdmin || admin.effectivePermissions.includes('hr.manage');
+      if (canView && (!requireManage || canManage)) {
+        return {
+          userId: admin.userId,
+          fullName: admin.fullName,
+          roleLabel: admin.isPrimarySuperAdmin ? 'Primary Super Admin' : admin.primaryRole,
+          canManage,
+        };
+      }
+      throw new AuthorizationError(
+        'HR_ACCESS_DENIED',
+        'Admin role lacks HR permissions.',
+        403
+      );
+    } catch (err) {
+      if (err instanceof AuthorizationError && err.code === 'HR_ACCESS_DENIED') {
+        throw err;
+      }
+      // Fall through to check staff HR Manager cookie
+    }
+  }
+
+  const staff = await resolveVerifiedStaffSession();
+  if (staff.staffRole !== 'HR Manager') {
+    throw new AuthorizationError(
+      'HR_ACCESS_DENIED',
+      'HR Portal access is restricted to Super Admin and authorized HR Managers.',
+      403
+    );
+  }
+  return {
+    userId: staff.userId,
+    fullName: staff.fullName,
+    roleLabel: 'HR Manager',
+    canManage: true,
+  };
+}

@@ -5,11 +5,13 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../core/constants/app_constants.dart';
 import '../core/network/network_connectivity_service.dart';
 import '../core/network/offline_sync_queue_manager.dart';
 import '../core/network/offline_sync_replay_handler.dart';
 import '../core/services/app_language_service.dart';
 import '../core/services/app_theme_service.dart';
+import '../core/services/fcm_push_service.dart';
 import '../core/services/notification_service.dart';
 import '../core/services/sound_haptic_preferences.dart';
 import '../core/storage/local_cache_service.dart';
@@ -69,9 +71,10 @@ abstract class AppBootstrap {
       ),
     ]);
 
-    // 2. Initialize Notification Channels & Auth-Scoped Inbox (audio player deferred lazily)
+    // 2. Initialize Notification Channels, FCM Push & Auth-Scoped Inbox (audio player deferred lazily)
     await _guard('NotificationService Init', () async {
       await NotificationService.instance.initialize();
+      await FcmPushService.instance.initialize();
       NotificationService.instance.onNotificationTapped.listen((payload) {
         if (payload == AppRoutes.appUpdate) {
           SkaviaApp.rootNavigatorKey.currentState?.pushNamed(
@@ -81,19 +84,32 @@ abstract class AppBootstrap {
       });
 
       final currentUser = FirebaseAuth.instance.currentUser;
+      bool hadAuthenticatedUser = currentUser != null;
       if (currentUser != null) {
         NotificationCenterController.instance.initialize(currentUser.uid);
+        unawaited(FcmPushService.instance.syncUserToken(currentUser.uid));
       }
       FirebaseAuth.instance.authStateChanges().listen((user) {
         if (user != null) {
+          hadAuthenticatedUser = true;
           NotificationCenterController.instance.initialize(user.uid);
+          unawaited(FcmPushService.instance.syncUserToken(user.uid));
           unawaited(
             AppUpdateProvider.instance
                 .checkForUpdates(trigger: 'session_restore')
                 .then<void>((_) {}, onError: (_, _) {}),
           );
         } else {
+          unawaited(FcmPushService.instance.deactivateCurrentSession());
           NotificationCenterController.instance.clearSession();
+          LocalCacheService.instance.remove(AppConstants.userModeStorageKey);
+          if (hadAuthenticatedUser) {
+            hadAuthenticatedUser = false;
+            SkaviaApp.rootNavigatorKey.currentState?.pushNamedAndRemoveUntil(
+              AppRoutes.login,
+              (_) => false,
+            );
+          }
         }
       });
     });

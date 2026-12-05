@@ -1,6 +1,8 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../../../app/theme/app_colors.dart';
@@ -51,7 +53,7 @@ class GatewayWebViewScreen extends StatefulWidget {
 }
 
 class _GatewayWebViewScreenState extends State<GatewayWebViewScreen> {
-  late final WebViewController _controller;
+  WebViewController? _controller;
   bool _isLoading = true;
   bool _isFinalizingCallback = false;
   bool _popped = false;
@@ -61,6 +63,10 @@ class _GatewayWebViewScreenState extends State<GatewayWebViewScreen> {
   @override
   void initState() {
     super.initState();
+    if (kIsWeb) {
+      _isLoading = false;
+      return;
+    }
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(Colors.white)
@@ -123,7 +129,9 @@ class _GatewayWebViewScreenState extends State<GatewayWebViewScreen> {
     var verifiedByServer = false;
 
     try {
-      final raw = await _controller.runJavaScriptReturningResult(
+      final ctrl = _controller;
+      if (ctrl == null) return;
+      final raw = await ctrl.runJavaScriptReturningResult(
         'JSON.stringify({'
         'status: document.body?.dataset?.skaviaPaymentStatus || "",'
         'paymentId: document.body?.dataset?.skaviaPaymentId || "",'
@@ -215,11 +223,12 @@ class _GatewayWebViewScreenState extends State<GatewayWebViewScreen> {
               icon: const Icon(Icons.refresh_rounded),
               tooltip: isBn ? 'পুনরায় লোড করুন' : 'Reload',
               onPressed: () {
+                if (kIsWeb) return;
                 setState(() {
                   _loadError = null;
                   _isLoading = true;
                 });
-                _controller.reload();
+                _controller?.reload();
               },
             ),
           ],
@@ -234,7 +243,49 @@ class _GatewayWebViewScreenState extends State<GatewayWebViewScreen> {
                     minHeight: 3,
                     color: AppColors.primaryRoyal,
                   ),
-                Expanded(child: WebViewWidget(controller: _controller)),
+                Expanded(
+                  child: kIsWeb
+                      ? Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.open_in_browser_rounded,
+                                  size: 48,
+                                  color: tokens.brandAccent,
+                                ),
+                                const SizedBox(height: 12),
+                                Text(
+                                  'Open SSLCommerz Gateway in Browser Tab',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                    color: colorScheme.onSurface,
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                                FilledButton.icon(
+                                  onPressed: () async {
+                                    final uri = Uri.tryParse(widget.gatewayUrl);
+                                    if (uri != null) {
+                                      await launchUrl(
+                                        uri,
+                                        mode: LaunchMode.externalApplication,
+                                      );
+                                    }
+                                  },
+                                  icon: const Icon(Icons.launch_rounded),
+                                  label: const Text('Launch Payment Gateway'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      : WebViewWidget(controller: _controller!),
+                ),
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -369,7 +420,7 @@ class _GatewayWebViewScreenState extends State<GatewayWebViewScreen> {
                                 _loadError = null;
                                 _isLoading = true;
                               });
-                              _controller.loadRequest(
+                              _controller?.loadRequest(
                                 Uri.parse(widget.gatewayUrl),
                               );
                             },

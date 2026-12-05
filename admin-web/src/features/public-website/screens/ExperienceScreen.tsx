@@ -30,7 +30,7 @@ export function ExperienceScreen() {
               </h1>
 
               <p className="mt-4 text-base sm:text-lg leading-relaxed max-w-2xl mx-auto text-neutral-600 dark:text-neutral-400">
-                Zero anxiety when inviting technicians into your home or commercial premises. Backed by biometric NID verification, arrival handshake OTPs, and atomic escrow protection.
+                Zero anxiety when inviting technicians into your home or commercial premises. Backed by NID verification, arrival handshake OTPs, and SSLCommerz-verified billing.
               </p>
 
               <div className="pt-2 flex flex-wrap items-center justify-center gap-4">
@@ -83,31 +83,31 @@ export function ExperienceScreen() {
                   <Lock className="h-6 w-6" />
                 </div>
                 <h3 className={`text-xl font-bold ${t.textPrimary}`}>
-                  Atomic Escrow Protection
+                  Server-Verified Payment &amp; OTP Completion
                 </h3>
                 <p className={`text-xs sm:text-sm leading-relaxed ${t.textSecondary}`}>
-                  Your money is never paid directly upfront to an unknown person. It remains in protected escrow and is credited only after you verify full completion.
+                  Online payments are verified server-side via SSLCommerz and ledger settlement unlocks only after service completion and Job OTP verification.
                 </p>
                 <div className={`p-4 rounded-2xl border text-xs font-mono-code ${t.railBorder} ${t.surfaceBg}`}>
                   <span className="text-slate-400">Fair Split Protocol:</span>
-                  <div className="text-xs font-bold text-blue-500 mt-1">90% Specialist &bull; 10% Operations</div>
+                  <div className="text-xs font-bold text-blue-500 mt-1">85% Specialist &bull; 15% Platform Fee</div>
                 </div>
               </div>
 
-              {/* Card 3: 14-Day Warranty & Protection */}
+              {/* Card 3: Structured Dispute & Escrow Resolution */}
               <div className={`rounded-3xl border p-8 space-y-4 ${t.railBorder} ${t.cardBg} shadow-lg`}>
                 <div className="p-3 rounded-2xl bg-amber-500/10 text-amber-400 w-fit">
                   <RotateCcw className="h-6 w-6" />
                 </div>
                 <h3 className={`text-xl font-bold ${t.textPrimary}`}>
-                  14-Day Revisit Warranty
+                  Structured Dispute Resolution
                 </h3>
                 <p className={`text-xs sm:text-sm leading-relaxed ${t.textSecondary}`}>
-                  If the same operational issue reoccurs within 14 days of completion, SKAVIA dispatches a specialist to rectify it with zero additional labor fee.
+                  Disputed bookings remain paused in the ledger while branch moderators review photo evidence and task deliverables.
                 </p>
                 <div className={`p-4 rounded-2xl border text-xs font-mono-code ${t.railBorder} ${t.surfaceBg}`}>
-                  <span className="text-slate-400">Protection Policy:</span>
-                  <div className="text-xs font-bold text-amber-500 mt-1">Guaranteed Revisit &bull; Full Liability</div>
+                  <span className="text-slate-400">Accountability Policy:</span>
+                  <div className="text-xs font-bold text-amber-500 mt-1">Audit Logged &bull; Maker-Checker Review</div>
                 </div>
               </div>
             </div>

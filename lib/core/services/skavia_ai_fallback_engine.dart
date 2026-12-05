@@ -24,7 +24,17 @@ abstract class SkaviaAiFallbackEngine {
     String urgency = 'Standard';
     List<String> skills = ['Circuit Diagnostics', 'Switchboard Repair'];
 
-    if (_acPattern.hasMatch(lower) ||
+    if (lower.contains('agri') ||
+        lower.contains('farm') ||
+        lower.contains('irrigation') ||
+        lower.contains('সেচ') ||
+        lower.contains('কৃষি')) {
+      catId = 'cat_agriculture';
+      catName = 'Agriculture & Irrigation Ops';
+      title = 'Irrigation Pump & Farm Support';
+      budget = 2000.0;
+      skills = ['Irrigation Pump Servicing', 'Field Machinery Maintenance'];
+    } else if (_acPattern.hasMatch(lower) ||
         lower.contains('এসি') ||
         lower.contains('ঠান্ডা')) {
       catId = 'cat_ac_hvac';
@@ -48,6 +58,36 @@ abstract class SkaviaAiFallbackEngine {
       title = 'Furniture & Woodcraft Installation';
       budget = 1500.0;
       skills = ['Door Lock Alignment', 'Solid Wood Restoration'];
+    } else if (lower.contains('cctv') ||
+        lower.contains('pos') ||
+        lower.contains('wifi') ||
+        lower.contains('network') ||
+        lower.contains('camera') ||
+        lower.contains('ক্যামেরা')) {
+      catId = 'cat_it_creative';
+      catName = 'IT & Security Infrastructure';
+      title = 'CCTV & POS Network Deployment';
+      budget = 2500.0;
+      skills = ['IP Camera Configuration', 'Structured LAN Cabling'];
+    } else if (lower.contains('shift') ||
+        lower.contains('logistics') ||
+        lower.contains('transport') ||
+        lower.contains('মালামাল')) {
+      catId = 'cat_logistics';
+      catName = 'Logistics & Equipment Shifting';
+      title = 'Technical Shifting & Dispatch';
+      budget = 2200.0;
+      skills = ['Safe Equipment Shifting', 'Warehouse Dispatch Ops'];
+    } else if (lower.contains('event') ||
+        lower.contains('stage') ||
+        lower.contains('sound') ||
+        lower.contains('lighting') ||
+        lower.contains('স্টেজ')) {
+      catId = 'cat_events';
+      catName = 'Events & Technical AV Ops';
+      title = 'Stage Lighting & AV Grid Setup';
+      budget = 3500.0;
+      skills = ['Stage Power & Lighting', 'Audio-Visual Rigging'];
     }
 
     if (lower.contains('urgent') ||
@@ -138,7 +178,7 @@ abstract class SkaviaAiFallbackEngine {
    - দরজার লক ও হ্যান্ডেল ফিটিং: ৳ ৪০০ – ৬০০
    - ফার্নিচার মেরামত ও পলিশ: ৳ ১,২০০ – ৩,০০০
 
-🛡️ **১০০% এসক্রো সুরক্ষা:** কাজ সম্পূর্ণ হওয়ার আগে নগদ টাকা দেওয়ার কোনো ঝামেলা নেই। ওটিপি দিয়ে কাজ ভেরিফাই করার পরেই টাকা রিলিজ হয়।''';
+🛡️ **পেমেন্ট ও ওটিপি সুরক্ষা:** SSLCommerz যাচাইকৃত অনলাইন পেমেন্ট এবং কাজ যাচাই শেষে ৪-ডিজিট ওটিপি (OTP) নিশ্চিতকরণের মাধ্যমে সেবা সম্পন্ন হয়।''';
       } else {
         return '''📊 **SKAVIA Reference Rate Guide (Dhaka Metro):**
 
@@ -174,7 +214,7 @@ Check the **Services** tab for live catalogue pricing, or post a requirement for
 2. **রেফ্রিজার্যান্ট (গ্যাস) লিকেজ:** পাইপ বা গ্যাস ভালভ পরীক্ষা ও রিফিল (R32 / R410A): **৳ ২,০০০ – ৩,২০০**।
 3. **ক্যাপাসিটর সমস্যা:** আউটডোর কম্প্রেসর চালু না হওয়া। পার্টস ও ফিটিং: **৳ ১,২০০ – ১,৮০০**।
 
-🛡️ **SKAVIA নিরাপত্তা:** কাজ শুরুর আগে ৪-ডিজিট ওটিপি (OTP) দিন এবং সন্তুষ্ট হয়ে কাজ শেষে এসক্রো (Escrow) পেমেন্ট রিলিজ করুন। 'Post Requirement' চেপে এখনই টেকনিশিয়ান বুক করতে পারেন!''';
+🛡️ **SKAVIA নিরাপত্তা:** কাজ শুরুর আগে ৪-ডিজিট ওটিপি (OTP) দিন এবং কাজ শেষে কমপ্লিশন ওটিপি ও SSLCommerz ভেরিফাইড পেমেন্ট নিশ্চিত করুন। 'Post Requirement' চেপে এখনই টেকনিশিয়ান বুক করতে পারেন!''';
       } else {
         return '''🔧 **SKAVIA AI — AC Diagnostic & Dhaka Market Estimates**
 
@@ -183,7 +223,7 @@ Probable causes and estimated repair costs in Dhaka:
 2. **Refrigerant Gas Leakage:** Pressure testing & full gas recharge (R32/R410A): **৳2,000 – ৳3,200**.
 3. **Capacitor Failure:** If compressor fails to kick in. Replacement: **৳1,200 – ৳1,800**.
 
-🛡️ **SKAVIA Guarantee:** All jobs feature 100% Escrow Protection and 4-digit Job OTP verification. Use the 'Post Requirement' button to connect with certified technicians near you!''';
+🛡️ **SKAVIA Guarantee:** All jobs support SSLCommerz verified checkout and 4-digit Job OTP arrival/completion verification. Use the 'Post Requirement' button to connect with certified technicians near you!''';
       }
     }
 
@@ -205,7 +245,7 @@ Probable causes and estimated repair costs in Dhaka:
 2. **Switchboard & Socket Installation:** Standard gang switch setup: **৳300 – ৳500** per point.
 3. **Concealed Wiring Fault Inspection:** Cable tracing & fault isolation: **৳1,000 – ৳2,000**.
 
-🛡️ Backed by SKAVIA 100% Escrow Protection.''';
+🛡️ Verified electricians with SSLCommerz payment & 4-digit Job OTP confirmation.''';
       }
     }
 
@@ -249,7 +289,7 @@ Probable causes and estimated repair costs in Dhaka:
 2. **ফার্নিচার মেরামত ও পলিশ:** বার্নিশ বা ল্যাকার পলিশ সার্ভিস: **৳ ১,২০০ – ৩,৫০০**।
 3. **কিচেন কেবিনেট ও কাঠের কাজ:** মডুলার উডওয়ার্ক ও শিট ফিটিং: প্রজেক্ট সাইজ অনুযায়ী রেট।
 
-🛡️ ১০০% প্রিমিয়াম ফিনিশিং ও এসক্রো সিকিউরিটি নিশ্চিত।''';
+🛡️ SKAVIA ভেরিফাইড কার্পেন্টার ও জব ওটিপি যাচাইকৃত সেবা।''';
       } else {
         return '''🪚 **SKAVIA AI — Carpentry & Woodcraft Diagnosis**
 
@@ -257,7 +297,7 @@ Probable causes and estimated repair costs in Dhaka:
 2. **Furniture Restoration & Polish:** Lacquer / French polish: **৳1,200 – ৳3,500**.
 3. **Kitchen Cabinet Repair:** Modular woodwork & hydraulic hinge replacement: **৳1,500 – ৳4,000**.
 
-🛡️ Verified carpenters with 100% Escrow Protection.''';
+🛡️ Verified carpenters with Job OTP completion confirmation.''';
       }
     }
 
@@ -274,7 +314,7 @@ SKAVIA অ্যাপে আপনি ফুল-স্ট্যাক ডেভ
 
 📌 **প্রস্তাবিত টিম স্ট্রাকচার:**
 1. **Lead Flutter Engineer:** ক্রস-প্ল্যাটফর্ম মোবাইল অ্যাপ ও স্টেট ম্যানেজমেন্ট।
-2. **Backend & Supabase / Node.js Architect:** ডেটাবেস, API ও এসক্রো পেমেন্ট গেটওয়ে।
+2. **Backend & Supabase / Node.js Architect:** ডেটাবেস, API ও SSLCommerz পেমেন্ট গেটওয়ে।
 3. **Product UI/UX Designer:** ফিগমা প্রোটোটাইপিং ও ইউজার জার্নি ডিজাইন।
 
 💡 উপরের **'Match'** ট্যাবে ক্লিক করে আপনার রিকোয়ারমেন্টের ভিত্তিতে টিম স্ট্রাকচার ও বাজেট রিভিও করতে পারেন!''';
@@ -297,7 +337,7 @@ SKAVIA enables you to assemble agile teams with certified developers, designers,
           'আপনার বাসা বা অফিসের যেকোনো টেকনিক্যাল সমস্যা (যেমন: এসি কুলিং বা গ্যাস, ইলেকট্রিক ব্রেকার বা ওয়্যারিং, পানির মোটর বা পাইপ লিকেজ, কাঠের কাজ) অথবা যেকোনো কাজের বাজেট জানতে চাইলে বলুন। আমি সঠিক ঢাকা মার্কেট রেট ও সমাধান জানিয়ে দিচ্ছি!';
     } else {
       return 'Thank you for your message! I am SKAVIA AI.\n\n'
-          'I am ready to help you with technical diagnostics, service rate cards in Dhaka (AC, Electrical, Plumbing, Carpentry, IT), or booking certified technicians with 100% Escrow Protection. Please describe your requirement, and I will assist you immediately!';
+          'I am ready to help you with technical diagnostics, service rate cards in Dhaka (AC, Electrical, Plumbing, Carpentry, IT), or booking verified technicians with Job OTP verification and SSLCommerz payment support. Please describe your requirement, and I will assist you immediately!';
     }
   }
 }

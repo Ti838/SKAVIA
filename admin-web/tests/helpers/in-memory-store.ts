@@ -26,20 +26,30 @@ import type {
   AdminAccountRecord,
   AdminInvitationRecord,
   AdminLoginEventRecord,
+  AdminNotificationRecord,
   AdminPasskeyRecord,
   AdminRepository,
   AdminSessionRecord,
   AuditLogEntry,
   AuditWriteInput,
   BookingListItem,
+  ContactInquiryItem,
   CustomerDirectoryItem,
   DashboardMetrics,
+  DepartmentItem,
   DisputeItem,
   FinanceLedgerSnapshot,
+  HrOverviewSnapshot,
+  JobApplicationItem,
+  JobPostingItem,
   LoginEventOutcome,
   ProjectSummaryItem,
   SecurityIncidentItem,
   ServiceTaxonomyItem,
+  StaffInvitationItem,
+  StaffLeaveItem,
+  StaffProfileItem,
+  SupportTicketItem,
   UserIdentityRecord,
   VerificationQueueItem,
   WebAuthnChallengeRecord,
@@ -125,6 +135,7 @@ export class InMemoryAdminRepository implements AdminRepository {
   public taxonomy: ServiceTaxonomyItem;
   public payments: FinanceLedgerSnapshot['payments'];
   public approvals: FinanceLedgerSnapshot['approvals'] = [];
+  public notifications: AdminNotificationRecord[] = [];
   public commissionRules: FinanceLedgerSnapshot['commissionRules'];
   public incidents: SecurityIncidentItem[] = [];
   public releases: AppReleaseDto[] = [];
@@ -903,8 +914,9 @@ export class InMemoryAdminRepository implements AdminRepository {
     return (await this.listCustomers({ branchFilter: null })).find((c) => c.user_id === customerId)!;
   }
 
-  async listWorkers(filters: { branchFilter: string[] | null; verificationStatus?: string; search?: string }) {
+  async listWorkers(filters: { branchFilter: string[] | null; verificationStatus?: string; search?: string; workerProfileId?: string }) {
     return this.workers.filter((w) => {
+      if (filters.workerProfileId && w.worker_profile_id !== filters.workerProfileId) return false;
       if (filters.branchFilter && (!w.branch_id || !filters.branchFilter.includes(w.branch_id))) return false;
       if (filters.verificationStatus && w.verification_status !== filters.verificationStatus) return false;
       if (filters.search && !w.full_name.toLowerCase().includes(filters.search.toLowerCase())) return false;
@@ -952,10 +964,15 @@ export class InMemoryAdminRepository implements AdminRepository {
     return `https://signed.skavia.test/storage/v1/object/sign/verifications/${encodeURIComponent(fileUrlOrPath)}?token=60s-test-token`;
   }
 
-  async listBookings(filters: { branchFilter: string[] | null; status?: string }) {
+  async listBookings(filters: { branchFilter: string[] | null; status?: string; bookingId?: string }) {
     return this.bookings.filter((b) => {
+      if (filters.bookingId && b.service_request_id !== filters.bookingId) return false;
+      if (filters.status && (filters.status === 'Cancelled' || filters.status === 'Canceled')) {
+        if (b.status !== 'Cancelled' && b.status !== 'Canceled') return false;
+      } else if (filters.status && b.status !== filters.status) {
+        return false;
+      }
       if (filters.branchFilter && (!b.branch_id || !filters.branchFilter.includes(b.branch_id))) return false;
-      if (filters.status && b.status !== filters.status) return false;
       return true;
     });
   }
@@ -986,7 +1003,15 @@ export class InMemoryAdminRepository implements AdminRepository {
   async assembleProjectTeam(input: {
     projectId: string;
     teamName: string;
-    members: Array<{ workerProfileId: string; roleInTeam: string; isTeamLeader: boolean }>;
+    actorUserId?: string;
+    expectedPoolBdt?: number;
+    members: Array<{
+      workerProfileId: string;
+      roleInTeam: string;
+      isTeamLeader: boolean;
+      allocationType?: 'PERCENTAGE' | 'FIXED_AMOUNT';
+      allocationValue?: number;
+    }>;
     initialTasks: Array<{ title: string; description?: string; priority: 'Low' | 'Medium' | 'High'; deadline?: string; assignedWorkerProfileId?: string }>;
   }) {
     const p = this.projects.find((x) => x.project_id === input.projectId);
@@ -1001,6 +1026,8 @@ export class InMemoryAdminRepository implements AdminRepository {
         worker_name: this.workers.find((w) => w.worker_profile_id === m.workerProfileId)?.full_name ?? 'Specialist',
         role_in_team: m.roleInTeam,
         is_team_leader: m.isTeamLeader,
+        allocation_type: m.allocationType ?? 'PERCENTAGE',
+        allocation_value: m.allocationValue ?? 0,
       })),
     });
     for (const t of input.initialTasks) {
@@ -1013,6 +1040,70 @@ export class InMemoryAdminRepository implements AdminRepository {
       });
     }
     return p;
+  }
+
+  async updateProjectTaskStatus(input: { taskId: string; status: string; revisionNotes?: string }): Promise<void> {
+    for (const p of this.projects) {
+      const task = p.tasks.find((t) => t.task_id === input.taskId);
+      if (task) {
+        task.status = input.status;
+        return;
+      }
+    }
+    throw new Error('Task not found');
+  }
+
+  async listNotifications(limit = 50): Promise<AdminNotificationRecord[]> {
+    return this.notifications.slice(0, limit);
+  }
+
+  async sendBroadcastNotification(input: {
+    targetMode: 'all' | 'role' | 'user';
+    targetRole?: 'Customer' | 'Worker' | 'Business Client';
+    targetUserId?: string;
+    title: string;
+    body: string;
+    category: string;
+    actionRoute?: string;
+  }): Promise<{ sentCount: number }> {
+    const recipientIds: string[] = [];
+    if (input.targetMode === 'user' && input.targetUserId) {
+      recipientIds.push(input.targetUserId);
+    } else if (input.targetMode === 'role' && input.targetRole) {
+      if (input.targetRole === 'Worker') {
+        for (const w of this.workers) {
+          recipientIds.push(w.user_id);
+        }
+      }
+      const modeMatch =
+        input.targetRole === 'Worker'
+          ? 'worker'
+          : input.targetRole === 'Business Client'
+            ? 'business'
+            : 'customer';
+      for (const u of this.users.values()) {
+        if (u.identity.active_mode === modeMatch && !recipientIds.includes(u.identity.user_id)) {
+          recipientIds.push(u.identity.user_id);
+        }
+      }
+    } else {
+      for (const u of this.users.values()) {
+        recipientIds.push(u.identity.user_id);
+      }
+    }
+    const createdAt = new Date().toISOString();
+    for (const userId of recipientIds) {
+      this.notifications.unshift({
+        id: randomUUID(),
+        user_id: userId,
+        title: input.title,
+        body: input.body,
+        category: input.category,
+        is_read: false,
+        created_at: createdAt,
+      });
+    }
+    return { sentCount: recipientIds.length };
   }
 
   async listDisputes(filters: { branchFilter: string[] | null; status?: string }) {
@@ -1142,6 +1233,8 @@ export class InMemoryAdminRepository implements AdminRepository {
       payoutRequests: this.payoutRequestsList,
       refundRequests: this.refundRequestsList,
       reconciliationRuns: this.reconciliationRunsList,
+      receipts: [],
+      creditNotes: [],
     };
   }
 
@@ -1455,6 +1548,22 @@ export class InMemoryAdminRepository implements AdminRepository {
     };
     this.invitations[idx] = updated;
     return this.refreshExpiredStatus(updated);
+  }
+
+  async claimInvitationForSetup(invitationId: string): Promise<boolean> {
+    const idx = this.invitations.findIndex((x) => x.invitation_id === invitationId);
+    const existing = idx !== -1 ? this.refreshExpiredStatus(this.invitations[idx]!) : undefined;
+    if (!existing) return false;
+    if (!['Draft', 'Invited', 'Delivered', 'Opened'].includes(existing.status)) {
+      return false;
+    }
+    const now = new Date().toISOString();
+    this.invitations[idx] = {
+      ...existing,
+      status: 'SetupInProgress',
+      setup_started_at: existing.setup_started_at ?? now,
+    };
+    return true;
   }
 
   async activateInvitedAdmin(input: {
@@ -2039,6 +2148,208 @@ export class InMemoryAdminRepository implements AdminRepository {
         (a, b) => b.installedBuild - a.installedBuild
       ),
     };
+  }
+
+  private supportTicketsList: SupportTicketItem[] = [];
+  private contactInquiriesList: ContactInquiryItem[] = [];
+
+  async listSupportTickets(): Promise<SupportTicketItem[]> {
+    return this.supportTicketsList;
+  }
+
+  async mutateSupportTicket(input: {
+    ticketId: string;
+    actorUserId: string;
+    status?: 'OPEN' | 'ASSIGNED' | 'IN_PROGRESS' | 'WAITING_FOR_USER' | 'RESOLVED' | 'CLOSED';
+    priority?: 'Low' | 'Medium' | 'High' | 'Urgent';
+    assignedTo?: string | null;
+    escalate?: boolean;
+    replyBody?: string;
+    isInternalNote?: boolean;
+  }): Promise<SupportTicketItem> {
+    const idx = this.supportTicketsList.findIndex((t) => t.ticket_id === input.ticketId);
+    const existing = idx !== -1 ? this.supportTicketsList[idx] : undefined;
+    if (!existing) throw new Error('Support ticket not found');
+    const now = new Date().toISOString();
+    const updated: SupportTicketItem = {
+      ...existing,
+      status: input.status ?? existing.status,
+      priority: input.priority ?? existing.priority,
+      assigned_to: input.assignedTo !== undefined ? input.assignedTo : existing.assigned_to,
+      escalated_to_admin: input.escalate ?? existing.escalated_to_admin,
+      updated_at: now,
+      messages: input.replyBody
+        ? [
+            ...existing.messages,
+            {
+              message_id: randomUUID(),
+              sender_id: input.actorUserId,
+              sender_role: 'support',
+              is_internal_note: Boolean(input.isInternalNote),
+              body: input.replyBody,
+              attachment_urls: [],
+              created_at: now,
+            },
+          ]
+        : existing.messages,
+    };
+    this.supportTicketsList[idx] = updated;
+    return updated;
+  }
+
+  async listContactInquiries(): Promise<ContactInquiryItem[]> {
+    return this.contactInquiriesList;
+  }
+
+  async updateContactInquiryStatus(inquiryId: string, status: string): Promise<ContactInquiryItem> {
+    const idx = this.contactInquiriesList.findIndex((c) => c.inquiry_id === inquiryId);
+    const existing = idx !== -1 ? this.contactInquiriesList[idx] : undefined;
+    if (!existing) throw new Error('Contact inquiry not found');
+    const updated = { ...existing, status };
+    this.contactInquiriesList[idx] = updated;
+    return updated;
+  }
+
+  private hrDepartments: DepartmentItem[] = [];
+  private hrPostings: JobPostingItem[] = [];
+  private hrApplications: JobApplicationItem[] = [];
+  private hrInvitations: StaffInvitationItem[] = [];
+  private hrStaff: StaffProfileItem[] = [];
+  private hrLeaves: StaffLeaveItem[] = [];
+
+  async getHrOverview(): Promise<HrOverviewSnapshot> {
+    return {
+      departments: this.hrDepartments,
+      postings: this.hrPostings,
+      applications: this.hrApplications,
+      invitations: this.hrInvitations,
+      staff: this.hrStaff,
+      leaveRequests: this.hrLeaves,
+      attendance: [],
+      schedules: [],
+      announcements: [],
+    };
+  }
+
+  async createDepartment(input: { code: string; name: string; description?: string }): Promise<DepartmentItem> {
+    const row: DepartmentItem = {
+      department_id: randomUUID(),
+      code: input.code.trim().toUpperCase(),
+      name: input.name.trim(),
+      description: input.description ?? null,
+      head_user_id: null,
+      is_active: true,
+      created_at: new Date().toISOString(),
+    };
+    this.hrDepartments.push(row);
+    return row;
+  }
+
+  async createJobPosting(input: {
+    departmentId?: string | null;
+    branchId?: string | null;
+    title: string;
+    employmentType: 'FullTime' | 'PartTime' | 'Contract' | 'Intern';
+    location: string;
+    description: string;
+    requirements?: string;
+    status: 'Draft' | 'Published' | 'Closed';
+    createdBy: string;
+  }): Promise<JobPostingItem> {
+    const row: JobPostingItem = {
+      posting_id: randomUUID(),
+      department_id: input.departmentId ?? null,
+      department_name: null,
+      branch_id: input.branchId ?? null,
+      title: input.title,
+      employment_type: input.employmentType,
+      location: input.location,
+      description: input.description,
+      requirements: input.requirements ?? null,
+      status: input.status,
+      created_at: new Date().toISOString(),
+    };
+    this.hrPostings.unshift(row);
+    return row;
+  }
+
+  async updateJobApplicationStage(input: {
+    applicationId: string;
+    stage: 'Applied' | 'Shortlisted' | 'Interview' | 'Offered' | 'Hired' | 'Rejected';
+    reviewNotes?: string;
+    actorUserId: string;
+  }): Promise<JobApplicationItem> {
+    const idx = this.hrApplications.findIndex((a) => a.application_id === input.applicationId);
+    const existing = idx !== -1 ? this.hrApplications[idx] : undefined;
+    if (!existing) throw new Error('Application not found');
+    const updated = { ...existing, stage: input.stage, review_notes: input.reviewNotes ?? existing.review_notes };
+    this.hrApplications[idx] = updated;
+    return updated;
+  }
+
+  async createStaffInvitation(input: {
+    applicationId?: string | null;
+    fullName: string;
+    email: string;
+    departmentId?: string | null;
+    branchId?: string | null;
+    designation: string;
+    staffRole: 'Staff' | 'HR Manager' | 'Support Agent' | 'Finance Officer' | 'Operations Coordinator' | 'Team Leader';
+    employmentType: 'FullTime' | 'PartTime' | 'Contract' | 'Intern';
+    expiresInHours: number;
+    invitedBy: string;
+    invitedByName: string;
+    activationOrigin: string;
+  }): Promise<{ invitation: StaffInvitationItem; emailStatus: string; manualActivationUrl?: string }> {
+    const row: StaffInvitationItem = {
+      invitation_id: randomUUID(),
+      application_id: input.applicationId ?? null,
+      full_name: input.fullName,
+      email: input.email.toLowerCase(),
+      department_id: input.departmentId ?? null,
+      department_name: null,
+      branch_id: input.branchId ?? null,
+      designation: input.designation,
+      staff_role: input.staffRole,
+      employment_type: input.employmentType,
+      status: 'Invited',
+      delivery_status: 'NotConfigured',
+      delivery_error: null,
+      expires_at: new Date(Date.now() + input.expiresInHours * 3_600_000).toISOString(),
+      sent_at: null,
+      activated_at: null,
+      created_at: new Date().toISOString(),
+    };
+    this.hrInvitations.unshift(row);
+    return { invitation: row, emailStatus: 'NotConfigured', manualActivationUrl: `${input.activationOrigin}/staff-activate?token=test` };
+  }
+
+  async decideLeaveRequest(input: {
+    leaveId: string;
+    status: 'Approved' | 'Rejected';
+    decisionNotes?: string;
+    actorUserId: string;
+  }): Promise<StaffLeaveItem> {
+    const idx = this.hrLeaves.findIndex((l) => l.leave_id === input.leaveId);
+    const existing = idx !== -1 ? this.hrLeaves[idx] : undefined;
+    if (!existing) throw new Error('Leave request not found');
+    const updated = { ...existing, status: input.status, decision_notes: input.decisionNotes ?? null };
+    this.hrLeaves[idx] = updated;
+    return updated;
+  }
+
+  async offboardStaff(input: { staffId: string; reason: string; actorUserId: string }): Promise<StaffProfileItem> {
+    const idx = this.hrStaff.findIndex((s) => s.staff_id === input.staffId);
+    const existing = idx !== -1 ? this.hrStaff[idx] : undefined;
+    if (!existing) throw new Error('Staff profile not found');
+    const updated = {
+      ...existing,
+      employment_status: 'Terminated',
+      terminated_at: new Date().toISOString(),
+      termination_reason: input.reason,
+    };
+    this.hrStaff[idx] = updated;
+    return updated;
   }
 }
 

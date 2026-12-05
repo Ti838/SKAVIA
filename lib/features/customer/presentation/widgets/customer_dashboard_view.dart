@@ -17,6 +17,7 @@ import 'dashboard_trust_safety_section.dart';
 import 'featured_workers_section.dart';
 import 'job_requirement_feed_card.dart';
 import 'live_job_bid_sheet.dart';
+import 'my_requirements_sheet.dart';
 import 'popular_services_section.dart';
 
 /// Role-aware Customer & Business/Organization Home Dashboard.
@@ -24,6 +25,7 @@ import 'popular_services_section.dart';
 class CustomerDashboardView extends StatelessWidget {
   final TextEditingController searchController;
   final String currentLocationZone;
+  final String? userId;
   final String? userIdentifier;
   final String? userAvatarUrl;
   final bool isEnterpriseMode;
@@ -46,6 +48,7 @@ class CustomerDashboardView extends StatelessWidget {
     super.key,
     required this.searchController,
     required this.currentLocationZone,
+    this.userId,
     required this.userIdentifier,
     this.userAvatarUrl,
     this.isEnterpriseMode = false,
@@ -236,6 +239,22 @@ class CustomerDashboardView extends StatelessWidget {
                   ),
                 ),
               ),
+              if (userId != null && userId!.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () => MyRequirementsSheet.show(
+                      context,
+                      clientId: userId!,
+                    ),
+                    icon: const Icon(Icons.assignment_outlined, size: 17),
+                    label: Text(
+                      isBn ? 'আমার রিকোয়েস্টগুলো' : 'My Requirements',
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),

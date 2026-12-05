@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/services/app_language_service.dart';
@@ -8,10 +9,12 @@ import '../../../../shared/error_states/error_view.dart';
 import '../../../../shared/loaders/list_shimmer_skeleton.dart';
 import '../../../../shared/widgets/skavia_search_field.dart';
 import '../../data/models/service_model.dart';
+import '../../data/models/specialist_search_result.dart';
 import '../controllers/catalog_controller.dart';
 import '../widgets/catalog_filter_pill.dart';
 import '../widgets/catalog_service_card.dart';
 import '../widgets/catalog_service_detail_sheet.dart';
+import '../widgets/catalog_specialist_card.dart';
 import '../widgets/category_list_tile.dart';
 
 class CategoryCatalogScreen extends StatefulWidget {
@@ -58,6 +61,34 @@ class _CategoryCatalogScreenState extends State<CategoryCatalogScreen> {
 
   void _onBookService(ServiceModel service) {
     CatalogServiceDetailSheet.show(context, service);
+  }
+
+  void _onOpenSpecialist(SpecialistSearchResult specialist) {
+    Navigator.pushNamed(
+      context,
+      AppRoutes.workerProfile,
+      arguments: {
+        'workerProfileId': specialist.workerProfileId,
+        'name': specialist.fullName,
+        'title': specialist.title,
+        'rating': specialist.ratingAverage,
+        'reviewsCount': specialist.totalReviews,
+        'experience': specialist.experienceYears > 0
+            ? '${specialist.experienceYears} Years'
+            : '${specialist.completedJobs} Jobs',
+        'location': specialist.workingArea,
+        'hourlyRate': specialist.expectedRate > 0
+            ? '৳ ${specialist.expectedRate.toStringAsFixed(0)}/hr'
+            : 'Quote',
+        'skills': specialist.skills,
+        'avatarUrl': specialist.avatarUrl,
+        'isVerified': specialist.isVerified,
+      },
+    );
+  }
+
+  void _selectBranch(String branchId) {
+    _controller.filterByBranch(branchId);
   }
 
   void _selectCategory(String categoryId, {bool scrollToTop = false}) {
@@ -127,6 +158,66 @@ class _CategoryCatalogScreenState extends State<CategoryCatalogScreen> {
                     onChanged: _controller.search,
                     onClear: _controller.clearSearch,
                   ),
+                  const SizedBox(height: 10),
+                  ListenableBuilder(
+                    listenable: _controller,
+                    builder: (context, _) {
+                      return SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            ChoiceChip(
+                              label: const Text('Services'),
+                              selected:
+                                  _controller.viewMode ==
+                                  CatalogViewMode.services,
+                              onSelected: (_) => _controller.setViewMode(
+                                CatalogViewMode.services,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            ChoiceChip(
+                              label: const Text('Specialists'),
+                              selected:
+                                  _controller.viewMode ==
+                                  CatalogViewMode.specialists,
+                              onSelected: (_) => _controller.setViewMode(
+                                CatalogViewMode.specialists,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            FilterChip(
+                              label: const Text('Available'),
+                              selected: _controller.availableOnly,
+                              onSelected: (_) =>
+                                  _controller.toggleAvailableOnly(),
+                            ),
+                            const SizedBox(width: 8),
+                            FilterChip(
+                              label: const Text('Verified'),
+                              selected: _controller.verifiedOnly,
+                              onSelected: (_) =>
+                                  _controller.toggleVerifiedOnly(),
+                            ),
+                            const SizedBox(width: 8),
+                            FilterChip(
+                              label: const Text('4.0+★'),
+                              selected: _controller.minRating >= 4.0,
+                              onSelected: (_) =>
+                                  _controller.toggleMinRatingFilter(),
+                            ),
+                            const SizedBox(width: 8),
+                            FilterChip(
+                              label: const Text('≤ ৳1500'),
+                              selected: _controller.maxRate != null,
+                              onSelected: (_) =>
+                                  _controller.toggleMaxRateFilter(),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
                 ],
               ),
             ),
@@ -142,6 +233,7 @@ class _CategoryCatalogScreenState extends State<CategoryCatalogScreen> {
 
                   if (_controller.errorMessage != null &&
                       _controller.services.isEmpty &&
+                      _controller.specialists.isEmpty &&
                       _controller.categories.isEmpty) {
                     return ErrorView(
                       title: l10n.servicesErrorTitle,
@@ -151,6 +243,12 @@ class _CategoryCatalogScreenState extends State<CategoryCatalogScreen> {
                     );
                   }
 
+                  final isSpecialistsMode =
+                      _controller.viewMode == CatalogViewMode.specialists;
+                  final activeCount = isSpecialistsMode
+                      ? _controller.specialists.length
+                      : _controller.services.length;
+
                   return RefreshIndicator(
                     onRefresh: _controller.initCatalog,
                     child: CustomScrollView(
@@ -158,8 +256,42 @@ class _CategoryCatalogScreenState extends State<CategoryCatalogScreen> {
                       physics: const AlwaysScrollableScrollPhysics(),
                       slivers: [
                         const SliverToBoxAdapter(
-                          child: SizedBox(height: AppDimensions.space16),
+                          child: SizedBox(height: AppDimensions.space12),
                         ),
+
+                        // Canonical 8 Specialization Branches Row
+                        if (_controller.branches.isNotEmpty) ...[
+                          SliverToBoxAdapter(
+                            child: SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                              ),
+                              child: Row(
+                                children: [
+                                  CatalogFilterPill(
+                                    id: 'all',
+                                    label: 'All Branches',
+                                    isSelected:
+                                        _controller.selectedBranchId == 'all',
+                                    onSelected: _selectBranch,
+                                  ),
+                                  ..._controller.branches.map((branch) {
+                                    return CatalogFilterPill(
+                                      id: branch.branchId,
+                                      label: branch.name,
+                                      isSelected:
+                                          _controller.selectedBranchId ==
+                                          branch.branchId,
+                                      onSelected: _selectBranch,
+                                    );
+                                  }),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SliverToBoxAdapter(child: SizedBox(height: 10)),
+                        ],
 
                         // Horizontal Category Filter Chips
                         SliverToBoxAdapter(
@@ -196,7 +328,7 @@ class _CategoryCatalogScreenState extends State<CategoryCatalogScreen> {
                         const SliverToBoxAdapter(child: SizedBox(height: 16)),
 
                         // Section Header
-                        if (_controller.services.isNotEmpty)
+                        if (activeCount > 0 || _controller.hasActiveFilter)
                           SliverToBoxAdapter(
                             child: Padding(
                               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -204,9 +336,11 @@ class _CategoryCatalogScreenState extends State<CategoryCatalogScreen> {
                                 children: [
                                   Expanded(
                                     child: Text(
-                                      l10n.servicesAvailableCount(
-                                        _controller.services.length,
-                                      ),
+                                      isSpecialistsMode
+                                          ? '$activeCount Specialists Found'
+                                          : l10n.servicesAvailableCount(
+                                              activeCount,
+                                            ),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: theme.textTheme.titleMedium
@@ -264,12 +398,14 @@ class _CategoryCatalogScreenState extends State<CategoryCatalogScreen> {
                               onRetry: _controller.initCatalog,
                             ),
                           )
-                        else if (_controller.services.isEmpty)
+                        else if (activeCount == 0)
                           SliverToBoxAdapter(
                             child: EmptyDataView(
                               scrollable: false,
                               isFiltered: _controller.hasActiveFilter,
-                              icon: Icons.grid_view_outlined,
+                              icon: isSpecialistsMode
+                                  ? Icons.person_search_outlined
+                                  : Icons.grid_view_outlined,
                               title: _controller.hasActiveFilter
                                   ? l10n.servicesFilteredEmptyTitle
                                   : l10n.servicesEmptyTitle,
@@ -285,6 +421,22 @@ class _CategoryCatalogScreenState extends State<CategoryCatalogScreen> {
                                       _controller.resetFilters();
                                     }
                                   : null,
+                            ),
+                          )
+                        else if (isSpecialistsMode)
+                          SliverPadding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            sliver: SliverList(
+                              delegate: SliverChildBuilderDelegate((
+                                context,
+                                index,
+                              ) {
+                                final spec = _controller.specialists[index];
+                                return CatalogSpecialistCard(
+                                  specialist: spec,
+                                  onTap: () => _onOpenSpecialist(spec),
+                                );
+                              }, childCount: _controller.specialists.length),
                             ),
                           )
                         else

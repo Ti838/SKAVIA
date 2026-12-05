@@ -52,6 +52,17 @@ class SecuritySessionsSection extends StatelessWidget {
             padding: EdgeInsets.symmetric(vertical: 16),
             child: Center(child: CircularProgressIndicator()),
           )
+        else if (sessions.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text(
+              'No active device sessions recorded yet.',
+              style: TextStyle(
+                fontSize: 13,
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+          )
         else
           ...sessions.map(
             (session) => Padding(
@@ -66,7 +77,9 @@ class SecuritySessionsSection extends StatelessWidget {
         SizedBox(
           width: double.infinity,
           child: OutlinedButton(
-            onPressed: isRevokingAll ? null : onRevokeAllOtherSessions,
+            onPressed: (isRevokingAll || sessions.length <= 1)
+                ? null
+                : onRevokeAllOtherSessions,
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               shape: RoundedRectangleBorder(

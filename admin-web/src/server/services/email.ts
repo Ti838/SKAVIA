@@ -1,12 +1,17 @@
+import { createClient } from '@supabase/supabase-js';
 import nodemailer from 'nodemailer';
 import { getServerEnvConfig } from '../config/env';
 
 export interface EmailSendResult {
   status: 'Sent' | 'DeliveryFailed' | 'NotConfigured';
-  provider: 'smtp' | 'resend' | 'none';
+  provider: 'smtp' | 'brevo' | 'resend' | 'none';
   messageId?: string;
+  deduplicated?: boolean;
   error?: string;
 }
+
+const EMAIL_RE = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
+const recipientRateMap = new Map<string, { count: number; resetAt: number }>();
 
 function escapeHtml(value: string): string {
   return value
@@ -17,109 +22,331 @@ function escapeHtml(value: string): string {
     .replaceAll("'", '&#39;');
 }
 
-export async function sendTransactionalEmail(params: {
+function sanitizeHeaderField(value: string, fieldName: string): string {
+  if (/[\r\n]/.test(value)) {
+    throw new Error(`Invalid ${fieldName}: control characters are rejected.`);
+  }
+  return value.trim();
+}
+
+function checkRecipientRateLimit(email: string): boolean {
+  const now = Date.now();
+  const key = email.toLowerCase();
+  const entry = recipientRateMap.get(key);
+  if (!entry || now >= entry.resetAt) {
+    recipientRateMap.set(key, { count: 1, resetAt: now + 3_600_000 });
+    return true;
+  }
+  if (entry.count >= 25) return false;
+  entry.count += 1;
+  return true;
+}
+
+function tryGetServiceClient() {
+  try {
+    const cfg = getServerEnvConfig();
+    if (!cfg.supabaseUrl || !cfg.supabaseServiceRoleKey || cfg.isTestHarness) {
+      return null;
+    }
+    return createClient(cfg.supabaseUrl, cfg.supabaseServiceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+  } catch {
+    return null;
+  }
+}
+
+async function checkEmailIdempotency(idempotencyKey?: string): Promise<EmailSendResult | null> {
+  if (!idempotencyKey) return null;
+  const db = tryGetServiceClient();
+  if (!db) return null;
+  try {
+    const { data } = await db
+      .from('email_delivery_logs')
+      .select('provider, provider_message_id, status')
+      .eq('idempotency_key', idempotencyKey)
+      .maybeSingle();
+    if (data && (data.status === 'Sent' || data.status === 'Delivered')) {
+      return {
+        status: 'Sent',
+        provider: (data.provider as EmailSendResult['provider']) || 'none',
+        messageId: data.provider_message_id ?? undefined,
+        deduplicated: true,
+      };
+    }
+  } catch {
+    // Non-blocking if log table not yet migrated in isolated environments
+  }
+  return null;
+}
+
+async function recordEmailDeliveryLog(input: {
+  idempotencyKey?: string;
+  provider: EmailSendResult['provider'];
+  providerMessageId?: string;
+  templateKey: string;
+  recipientEmail: string;
+  status: 'Sent' | 'Failed' | 'NotConfigured' | 'Blocked';
+  errorSummary?: string;
+}) {
+  const db = tryGetServiceClient();
+  if (!db) return;
+  try {
+    const row = {
+      idempotency_key: input.idempotencyKey ?? null,
+      provider: input.provider,
+      provider_message_id: input.providerMessageId ?? null,
+      template_key: input.templateKey.slice(0, 80),
+      recipient_email: input.recipientEmail.toLowerCase().slice(0, 180),
+      status: input.status,
+      error_summary: input.errorSummary ? input.errorSummary.slice(0, 500) : null,
+      updated_at: new Date().toISOString(),
+    };
+    if (input.idempotencyKey) {
+      await db.from('email_delivery_logs').upsert(row, { onConflict: 'idempotency_key' });
+    } else {
+      await db.from('email_delivery_logs').insert(row);
+    }
+  } catch {
+    // Non-blocking audit logging
+  }
+}
+
+async function sendViaSmtp(params: {
   to: string;
   subject: string;
   html: string;
   text: string;
 }): Promise<EmailSendResult> {
   const cfg = getServerEnvConfig();
+  if (!cfg.smtp) {
+    return { status: 'NotConfigured', provider: 'smtp', error: 'SMTP not configured.' };
+  }
+  try {
+    const transporter = nodemailer.createTransport({
+      host: cfg.smtp.host,
+      port: cfg.smtp.port,
+      secure: cfg.smtp.secure,
+      auth: { user: cfg.smtp.user, pass: cfg.smtp.pass },
+    });
+    const info = await transporter.sendMail({
+      from: cfg.smtp.from,
+      to: params.to,
+      subject: params.subject,
+      html: params.html,
+      text: params.text,
+    });
+    return { status: 'Sent', provider: 'smtp', messageId: info.messageId };
+  } catch (err) {
+    return {
+      status: 'DeliveryFailed',
+      provider: 'smtp',
+      error: err instanceof Error ? err.message : 'SMTP delivery error',
+    };
+  }
+}
 
-  if (cfg.smtp) {
-    try {
-      const transporter = nodemailer.createTransport({
-        host: cfg.smtp.host,
-        port: cfg.smtp.port,
-        secure: cfg.smtp.secure,
-        auth: {
-          user: cfg.smtp.user,
-          pass: cfg.smtp.pass,
-        },
-      });
-      const info = await transporter.sendMail({
-        from: cfg.smtp.from,
-        to: params.to,
+async function sendViaBrevo(params: {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+}): Promise<EmailSendResult> {
+  const cfg = getServerEnvConfig();
+  if (!cfg.brevoApiKey) {
+    return { status: 'NotConfigured', provider: 'brevo', error: 'BREVO_API_KEY not configured.' };
+  }
+  try {
+    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        'api-key': cfg.brevoApiKey,
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        sender: { name: cfg.brevoFromName, email: cfg.brevoFromEmail },
+        to: [{ email: params.to }],
         subject: params.subject,
-        html: params.html,
-        text: params.text,
-      });
-      return {
-        status: 'Sent',
-        provider: 'smtp',
-        messageId: info.messageId,
-      };
-    } catch (err) {
+        htmlContent: params.html,
+        textContent: params.text,
+      }),
+    });
+    if (!res.ok) {
+      const textBody = await res.text();
       return {
         status: 'DeliveryFailed',
-        provider: 'smtp',
-        error: err instanceof Error ? err.message : 'SMTP delivery error',
+        provider: 'brevo',
+        error: `Brevo HTTP ${res.status}: ${textBody.slice(0, 200)}`,
       };
     }
+    const payload = (await res.json()) as { messageId?: string };
+    return { status: 'Sent', provider: 'brevo', messageId: payload.messageId };
+  } catch (err) {
+    return {
+      status: 'DeliveryFailed',
+      provider: 'brevo',
+      error: err instanceof Error ? err.message : 'Brevo API request failed',
+    };
   }
+}
 
-  if (cfg.resendApiKey) {
-    try {
-      const preferredFrom =
-        process.env.RESEND_FROM?.trim() ||
-        process.env.SMTP_FROM?.trim() ||
-        'SKAVIA Security <security@skavia.com>';
+async function sendViaResend(params: {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+}): Promise<EmailSendResult> {
+  const cfg = getServerEnvConfig();
+  if (!cfg.resendApiKey) {
+    return { status: 'NotConfigured', provider: 'resend', error: 'RESEND_API_KEY not configured.' };
+  }
+  try {
+    const dispatchResend = async (fromAddress: string) =>
+      fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${cfg.resendApiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: fromAddress,
+          to: [params.to],
+          subject: params.subject,
+          html: params.html,
+          text: params.text,
+        }),
+      });
 
-      const dispatchResend = async (fromAddress: string) =>
-        fetch('https://api.resend.com/emails', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${cfg.resendApiKey}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            from: fromAddress,
-            to: [params.to],
-            subject: params.subject,
-            html: params.html,
-            text: params.text,
-          }),
-        });
-
-      let res = await dispatchResend(preferredFrom);
-      let textBody = res.ok ? '' : await res.text();
-
-      // Automatic fallback to Resend's built-in onboarding sender if custom domain is not yet DNS-verified
+    let res = await dispatchResend(cfg.resendFrom);
+    if (res.status === 403) {
+      const errPreview = await res.clone().text();
       if (
-        res.status === 403 &&
-        textBody.toLowerCase().includes('domain is not verified') &&
-        !preferredFrom.includes('onboarding@resend.dev')
+        errPreview.toLowerCase().includes('domain is not verified') &&
+        !cfg.resendFrom.includes('onboarding@resend.dev')
       ) {
         res = await dispatchResend('SKAVIA Security <onboarding@resend.dev>');
-        textBody = res.ok ? '' : await res.text();
       }
+    }
 
-      if (!res.ok) {
-        return {
-          status: 'DeliveryFailed',
-          provider: 'resend',
-          error: `Resend HTTP ${res.status}: ${textBody.slice(0, 200)}`,
-        };
-      }
-      const data = (await res.json()) as { id?: string };
-      return {
-        status: 'Sent',
-        provider: 'resend',
-        messageId: data.id,
-      };
-    } catch (err) {
+    if (!res.ok) {
+      const textBody = await res.text();
       return {
         status: 'DeliveryFailed',
         provider: 'resend',
-        error: err instanceof Error ? err.message : 'Resend API request failed',
+        error: `Resend HTTP ${res.status}: ${textBody.slice(0, 200)}`,
       };
     }
+    const payload = (await res.json()) as { id?: string };
+    return { status: 'Sent', provider: 'resend', messageId: payload.id };
+  } catch (err) {
+    return {
+      status: 'DeliveryFailed',
+      provider: 'resend',
+      error: err instanceof Error ? err.message : 'Resend API request failed',
+    };
+  }
+}
+
+export async function sendTransactionalEmail(params: {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+  templateKey?: string;
+  idempotencyKey?: string;
+}): Promise<EmailSendResult> {
+  const safeTo = sanitizeHeaderField(params.to, 'recipient');
+  const safeSubject = sanitizeHeaderField(params.subject, 'subject');
+  const templateKey = params.templateKey || 'generic_transactional';
+
+  if (!EMAIL_RE.test(safeTo)) {
+    await recordEmailDeliveryLog({
+      idempotencyKey: params.idempotencyKey,
+      provider: 'none',
+      templateKey,
+      recipientEmail: safeTo,
+      status: 'Blocked',
+      errorSummary: 'Invalid recipient email address',
+    });
+    return { status: 'DeliveryFailed', provider: 'none', error: 'Invalid recipient email address.' };
   }
 
-  return {
-    status: 'NotConfigured',
-    provider: 'none',
-    error: 'No SMTP_* or RESEND_API_KEY configured on server.',
-  };
+  const deduped = await checkEmailIdempotency(params.idempotencyKey);
+  if (deduped) return deduped;
+
+  if (!checkRecipientRateLimit(safeTo)) {
+    await recordEmailDeliveryLog({
+      idempotencyKey: params.idempotencyKey,
+      provider: 'none',
+      templateKey,
+      recipientEmail: safeTo,
+      status: 'Blocked',
+      errorSummary: 'Per-recipient hourly rate limit exceeded',
+    });
+    return {
+      status: 'DeliveryFailed',
+      provider: 'none',
+      error: 'Email rate limit exceeded for recipient.',
+    };
+  }
+
+  const cfg = getServerEnvConfig();
+  const configuredProviders = cfg.emailProviderPriority.filter((p) => {
+    if (p === 'smtp') return Boolean(cfg.smtp);
+    if (p === 'brevo') return Boolean(cfg.brevoApiKey);
+    if (p === 'resend') return Boolean(cfg.resendApiKey);
+    return false;
+  });
+
+  if (configuredProviders.length === 0) {
+    await recordEmailDeliveryLog({
+      idempotencyKey: params.idempotencyKey,
+      provider: 'none',
+      templateKey,
+      recipientEmail: safeTo,
+      status: 'NotConfigured',
+      errorSummary: 'EMAIL_PROVIDER_NOT_CONFIGURED: No BREVO_API_KEY, RESEND_API_KEY, or SMTP_* set.',
+    });
+    return {
+      status: 'NotConfigured',
+      provider: 'none',
+      error: 'EMAIL_PROVIDER_NOT_CONFIGURED: Configure BREVO_API_KEY, RESEND_API_KEY, or SMTP_* on server.',
+    };
+  }
+
+  let lastResult: EmailSendResult = { status: 'DeliveryFailed', provider: 'none' };
+  for (const provider of configuredProviders) {
+    const attempt =
+      provider === 'smtp'
+        ? await sendViaSmtp({ to: safeTo, subject: safeSubject, html: params.html, text: params.text })
+        : provider === 'brevo'
+          ? await sendViaBrevo({ to: safeTo, subject: safeSubject, html: params.html, text: params.text })
+          : await sendViaResend({ to: safeTo, subject: safeSubject, html: params.html, text: params.text });
+
+    if (attempt.status === 'Sent') {
+      await recordEmailDeliveryLog({
+        idempotencyKey: params.idempotencyKey,
+        provider: attempt.provider,
+        providerMessageId: attempt.messageId,
+        templateKey,
+        recipientEmail: safeTo,
+        status: 'Sent',
+      });
+      return attempt;
+    }
+    lastResult = attempt;
+  }
+
+  await recordEmailDeliveryLog({
+    idempotencyKey: params.idempotencyKey,
+    provider: lastResult.provider,
+    templateKey,
+    recipientEmail: safeTo,
+    status: 'Failed',
+    errorSummary: lastResult.error,
+  });
+  return lastResult;
 }
 
 export async function sendAdminInvitationEmail(params: {
@@ -130,16 +357,15 @@ export async function sendAdminInvitationEmail(params: {
   activationUrl: string;
   expiresAt: string;
   invitedByName: string;
+  idempotencyKey?: string;
 }): Promise<EmailSendResult> {
   const scopeText =
-    params.branchNames.length > 0
-      ? params.branchNames.join(', ')
-      : 'Global Operational Scope';
+    params.branchNames.length > 0 ? params.branchNames.join(', ') : 'Global Operational Scope';
   const subject = `Official SKAVIA Internal Admin Invitation (${params.roleName})`;
   const html = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
       <div style="background: #003399; color: #ffffff; padding: 24px 28px;">
-        <h1 style="margin: 0; font-size: 20px;">SKAVIA Operations & Governance</h1>
+        <h1 style="margin: 0; font-size: 20px;">SKAVIA Operations &amp; Governance</h1>
         <p style="margin: 6px 0 0; font-size: 13px; color: #cbd5e1;">Official Internal Administrator Onboarding</p>
       </div>
       <div style="padding: 28px; color: #0f172a; line-height: 1.6;">
@@ -150,11 +376,11 @@ export async function sendAdminInvitationEmail(params: {
           <div><strong>Operational Branch Scope:</strong> ${escapeHtml(scopeText)}</div>
           <div><strong>Expires At:</strong> ${escapeHtml(new Date(params.expiresAt).toUTCString())}</div>
         </div>
-        <p>Complete your secure activation using your official invite link below. This link is single-use and cannot be transferred:</p>
+        <p>Complete your secure activation using your official invite link below. This link is single-use and bound to your email address:</p>
         <p style="margin: 24px 0;">
           <a href="${escapeHtml(params.activationUrl)}" style="display: inline-block; background: #003399; color: #ffffff; text-decoration: none; font-weight: 600; padding: 12px 20px; border-radius: 8px;">Activate Admin Account</a>
         </p>
-        <p style="font-size: 12px; color: #64748b;">Security notice: SKAVIA will never ask you for your password or OTP. Your account may require explicit Super Admin approval before portal sign-in is enabled.</p>
+        <p style="font-size: 12px; color: #64748b;">Security notice: SKAVIA will never email you passwords or raw credentials.</p>
       </div>
     </div>
   `;
@@ -167,8 +393,6 @@ export async function sendAdminInvitationEmail(params: {
     '',
     `Activate your account using this single-use link:`,
     params.activationUrl,
-    '',
-    'This invitation is confidential and tied to your verified email address.',
   ].join('\n');
 
   return sendTransactionalEmail({
@@ -176,6 +400,178 @@ export async function sendAdminInvitationEmail(params: {
     subject,
     html,
     text,
+    templateKey: 'admin_invitation',
+    idempotencyKey: params.idempotencyKey,
+  });
+}
+
+export async function sendStaffInvitationEmail(params: {
+  to: string;
+  fullName: string;
+  departmentName: string;
+  designation: string;
+  roleName: string;
+  activationUrl: string;
+  expiresAt: string;
+  invitedByName: string;
+  idempotencyKey?: string;
+}): Promise<EmailSendResult> {
+  const subject = `SKAVIA Internal Staff Onboarding Invitation (${params.designation})`;
+  const html = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+      <div style="background: #0f172a; color: #ffffff; padding: 24px 28px;">
+        <h1 style="margin: 0; font-size: 20px;">SKAVIA Human Resources &amp; Staff Onboarding</h1>
+        <p style="margin: 6px 0 0; font-size: 13px; color: #94a3b8;">Internal Employee Portal Activation</p>
+      </div>
+      <div style="padding: 28px; color: #0f172a; line-height: 1.6;">
+        <p>Hello <strong>${escapeHtml(params.fullName)}</strong>,</p>
+        <p><strong>${escapeHtml(params.invitedByName)}</strong> has issued an official SKAVIA Staff Portal onboarding invitation.</p>
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 16px; margin: 18px 0; font-size: 13px;">
+          <div><strong>Department:</strong> ${escapeHtml(params.departmentName)}</div>
+          <div><strong>Designation:</strong> ${escapeHtml(params.designation)}</div>
+          <div><strong>Role:</strong> ${escapeHtml(params.roleName)}</div>
+          <div><strong>Expires At:</strong> ${escapeHtml(new Date(params.expiresAt).toUTCString())}</div>
+        </div>
+        <p style="margin: 24px 0;">
+          <a href="${escapeHtml(params.activationUrl)}" style="display: inline-block; background: #003399; color: #ffffff; text-decoration: none; font-weight: 600; padding: 12px 20px; border-radius: 8px;">Complete Staff Onboarding</a>
+        </p>
+      </div>
+    </div>
+  `;
+  const text = `Hello ${params.fullName}, complete SKAVIA Staff Onboarding (${params.departmentName} - ${params.designation}) via this expiring single-use link: ${params.activationUrl}`;
+
+  return sendTransactionalEmail({
+    to: params.to,
+    subject,
+    html,
+    text,
+    templateKey: 'staff_invitation',
+    idempotencyKey: params.idempotencyKey,
+  });
+}
+
+export async function sendPaymentReceiptEmail(params: {
+  to: string;
+  customerName: string;
+  receiptNumber: string;
+  amountBdt: number;
+  currency: string;
+  paymentMethod: string;
+  gatewayTxId: string;
+  paidAtIso: string;
+}): Promise<EmailSendResult> {
+  const subject = `SKAVIA Official Payment Receipt ${params.receiptNumber}`;
+  const html = `
+    <div style="font-family: sans-serif; max-width: 560px; margin: 0 auto; border: 1px solid #cbd5e1; border-radius: 12px; padding: 24px;">
+      <h2 style="margin-top: 0; color: #003399;">Official Payment Receipt</h2>
+      <p>Hello <strong>${escapeHtml(params.customerName)}</strong>,</p>
+      <p>Your verified payment has been recorded.</p>
+      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; font-size: 13px;">
+        <div><strong>Receipt Number:</strong> ${escapeHtml(params.receiptNumber)}</div>
+        <div><strong>Amount:</strong> ${escapeHtml(params.currency)} ${escapeHtml(params.amountBdt.toFixed(2))}</div>
+        <div><strong>Method:</strong> ${escapeHtml(params.paymentMethod)}</div>
+        <div><strong>Gateway Ref:</strong> ${escapeHtml(params.gatewayTxId)}</div>
+        <div><strong>Paid At:</strong> ${escapeHtml(new Date(params.paidAtIso).toUTCString())}</div>
+      </div>
+    </div>
+  `;
+  const text = `SKAVIA Payment Receipt ${params.receiptNumber}: ${params.currency} ${params.amountBdt.toFixed(2)} via ${params.paymentMethod} (Ref: ${params.gatewayTxId}).`;
+
+  return sendTransactionalEmail({
+    to: params.to,
+    subject,
+    html,
+    text,
+    templateKey: 'payment_receipt',
+    idempotencyKey: `receipt:${params.receiptNumber}`,
+  });
+}
+
+export async function sendRefundCreditNoteEmail(params: {
+  to: string;
+  customerName: string;
+  creditNoteNumber: string;
+  refundAmount: number;
+  gatewayRefundId: string;
+}): Promise<EmailSendResult> {
+  const subject = `SKAVIA Refund Credit Note ${params.creditNoteNumber}`;
+  const html = `
+    <div style="font-family: sans-serif; max-width: 560px; margin: 0 auto; border: 1px solid #cbd5e1; border-radius: 12px; padding: 24px;">
+      <h2 style="margin-top: 0; color: #059669;">Refund Confirmation &amp; Credit Note</h2>
+      <p>Hello <strong>${escapeHtml(params.customerName)}</strong>,</p>
+      <p>Your refund has been confirmed by the payment gateway.</p>
+      <p><strong>Credit Note:</strong> ${escapeHtml(params.creditNoteNumber)}<br/>
+      <strong>Refund Amount:</strong> BDT ${escapeHtml(params.refundAmount.toFixed(2))}<br/>
+      <strong>Gateway Reference:</strong> ${escapeHtml(params.gatewayRefundId)}</p>
+    </div>
+  `;
+  const text = `SKAVIA Credit Note ${params.creditNoteNumber}: BDT ${params.refundAmount.toFixed(2)} refunded (Ref: ${params.gatewayRefundId}).`;
+
+  return sendTransactionalEmail({
+    to: params.to,
+    subject,
+    html,
+    text,
+    templateKey: 'refund_credit_note',
+    idempotencyKey: `credit_note:${params.creditNoteNumber}`,
+  });
+}
+
+export async function sendSupportTicketNotificationEmail(params: {
+  to: string;
+  recipientName: string;
+  ticketNumber: string;
+  status: string;
+  summary: string;
+  idempotencyKey?: string;
+}): Promise<EmailSendResult> {
+  const subject = `[${params.ticketNumber}] SKAVIA Support Update (${params.status})`;
+  const html = `
+    <div style="font-family: sans-serif; max-width: 560px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px;">
+      <h2 style="margin-top: 0; color: #003399;">Support Ticket ${escapeHtml(params.ticketNumber)}</h2>
+      <p>Hello <strong>${escapeHtml(params.recipientName)}</strong>,</p>
+      <p><strong>Status:</strong> ${escapeHtml(params.status)}</p>
+      <p>${escapeHtml(params.summary)}</p>
+    </div>
+  `;
+  const text = `Ticket ${params.ticketNumber} (${params.status}): ${params.summary}`;
+
+  return sendTransactionalEmail({
+    to: params.to,
+    subject,
+    html,
+    text,
+    templateKey: 'support_ticket_update',
+    idempotencyKey: params.idempotencyKey,
+  });
+}
+
+export async function sendRecruitmentUpdateEmail(params: {
+  to: string;
+  applicantName: string;
+  jobTitle: string;
+  status: string;
+  message: string;
+  idempotencyKey?: string;
+}): Promise<EmailSendResult> {
+  const subject = `SKAVIA Careers Update — ${params.jobTitle} (${params.status})`;
+  const html = `
+    <div style="font-family: sans-serif; max-width: 560px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px;">
+      <h2 style="margin-top: 0; color: #003399;">SKAVIA Recruitment Update</h2>
+      <p>Hello <strong>${escapeHtml(params.applicantName)}</strong>,</p>
+      <p>Position: <strong>${escapeHtml(params.jobTitle)}</strong><br/>Status: <strong>${escapeHtml(params.status)}</strong></p>
+      <p>${escapeHtml(params.message)}</p>
+    </div>
+  `;
+  const text = `${params.jobTitle} (${params.status}): ${params.message}`;
+
+  return sendTransactionalEmail({
+    to: params.to,
+    subject,
+    html,
+    text,
+    templateKey: 'recruitment_update',
+    idempotencyKey: params.idempotencyKey,
   });
 }
 
@@ -208,6 +604,7 @@ export async function sendNewDeviceSecurityAlert(params: {
     subject,
     html,
     text,
+    templateKey: 'new_device_security_alert',
   });
 }
 
@@ -256,6 +653,6 @@ export async function sendUserOtpEmail(params: {
     subject,
     html,
     text,
+    templateKey: 'user_otp',
   });
 }
-

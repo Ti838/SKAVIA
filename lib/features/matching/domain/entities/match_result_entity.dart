@@ -10,10 +10,11 @@ class MatchResultEntity {
   final String workerProfileId;
   final double matchScore; // Overall score (0.00 - 100.00)
   final int rankPosition; // 1, 2, 3...
-  final double skillScore; // 0 - 100 (Weight: 40%)
+  final double skillScore; // 0 - 100 (Weight: 35% with experience, 40% baseline)
   final double distanceScore; // 0 - 100 (Weight: 25%)
-  final double ratingScore; // 0 - 100 (Weight: 20%)
+  final double ratingScore; // 0 - 100 (Weight: 15% with experience, 20% baseline)
   final double rateScore; // 0 - 100 (Weight: 15%)
+  final double experienceScore; // 0 - 100 (Weight: 10%)
 
   // Flattened candidate profile metadata for rich UI representation
   final String workerName;
@@ -23,6 +24,7 @@ class MatchResultEntity {
   final double hourlyRate;
   final double rating;
   final int completedJobs;
+  final int yearsExperience;
   final bool isVerified;
   final List<String> skills;
 
@@ -36,6 +38,7 @@ class MatchResultEntity {
     this.distanceScore = 0.0,
     this.ratingScore = 0.0,
     this.rateScore = 0.0,
+    this.experienceScore = 0.0,
     required this.workerName,
     this.avatarUrl,
     required this.tradeTitle,
@@ -43,6 +46,7 @@ class MatchResultEntity {
     required this.hourlyRate,
     this.rating = 0.0,
     this.completedJobs = 0,
+    this.yearsExperience = 0,
     this.isVerified = false,
     this.skills = const [],
   });
@@ -63,6 +67,7 @@ class MatchResultEntity {
       distanceScore: (map['distance_score'] as num?)?.toDouble() ?? 0.0,
       ratingScore: (map['rating_score'] as num?)?.toDouble() ?? 0.0,
       rateScore: (map['rate_score'] as num?)?.toDouble() ?? 0.0,
+      experienceScore: (map['experience_score'] as num?)?.toDouble() ?? 0.0,
       workerName: map['worker_name']?.toString() ?? 'Specialist',
       avatarUrl: map['avatar_url']?.toString(),
       tradeTitle: map['trade_title']?.toString() ?? 'Specialist',
@@ -70,6 +75,7 @@ class MatchResultEntity {
       hourlyRate: (map['hourly_rate'] as num?)?.toDouble() ?? 0.0,
       rating: safeRating,
       completedJobs: (map['completed_jobs'] as num?)?.toInt() ?? 0,
+      yearsExperience: (map['years_experience'] as num?)?.toInt() ?? 0,
       isVerified:
           map['is_verified'] == true ||
           map['verification_status']?.toString().toLowerCase() == 'verified',
@@ -92,12 +98,14 @@ class MatchResultEntity {
       'distance_score': distanceScore,
       'rating_score': ratingScore,
       'rate_score': rateScore,
+      'experience_score': experienceScore,
       'worker_name': workerName,
       'trade_title': tradeTitle,
       'location': location,
       'hourly_rate': hourlyRate,
       'rating_average': rating,
       'completed_jobs': completedJobs,
+      'years_experience': yearsExperience,
       'is_verified': isVerified,
     };
   }

@@ -124,7 +124,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   summary.hasWorker)) {
             final activeMode = summary.hasWorker
                 ? 'worker'
-                : (summary.hasEnterprise ? 'enterprise' : 'customer');
+                : (summary.hasEnterprise ? 'business' : 'customer');
             LocalCacheService.instance.put(
               AppConstants.userModeStorageKey,
               activeMode,

@@ -116,7 +116,17 @@ class _AddressEditorSheetState extends State<AddressEditorSheet> {
     if (!_formKey.currentState!.validate() || _isSaving) return;
     setState(() => _isSaving = true);
     await widget.controller.loadCurrentUserIfNeeded();
-    final userId = widget.controller.profile?.id ?? 'guest';
+    final userId = widget.controller.profile?.id ?? '';
+    if (userId.isEmpty || userId == 'guest') {
+      if (mounted) {
+        setState(() => _isSaving = false);
+        UiFeedbackHelper.showError(
+          context,
+          'Please sign in to save service addresses.',
+        );
+      }
+      return;
+    }
     final rawPhone = _recipientPhoneController.text.trim();
     final newAddr = UserAddressModel(
       id: widget.editAddress?.id ?? UuidUtil.generateUuidV4(),

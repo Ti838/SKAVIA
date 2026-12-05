@@ -131,6 +131,7 @@ export interface AdminSessionRecord {
   device_label: string | null;
   permission_version_snapshot: number;
   step_up_expires_at: string | null;
+  is_revoked?: boolean;
   revoked_at: string | null;
   revoked_by: string | null;
   created_at: string;
@@ -231,6 +232,8 @@ export interface ProjectSummaryItem {
       worker_name: string;
       role_in_team: string;
       is_team_leader: boolean;
+      allocation_type?: 'PERCENTAGE' | 'FIXED_AMOUNT';
+      allocation_value?: number;
     }>;
   }>;
   tasks: Array<{
@@ -379,6 +382,208 @@ export interface FinanceLedgerSnapshot {
     notes: string | null;
     created_at: string;
   }>;
+  receipts: Array<{
+    receipt_id: string;
+    payment_id: string;
+    receipt_number: string;
+    client_id: string;
+    client_name: string;
+    amount_bdt: number;
+    currency: string;
+    payment_method: string;
+    gateway_tx_id: string;
+    status: string;
+    email_delivery_status: string | null;
+    paid_at: string;
+  }>;
+  creditNotes: Array<{
+    credit_note_id: string;
+    refund_request_id: string;
+    payment_id: string;
+    credit_note_number: string;
+    client_id: string;
+    refund_amount: number;
+    currency: string;
+    gateway_refund_id: string | null;
+    reason: string | null;
+    issued_at: string;
+  }>;
+}
+
+export interface SupportTicketItem {
+  ticket_id: string;
+  ticket_number: string;
+  requester_id: string;
+  requester_name: string;
+  requester_email: string | null;
+  requester_role: string;
+  category: string;
+  priority: string;
+  subject: string;
+  description: string;
+  attachment_urls: string[];
+  status: string;
+  assigned_to: string | null;
+  assigned_to_name: string | null;
+  branch_id: string | null;
+  service_request_id: string | null;
+  project_id: string | null;
+  escalated_to_admin: boolean;
+  first_response_at: string | null;
+  resolved_at: string | null;
+  closed_at: string | null;
+  reopened_count: number;
+  created_at: string;
+  updated_at: string;
+  messages: Array<{
+    message_id: string;
+    sender_id: string;
+    sender_role: string;
+    is_internal_note: boolean;
+    body: string;
+    attachment_urls: string[];
+    created_at: string;
+  }>;
+}
+
+export interface ContactInquiryItem {
+  inquiry_id: string;
+  name: string;
+  contact: string;
+  inquiry_type: string;
+  branch_code: string;
+  message: string;
+  status: string;
+  created_at: string;
+}
+
+export interface DepartmentItem {
+  department_id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  head_user_id: string | null;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface JobPostingItem {
+  posting_id: string;
+  department_id: string | null;
+  department_name: string | null;
+  branch_id: string | null;
+  title: string;
+  employment_type: string;
+  location: string;
+  description: string;
+  requirements: string | null;
+  status: string;
+  created_at: string;
+}
+
+export interface JobApplicationItem {
+  application_id: string;
+  posting_id: string;
+  posting_title: string;
+  applicant_name: string;
+  applicant_email: string;
+  applicant_phone: string | null;
+  resume_url: string | null;
+  cover_note: string | null;
+  stage: string;
+  review_notes: string | null;
+  created_at: string;
+}
+
+export interface StaffInvitationItem {
+  invitation_id: string;
+  application_id: string | null;
+  full_name: string;
+  email: string;
+  department_id: string | null;
+  department_name: string | null;
+  branch_id: string | null;
+  designation: string;
+  staff_role: string;
+  employment_type: string;
+  status: string;
+  delivery_status: string;
+  delivery_error: string | null;
+  expires_at: string;
+  sent_at: string | null;
+  activated_at: string | null;
+  created_at: string;
+}
+
+export interface StaffProfileItem {
+  staff_id: string;
+  user_id: string;
+  employee_code: string;
+  full_name: string;
+  email: string | null;
+  phone: string | null;
+  department_id: string | null;
+  department_name: string | null;
+  branch_id: string | null;
+  designation: string;
+  staff_role: string;
+  employment_type: string;
+  employment_status: string;
+  joined_at: string;
+  terminated_at: string | null;
+  termination_reason: string | null;
+}
+
+export interface StaffLeaveItem {
+  leave_id: string;
+  staff_id: string;
+  employee_code: string;
+  staff_name: string;
+  leave_type: string;
+  start_date: string;
+  end_date: string;
+  reason: string;
+  status: string;
+  decision_notes: string | null;
+  created_at: string;
+}
+
+export interface HrOverviewSnapshot {
+  departments: DepartmentItem[];
+  postings: JobPostingItem[];
+  applications: JobApplicationItem[];
+  invitations: StaffInvitationItem[];
+  staff: StaffProfileItem[];
+  leaveRequests: StaffLeaveItem[];
+  attendance: Array<{
+    attendance_id: string;
+    staff_id: string;
+    employee_code: string;
+    staff_name: string;
+    work_date: string;
+    check_in_at: string;
+    check_out_at: string | null;
+    status: string;
+    notes: string | null;
+  }>;
+  schedules: Array<{
+    schedule_id: string;
+    staff_id: string;
+    shift_date: string;
+    start_time: string;
+    end_time: string;
+    location: string;
+    notes: string | null;
+  }>;
+  announcements: Array<{
+    announcement_id: string;
+    title: string;
+    body: string;
+    department_id: string | null;
+    priority: string;
+    is_active: boolean;
+    created_at: string;
+  }>;
 }
 
 export interface AuditLogEntry {
@@ -424,6 +629,16 @@ export interface DashboardMetrics {
     volumeBdt: number;
   }>;
   recentAuditLogs: AuditLogEntry[];
+}
+
+export interface AdminNotificationRecord {
+  id: string;
+  user_id: string;
+  title: string;
+  body: string;
+  category: string;
+  is_read: boolean;
+  created_at: string;
 }
 
 export interface AuditWriteInput {
@@ -521,6 +736,7 @@ export interface AdminRepository {
       revoked_at: string | null;
     }>
   ): Promise<AdminInvitationRecord>;
+  claimInvitationForSetup(invitationId: string): Promise<boolean>;
   activateInvitedAdmin(input: {
     invitationId: string;
     userId: string;
@@ -578,7 +794,7 @@ export interface AdminRepository {
   // Customers & Workers
   listCustomers(filters: { branchFilter: string[] | null; customerType?: string; search?: string }): Promise<CustomerDirectoryItem[]>;
   updateCustomer(customerId: string, patch: { fullName?: string; location?: string; accountStatus?: string }): Promise<CustomerDirectoryItem>;
-  listWorkers(filters: { branchFilter: string[] | null; verificationStatus?: string; search?: string }): Promise<WorkerDirectoryItem[]>;
+  listWorkers(filters: { branchFilter: string[] | null; verificationStatus?: string; search?: string; workerProfileId?: string }): Promise<WorkerDirectoryItem[]>;
   updateWorker(workerProfileId: string, action: 'suspend' | 'reactivate' | 'assign_branch', branchId?: string): Promise<WorkerDirectoryItem>;
 
   // Verifications
@@ -588,17 +804,78 @@ export interface AdminRepository {
   createVerificationSignedUrl(fileUrlOrPath: string): Promise<string>;
 
   // Bookings & Turnkey Teams
-  listBookings(filters: { branchFilter: string[] | null; status?: string }): Promise<BookingListItem[]>;
+  listBookings(filters: { branchFilter: string[] | null; status?: string; bookingId?: string }): Promise<BookingListItem[]>;
   updateBooking(bookingId: string, patch: { action: 'assign_worker' | 'reschedule' | 'cancel' | 'complete'; workerProfileId?: string; scheduledAt?: string; reason: string; actorUserId: string }): Promise<BookingListItem>;
   listProjects(branchFilter: string[] | null): Promise<ProjectSummaryItem[]>;
+  updateProjectTaskStatus(input: { taskId: string; status: string; revisionNotes?: string }): Promise<void>;
+  listNotifications(limit?: number): Promise<AdminNotificationRecord[]>;
+  sendBroadcastNotification(input: {
+    targetMode: 'all' | 'role' | 'user';
+    targetRole?: 'Customer' | 'Worker' | 'Business Client';
+    targetUserId?: string;
+    title: string;
+    body: string;
+    category: string;
+    actionRoute?: string;
+  }): Promise<{ sentCount: number }>;
   assembleProjectTeam(input: {
     projectId: string;
     teamName: string;
-    members: Array<{ workerProfileId: string; roleInTeam: string; isTeamLeader: boolean }>;
+    actorUserId?: string;
+    expectedPoolBdt?: number;
+    members: Array<{
+      workerProfileId: string;
+      roleInTeam: string;
+      isTeamLeader: boolean;
+      allocationType?: 'PERCENTAGE' | 'FIXED_AMOUNT';
+      allocationValue?: number;
+    }>;
     initialTasks: Array<{ title: string; description?: string; priority: 'Low' | 'Medium' | 'High'; deadline?: string; assignedWorkerProfileId?: string }>;
   }): Promise<ProjectSummaryItem>;
 
-  // Disputes
+  // HR, Recruitment, Staff & Departments
+  getHrOverview(): Promise<HrOverviewSnapshot>;
+  createDepartment(input: { code: string; name: string; description?: string }): Promise<DepartmentItem>;
+  createJobPosting(input: {
+    departmentId?: string | null;
+    branchId?: string | null;
+    title: string;
+    employmentType: 'FullTime' | 'PartTime' | 'Contract' | 'Intern';
+    location: string;
+    description: string;
+    requirements?: string;
+    status: 'Draft' | 'Published' | 'Closed';
+    createdBy: string;
+  }): Promise<JobPostingItem>;
+  updateJobApplicationStage(input: {
+    applicationId: string;
+    stage: 'Applied' | 'Shortlisted' | 'Interview' | 'Offered' | 'Hired' | 'Rejected';
+    reviewNotes?: string;
+    actorUserId: string;
+  }): Promise<JobApplicationItem>;
+  createStaffInvitation(input: {
+    applicationId?: string | null;
+    fullName: string;
+    email: string;
+    departmentId?: string | null;
+    branchId?: string | null;
+    designation: string;
+    staffRole: 'Staff' | 'HR Manager' | 'Support Agent' | 'Finance Officer' | 'Operations Coordinator' | 'Team Leader';
+    employmentType: 'FullTime' | 'PartTime' | 'Contract' | 'Intern';
+    expiresInHours: number;
+    invitedBy: string;
+    invitedByName: string;
+    activationOrigin: string;
+  }): Promise<{ invitation: StaffInvitationItem; emailStatus: string; manualActivationUrl?: string }>;
+  decideLeaveRequest(input: {
+    leaveId: string;
+    status: 'Approved' | 'Rejected';
+    decisionNotes?: string;
+    actorUserId: string;
+  }): Promise<StaffLeaveItem>;
+  offboardStaff(input: { staffId: string; reason: string; actorUserId: string }): Promise<StaffProfileItem>;
+
+  // Disputes & Support Desk
   listDisputes(filters: { branchFilter: string[] | null; status?: string }): Promise<DisputeItem[]>;
   resolveDispute(input: {
     disputeId: string;
@@ -608,6 +885,25 @@ export interface AdminRepository {
     noteType: 'Internal' | 'Decision' | 'RefundRecommendation';
     recommendedRefundAmount?: number;
   }): Promise<DisputeItem>;
+  listSupportTickets(filters: {
+    branchFilter: string[] | null;
+    status?: string;
+    priority?: string;
+    requesterRole?: string;
+    search?: string;
+  }): Promise<SupportTicketItem[]>;
+  mutateSupportTicket(input: {
+    ticketId: string;
+    actorUserId: string;
+    status?: 'OPEN' | 'ASSIGNED' | 'IN_PROGRESS' | 'WAITING_FOR_USER' | 'RESOLVED' | 'CLOSED';
+    priority?: 'Low' | 'Medium' | 'High' | 'Urgent';
+    assignedTo?: string | null;
+    escalate?: boolean;
+    replyBody?: string;
+    isInternalNote?: boolean;
+  }): Promise<SupportTicketItem>;
+  listContactInquiries(filters: { branchFilter?: string[] | null; status?: string }): Promise<ContactInquiryItem[]>;
+  updateContactInquiryStatus(inquiryId: string, status: string): Promise<ContactInquiryItem>;
 
   // Services & Finance
   getServiceTaxonomy(): Promise<ServiceTaxonomyItem>;

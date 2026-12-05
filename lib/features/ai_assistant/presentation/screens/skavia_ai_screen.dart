@@ -58,7 +58,7 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
   final List<Map<String, dynamic>> _quickSuggestions = [
     {'icon': Icons.ac_unit, 'label': 'AC Repair in Gulshan'},
     {'icon': Icons.flash_on, 'label': 'Emergency Electrician'},
-    {'icon': Icons.code, 'label': 'Build Flutter App'},
+    {'icon': Icons.videocam_rounded, 'label': 'CCTV & POS Network Setup'},
     {'icon': Icons.plumbing, 'label': 'Fix bathroom pipe'},
   ];
 

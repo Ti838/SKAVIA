@@ -30,9 +30,8 @@ class _AboutSkaviaScreenState extends State<AboutSkaviaScreen> {
       widget.updateProvider ?? AppUpdateProvider.instance;
 
   static const List<(String, String)> _branches = [
-    ('TECH', 'SKAVIA Technical'),
     ('HOME', 'SKAVIA Home'),
-    ('CORP', 'SKAVIA Corporate'),
+    ('TECH', 'SKAVIA Technical'),
     ('AGRI', 'SKAVIA Agriculture'),
     ('LOGI', 'SKAVIA Logistics'),
     ('DIGI', 'SKAVIA Digital'),

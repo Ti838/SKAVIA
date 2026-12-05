@@ -1,0 +1,19 @@
+sequenceDiagram
+    autonumber
+    actor Sender as Client / Specialist
+    actor Recipient
+    participant App as Flutter App
+    participant DB as Supabase PG (conversations, messages, fcm_tokens)
+    participant PushFn as Edge: send-push-notification
+    participant FCM as Firebase Cloud Messaging
+
+    Sender->>App: Tap Message on WorkerProfileDetailScreen
+    App->>DB: Resolve worker_profiles.user_id (targetUserId)
+    App->>DB: getOrCreateConversation (verified by can_users_converse RLS)
+    Sender->>App: Send text or image attachment
+    App->>DB: INSERT INTO messages -> throws & reverts on error (no fake success)
+    App->>PushFn: Invoke send-push-notification {recipient_user_id, title, body}
+    PushFn->>DB: Check users.notification_preferences.push_enabled & active fcm_tokens
+    PushFn->>FCM: Send FCM v1 message -> triggers foreground/background alert
+    DB-->>App: Realtime stream delivers message to Recipient ChatRoomScreen
+    App->>DB: Recipient calls markMessagesAsRead (only recipient can update is_read via trigger & RLS)

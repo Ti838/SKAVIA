@@ -8,6 +8,7 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/skavia_badge.dart';
 import '../../../navigation/data/repositories/dashboard_repository.dart';
+import '../../../team_project/presentation/widgets/create_project_dialog.dart';
 
 /// Role-specific operational dashboard for Business Client & Organization workspaces.
 /// Strictly renders real Supabase project & requirement counts with honest empty states.
@@ -124,13 +125,22 @@ class BusinessDashboardView extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: AppButton(
-                      text: l10n.businessBrowseServices,
+                      text: isBn ? 'নতুন প্রজেক্ট' : 'Start Project',
                       variant: AppButtonVariant.outline,
-                      onPressed: onSelectServicesTab,
+                      onPressed: () => CreateProjectDialog.show(context),
                       height: 44,
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: onSelectServicesTab,
+                  icon: const Icon(Icons.explore_outlined, size: 17),
+                  label: Text(l10n.businessBrowseServices),
+                ),
               ),
             ],
           ),
@@ -196,6 +206,14 @@ class BusinessDashboardView extends StatelessWidget {
                     color: tokens.secondaryText,
                   ),
                 ),
+                if (stats.projects.isEmpty) ...[
+                  const SizedBox(height: 12),
+                  ElevatedButton.icon(
+                    onPressed: () => CreateProjectDialog.show(context),
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    label: Text(isBn ? 'প্রথম প্রজেক্ট তৈরি করুন' : 'Create Project'),
+                  ),
+                ],
               ],
             ),
           )

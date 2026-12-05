@@ -1,0 +1,11 @@
+flowchart LR
+    Worker["Worker Account"] --> Upload["Upload NID, Photo & Certificates"]
+    Upload --> Storage["Private Storage (user-profiles / verification-documents)"]
+    Storage --> Meta["Record Ownership in public.file_metadata"]
+    Upload --> VerRow["INSERT / UPSERT public.verifications (Pending)"]
+    VerRow --> Queue["Branch-Scoped Admin VerificationsScreen"]
+    Queue --> SignedUrl["Generate Time-Limited Signed URL via Service Role"]
+    SignedUrl --> Inspect["Inspect Legibility & Background Review"]
+    Inspect --> Decision{"Decision"}
+    Decision -->|"Approved"| Verified["worker_profiles.verification_status = Verified + Unlock Job Acceptance"]
+    Decision -->|"Rejected"| Rejected["verification_status = Rejected + Review Notes Sent"]

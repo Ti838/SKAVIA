@@ -22,7 +22,7 @@ const EXTENDED_FAQS: CategorizedFaq[] = [
     category: 'general',
     categoryLabelEn: 'General & Safety',
     qEn: 'What makes SKAVIA different from other listing platforms?',
-    aEn: 'Unlike unmonitored freelancer directories, SKAVIA operates as a single accountable enterprise across 8 specialized branches. We biometrically verify every technician, mandate physical arrival OTP handshakes, lock client funds in atomic escrow, and take 100% organizational responsibility for the completed work.',
+    aEn: 'Unlike unmonitored freelancer directories, SKAVIA operates as a coordinated platform across 8 specialization branches. We review technician NID and skills, mandate 4-digit arrival OTP handshakes, verify online payments via SSLCommerz, and track every booking with audit logs.',
   },
   {
     category: 'otp',
@@ -33,26 +33,26 @@ const EXTENDED_FAQS: CategorizedFaq[] = [
   {
     category: 'escrow',
     categoryLabelEn: 'Escrow & Billing',
-    qEn: 'How does the 90/10 escrow financial protection work?',
-    aEn: 'When you confirm a booking, your payment is held safely in atomic bank escrow. It is never paid directly upfront to the technician. Only after the service is physically completed and you inspect and sign off on the app, 90% is released directly to the specialist’s wallet, while 10% covers platform operations and insurance.',
+    qEn: 'How does the 85/15 payment split and OTP protection work?',
+    aEn: 'When you confirm a booking, your online checkout is verified server-side via SSLCommerz with 0% extra surcharge. Only after completion and Job OTP verification is 85% allocated to the specialist’s ledger balance, while 15% funds platform operations, verification, and dispute review.',
   },
   {
     category: 'general',
     categoryLabelEn: 'General & Safety',
-    qEn: 'What happens if household equipment or property is damaged?',
-    aEn: 'Every verified SKAVIA service is covered under our comprehensive property damage protection. If any accidental damage occurs during technical operations, submit a report with photos through the app or call our emergency desk at +880 9612-SKAVIA. Our central dispatch team initiates inspection and covers certified repairs.',
+    qEn: 'How are disputes or property damage incidents handled?',
+    aEn: 'If any operational issue or accidental damage occurs during a service, submit a structured dispute or complaint with photos directly through the mobile app or support desk (timonbiswas33@gmail.com). Branch moderators review evidence under Maker-Checker oversight and escrow settlement can be held or refunded accordingly.',
   },
   {
     category: 'workers',
     categoryLabelEn: 'Specialists & Payouts',
     qEn: 'How much do skilled technicians earn and when are they paid?',
-    aEn: 'SKAVIA field specialists earn 90% of the gross order value—the highest fair-compensation rate in Bangladesh. Settlements are transferred weekly directly to the technician’s bank account or bKash / Nagad wallet with zero hidden deductions.',
+    aEn: 'SKAVIA field specialists earn 85% of the gross order value—the fair transparent standard across all bookings. Payout requests are currently processed manually under Finance Maker-Checker review to bank accounts or bKash/Nagad wallets while automated disbursement APIs remain unconfigured.',
   },
   {
     category: 'corporate',
     categoryLabelEn: 'Corporate Contracts',
     qEn: 'Can corporate clients book multi-trade teams for commercial facilities?',
-    aEn: 'Yes. Through SKAVIA Business and SKAVIA Construction, enterprise clients commission turnkey teams (carpenters, electricians, HVAC engineers, masons) overseen by a designated on-site Team Leader, with milestone-based escrow contracts and official NBR VAT invoices.',
+    aEn: 'Yes. Through SKAVIA Business and SKAVIA Construction, enterprise clients commission turnkey teams (carpenters, electricians, HVAC engineers, masons) overseen by a designated on-site Team Leader, with milestone-based escrow contracts and downloadable digital invoices.',
   },
 ];
 
@@ -104,7 +104,7 @@ export function FaqScreen() {
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search FAQs (e.g. OTP, Escrow, Warranty, Damage, Payout)..."
+                  placeholder="Search FAQs (e.g. OTP, Escrow, Verification, Dispute, Payout)..."
                   className={`w-full pl-11 pr-4 py-3 rounded-2xl border text-xs sm:text-sm outline-none transition ${
                     t.dark
                       ? 'bg-slate-900 border-slate-800 text-white placeholder-slate-500 focus:border-[#15E7CA]'

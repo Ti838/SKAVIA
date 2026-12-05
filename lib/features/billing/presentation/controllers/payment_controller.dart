@@ -85,6 +85,7 @@ class PaymentController extends ChangeNotifier {
     required String clientId,
     String? serviceRequestId,
     String? projectId,
+    String? milestoneId,
     required String preferredChannel,
     String serviceTitle = 'SKAVIA On-Demand Service',
     String? idempotencyKey,
@@ -101,6 +102,7 @@ class PaymentController extends ChangeNotifier {
       final result = await _gatewayService.createServerSession(
         serviceRequestId: serviceRequestId,
         projectId: projectId,
+        milestoneId: milestoneId,
         preferredChannel: preferredChannel,
         serviceTitle: serviceTitle,
         idempotencyKey: idempotencyKey,

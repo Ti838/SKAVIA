@@ -8,6 +8,7 @@ const ADMIN_ROUTES_PREFIXES = [
   '/customers',
   '/disputes',
   '/finance',
+  '/notifications',
   '/releases',
   '/reports',
   '/security',
@@ -17,9 +18,13 @@ const ADMIN_ROUTES_PREFIXES = [
   '/workers',
   '/activate',
   '/access-denied',
-  '/customer-portal',
-  '/business-portal',
-  '/worker-console',
+  '/super-admin',
+  '/company-admin',
+  '/branch-manager',
+  '/system-admin',
+  '/hr',
+  '/staff',
+  '/support',
 ];
 
 // Admin routes that match exactly or with admin sub-paths, without colliding with public branch pages
@@ -56,16 +61,29 @@ export function middleware(req: NextRequest) {
   }
 
   const host = extractHost(req);
-  const publicHost = (process.env.NEXT_PUBLIC_PUBLIC_HOST || 'www.skavia.com').toLowerCase();
-  const superadminHost = (process.env.NEXT_PUBLIC_SUPERADMIN_HOST || 'superadmin.skavia.com').toLowerCase();
-  const adminHost = (process.env.NEXT_PUBLIC_ADMIN_HOST || 'admin.skavia.com').toLowerCase();
+  const publicHost = (
+    process.env.NEXT_PUBLIC_PUBLIC_HOST ||
+    process.env.ADMIN_PORTAL_PUBLIC_HOST ||
+    ''
+  ).toLowerCase();
+  const superadminHost = (
+    process.env.NEXT_PUBLIC_SUPERADMIN_HOST ||
+    process.env.ADMIN_PORTAL_SUPERADMIN_HOST ||
+    ''
+  ).toLowerCase();
+  const adminHost = (
+    process.env.NEXT_PUBLIC_ADMIN_HOST ||
+    process.env.ADMIN_PORTAL_INTERNAL_HOST ||
+    ''
+  ).toLowerCase();
 
   const isPublicHost =
-    host === publicHost || host === 'skavia.com' || host.startsWith('www.');
+    (Boolean(publicHost) && host === publicHost) || host.startsWith('www.');
   const isSuperAdminHost =
-    host === superadminHost || host.startsWith('superadmin.');
+    (Boolean(superadminHost) && host === superadminHost) ||
+    host.startsWith('superadmin.');
   const isAdminHost =
-    host === adminHost || host.startsWith('admin.');
+    (Boolean(adminHost) && host === adminHost) || host.startsWith('admin.');
 
   // Strict Public Website Domain: forbid all internal admin routes & APIs
   if (isPublicHost) {
@@ -110,8 +128,25 @@ export function middleware(req: NextRequest) {
     if (
       pathname.startsWith('/admins') ||
       pathname.startsWith('/security') ||
-      pathname.startsWith('/releases')
+      pathname.startsWith('/releases') ||
+      pathname.startsWith('/super-admin') ||
+      pathname.startsWith('/system-admin') ||
+      pathname.startsWith('/api/admin/admins') ||
+      pathname.startsWith('/api/admin/invitations') ||
+      pathname.startsWith('/api/admin/security') ||
+      pathname.startsWith('/api/admin/releases')
     ) {
+      if (pathname.startsWith('/api/admin')) {
+        return NextResponse.json(
+          {
+            error: {
+              code: 'SUPERADMIN_SURFACE_REQUIRED',
+              message: 'This administrative endpoint is restricted to the Super Admin portal.',
+            },
+          },
+          { status: 403 }
+        );
+      }
       return NextResponse.redirect(new URL('/access-denied?reason=superadmin-only', req.url));
     }
     const res = NextResponse.next();

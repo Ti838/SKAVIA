@@ -97,6 +97,7 @@ class _LiveJobFeedScreenState extends State<LiveJobFeedScreen> {
       final fetched = await _dataSource.fetchOpenRequirements(
         limit: _pageSize,
         offset: 0,
+        currentUserId: _safeCurrentUser()?.uid,
       );
       if (mounted) {
         setState(() {

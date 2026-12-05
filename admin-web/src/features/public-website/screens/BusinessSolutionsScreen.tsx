@@ -169,7 +169,7 @@ export function BusinessSolutionsScreen() {
                       Official VAT Tax Invoices
                     </h3>
                     <p className={`text-xs leading-relaxed ${t.textSecondary}`}>
-                      Fully compliant automated NBR corporate tax invoicing with Mushak documentation.
+                      Digital platform receipts and milestone settlement audit trails.
                     </p>
                   </div>
 

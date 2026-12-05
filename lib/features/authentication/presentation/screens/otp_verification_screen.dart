@@ -191,6 +191,8 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
     final success = await _authController.verifyPhoneOtp(
       otp,
       fullName: widget.fullName,
+      phoneNumber: widget.phoneNumber,
+      emailAddress: widget.email,
     );
 
     if (!mounted) return;
@@ -210,7 +212,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   }
 
   Future<void> _onVerificationSuccess() async {
-    AuthRemoteDataSource.latestSentOtp = null;
     AuthRemoteDataSource.latestDeliveryChannel = null;
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -236,9 +237,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
           profile?['active_mode']?.toString() ??
           LocalCacheService.instance
               .get('${AppConstants.userModeStorageKey}_${user.uid}')
-              ?.toString() ??
-          LocalCacheService.instance
-              .get(AppConstants.userModeStorageKey)
               ?.toString();
     }
     if (!mounted) return;
@@ -403,90 +401,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
-
-                    // Free Instant Verification Helper Chip (Auto-fill support)
-                    Builder(
-                      builder: (context) {
-                        final activeOtp = AuthRemoteDataSource.latestSentOtp;
-                        if (activeOtp == null || activeOtp.isEmpty) {
-                          return const SizedBox.shrink();
-                        }
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 16),
-                          child: InkWell(
-                            onTap: () {
-                              for (
-                                int i = 0;
-                                i < _pinLength && i < activeOtp.length;
-                                i++
-                              ) {
-                                _controllers[i].text = activeOtp[i];
-                              }
-                              setState(() {});
-                              if (_currentOtp.length == _pinLength) {
-                                _handleVerify();
-                              }
-                            },
-                            borderRadius: BorderRadius.circular(12),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 10,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.primaryRoyal.withValues(
-                                  alpha: 0.08,
-                                ),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: AppColors.primaryRoyal.withValues(
-                                    alpha: 0.25,
-                                  ),
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(
-                                    Icons.mark_email_read_outlined,
-                                    size: 18,
-                                    color: AppColors.primaryRoyal,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    'Code: $activeOtp',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.primaryRoyal,
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 3,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.primaryRoyal,
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: const Text(
-                                      'Auto-Fill',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
 
                     OtpPinInputRow(
                       pinLength: _pinLength,

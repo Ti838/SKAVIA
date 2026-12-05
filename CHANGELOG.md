@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.2.0] - 2026-12-04
+
+### Added
+- **Migration 17 & Complete Backend Hardening:** Added `public.requirement_analyses`, `public.file_metadata`, `worker_profiles` payout destination columns, strict `reviews` uniqueness and `reputations.completed_jobs` trigger synchronization, chat participant validation (`can_users_converse`), message immutability & recipient read-receipt protection (`fn_protect_message_immutable_fields`), and hourly `pg_cron` challenge cleanup (`skavia_purge_expired_challenges_hourly`).
+- **Push Notification Pipeline:** Added `send-push-notification` Edge Function (`supabase/functions/send-push-notification/index.ts`), integrated `firebase_messaging` (`^15.1.3`) and `FcmPushService` (`fcm_tokens` upsert + foreground/background message handling).
+- **Skill-Based AI Matching:** Persisted `requirement_skills` and `requirement_analyses` from `PostRequirementScreen` / `CustomerRemoteDataSource`, fetched live `worker_skills`, and scored real skill overlap in `MatchingScoringEngine`.
+- **20 Verified Mermaid Diagrams & Complete Engineering Documentation:** Added full organization/legal drafts (`docs/organization/*`, `docs/legal/*`), branding/schema/API/security/storage/workflow/operations docs, and 20 `.mmd` diagrams (`docs/diagrams/`).
+
+### Changed
+- **Admin Web Security & Portal Boundaries:** Tightened `assertAuthorized` to block `targetBranchId: null` on Branch Manager mutations, enforced branch scoping in `/api/admin/services`, `/api/admin/finance/approvals`, `/api/admin/finance/payouts/[id]/settle`, and `runReconciliation()`, moved end-user portals out of AdminShell into `(user-portal)`, and flagged manual payout mode as `AUTO_PAYOUT_UNCONFIGURED`.
+- **Flutter Real Backend Sync & Error Propagation:** Fixed `ChatRemoteDataSource` silent catches, resolved `worker_profiles.user_id` on `WorkerProfileDetailScreen`, reverted optimistic failures cleanly in `ProjectDashboardScreen`, wired `ProjectShowcaseScreen` task progress, populated `TeamDiscoveryScreen` filters dynamically from Supabase `skills`, logged uploads into `file_metadata`, and renamed `SimulatedCheckoutScreen` to `CheckoutEscrowScreen`.
+- **Brand, Domain & Claim Normalization:** Harmonized `85% specialist / 15% fee` splits across all web & mobile copy, replaced unowned `.com` defaults with env-driven hosts, removed unverified helpline/address/certificate claims, aligned `AndroidManifest.xml`, `Info.plist`, `web/manifest.json`, and Flutter/Next dark surface tokens.
+
+### Removed
+- Executed audited Stage B cleanup: removed stale `supabase/schema/`, duplicate docs, unused mock/audio files, unused `LanguageSwitcher.tsx`, `app_role_mode.dart`, 42 verified unused `.dart` files, and build caches (`docs/maintenance/REMOVED_FILES.md`).
+
+---
+
 ## [1.1.0] - 2026-11-20
 
 ### Added

@@ -1,0 +1,10 @@
+flowchart TD
+    Start["Customer or Worker Files Dispute"] --> DisputeRow["disputes (status = Open)"]
+    DisputeRow --> Review["Branch-Scoped Admin Reviews Evidence + Chat Logs"]
+    Review --> Outcome{"Resolution Decision"}
+    Outcome -->|"Dismissed"| CloseNoRefund["status = Dismissed + audit_logs"]
+    Outcome -->|"Resolved (No Refund)"| CloseDone["status = Resolved + Escrow Unfrozen"]
+    Outcome -->|"Resolved + RefundRecommendation"| QueueRefund["Create refund_requests + approval_requests (REFUND_APPROVAL)"]
+    QueueRefund --> MakerChecker["Different Authorized Checker Approves with Step-Up MFA"]
+    MakerChecker --> GatewayRefund["SSLCommerz Refund API (when bank_tran_id & store credentials configured)"]
+    GatewayRefund --> AuditRecon["Record refund_audit_logs + Branch-Scoped runReconciliation()"]

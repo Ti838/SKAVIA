@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     template: '%s | SKAVIA BD',
   },
   description:
-    'Official SKAVIA BD Platform — On-demand technical, residential, and corporate workforce operations in Bangladesh with Haversine dispatch, cryptographic 4-digit OTP, atomic 85/15 escrow, and zero-trust governance.',
+    'Official SKAVIA BD Platform — On-demand technical, residential, and corporate workforce operations in Bangladesh with Haversine dispatch, cryptographic 4-digit OTP, 85/15 payment split, and zero-trust governance.',
   keywords: [
     'SKAVIA',
     'SKAVIA BD',
@@ -39,7 +39,7 @@ export const metadata: Metadata = {
     'home repair services bd',
     'verified skilled workers',
   ],
-  authors: [{ name: 'SKAVIA Technologies' }],
+  authors: [{ name: 'SKAVIA' }],
   creator: 'SKAVIA',
   publisher: 'SKAVIA BD',
   alternates: {
@@ -64,7 +64,7 @@ export const metadata: Metadata = {
     siteName: 'SKAVIA BD',
     images: [
       {
-        url: '/images/skavia_logo.png',
+        url: '/images/skavia-logo.png',
         width: 512,
         height: 512,
         alt: 'SKAVIA BD Official Logo',
@@ -78,7 +78,7 @@ export const metadata: Metadata = {
     title: 'SKAVIA BD | Official Skilled Workforce Platform',
     description:
       'Official SKAVIA BD Platform — On-demand technical, residential, and corporate operations in Bangladesh.',
-    images: ['/images/skavia_logo.png'],
+    images: ['/images/skavia-logo.png'],
   },
   icons: {
     icon: [
@@ -133,7 +133,7 @@ export default function RootLayout({
                 '@type': 'Organization',
                 name: 'SKAVIA BD',
                 url: 'https://skavia-bd.vercel.app',
-                logo: 'https://skavia-bd.vercel.app/images/skavia_logo.png',
+                logo: 'https://skavia-bd.vercel.app/images/skavia-logo.png',
               },
             }),
           }}

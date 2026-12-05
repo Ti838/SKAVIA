@@ -66,6 +66,21 @@ export class SupabaseOperationsDirectoryStore {
     search?: string;
     userId?: string;
   }): Promise<CustomerDirectoryItem[]> {
+    let branchScopedClientIds: string[] | null = null;
+    if (filters.branchFilter && !filters.userId) {
+      if (filters.branchFilter.length === 0) return [];
+      const { data: branchSrs, error: brErr } = await this.db
+        .from('service_requests')
+        .select('client_id')
+        .in('branch_id', filters.branchFilter)
+        .limit(500);
+      if (brErr) throw new Error(`Failed scoping customers by branch: ${brErr.message}`);
+      branchScopedClientIds = Array.from(
+        new Set((branchSrs ?? []).map((row) => String(row.client_id)).filter(Boolean))
+      );
+      if (branchScopedClientIds.length === 0) return [];
+    }
+
     let q = this.db
       .from('customer_profiles')
       .select(
@@ -76,6 +91,8 @@ export class SupabaseOperationsDirectoryStore {
 
     if (filters.userId) {
       q = q.eq('user_id', filters.userId);
+    } else if (branchScopedClientIds) {
+      q = q.in('user_id', branchScopedClientIds);
     }
 
     const { data: profiles, error } = await q;
@@ -269,6 +286,19 @@ export class SupabaseOperationsDirectoryStore {
     status?: string;
     verificationId?: string;
   }): Promise<VerificationQueueItem[]> {
+    let branchWorkerIds: string[] | null = null;
+    if (filters.branchFilter && !filters.verificationId) {
+      if (filters.branchFilter.length === 0) return [];
+      const { data: wps, error: wpErr } = await this.db
+        .from('worker_profiles')
+        .select('worker_profile_id')
+        .in('branch_id', filters.branchFilter)
+        .limit(500);
+      if (wpErr) throw new Error(`Failed scoping verifications by branch: ${wpErr.message}`);
+      branchWorkerIds = (wps ?? []).map((w) => String(w.worker_profile_id)).filter(Boolean);
+      if (branchWorkerIds.length === 0) return [];
+    }
+
     let q = this.db
       .from('verifications')
       .select(
@@ -279,6 +309,7 @@ export class SupabaseOperationsDirectoryStore {
 
     if (filters.status) q = q.eq('status', filters.status);
     if (filters.verificationId) q = q.eq('verification_id', filters.verificationId);
+    if (branchWorkerIds) q = q.in('worker_profile_id', branchWorkerIds);
 
     const { data, error } = await q;
     if (error) throw new Error(`Failed reading verifications: ${error.message}`);
@@ -348,10 +379,34 @@ export class SupabaseOperationsDirectoryStore {
   }
 
   async createVerificationSignedUrl(fileUrlOrPath: string): Promise<string> {
-    const marker = '/verifications/';
-    const idx = fileUrlOrPath.indexOf(marker);
-    const objectPath = idx >= 0 ? fileUrlOrPath.slice(idx + marker.length) : fileUrlOrPath;
-    const { data, error } = await this.db.storage.from('verifications').createSignedUrl(objectPath, 60);
+    if (!fileUrlOrPath) {
+      throw new Error('Verification document path is missing.');
+    }
+    const buckets = [
+      'user-profiles',
+      'organization-assets',
+      'project-files',
+      'verifications',
+      'certificates',
+      'portfolios',
+    ] as const;
+    let bucket: string = 'user-profiles';
+    let objectPath = fileUrlOrPath;
+    for (const candidate of buckets) {
+      const marker = `/${candidate}/`;
+      const idx = fileUrlOrPath.indexOf(marker);
+      if (idx >= 0) {
+        bucket = candidate;
+        objectPath = fileUrlOrPath.slice(idx + marker.length);
+        break;
+      }
+      if (fileUrlOrPath.startsWith(`${candidate}/`)) {
+        bucket = candidate;
+        objectPath = fileUrlOrPath.slice(candidate.length + 1);
+        break;
+      }
+    }
+    const { data, error } = await this.db.storage.from(bucket).createSignedUrl(objectPath, 60);
     if (error || !data?.signedUrl) {
       throw new Error(`Unable to issue private KYC signed URL: ${error?.message ?? 'missing object'}`);
     }

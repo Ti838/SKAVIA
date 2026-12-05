@@ -4,7 +4,7 @@ import '../../../../app/config/app_config.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/extensions/context_extensions.dart';
 
-/// Transparent banner separating SSLCommerz online escrow verification from Cash on Completion.
+/// Transparent banner separating SSLCommerz online payment verification from Cash on Completion.
 class PaymentDisclaimerCard extends StatelessWidget {
   final String selectedMethod;
 
@@ -37,7 +37,7 @@ class PaymentDisclaimerCard extends StatelessWidget {
               child: Text(
                 isSandbox
                     ? 'SSLCommerz Sandbox Checkout: Verified via backend IPN webhook. No real funds are charged during sandbox testing.'
-                    : 'Secured by SSLCommerz & SKAVIA Escrow: Funds are verified server-side and released only after you confirm Job OTP.',
+                    : 'SSLCommerz Verified Payment: Gateway transactions are verified server-side and job completion is confirmed by your 4-digit Job OTP.',
                 style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w600,

@@ -43,7 +43,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
       'badgeBn': 'ব্যক্তিগত গ্রাহক',
     },
     {
-      'id': 'enterprise',
+      'id': 'business',
       'titleEn': 'I Represent a Business / Organization',
       'titleBn': 'ব্যবসা বা প্রতিষ্ঠান (টার্নকি প্রজেক্ট)',
       'subtitleEn': 'Assemble multidisciplinary specialist teams, manage turnkey commercial fit-outs, milestone escrow & VAT invoices.',
@@ -88,7 +88,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
 
     setState(() => _isSaving = true);
 
-    final customerType = selectedRole == 'enterprise'
+    final customerType = (selectedRole == 'business' || selectedRole == 'enterprise')
         ? _corporateSubtype
         : (selectedRole == 'worker' ? 'Specialist' : 'Individual');
 
@@ -97,65 +97,93 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(AppConstants.userModeStorageKey, selectedRole);
-      LocalCacheService.instance.put(
+      await LocalCacheService.instance.putPersisted(
         AppConstants.userModeStorageKey,
         selectedRole,
       );
+      if (userId != null && userId.isNotEmpty) {
+        await prefs.setString(
+          '${AppConstants.userModeStorageKey}_$userId',
+          selectedRole,
+        );
+        await LocalCacheService.instance.putPersisted(
+          '${AppConstants.userModeStorageKey}_$userId',
+          selectedRole,
+        );
+      }
 
       final client = tryGetSupabaseClient();
       if (client != null && userId != null) {
+        final fbUser = FirebaseAuth.instance.currentUser;
         final dbActiveMode = selectedRole == 'worker'
             ? 'worker'
-            : (selectedRole == 'enterprise' ? 'enterprise' : 'client');
-        try {
-          await client.from(DatabaseTables.users).update({
-            'active_mode': dbActiveMode,
-            'updated_at': DateTime.now().toIso8601String(),
-          }).eq('user_id', userId);
-        } catch (_) {}
+            : ((selectedRole == 'business' || selectedRole == 'enterprise')
+                  ? 'business'
+                  : 'customer');
 
-        if (selectedRole == 'customer' || selectedRole == 'enterprise') {
-          await client.from(DatabaseTables.customerProfiles).upsert({
-            'user_id': userId,
-            'customer_type': customerType,
-            'company_name': selectedRole == 'enterprise' ? '' : null,
-          }, onConflict: 'user_id');
-        } else if (selectedRole == 'worker') {
-          await client.from(DatabaseTables.workerProfiles).upsert({
-            'user_id': userId,
-            'title': 'Certified Technician',
-            'updated_at': DateTime.now().toIso8601String(),
-          }, onConflict: 'user_id');
-        }
-
+        bool onboardedViaRpc = false;
         try {
-          final roleRows = await client
-              .from(DatabaseTables.roles)
-              .select('role_id, role_name')
-              .limit(20);
-          final targetRoleName = switch (selectedRole) {
-            'worker' => 'worker',
-            'enterprise' => _corporateSubtype.toLowerCase() == 'organization'
-                ? 'organization'
-                : 'business client',
-            _ => 'individual customer',
-          };
-          final matched = (roleRows as List).firstWhere(
-            (r) =>
-                (r['role_name'] as String?)?.toLowerCase() == targetRoleName,
-            orElse: () => null,
+          final rpcRes = await client.rpc(
+            'complete_user_onboarding',
+            params: {
+              'p_role_mode': dbActiveMode,
+              'p_full_name': fbUser?.displayName ?? 'SKAVIA User',
+              'p_phone': fbUser?.phoneNumber,
+            },
           );
-          if (matched != null && matched['role_id'] != null) {
-            await client.from(DatabaseTables.userRoles).upsert({
-              'user_id': userId,
-              'role_id': matched['role_id'],
-            }, onConflict: 'user_id,role_id');
+          if (rpcRes is Map && rpcRes['success'] == true) {
+            onboardedViaRpc = true;
           }
         } catch (_) {}
 
+        if (!onboardedViaRpc) {
+          await client.from(DatabaseTables.users).upsert({
+            'user_id': userId,
+            'full_name':
+                (fbUser?.displayName?.trim().isNotEmpty == true)
+                    ? fbUser!.displayName!.trim()
+                    : 'SKAVIA User',
+            if (fbUser?.email != null && fbUser!.email!.isNotEmpty)
+              'email': fbUser.email,
+            'active_mode': dbActiveMode,
+            'status': 'Active',
+            'updated_at': DateTime.now().toIso8601String(),
+          }, onConflict: 'user_id');
+
+          if (selectedRole == 'customer' ||
+              selectedRole == 'business' ||
+              selectedRole == 'enterprise') {
+            await client.from(DatabaseTables.customerProfiles).upsert({
+              'user_id': userId,
+              'customer_type': customerType,
+              'company_name':
+                  (selectedRole == 'business' || selectedRole == 'enterprise')
+                      ? ''
+                      : null,
+            }, onConflict: 'user_id');
+          } else if (selectedRole == 'worker') {
+            await client.from(DatabaseTables.workerProfiles).upsert({
+              'user_id': userId,
+              'title': 'Certified Technician',
+              'updated_at': DateTime.now().toIso8601String(),
+            }, onConflict: 'user_id');
+          }
+        }
+
         await ProfileController.shared.loadProfile(userId);
       }
-    } catch (_) {}
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isSaving = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Could not save role profile: $e'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+      return;
+    }
 
     if (!mounted) return;
 

@@ -279,6 +279,7 @@ class _WorkerDashboardViewState extends State<WorkerDashboardView> {
             'scheduledTime': job['scheduled_at']?.toString() ?? '',
             'serviceNotes': notes,
             'clientPhone': job['client_phone']?.toString(),
+            'initialStatus': status,
           },
         ),
         child: Padding(

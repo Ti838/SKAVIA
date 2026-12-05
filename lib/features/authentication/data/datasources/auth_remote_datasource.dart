@@ -7,12 +7,11 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../app/config/app_config.dart';
 import '../../../../core/utils/supabase_guard.dart';
-import '../../../../data/tables/database_tables.dart';
+import '../../../../core/constants/database_tables.dart';
 import '../../../profile/data/datasources/profile_remote_datasource.dart';
 
 class AuthRemoteDataSource {
-  /// Cached OTP, delivery channel, and targets for OTP verification
-  static String? latestSentOtp;
+  /// Cached delivery channel and targets for OTP verification
   static String? latestDeliveryChannel;
   static String? latestTargetPhone;
   static String? latestTargetEmail;
@@ -189,7 +188,7 @@ class AuthRemoteDataSource {
           : (isOrg ? 'Organization' : 'Individual');
       final defaultMode = isWorker
           ? 'worker'
-          : ((isBusiness || isOrg) ? 'enterprise' : 'client');
+          : ((isBusiness || isOrg) ? 'business' : 'customer');
 
       final firebasePhotoUrl = _firebaseAuth?.currentUser?.photoURL;
 
@@ -201,7 +200,7 @@ class AuthRemoteDataSource {
                 .maybeSingle()
           : null;
 
-      // 1. Sync Base User Record for new user (including Google photoURL if present)
+      // 1. Sync Base User Record for new user (leave active_mode null until RoleSelection confirms onboarding)
       await supabase.from(DatabaseTables.users).insert({
         'user_id': userId,
         'full_name': fullName,
@@ -211,7 +210,8 @@ class AuthRemoteDataSource {
         if (firebasePhotoUrl != null && firebasePhotoUrl.trim().isNotEmpty)
           'avatar_url': firebasePhotoUrl.trim(),
         'status': 'Active',
-        'active_mode': defaultMode,
+        if (defaultMode == 'worker' || defaultMode == 'business')
+          'active_mode': defaultMode,
         'location': 'Dhaka, Bangladesh',
         'created_at': DateTime.now().toIso8601String(),
         'updated_at': DateTime.now().toIso8601String(),
@@ -244,12 +244,12 @@ class AuthRemoteDataSource {
       await ProfileRemoteDataSource(supabase: supabase)
           .registerCurrentSession(userId);
     } catch (e) {
-      debugPrint('[Supabase Sync Warning]: $e');
+      debugPrint('[Supabase Sync Error]: $e');
+      rethrow;
     }
   }
 
-  /// Send Verification OTP via SKAVIA Cloud OTP Engine (Real Email via Resend/SMTP,
-  /// Real SMS when gateway configured, or free in-app fallback without Firebase Blaze billing).
+  /// Send Verification OTP via SKAVIA Cloud OTP Engine (Real SMS gateway or Email via Resend/SMTP).
   Future<void> sendPhoneOtp({
     required String phoneNumber,
     String? email,
@@ -263,7 +263,6 @@ class AuthRemoteDataSource {
     latestTargetEmail = (email != null && email.trim().isNotEmpty)
         ? email.trim()
         : null;
-    latestSentOtp = null;
     latestDeliveryChannel = null;
 
     try {
@@ -287,13 +286,11 @@ class AuthRemoteDataSource {
         final verificationId =
             data['verificationId']?.toString() ??
             'vid_${DateTime.now().millisecondsSinceEpoch}';
-        final otp = data['otp']?.toString();
         latestDeliveryChannel = data['deliveryChannel']?.toString();
         final deliveredEmail = data['email']?.toString();
         if (deliveredEmail != null && deliveredEmail.isNotEmpty) {
           latestTargetEmail = deliveredEmail;
         }
-        latestSentOtp = (otp != null && otp.isNotEmpty) ? otp : null;
         onCodeSent(verificationId, null);
         return;
       }
@@ -329,7 +326,6 @@ class AuthRemoteDataSource {
     final trimmed = email.trim();
     latestTargetPhone = null;
     latestTargetEmail = trimmed;
-    latestSentOtp = null;
     latestDeliveryChannel = null;
 
     try {
@@ -349,9 +345,7 @@ class AuthRemoteDataSource {
         final verificationId =
             data['verificationId']?.toString() ??
             'vid_${DateTime.now().millisecondsSinceEpoch}';
-        final otp = data['otp']?.toString();
         latestDeliveryChannel = data['deliveryChannel']?.toString() ?? 'email';
-        latestSentOtp = (otp != null && otp.isNotEmpty) ? otp : null;
         onCodeSent(verificationId);
         return;
       }
@@ -383,9 +377,15 @@ class AuthRemoteDataSource {
     required String verificationId,
     required String smsCode,
     String? fullName,
+    String? phoneNumber,
+    String? emailAddress,
   }) async {
-    final phone = latestTargetPhone ?? '';
-    final email = latestTargetEmail ?? '';
+    final phone = (phoneNumber != null && phoneNumber.trim().isNotEmpty)
+        ? phoneNumber.trim()
+        : (latestTargetPhone ?? '');
+    final email = (emailAddress != null && emailAddress.trim().isNotEmpty)
+        ? emailAddress.trim()
+        : (latestTargetEmail ?? '');
     final isEmailOnlyFlow = phone.isEmpty && email.isNotEmpty;
     final code = smsCode.trim();
 
@@ -475,7 +475,6 @@ class AuthRemoteDataSource {
       }
     }
 
-    latestSentOtp = null;
     latestDeliveryChannel = null;
     latestTargetEmail = null;
 
@@ -487,7 +486,8 @@ class AuthRemoteDataSource {
         userId: credential.user!.uid,
         fullName:
             credential.user!.displayName ?? resolvedName ?? 'SKAVIA Member',
-        phone: phone,
+        email: isEmailOnlyFlow ? email : credential.user!.email,
+        phone: phone.isNotEmpty ? phone : null,
       );
     }
     return credential;
@@ -522,7 +522,6 @@ class AuthRemoteDataSource {
 
   /// Sign Out from all sessions
   Future<void> signOut() async {
-    latestSentOtp = null;
     latestDeliveryChannel = null;
     latestTargetEmail = null;
     latestTargetPhone = null;

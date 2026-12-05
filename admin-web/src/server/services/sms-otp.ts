@@ -123,6 +123,7 @@ export async function issueOtpChallenge(params: {
     const { count: ipCount } = await supabase
       .from('user_sessions')
       .select('id', { count: 'exact', head: true })
+      .in('app_scope', ['phone_otp', 'email_otp'])
       .eq('ip_address', ipAddress)
       .gte('created_at', fifteenMinAgo);
 

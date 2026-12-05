@@ -6,6 +6,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/storage/local_cache_service.dart';
 import '../../../../core/utils/ui_feedback_helper.dart';
+import '../../data/datasources/project_remote_datasource.dart';
 import '../../data/models/task_item_model.dart';
 import 'assign_task_screen.dart';
 
@@ -50,6 +51,20 @@ class _TaskBoardScreenState extends State<TaskBoardScreen>
     } else {
       _tasks = List<TaskItemModel>.from(_defaultTasks);
     }
+    _syncFromRemote();
+  }
+
+  Future<void> _syncFromRemote() async {
+    final remote = await ProjectRemoteDataSource().getProjectTasks(
+      widget.projectId,
+    );
+    if (!mounted || remote.isEmpty) return;
+    setState(() {
+      _tasks
+        ..clear()
+        ..addAll(remote);
+    });
+    _saveTasksLocally();
   }
 
   void _saveTasksLocally() {
@@ -78,22 +93,46 @@ class _TaskBoardScreenState extends State<TaskBoardScreen>
         .toList();
   }
 
-  void _advanceTask(TaskItemModel task) {
-    final nextStatus = task.status == 'To Do'
+  Future<void> _advanceTask(TaskItemModel task) async {
+    final previousStatus = task.status;
+    final nextBoardStatus = task.status == 'To Do'
         ? 'In Progress'
         : task.status == 'In Progress'
         ? 'In Review'
         : 'Done';
+    final nextDbStatus = nextBoardStatus == 'Done'
+        ? 'Verified'
+        : (nextBoardStatus == 'In Review' ? 'Submitted' : 'In Progress');
 
+    final index = _tasks.indexWhere((t) => t.taskId == task.taskId);
     setState(() {
-      final index = _tasks.indexWhere((t) => t.taskId == task.taskId);
       if (index != -1) {
-        _tasks[index] = _tasks[index].copyWith(status: nextStatus);
+        _tasks[index] = _tasks[index].copyWith(status: nextBoardStatus);
       }
     });
-    _saveTasksLocally();
 
-    UiFeedbackHelper.showSuccess(context, 'Task moved to $nextStatus');
+    try {
+      await ProjectRemoteDataSource().updateTaskStatus(
+        task.taskId,
+        nextDbStatus,
+      );
+      _saveTasksLocally();
+      if (mounted) {
+        UiFeedbackHelper.showSuccess(context, 'Task moved to $nextBoardStatus');
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          if (index != -1) {
+            _tasks[index] = _tasks[index].copyWith(status: previousStatus);
+          }
+        });
+        UiFeedbackHelper.showError(
+          context,
+          'Could not save task status to backend. Reverted.',
+        );
+      }
+    }
   }
 
   @override

@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_typography.dart';
@@ -12,6 +13,7 @@ import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/utils/uuid_util.dart';
 import '../../../chat/data/datasources/chat_remote_datasource.dart';
 import '../../../chat/presentation/screens/chat_room_screen.dart';
+import '../../data/datasources/worker_remote_datasource.dart';
 import '../widgets/active_job_action_button.dart';
 import '../widgets/active_job_client_card.dart';
 import '../widgets/active_job_escrow_banner.dart';
@@ -32,6 +34,7 @@ class ActiveJobScreen extends StatefulWidget {
   final String scheduledTime;
   final String serviceNotes;
   final String? clientPhone;
+  final String initialStatus;
 
   const ActiveJobScreen({
     super.key,
@@ -45,6 +48,7 @@ class ActiveJobScreen extends StatefulWidget {
     required this.scheduledTime,
     required this.serviceNotes,
     this.clientPhone,
+    this.initialStatus = 'Accepted',
   });
 
   @override
@@ -58,50 +62,65 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
   @override
   void initState() {
     super.initState();
-    final cached = LocalCacheService.instance.get(
-      'active_job_phase_${widget.requestId}',
-    );
-    if (cached is int && cached >= 0 && cached <= 3) {
-      _jobPhase = cached;
-    }
-  }
-
-  Future<void> _persistPhase(int phase, String remoteStatus) async {
-    LocalCacheService.instance.put(
-      'active_job_phase_${widget.requestId}',
-      phase,
-    );
-    final client = tryGetSupabaseClient();
-    if (client != null && UuidUtil.isValidUuid(widget.requestId)) {
-      try {
-        await client
-            .from('service_requests')
-            .update({
-              'status': remoteStatus,
-              if (phase == 3) 'completed_at': DateTime.now().toIso8601String(),
-              'updated_at': DateTime.now().toIso8601String(),
-            })
-            .eq('service_request_id', widget.requestId);
-      } catch (e) {
-        debugPrint('[ActiveJobScreen] Phase sync notice: $e');
+    final statusLower = widget.initialStatus.trim().toLowerCase();
+    if (statusLower == 'completed') {
+      _jobPhase = 3;
+    } else if (statusLower == 'in progress') {
+      _jobPhase = 2;
+    } else if (statusLower == 'on the way') {
+      _jobPhase = 1;
+    } else {
+      final cached = LocalCacheService.instance.get(
+        'active_job_phase_${widget.requestId}',
+      );
+      if (cached is int && cached >= 0 && cached <= 3) {
+        _jobPhase = cached;
       }
     }
   }
 
+  Future<bool> _persistPhase(int phase, String remoteStatus) async {
+    if (UuidUtil.isValidUuid(widget.requestId)) {
+      final res = await WorkerRemoteDataSource().transitionBookingStatus(
+        serviceRequestId: widget.requestId,
+        newStatus: remoteStatus,
+      );
+      if (res['success'] != true) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                res['error']?.toString() ?? 'Could not transition booking state.',
+              ),
+              backgroundColor: AppColors.error,
+            ),
+          );
+        }
+        return false;
+      }
+    }
+
+    LocalCacheService.instance.put(
+      'active_job_phase_${widget.requestId}',
+      phase,
+    );
+    return true;
+  }
+
   Future<void> _nextPhase() async {
     if (_jobPhase == 0) {
+      final ok = await _persistPhase(1, 'In Progress');
+      if (!ok || !mounted) return;
       setState(() => _jobPhase = 1);
-      await _persistPhase(1, 'In Progress');
-      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Status updated: Heading to customer location'),
         ),
       );
     } else if (_jobPhase == 1) {
+      final ok = await _persistPhase(2, 'In Progress');
+      if (!ok || !mounted) return;
       setState(() => _jobPhase = 2);
-      await _persistPhase(2, 'In Progress');
-      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Status updated: Arrived at site & Work in progress'),
@@ -223,6 +242,27 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
             fontWeight: FontWeight.w700,
           ),
         ),
+        actions: [
+          if (_jobPhase < 3)
+            IconButton(
+              icon: const Icon(
+                Icons.report_problem_outlined,
+                color: Colors.white,
+              ),
+              tooltip: 'Report Issue / Escalate',
+              onPressed: () {
+                Navigator.pushNamed(
+                  context,
+                  AppRoutes.submitComplaint,
+                  arguments: {
+                    if (UuidUtil.isValidUuid(widget.requestId))
+                      'serviceRequestId': widget.requestId,
+                    'subject': 'Job Dispatch Issue: ${widget.jobTitle}',
+                  },
+                );
+              },
+            ),
+        ],
       ),
       body: Column(
         children: [

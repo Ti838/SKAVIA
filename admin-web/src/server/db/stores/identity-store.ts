@@ -370,6 +370,7 @@ export class SupabaseIdentityStore {
     const { error } = await this.db
       .from('user_sessions')
       .update({
+        is_revoked: true,
         revoked_at: new Date().toISOString(),
         revoked_by: revokedBy,
       })
@@ -596,7 +597,7 @@ export class SupabaseIdentityStore {
         this.db.from('users').update({ status: 'Deactivated', account_status: 'suspended' }).eq('user_id', targetUserId),
         this.db
           .from('user_sessions')
-          .update({ revoked_at: new Date().toISOString(), revoked_by: actorUserId })
+          .update({ is_revoked: true, revoked_at: new Date().toISOString(), revoked_by: actorUserId })
           .eq('user_id', targetUserId)
           .is('revoked_at', null)
       );

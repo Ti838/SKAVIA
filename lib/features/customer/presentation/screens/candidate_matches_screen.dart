@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
@@ -18,6 +19,7 @@ class CandidateMatchesScreen extends StatefulWidget {
   final double budget;
   final bool isComplexProject;
   final String? categoryId;
+  final List<String> requiredSkills;
 
   const CandidateMatchesScreen({
     super.key,
@@ -27,6 +29,7 @@ class CandidateMatchesScreen extends StatefulWidget {
     required this.budget,
     this.isComplexProject = false,
     this.categoryId,
+    this.requiredSkills = const [],
   });
 
   @override
@@ -49,6 +52,7 @@ class _CandidateMatchesScreenState extends State<CandidateMatchesScreen> {
       requirementZone: widget.requirementZone,
       clientBudget: widget.budget,
       categoryId: widget.categoryId,
+      requiredSkills: widget.requiredSkills,
     );
   }
 
@@ -173,19 +177,67 @@ class _CandidateMatchesScreenState extends State<CandidateMatchesScreen> {
                 final matches = _matchingController.matches;
 
                 if (matches.isEmpty) {
-                  return EmptyDataView(
-                    icon: Icons.person_search_rounded,
-                    title: l10n.matchingEmptyTitle,
-                    message: l10n.matchingEmptyMessage,
-                    actionText: l10n.matchingReevaluate,
-                    onAction: _loadMatches,
+                  return Center(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          EmptyDataView(
+                            icon: Icons.person_search_rounded,
+                            title: l10n.matchingEmptyTitle,
+                            message: l10n.matchingEmptyMessage,
+                            actionText: l10n.matchingReevaluate,
+                            onAction: _loadMatches,
+                          ),
+                          const SizedBox(height: 8),
+                          OutlinedButton.icon(
+                            onPressed: () => Navigator.pushNamed(
+                              context,
+                              AppRoutes.categoryCatalog,
+                              arguments: widget.categoryId != null
+                                  ? {'categoryId': widget.categoryId}
+                                  : null,
+                            ),
+                            icon: const Icon(Icons.explore_outlined, size: 18),
+                            label: Text(
+                              context.isBengali
+                                  ? 'ম্যানুয়ালি স্পেশালিস্ট খুঁজুন'
+                                  : 'Browse Verified Specialists Manually',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   );
                 }
 
                 return ListView.builder(
                   padding: const EdgeInsets.all(AppDimensions.paddingMedium),
-                  itemCount: matches.length + 1,
+                  itemCount: matches.length + 2,
                   itemBuilder: (context, index) {
+                    if (index == matches.length + 1) {
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 4, bottom: 20),
+                        child: Center(
+                          child: OutlinedButton.icon(
+                            onPressed: () => Navigator.pushNamed(
+                              context,
+                              AppRoutes.categoryCatalog,
+                              arguments: widget.categoryId != null
+                                  ? {'categoryId': widget.categoryId}
+                                  : null,
+                            ),
+                            icon: const Icon(Icons.manage_search_rounded, size: 18),
+                            label: Text(
+                              context.isBengali
+                                  ? 'ম্যানুয়াল স্পেশালিস্ট ডিরেক্টরি দেখুন'
+                                  : 'Browse All Specialists Manually',
+                            ),
+                          ),
+                        ),
+                      );
+                    }
                     if (index == 0) {
                       return Padding(
                         padding: const EdgeInsets.only(

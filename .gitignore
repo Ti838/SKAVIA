@@ -63,6 +63,9 @@ admin-web/out/
 admin-web/.vercel/
 admin-web/test-results/
 admin-web/playwright-report/
+
+# Supabase CLI local ephemeral state
+supabase/.temp/
 *.tsbuildinfo
 !.env.example
 

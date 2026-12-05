@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide User;
 
+import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../core/constants/database_tables.dart';
+import '../../../../core/services/media_picker_service.dart';
 import '../../../../core/storage/local_cache_service.dart';
+import '../../../../core/storage/remote_storage_datasource.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/utils/uuid_util.dart';
-import '../../../billing/presentation/screens/simulated_checkout_screen.dart';
+import '../../../billing/presentation/screens/checkout_escrow_screen.dart';
+import '../../data/datasources/project_remote_datasource.dart';
 import '../widgets/project_action_dialogs.dart';
 import '../widgets/project_members_tab_view.dart';
 import '../widgets/project_overview_tab_view.dart';
@@ -38,13 +43,26 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
   int _selectedTaskFilter = 0; // 0: Tasks, 1: Files, 2: Milestones
 
   bool _isLoading = true;
+  String? _loadError;
   String _title = 'Projects';
+  String? _resolvedProjectId;
   double _budget = 0.0;
   List<Map<String, dynamic>> _teamMembers = [];
   List<Map<String, dynamic>> _tasks = [];
+  List<Map<String, dynamic>> _milestones = [];
+  final _projectRemote = ProjectRemoteDataSource();
 
-  String get _cacheKey =>
-      'project_dashboard_state_${widget.projectId ?? 'default'}';
+  String? get _cacheKey {
+    String? uid;
+    try {
+      uid = FirebaseAuth.instance.currentUser?.uid;
+    } catch (_) {}
+    final projId = _resolvedProjectId ?? widget.projectId;
+    if (uid == null || uid.isEmpty || projId == null || projId.isEmpty) {
+      return null;
+    }
+    return 'project_dashboard_state_${uid}_$projId';
+  }
 
   @override
   void initState() {
@@ -54,14 +72,19 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
   }
 
   void _saveLocalState() {
-    LocalCacheService.instance.put(_cacheKey, {
+    final key = _cacheKey;
+    if (key == null) return;
+    LocalCacheService.instance.put(key, {
       'teamMembers': _teamMembers,
       'tasks': _tasks,
     });
   }
 
   Future<void> _fetchRealProjectData() async {
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+    });
 
     try {
       User? user;
@@ -75,29 +98,31 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
 
       Map<String, dynamic>? project;
 
-      if (widget.projectId != null && !widget.projectId!.startsWith('proj_')) {
-        var query = client
-            .from('projects')
-            .select('*')
-            .eq('project_id', widget.projectId!);
-        if (user != null) {
-          query = query.eq('client_id', user.uid);
-        }
-        project = await query.maybeSingle();
-      } else if (user != null) {
+      if (widget.projectId != null && UuidUtil.isValidUuid(widget.projectId)) {
         project = await client
             .from('projects')
             .select('*')
-            .eq('client_id', user.uid)
-            .order('created_at', ascending: false)
-            .limit(1)
+            .eq('project_id', widget.projectId!)
             .maybeSingle();
+      } else if (user != null) {
+        final userProjects = await _projectRemote.getProjectsForUser(user.uid);
+        if (userProjects.isNotEmpty) {
+          final firstProj = userProjects.first;
+          project = {
+            'project_id': firstProj.projectId,
+            'title': firstProj.title,
+            'total_budget': firstProj.budget,
+            'status': firstProj.status,
+          };
+        }
       }
 
       if (project != null) {
         _title = project['title']?.toString() ?? widget.projectTitle;
         _budget = (project['total_budget'] as num?)?.toDouble() ?? 0.0;
-        final projId = project['project_id'];
+        final projId = project['project_id']?.toString();
+        _resolvedProjectId = projId;
+        if (projId == null) return;
 
         final teamRes = await client
             .from('teams')
@@ -111,7 +136,8 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
             final membersRes = await client
                 .from('team_members')
                 .select(
-                  'team_member_id, role_in_team, is_team_leader, worker_profiles ( title, location, rating_average, users ( full_name ) )',
+                  'team_member_id, role_in_team, is_team_leader, allocation_type, allocation_value, '
+                  'worker_profiles ( worker_profile_id, user_id, title, location, rating_average, users ( full_name ) )',
                 )
                 .eq('team_id', teamId);
 
@@ -120,54 +146,75 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
               final wp = m['worker_profiles'] as Map<String, dynamic>?;
               final u = wp?['users'] as Map<String, dynamic>?;
               members.add({
+                'teamMemberId': m['team_member_id']?.toString(),
+                'workerProfileId': wp?['worker_profile_id']?.toString(),
+                'userId': wp?['user_id']?.toString(),
                 'name': u?['full_name'] ?? 'Assigned Member',
                 'role': m['role_in_team'] ?? wp?['title'] ?? 'Developer',
                 'isLeader': m['is_team_leader'] == true,
+                'allocationType':
+                    m['allocation_type']?.toString() ?? 'PERCENTAGE',
+                'allocationValue':
+                    (m['allocation_value'] as num?)?.toDouble() ?? 0.0,
               });
             }
 
             if (members.isNotEmpty) {
               _teamMembers = members;
             }
-
-            final tasksRes = await client
-                .from('tasks')
-                .select(
-                  'task_id, title, status, description, deadline, created_at',
-                )
-                .eq('project_id', projId);
-
-            if (tasksRes.isNotEmpty) {
-              _tasks = tasksRes.map((t) {
-                final statusRaw = t['status']?.toString() ?? 'Pending';
-                String statusClean = 'Pending';
-                if (statusRaw == 'Verified' || statusRaw == 'Completed') {
-                  statusClean = 'Completed';
-                } else if (statusRaw == 'In Progress' ||
-                    statusRaw == 'Submitted') {
-                  statusClean = 'In Progress';
-                }
-                final rawDate =
-                    (t['deadline'] ?? t['created_at'])?.toString() ?? '';
-                final shortDate = rawDate.length >= 10
-                    ? rawDate.substring(0, 10)
-                    : 'TBD';
-                return {
-                  'id': t['task_id']?.toString() ?? '',
-                  'title': t['title']?.toString() ?? 'Task',
-                  'status': statusClean,
-                  'date': shortDate,
-                };
-              }).toList();
-            }
           }
         }
+
+        final tasksRes = await client
+            .from('tasks')
+            .select(
+              'task_id, title, status, description, deadline, created_at, '
+              'submission_notes, attachment_url, revision_notes',
+            )
+            .eq('project_id', projId)
+            .order('created_at', ascending: true);
+
+        if (tasksRes.isNotEmpty) {
+          _tasks = tasksRes.map((t) {
+            final statusRaw = t['status']?.toString() ?? 'Pending';
+            String statusClean = 'Pending';
+            if (statusRaw == 'Verified' || statusRaw == 'Completed') {
+              statusClean = 'Completed';
+            } else if (statusRaw == 'Submitted') {
+              statusClean = 'Submitted';
+            } else if (statusRaw == 'In Progress') {
+              statusClean = 'In Progress';
+            }
+            final rawDate =
+                (t['deadline'] ?? t['created_at'])?.toString() ?? '';
+            final shortDate = rawDate.length >= 10
+                ? rawDate.substring(0, 10)
+                : 'TBD';
+            final attachUrl = t['attachment_url']?.toString() ?? '';
+            return {
+              'id': t['task_id']?.toString() ?? '',
+              'title': t['title']?.toString() ?? 'Task',
+              'status': statusClean,
+              'date': shortDate,
+              'submissionNotes': t['submission_notes']?.toString() ?? '',
+              'revisionNotes': t['revision_notes']?.toString() ?? '',
+              'attachmentName': attachUrl.isNotEmpty ? 'Deliverable Proof' : '',
+              'hasAttachment': attachUrl.isNotEmpty,
+            };
+          }).toList();
+        }
+
+        _milestones = await _projectRemote.getProjectMilestones(projId);
       }
     } catch (e) {
       debugPrint('Error fetching live project data: $e');
+      if (mounted) {
+        _loadError = 'Unable to load project workspace. Please check connection and retry.';
+      }
     } finally {
       if (mounted) {
-        final cached = LocalCacheService.instance.get(_cacheKey);
+        final key = _cacheKey;
+        final cached = key != null ? LocalCacheService.instance.get(key) : null;
         if (_teamMembers.isEmpty &&
             cached is Map &&
             cached['teamMembers'] is List) {
@@ -194,18 +241,19 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
       context,
       onTaskAdded: (text) async {
         final newId = UuidUtil.generateV4();
+        final newItem = <String, dynamic>{
+          'id': newId,
+          'title': text,
+          'status': 'Pending',
+          'date': 'Today',
+        };
         setState(() {
-          _tasks.add({
-            'id': newId,
-            'title': text,
-            'status': 'Pending',
-            'date': 'Today',
-          });
+          _tasks.add(newItem);
         });
         _saveLocalState();
 
         final client = tryGetSupabaseClient();
-        final targetProjectId = widget.projectId;
+        final targetProjectId = _resolvedProjectId ?? widget.projectId;
         if (client != null &&
             targetProjectId != null &&
             UuidUtil.isValidUuid(targetProjectId)) {
@@ -217,7 +265,17 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
               'status': 'Assigned',
             });
           } catch (e) {
-            debugPrint('[ProjectDashboard] Task insert sync notice: $e');
+            if (mounted) {
+              setState(() {
+                _tasks.removeWhere((t) => t['id'] == newId);
+              });
+              _saveLocalState();
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Could not save task: $e'),
+                ),
+              );
+            }
           }
         }
       },
@@ -225,15 +283,25 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
   }
 
   void _onAddNewMember() {
-    ProjectActionDialogs.showAddMemberDialog(
-      context,
-      onMemberAdded: (name, role) {
-        setState(() {
-          _teamMembers.add({'name': name, 'role': role, 'isLeader': false});
-        });
-        _saveLocalState();
-      },
-    );
+    final targetProjectId = _resolvedProjectId ?? widget.projectId ?? '';
+    if (!UuidUtil.isValidUuid(targetProjectId)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Create or open a project before assigning verified specialists.'),
+        ),
+      );
+      return;
+    }
+    Navigator.of(context)
+        .push(
+          MaterialPageRoute(
+            builder: (_) => TeamRosterScreen(
+              projectId: targetProjectId,
+              projectTitle: _title,
+            ),
+          ),
+        )
+        .then((_) => _fetchRealProjectData());
   }
 
   Future<void> _toggleTaskStatus(int index) async {
@@ -258,17 +326,27 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
             .update({'status': nextStatus})
             .eq('task_id', taskId!);
       } catch (e) {
-        debugPrint('[ProjectDashboard] Task status sync notice: $e');
+        if (mounted) {
+          setState(() {
+            _tasks[index]['status'] = currentStatus;
+          });
+          _saveLocalState();
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Could not update task status: $e')),
+          );
+        }
       }
     }
   }
 
   void _onFundMilestone() {
-    final targetProjectId = widget.projectId;
+    final targetProjectId = _resolvedProjectId ?? widget.projectId;
     if (targetProjectId == null || !UuidUtil.isValidUuid(targetProjectId)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Save or open an active turnkey project before funding a milestone.'),
+          content: Text(
+            'Save or open an active turnkey project before funding a milestone.',
+          ),
         ),
       );
       return;
@@ -304,26 +382,388 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
             child: const Text('Cancel'),
           ),
           ElevatedButton(
-            onPressed: () {
+            onPressed: () async {
               final amt = double.tryParse(controller.text.trim()) ?? 0.0;
               if (amt <= 0) return;
               Navigator.pop(ctx);
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => SimulatedCheckoutScreen(
-                    title: '$_title — Milestone Payment',
-                    amount: amt,
+              String? milestoneId;
+              try {
+                final existingPending = _milestones.firstWhere(
+                  (m) => m['status']?.toString() == 'Pending',
+                  orElse: () => const {},
+                );
+                if (existingPending['milestone_id'] != null) {
+                  milestoneId = existingPending['milestone_id'].toString();
+                } else {
+                  final nextSeq = _milestones.length + 1;
+                  final created = await _projectRemote.createProjectMilestone(
                     projectId: targetProjectId,
-                    specialistName: 'SKAVIA Turnkey Team',
-                  ),
-                ),
-              );
+                    sequenceNo: nextSeq,
+                    title: 'Milestone $nextSeq',
+                    grossAmount: amt,
+                  );
+                  milestoneId = created['milestone_id']?.toString();
+                }
+              } catch (e) {
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Could not prepare milestone record: $e'),
+                    ),
+                  );
+                }
+                return;
+              }
+              if (!mounted) return;
+              Navigator.of(context)
+                  .push(
+                    MaterialPageRoute(
+                      builder: (_) => CheckoutEscrowScreen(
+                        title: '$_title — Milestone Payment',
+                        amount: amt,
+                        projectId: targetProjectId,
+                        milestoneId: milestoneId,
+                        specialistName: 'SKAVIA Turnkey Team',
+                      ),
+                    ),
+                  )
+                  .then((_) => _fetchRealProjectData());
             },
             child: const Text('Proceed to Checkout'),
           ),
         ],
       ),
     ).then((_) => controller.dispose());
+  }
+
+  void _onFundSpecificMilestone(Map<String, dynamic> milestone) {
+    final targetProjectId = _resolvedProjectId ?? widget.projectId;
+    final milestoneId = milestone['milestone_id']?.toString();
+    final amt = (milestone['gross_amount'] as num?)?.toDouble() ?? 0.0;
+    if (targetProjectId == null ||
+        !UuidUtil.isValidUuid(targetProjectId) ||
+        amt <= 0) {
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => CheckoutEscrowScreen(
+          title: milestone['title']?.toString() ?? '$_title — Milestone',
+          amount: amt,
+          projectId: targetProjectId,
+          milestoneId: milestoneId,
+          specialistName: 'SKAVIA Turnkey Team',
+        ),
+      ),
+    ).then((_) => _fetchRealProjectData());
+  }
+
+  Future<void> _onSubmitTaskDeliverable(Map<String, dynamic> task) async {
+    final taskId = task['id']?.toString() ?? '';
+    final notesCtrl = TextEditingController();
+    dynamic pickedFile;
+    bool submitting = false;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => Padding(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            20,
+            20,
+            MediaQuery.of(ctx).viewInsets.bottom + 24,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Submit Work • ${task['title']}',
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: notesCtrl,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  labelText: 'Work Summary / Deliverable Notes',
+                  hintText: 'Describe completed work and test verification...',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: submitting
+                    ? null
+                    : () async {
+                        final f = await MediaPickerService.pickImage();
+                        if (f != null) setSheetState(() => pickedFile = f);
+                      },
+                icon: Icon(
+                  pickedFile != null
+                      ? Icons.check_circle_rounded
+                      : Icons.attach_file_rounded,
+                ),
+                label: Text(
+                  pickedFile != null
+                      ? 'Proof Photo Attached'
+                      : 'Attach Work Proof Photo (Optional)',
+                ),
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: submitting
+                    ? null
+                    : () async {
+                        final notes = notesCtrl.text.trim();
+                        if (notes.isEmpty) return;
+                        setSheetState(() => submitting = true);
+                        String? attachmentUrl;
+                        if (pickedFile != null) {
+                          final deliverablePrefix =
+                              UuidUtil.isValidUuid(widget.projectId)
+                              ? '${widget.projectId}/deliverables'
+                              : 'deliverables';
+                          final res = await RemoteStorageDataSource()
+                              .uploadFileDetailed(
+                                file: pickedFile,
+                                path:
+                                    '$deliverablePrefix/task_${DateTime.now().millisecondsSinceEpoch}.jpg',
+                                bucket: StorageBuckets.projectFiles,
+                              );
+                          if (res.isSuccess) {
+                            attachmentUrl = res.url;
+                          }
+                        }
+                        final res = await _projectRemote.submitTaskDeliverable(
+                          taskId: taskId,
+                          submissionNotes: notes,
+                          attachmentUrl: attachmentUrl,
+                        );
+                        if (ctx.mounted) Navigator.pop(ctx);
+                        if (!mounted) return;
+                        if (res['success'] == true) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Work submitted for Team Leader / Client sign-off.',
+                              ),
+                            ),
+                          );
+                          await _fetchRealProjectData();
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                res['error']?.toString() ??
+                                    'Could not submit deliverable.',
+                              ),
+                            ),
+                          );
+                        }
+                      },
+                child: Text(
+                  submitting ? 'Submitting...' : 'Submit for Sign-off',
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    notesCtrl.dispose();
+  }
+
+  Future<void> _onReviewTask(Map<String, dynamic> task) async {
+    final taskId = task['id']?.toString() ?? '';
+    final revCtrl = TextEditingController();
+
+    final action = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Review Deliverable • ${task['title']}'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if ((task['submissionNotes']?.toString() ?? '').isNotEmpty) ...[
+              Text('Submission: ${task['submissionNotes']}'),
+              const SizedBox(height: 12),
+            ],
+            TextField(
+              controller: revCtrl,
+              maxLines: 2,
+              decoration: const InputDecoration(
+                labelText: 'Revision Note (required only if requesting changes)',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, 'revise'),
+            child: const Text('Request Revision'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, 'approve'),
+            child: const Text('Verify & Approve'),
+          ),
+        ],
+      ),
+    );
+
+    if (action == null) {
+      revCtrl.dispose();
+      return;
+    }
+    final res = await _projectRemote.reviewProjectTask(
+      taskId: taskId,
+      approve: action == 'approve',
+      revisionNotes: action == 'revise' ? revCtrl.text.trim() : null,
+    );
+    revCtrl.dispose();
+    if (!mounted) return;
+    if (res['success'] == true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            action == 'approve'
+                ? 'Task deliverable verified!'
+                : 'Revision requested from assignee.',
+          ),
+        ),
+      );
+      await _fetchRealProjectData();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(res['error']?.toString() ?? 'Could not review task.'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _onSubmitMilestone(String milestoneId) async {
+    final res = await _projectRemote.submitProjectMilestone(milestoneId);
+    if (!mounted) return;
+    if (res['success'] == true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Milestone submitted for client approval & release!'),
+        ),
+      );
+      await _fetchRealProjectData();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            res['error']?.toString() ?? 'Could not submit milestone.',
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _onApproveAndReleaseMilestone(String milestoneId) async {
+    final res = await _projectRemote.approveAndReleaseMilestone(milestoneId);
+    if (!mounted) return;
+    if (res['success'] == true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Milestone approved & 85% worker pool released!'),
+        ),
+      );
+      await _fetchRealProjectData();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            res['error']?.toString() ?? 'Could not release milestone payout.',
+          ),
+        ),
+      );
+    }
+  }
+
+  void _onAddNewMilestone() {
+    final targetProjectId = _resolvedProjectId ?? widget.projectId;
+    if (targetProjectId == null || !UuidUtil.isValidUuid(targetProjectId)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Open a live turnkey project before adding milestones.'),
+        ),
+      );
+      return;
+    }
+    final titleCtrl = TextEditingController();
+    final amountCtrl = TextEditingController(
+      text: (_budget > 0 ? (_budget * 0.25) : 5000).toStringAsFixed(0),
+    );
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Add Project Milestone'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: titleCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Milestone Title',
+                hintText: 'e.g. Phase 1 Wiring & Sign-off',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: amountCtrl,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Gross Amount (BDT · 85% pool / 15% fee)',
+                prefixText: '৳ ',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              final title = titleCtrl.text.trim();
+              final amt = double.tryParse(amountCtrl.text.trim()) ?? 0.0;
+              if (title.isEmpty || amt <= 0) return;
+              Navigator.pop(ctx);
+              try {
+                await _projectRemote.createProjectMilestone(
+                  projectId: targetProjectId,
+                  sequenceNo: _milestones.length + 1,
+                  title: title,
+                  grossAmount: amt,
+                );
+                if (mounted) await _fetchRealProjectData();
+              } catch (e) {
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Milestone error: $e')),
+                  );
+                }
+              }
+            },
+            child: const Text('Create Milestone'),
+          ),
+        ],
+      ),
+    ).then((_) {
+      titleCtrl.dispose();
+      amountCtrl.dispose();
+    });
   }
 
   double _computeProgressPercent() {
@@ -400,6 +840,43 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
                   selectedIndex: _selectedTopTab,
                   onTabSelected: (idx) => setState(() => _selectedTopTab = idx),
                 ),
+                if (_loadError != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                    child: Material(
+                      color: colorScheme.errorContainer,
+                      borderRadius: BorderRadius.circular(12),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.error_outline_rounded,
+                              size: 18,
+                              color: colorScheme.onErrorContainer,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                _loadError!,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: colorScheme.onErrorContainer,
+                                ),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: _fetchRealProjectData,
+                              child: const Text('Retry'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 const SizedBox(height: 8),
 
                 Expanded(
@@ -414,7 +891,8 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
   }
 
   List<Widget> _buildActionButtons(ColorScheme colorScheme) {
-    return [
+      final targetProjectId = _resolvedProjectId ?? widget.projectId ?? '';
+      return [
       IconButton(
         tooltip: 'Kanban Task Board',
         visualDensity: VisualDensity.compact,
@@ -429,11 +907,11 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
           Navigator.of(context).push(
             MaterialPageRoute(
               builder: (_) => TaskBoardScreen(
-                projectId: widget.projectId ?? 'proj_01',
+                projectId: targetProjectId,
                 projectTitle: _title,
               ),
             ),
-          );
+          ).then((_) => _fetchRealProjectData());
         },
       ),
       IconButton(
@@ -450,13 +928,32 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
           Navigator.of(context).push(
             MaterialPageRoute(
               builder: (_) => TeamRosterScreen(
-                projectId: widget.projectId ?? 'proj_01',
+                projectId: targetProjectId,
                 projectTitle: _title,
               ),
             ),
-          );
+          ).then((_) => _fetchRealProjectData());
         },
       ),
+      if (UuidUtil.isValidUuid(targetProjectId))
+        IconButton(
+          tooltip: 'Escalate Project Issue',
+          visualDensity: VisualDensity.compact,
+          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+          padding: const EdgeInsets.all(6),
+          icon: Icon(
+            Icons.report_problem_outlined,
+            color: colorScheme.error,
+            size: 20,
+          ),
+          onPressed: () {
+            Navigator.pushNamed(
+              context,
+              AppRoutes.submitComplaint,
+              arguments: {'projectId': targetProjectId},
+            );
+          },
+        ),
       IconButton(
         tooltip: 'Add Item',
         visualDensity: VisualDensity.compact,
@@ -487,11 +984,18 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
       case 1:
         return ProjectTasksTabView(
           tasks: _tasks,
+          milestones: _milestones,
           selectedTaskFilter: _selectedTaskFilter,
           onFilterChanged: (filter) =>
               setState(() => _selectedTaskFilter = filter),
           onToggleTaskStatus: _toggleTaskStatus,
           onAddTask: _onAddNewTask,
+          onFundMilestoneItem: _onFundSpecificMilestone,
+          onSubmitMilestone: _onSubmitMilestone,
+          onApproveMilestone: _onApproveAndReleaseMilestone,
+          onAddMilestone: _resolvedProjectId != null ? _onAddNewMilestone : null,
+          onSubmitTaskDeliverable: _onSubmitTaskDeliverable,
+          onReviewTask: _onReviewTask,
         );
       case 2:
       default:

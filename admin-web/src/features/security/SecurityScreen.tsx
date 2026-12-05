@@ -14,6 +14,7 @@ import { DataTable, type TableColumn } from '@/components/ui/DataTable';
 import { SideDrawer } from '@/components/ui/SideDrawer';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ErrorPanel, LoadingPanel } from '@/components/ui/StatePanels';
+import { useAdminSession } from '@/components/shell/SessionProvider';
 
 interface SystemSettingRow {
   setting_key: string;
@@ -33,6 +34,7 @@ interface BackupLogRow {
 }
 
 export default function SecurityPage() {
+  const { session, openStepUp } = useAdminSession();
   const [tab, setTab] = useState<'audit' | 'telemetry' | 'incidents' | 'sessions' | 'backups'>('audit');
   const [logs, setLogs] = useState<AuditLogDto[]>([]);
   const [loginEvents, setLoginEvents] = useState<AdminLoginEventDto[]>([]);
@@ -40,6 +42,8 @@ export default function SecurityPage() {
   const [incidents, setIncidents] = useState<SecurityIncidentDto[]>([]);
   const [sessions, setSessions] = useState<AdminSessionDto[]>([]);
   const [settings, setSettings] = useState<SystemSettingRow[]>([]);
+  const [settingDrafts, setSettingDrafts] = useState<Record<string, string>>({});
+  const [savingSettingKey, setSavingSettingKey] = useState<string | null>(null);
   const [backups, setBackups] = useState<BackupLogRow[]>([]);
   const [selectedLog, setSelectedLog] = useState<AuditLogDto | null>(null);
 
@@ -70,6 +74,11 @@ export default function SecurityPage() {
       setIncidents(iRes.incidents);
       setSessions(sRes.sessions);
       setSettings(cfgRes.settings);
+      const nextDrafts: Record<string, string> = {};
+      for (const s of cfgRes.settings) {
+        nextDrafts[s.setting_key] = JSON.stringify(s.setting_value, null, 2);
+      }
+      setSettingDrafts(nextDrafts);
       setBackups(cfgRes.backups);
       setLoginEvents(ovRes.loginEvents);
       setPasskeys(ovRes.passkeys);
@@ -137,6 +146,32 @@ export default function SecurityPage() {
       await loadSecurityData();
     } catch (err) {
       setError(err instanceof AdminApiError ? err.message : 'Failed revoking session.');
+    }
+  }
+
+  async function handleSaveSystemSetting(settingKey: string) {
+    setError(null);
+    setSavingSettingKey(settingKey);
+    try {
+      const parsedValue = JSON.parse(settingDrafts[settingKey] ?? '{}');
+      const res = await apiFetch<{ settings: SystemSettingRow[] }>('/api/admin/security/settings', {
+        method: 'POST',
+        body: JSON.stringify({ settingKey, settingValue: parsedValue }),
+      });
+      setSettings(res.settings);
+    } catch (err) {
+      if (err instanceof AdminApiError && err.code === 'STEP_UP_REQUIRED') {
+        openStepUp();
+      }
+      setError(
+        err instanceof AdminApiError
+          ? err.message
+          : err instanceof SyntaxError
+            ? `Invalid JSON syntax for ${settingKey}.`
+            : 'Failed updating system setting.'
+      );
+    } finally {
+      setSavingSettingKey(null);
     }
   }
 
@@ -438,12 +473,36 @@ export default function SecurityPage() {
           >
             <h2 className="text-base font-semibold">Governance System Settings</h2>
             {settings.map((s) => (
-              <div key={s.setting_key} className="text-xs py-2 border-b space-y-1" style={{ borderColor: 'var(--border-subtle)' }}>
-                <p className="font-mono-code font-semibold">{s.setting_key}</p>
+              <div key={s.setting_key} className="text-xs py-2 border-b space-y-1.5" style={{ borderColor: 'var(--border-subtle)' }}>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-mono-code font-semibold">{s.setting_key}</p>
+                  {session.effectivePermissions.includes('system.settings.manage') && (
+                    <button
+                      type="button"
+                      disabled={savingSettingKey === s.setting_key}
+                      onClick={() => void handleSaveSystemSetting(s.setting_key)}
+                      className="rounded px-2.5 py-1 text-[11px] font-semibold text-white"
+                      style={{ backgroundColor: '#003399' }}
+                    >
+                      {savingSettingKey === s.setting_key ? 'Saving...' : 'Save Setting (Step-Up)'}
+                    </button>
+                  )}
+                </div>
                 <p style={{ color: 'var(--text-muted)' }}>{s.description || 'System parameter'}</p>
-                <pre className="rounded bg-slate-900 text-slate-100 p-2 overflow-x-auto">
-                  {JSON.stringify(s.setting_value, null, 2)}
-                </pre>
+                {session.effectivePermissions.includes('system.settings.manage') ? (
+                  <textarea
+                    rows={3}
+                    value={settingDrafts[s.setting_key] ?? JSON.stringify(s.setting_value, null, 2)}
+                    onChange={(e) =>
+                      setSettingDrafts((prev) => ({ ...prev, [s.setting_key]: e.target.value }))
+                    }
+                    className="w-full rounded bg-slate-900 text-slate-100 p-2 font-mono-code text-xs"
+                  />
+                ) : (
+                  <pre className="rounded bg-slate-900 text-slate-100 p-2 overflow-x-auto">
+                    {JSON.stringify(s.setting_value, null, 2)}
+                  </pre>
+                )}
               </div>
             ))}
           </div>

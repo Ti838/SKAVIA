@@ -103,7 +103,7 @@ class LegalPoliciesSheet extends StatelessWidget {
                       : 'Rules, user responsibilities, and booking agreement for clients & workers.',
                   details: isBn
                       ? '• গ্রাহক সন্তুষ্টি সাপেক্ষে জব সম্পন্ন ঘোষিত হবে।\n• সরাসরি ব্যক্তিগত পেমেন্ট লেনদেন নিষিদ্ধ; সকল বুকিং স্ক্যাভিয়া প্ল্যাটফর্মের মাধ্যমে নথিভুক্ত হতে হবে।\n• জরুরি নিরাপত্তা নীতিমালায় জিরো টলারেন্স নীতি প্রযোজ্য।'
-                      : '• Jobs are completed only upon customer satisfaction and secret OTP verification.\n• Offline circumvention is strictly prohibited to preserve warranty and escrow safety.\n• Zero tolerance for harassment, fraudulent profiles, or unauthorized identity usage.',
+                      : '• Jobs are completed only upon customer satisfaction and secret OTP verification.\n• Offline circumvention is strictly prohibited to preserve dispute accountability and escrow safety.\n• Zero tolerance for harassment, fraudulent profiles, or unauthorized identity usage.',
                 ),
                 const SizedBox(height: 12),
                 _buildPolicyCard(
@@ -116,7 +116,7 @@ class LegalPoliciesSheet extends StatelessWidget {
                       ? 'আপনার ব্যক্তিগত ডেটা কীভাবে প্রক্রিয়া ও সুরক্ষিত রাখা হয়।'
                       : 'How your personal data, location, and phone number are handled securely.',
                   details: isBn
-                      ? '• কোনো অপ্রয়োজনীয় ডেটা সংগ্রহ করা হয় না।\n• জাতীয় পরিচয়পত্র ও পুলিশ ক্লিয়ারেন্স এনক্রিপ্ট করে ক্লাউড স্টোরেজে রাখা হয়।\n• আপনি যেকোনো সময় আপনার অ্যাকাউন্ট ও ডেটা সম্পূর্ণ মুছে ফেলার অধিকার রাখেন।'
+                      ? '• কোনো অপ্রয়োজনীয় ডেটা সংগ্রহ করা হয় না।\n• জাতীয় পরিচয়পত্র ও ভেরিফিকেশন নথিপত্র এনক্রিপ্ট করে ক্লাউড স্টোরেজে রাখা হয়।\n• আপনি যেকোনো সময় আপনার অ্যাকাউন্ট ও ডেটা সম্পূর্ণ মুছে ফেলার অধিকার রাখেন।'
                       : '• Data minimization: We only collect information required for job delivery.\n• NID documents are encrypted in restricted enterprise storage.\n• You have the right to request full account deletion and data export at any time.',
                 ),
                 const SizedBox(height: 12),

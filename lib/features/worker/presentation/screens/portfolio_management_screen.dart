@@ -1,14 +1,21 @@
+import 'dart:io';
+
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
-import '../../../../core/storage/local_cache_service.dart';
+import '../../../../core/services/media_picker_service.dart';
 import '../../../../core/utils/ui_feedback_helper.dart';
+import '../../../../shared/dialogs/confirmation_dialog.dart';
 import '../../../../shared/widgets/app_app_bar.dart';
 import '../../../../shared/widgets/app_button.dart';
+import '../../../../shared/widgets/storage_network_image.dart';
+import '../../data/datasources/worker_profile_remote_datasource.dart';
 
-/// Screen enabling skilled workers to showcase past projects, certificates, and work samples.
+/// Screen enabling skilled workers to showcase past projects and verified work samples
+/// backed by PostgreSQL `portfolio_items` and Supabase Storage `portfolios` (`FR-B06`).
 class PortfolioManagementScreen extends StatefulWidget {
   const PortfolioManagementScreen({super.key});
 
@@ -18,30 +25,78 @@ class PortfolioManagementScreen extends StatefulWidget {
 }
 
 class _PortfolioManagementScreenState extends State<PortfolioManagementScreen> {
-  static const String _cacheKey = 'worker_portfolio_items_v1';
-
+  final WorkerProfileRemoteDataSource _dataSource =
+      WorkerProfileRemoteDataSource();
+  bool _isLoading = true;
+  String? _loadError;
   List<Map<String, dynamic>> _portfolioItems = [];
 
   @override
   void initState() {
     super.initState();
-    final cached = LocalCacheService.instance.get(_cacheKey);
-    if (cached is List && cached.isNotEmpty) {
-      _portfolioItems = cached
-          .whereType<Map>()
-          .map((e) => Map<String, dynamic>.from(e))
-          .toList();
+    _loadPortfolio();
+  }
+
+  String _safeCurrentUid() {
+    try {
+      return FirebaseAuth.instance.currentUser?.uid ?? '';
+    } catch (_) {
+      return '';
     }
   }
 
-  void _persistPortfolio() {
-    LocalCacheService.instance.put(_cacheKey, _portfolioItems);
+  Future<void> _loadPortfolio() async {
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+    });
+    try {
+      final uid = _safeCurrentUid();
+      final items = await _dataSource.fetchPortfolioItems(uid);
+      if (mounted) {
+        setState(() {
+          _portfolioItems = items;
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _loadError = e.toString();
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _deleteItem(String portfolioId) async {
+    final confirmed = await ConfirmationDialog.show(
+      context,
+      title: 'Remove Work Sample?',
+      message: 'This removes the project sample from your public portfolio.',
+      confirmText: 'Remove',
+      isDestructive: true,
+    );
+    if (confirmed != true) return;
+    try {
+      await _dataSource.deletePortfolioItem(portfolioId);
+      await _loadPortfolio();
+      if (mounted) {
+        UiFeedbackHelper.showSuccess(context, 'Work sample removed.');
+      }
+    } catch (e) {
+      if (mounted) {
+        UiFeedbackHelper.showError(context, 'Failed removing sample: $e');
+      }
+    }
   }
 
   void _addNewProject() {
     final titleController = TextEditingController();
     final descController = TextEditingController();
     final skillController = TextEditingController();
+    File? pickedPhoto;
+    bool isPublishing = false;
     final tokens = context.skavia;
     final colorScheme = context.colorScheme;
 
@@ -49,107 +104,153 @@ class _PortfolioManagementScreenState extends State<PortfolioManagementScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          20,
-          20,
-          MediaQuery.of(ctx).viewInsets.bottom + 24,
-        ),
-        decoration: BoxDecoration(
-          color: tokens.sheetBg,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          border: Border(top: BorderSide(color: tokens.border)),
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: tokens.border,
-                    borderRadius: BorderRadius.circular(2),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => Container(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            20,
+            20,
+            MediaQuery.of(ctx).viewInsets.bottom + 24,
+          ),
+          decoration: BoxDecoration(
+            color: tokens.sheetBg,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            border: Border(top: BorderSide(color: tokens.border)),
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: tokens.border,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Add Verified Work Sample',
-                style: TextStyle(
-                  fontFamily: AppTypography.headingFont,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 18,
-                  color: colorScheme.onSurface,
+                const SizedBox(height: 16),
+                Text(
+                  'Add Verified Work Sample',
+                  style: TextStyle(
+                    fontFamily: AppTypography.headingFont,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 18,
+                    color: colorScheme.onSurface,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: titleController,
-                style: TextStyle(color: colorScheme.onSurface),
-                decoration: const InputDecoration(
-                  labelText: 'Project Title',
-                  hintText: 'e.g. Modern Residential Rewiring',
-                  border: OutlineInputBorder(),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: titleController,
+                  style: TextStyle(color: colorScheme.onSurface),
+                  decoration: const InputDecoration(
+                    labelText: 'Project Title',
+                    hintText: 'e.g. Modern Residential Rewiring',
+                    border: OutlineInputBorder(),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: descController,
-                maxLines: 3,
-                style: TextStyle(color: colorScheme.onSurface),
-                decoration: const InputDecoration(
-                  labelText: 'Work Description & Deliverables',
-                  hintText: 'Describe the challenge, tools used, and outcome',
-                  border: OutlineInputBorder(),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: descController,
+                  maxLines: 3,
+                  style: TextStyle(color: colorScheme.onSurface),
+                  decoration: const InputDecoration(
+                    labelText: 'Work Description & Deliverables',
+                    hintText: 'Describe the challenge, tools used, and outcome',
+                    border: OutlineInputBorder(),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: skillController,
-                style: TextStyle(color: colorScheme.onSurface),
-                decoration: const InputDecoration(
-                  labelText: 'Tags / Skills (comma separated)',
-                  hintText: 'e.g. Electrical, Smart Home, Safety',
-                  border: OutlineInputBorder(),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: skillController,
+                  style: TextStyle(color: colorScheme.onSurface),
+                  decoration: const InputDecoration(
+                    labelText: 'Tags / Skills (comma separated)',
+                    hintText: 'e.g. Electrical, Smart Home, Safety',
+                    border: OutlineInputBorder(),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 20),
-              AppButton(
-                text: 'Publish to Portfolio',
-                onPressed: () {
-                  if (titleController.text.trim().isNotEmpty) {
-                    setState(() {
-                      _portfolioItems.insert(0, {
-                        'title': titleController.text.trim(),
-                        'category': 'General Skilled Trade',
-                        'year': DateTime.now().year.toString(),
-                        'description': descController.text.trim().isNotEmpty
-                            ? descController.text.trim()
-                            : 'Completed to verified SKAVIA trade standards.',
-                        'skills': skillController.text.trim().isNotEmpty
-                            ? skillController.text
-                                  .split(',')
-                                  .map((s) => s.trim())
-                                  .where((s) => s.isNotEmpty)
-                                  .toList()
-                            : ['Certified Workmanship'],
-                        'verified': false,
-                      });
-                    });
-                    _persistPortfolio();
-                    Navigator.pop(ctx);
-                    UiFeedbackHelper.showSuccess(
-                      context,
-                      'Portfolio project saved locally to your profile!',
-                    );
-                  }
-                },
-              ),
-            ],
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: isPublishing
+                      ? null
+                      : () async {
+                          final file = await MediaPickerService.pickImage();
+                          if (file != null) {
+                            setSheetState(() => pickedPhoto = file);
+                          }
+                        },
+                  icon: Icon(
+                    pickedPhoto != null
+                        ? Icons.check_circle_rounded
+                        : Icons.add_photo_alternate_outlined,
+                  ),
+                  label: Text(
+                    pickedPhoto != null
+                        ? 'Work Sample Photo Attached'
+                        : 'Attach Work Photo (Optional)',
+                  ),
+                ),
+                const SizedBox(height: 20),
+                AppButton(
+                  text: isPublishing ? 'Publishing...' : 'Publish to Portfolio',
+                  isLoading: isPublishing,
+                  onPressed: isPublishing
+                      ? null
+                      : () async {
+                          final cleanTitle = titleController.text.trim();
+                          if (cleanTitle.isEmpty) {
+                            UiFeedbackHelper.showError(
+                              context,
+                              'Please enter a project title.',
+                            );
+                            return;
+                          }
+                          final uid = _safeCurrentUid();
+                          final tags = skillController.text.trim().isNotEmpty
+                              ? skillController.text
+                                    .split(',')
+                                    .map((s) => s.trim())
+                                    .where((s) => s.isNotEmpty)
+                                    .toList()
+                              : <String>['Certified Workmanship'];
+                          final desc = descController.text.trim().isNotEmpty
+                              ? descController.text.trim()
+                              : 'Completed to verified SKAVIA trade standards.';
+
+                          setSheetState(() => isPublishing = true);
+                          try {
+                            await _dataSource.addPortfolioItem(
+                              userId: uid,
+                              title: cleanTitle,
+                              description: desc,
+                              tags: tags,
+                              imageFile: pickedPhoto,
+                            );
+                            if (ctx.mounted) Navigator.pop(ctx);
+                            await _loadPortfolio();
+                            if (mounted) {
+                              UiFeedbackHelper.showSuccess(
+                                context,
+                                'Portfolio work sample published!',
+                              );
+                            }
+                          } catch (e) {
+                            setSheetState(() => isPublishing = false);
+                            if (mounted) {
+                              UiFeedbackHelper.showError(
+                                context,
+                                'Could not publish portfolio item: $e',
+                              );
+                            }
+                          }
+                        },
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -181,7 +282,41 @@ class _PortfolioManagementScreenState extends State<PortfolioManagementScreen> {
           ),
         ],
       ),
-      body: _portfolioItems.isEmpty
+      body: _isLoading
+          ? Center(
+              child: CircularProgressIndicator(color: tokens.brandAccent),
+            )
+          : _loadError != null && _portfolioItems.isEmpty
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.error_outline_rounded,
+                      size: 48,
+                      color: colorScheme.error,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Could not load portfolio items.',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: colorScheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    ElevatedButton.icon(
+                      onPressed: _loadPortfolio,
+                      icon: const Icon(Icons.refresh_rounded, size: 18),
+                      label: const Text('Retry'),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : _portfolioItems.isEmpty
           ? Center(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(24),
@@ -296,10 +431,37 @@ class _PortfolioManagementScreenState extends State<PortfolioManagementScreen> {
                                   color: tokens.secondaryText,
                                 ),
                               ),
+                              if (item['portfolio_id'] != null)
+                                IconButton(
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(),
+                                  tooltip: 'Remove sample',
+                                  icon: Icon(
+                                    Icons.delete_outline_rounded,
+                                    size: 18,
+                                    color: tokens.mutedText,
+                                  ),
+                                  onPressed: () => _deleteItem(
+                                    item['portfolio_id'].toString(),
+                                  ),
+                                ),
                             ],
                           ),
                         ],
                       ),
+                      if ((item['image_url']?.toString() ?? '').isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: StorageNetworkImage(
+                            source: item['image_url'].toString(),
+                            height: 140,
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_) => const SizedBox.shrink(),
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 10),
                       Text(
                         item['title'] as String,

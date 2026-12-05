@@ -56,7 +56,7 @@ const STORY_SCENES: StoryScene[] = [
     icon: Zap,
     color: '#15E7CA',
     bullets: [
-      'NID and police-clearance verified professional workforce',
+      'NID and KYC-verified specialist workforce',
       'Live Haversine radius tracking with realistic arrival ETA',
       'Single accountability: SKAVIA stands behind every team',
     ],
@@ -79,16 +79,16 @@ const STORY_SCENES: StoryScene[] = [
   },
   {
     id: 4,
-    act: 'Act 4 · Escrow & Sign-off',
-    title: 'Atomic Escrow Protection & Digital Release',
+    act: 'Act 4 · Payment & OTP Release',
+    title: 'SSLCommerz Verified Payment & OTP Completion',
     subtitle:
-      'Customer funds are held safely in atomic bank escrow until work is delivered according to standard SOPs and signed off digitally by the client.',
+      'Online payments are verified server-side via SSLCommerz; your 4-digit Job OTP confirms completion before worker balance settlement.',
     icon: ShieldCheck,
     color: '#10B981',
     bullets: [
-      '90% direct transfer to the technician with zero intermediary broker cuts',
-      '10% platform fee covers insurance, operational support, and dispute arbitration',
-      'Digital tax invoice and warranty certificate emailed instantly',
+      '85% allocated to the specialist balance with zero intermediary broker cuts',
+      '15% platform fee covers verification, operations, and dispute review',
+      'Digital receipt and completion record saved in your booking history',
     ],
     visualType: 'escrow',
   },
@@ -361,12 +361,12 @@ export function CinematicStoryModal({
               {scene.visualType === 'escrow' && (
                 <div className="space-y-3 text-center">
                   <div className="flex justify-between text-xs font-mono-code p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-                    <span>Specialist Payout (90%)</span>
-                    <span className="text-emerald-500 font-bold">৳ 2,250</span>
+                    <span>Specialist Payout (85%)</span>
+                    <span className="text-emerald-500 font-bold">৳ 2,125</span>
                   </div>
                   <div className="flex justify-between text-xs font-mono-code p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-                    <span>SKAVIA Operations (10%)</span>
-                    <span className="text-blue-500 font-bold">৳ 250</span>
+                    <span>SKAVIA Platform Fee (15%)</span>
+                    <span className="text-blue-500 font-bold">৳ 375</span>
                   </div>
                   <p className="text-[11px] text-slate-400">
                     Atomic release committed upon customer digital signature

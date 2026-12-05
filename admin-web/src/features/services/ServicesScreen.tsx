@@ -10,7 +10,7 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ErrorPanel, LoadingPanel } from '@/components/ui/StatePanels';
 
 export default function ServicesPage() {
-  const { session, availableBranches, selectedBranchId } = useAdminSession();
+  const { session, availableBranches, selectedBranchId, openStepUp } = useAdminSession();
   const [taxonomy, setTaxonomy] = useState<ServiceTaxonomyDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -21,6 +21,9 @@ export default function ServicesPage() {
   const [newCategoryBranchId, setNewCategoryBranchId] = useState('');
   const [skillName, setSkillName] = useState('');
   const [basePrice, setBasePrice] = useState('1500');
+  const [editingServiceId, setEditingServiceId] = useState<string | null>(null);
+  const [editServiceName, setEditServiceName] = useState('');
+  const [editServicePrice, setEditServicePrice] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const canManageServices = session.effectivePermissions.includes('service.manage');
@@ -119,6 +122,38 @@ export default function ServicesPage() {
       await loadTaxonomy();
     } catch (err) {
       setError(err instanceof AdminApiError ? err.message : 'Failed toggling category.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleUpdateService(e: React.FormEvent, srv: ServiceTaxonomyDto['services'][number]) {
+    e.preventDefault();
+    const parsedPrice = Number(editServicePrice);
+    if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
+      setError('Enter a valid non-negative base price.');
+      return;
+    }
+    setSubmitting(true);
+    setError(null);
+    try {
+      await apiFetch('/api/admin/services', {
+        method: 'POST',
+        body: JSON.stringify({
+          type: 'service',
+          action: 'update',
+          id: srv.service_id,
+          name: editServiceName.trim(),
+          basePrice: parsedPrice,
+        }),
+      });
+      setEditingServiceId(null);
+      await loadTaxonomy();
+    } catch (err) {
+      if (err instanceof AdminApiError && err.code === 'STEP_UP_REQUIRED') {
+        openStepUp();
+      }
+      setError(err instanceof AdminApiError ? err.message : 'Failed updating service.');
     } finally {
       setSubmitting(false);
     }
@@ -336,11 +371,71 @@ export default function ServicesPage() {
                   ) : (
                     <ul className="divide-y text-sm" style={{ borderColor: 'var(--border-subtle)' }}>
                       {catServices.map((srv) => (
-                        <li key={srv.service_id} className="py-1.5 flex items-center justify-between">
-                          <span>{srv.name}</span>
-                          <span className="font-semibold tabular-nums">
-                            {formatBdt(srv.base_price)}
-                          </span>
+                        <li key={srv.service_id} className="py-1.5 space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span>{srv.name}</span>
+                            <div className="flex items-center gap-2.5">
+                              <span className="font-semibold tabular-nums">
+                                {formatBdt(srv.base_price)}
+                              </span>
+                              {canManageServices && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingServiceId(srv.service_id);
+                                    setEditServiceName(srv.name);
+                                    setEditServicePrice(String(srv.base_price));
+                                  }}
+                                  className="text-xs font-semibold text-blue-700 dark:text-sky-400 hover:underline"
+                                >
+                                  Edit
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                          {editingServiceId === srv.service_id && (
+                            <form
+                              onSubmit={(e) => void handleUpdateService(e, srv)}
+                              className="flex flex-wrap items-center gap-2 rounded border p-2 text-xs"
+                              style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-subtle)' }}
+                            >
+                              <input
+                                type="text"
+                                required
+                                minLength={2}
+                                value={editServiceName}
+                                onChange={(e) => setEditServiceName(e.target.value)}
+                                className="flex-1 min-w-[140px] rounded border px-2 py-1"
+                                style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+                              />
+                              <input
+                                type="number"
+                                min="0"
+                                step="10"
+                                required
+                                value={editServicePrice}
+                                onChange={(e) => setEditServicePrice(e.target.value)}
+                                className="w-24 rounded border px-2 py-1 tabular-nums"
+                                style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+                              />
+                              <button
+                                type="submit"
+                                disabled={submitting}
+                                className="rounded px-2.5 py-1 font-semibold text-white"
+                                style={{ backgroundColor: '#003399' }}
+                              >
+                                Save
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setEditingServiceId(null)}
+                                className="px-1.5 py-1"
+                                style={{ color: 'var(--text-muted)' }}
+                              >
+                                Cancel
+                              </button>
+                            </form>
+                          )}
                         </li>
                       ))}
                     </ul>

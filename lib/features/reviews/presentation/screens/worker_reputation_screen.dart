@@ -96,7 +96,13 @@ class _WorkerReputationScreenState extends State<WorkerReputationScreen> {
 
         final revs = await _reviewDataSource.getWorkerReviews(wpId);
         _reviews = revs;
-        _totalRatings = revs.isNotEmpty ? revs.length : _totalRatings;
+        if (revs.isNotEmpty) {
+          _totalRatings = revs.length;
+          if (rep == null) {
+            final sum = revs.fold<double>(0.0, (acc, r) => acc + r.rating);
+            _averageRating = sum / revs.length;
+          }
+        }
       }
     } catch (e) {
       debugPrint('[WorkerReputationScreen load Error]: $e');

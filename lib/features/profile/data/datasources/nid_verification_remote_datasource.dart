@@ -84,6 +84,8 @@ class NidVerificationRemoteDataSource {
             },
             nidNumber: privacy['nid_number']?.toString(),
             fullName: row['full_name']?.toString(),
+            reviewNotes: privacy['nid_review_notes']?.toString() ??
+                privacy['review_notes']?.toString(),
             submittedAt: privacy['nid_submitted_at'] != null
                 ? DateTime.tryParse(privacy['nid_submitted_at'].toString())
                 : null,
@@ -144,42 +146,11 @@ class NidVerificationRemoteDataSource {
         _cacheModel(userId, model);
         return true;
       }
+      return false;
     } catch (e) {
-      debugPrint('[NidVerification Submit Cloud Warning]: $e');
+      debugPrint('[NidVerification Submit Cloud Error]: $e');
+      return false;
     }
-
-    // 2. Direct Supabase Fallback
-    try {
-      final client = _supabase;
-      if (client != null) {
-        final nowIso = DateTime.now().toIso8601String();
-        await client.from('users').update({
-          'verification_status': 'pending',
-          'privacy_settings': {
-            'nid_number': cleanNid,
-            'nid_dob': dateOfBirth,
-            'nid_full_name': fullName,
-            'nid_front_url': frontImageUrl,
-            'nid_back_url': backImageUrl,
-            'nid_submitted_at': nowIso,
-          },
-          'updated_at': nowIso,
-        }).eq('user_id', userId);
-
-        final model = NidVerificationStatusModel(
-          status: NidStatus.pending,
-          nidNumber: cleanNid,
-          fullName: fullName,
-          submittedAt: DateTime.now(),
-        );
-        _cacheModel(userId, model);
-        return true;
-      }
-    } catch (e) {
-      debugPrint('[NidVerification Direct Supabase Error]: $e');
-    }
-
-    return false;
   }
 
   void _cacheModel(String userId, NidVerificationStatusModel model) {

@@ -1,0 +1,11 @@
+flowchart TD
+    Admin["Primary Super Admin Uploads Signed APK"] --> PubApi["POST /api/admin/releases"]
+    PubApi --> Sha["Compute SHA-256 + Inspect Certificate + Package Guard (com.example.skavia)"]
+    Sha --> Bucket["Upload Binary to Private app-releases Bucket"]
+    Bucket --> DB["Insert app_releases & app_update_policies"]
+    App["Flutter App Startup / Resume"] --> CheckApi["GET /api/public/releases/check?platform=android&build=..."]
+    CheckApi --> Eval{"Compare Build vs min_supported_build & latest build"}
+    Eval -->|"Up to Date"| Continue["Normal App Flow"]
+    Eval -->|"Optional Update"| OptDialog["Show Optional Update Banner"]
+    Eval -->|"Mandatory / Unsupported"| LockDialog["Block Until Updated"]
+    OptDialog & LockDialog --> Download["Stream /api/public/releases/[id]/download -> Verify Local SHA-256 -> Android Installer"]

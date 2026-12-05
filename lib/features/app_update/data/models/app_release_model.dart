@@ -135,20 +135,18 @@ class AppUpdateSupportInfo {
 
   const AppUpdateSupportInfo({
     this.websiteDownloadUrl,
-    this.helpline = '16524',
-    this.supportEmail = 'support@skavia.com',
+    this.helpline = '',
+    this.supportEmail = 'timonbiswas33@gmail.com',
   });
 
   factory AppUpdateSupportInfo.fromJson(Map<String, dynamic>? json) {
     if (json == null) return const AppUpdateSupportInfo();
     return AppUpdateSupportInfo(
       websiteDownloadUrl: json['websiteDownloadUrl']?.toString(),
-      helpline: json['helpline']?.toString().isNotEmpty == true
-          ? json['helpline'].toString()
-          : '16524',
+      helpline: json['helpline']?.toString() ?? '',
       supportEmail: json['supportEmail']?.toString().isNotEmpty == true
           ? json['supportEmail'].toString()
-          : 'support@skavia.com',
+          : 'timonbiswas33@gmail.com',
     );
   }
 

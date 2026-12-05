@@ -73,7 +73,16 @@ android {
     buildTypes {
         release {
             val releaseConfig = signingConfigs.findByName("release")
-            signingConfig = releaseConfig ?: signingConfigs.getByName("debug")
+            val isBuildingReleaseTask =
+                gradle.startParameter.taskNames.any { it.contains("release", ignoreCase = true) }
+            if (releaseConfig == null && isBuildingReleaseTask) {
+                throw GradleException(
+                    "Release signing config is missing. Provide android/key.properties or SKAVIA signing environment variables."
+                )
+            }
+            if (releaseConfig != null) {
+                signingConfig = releaseConfig
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

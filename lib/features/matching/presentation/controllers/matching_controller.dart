@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/constants/database_tables.dart';
 import '../../../../core/utils/category_resolver.dart';
 import '../../../../core/utils/uuid_util.dart';
 import '../../domain/entities/match_result_entity.dart';
@@ -35,6 +36,7 @@ class MatchingController extends ChangeNotifier {
     required double clientBudget,
     String? categoryId,
     String? categoryName,
+    List<String> requiredSkills = const [],
   }) async {
     _isLoading = true;
     _errorMessage = null;
@@ -44,9 +46,43 @@ class MatchingController extends ChangeNotifier {
 
     try {
       final List<Map<String, dynamic>> rawWorkers = [];
+      final resolvedRequiredSkills = <String>{
+        ...requiredSkills.map((s) => s.trim()).where((s) => s.isNotEmpty),
+      };
 
       final client = _supabase;
       if (client != null) {
+        if (UuidUtil.isValidUuid(requirementId)) {
+          try {
+            final reqSkillRows = await client
+                .from(DatabaseTables.requirementSkills)
+                .select('skills(name)')
+                .eq('requirement_id', requirementId);
+            for (final r in (reqSkillRows as List)) {
+              final sname = r['skills']?['name']?.toString().trim() ?? '';
+              if (sname.isNotEmpty) resolvedRequiredSkills.add(sname);
+            }
+            if (resolvedRequiredSkills.isEmpty) {
+              final analysisRow = await client
+                  .from(DatabaseTables.requirementAnalyses)
+                  .select('candidate_skills')
+                  .eq('requirement_id', requirementId)
+                  .order('created_at', ascending: false)
+                  .limit(1)
+                  .maybeSingle();
+              final cand = analysisRow?['candidate_skills'];
+              if (cand is List) {
+                for (final c in cand) {
+                  final s = c?.toString().trim() ?? '';
+                  if (s.isNotEmpty) resolvedRequiredSkills.add(s);
+                }
+              }
+            }
+          } catch (e) {
+            debugPrint('[MatchingController] req skills lookup notice: $e');
+          }
+        }
+
         final resolvedCategoryUuid = await CategoryResolver.resolveCategoryUuid(
           client,
           categoryId,
@@ -69,7 +105,7 @@ class MatchingController extends ChangeNotifier {
                 .select(
                   'worker_profile_id, user_id, title, bio, location, working_area, '
                   'expected_rate, verification_status, rating_average, total_reviews, '
-                  'completed_jobs, is_available, users ( full_name, avatar_url )',
+                  'completed_jobs, years_experience, is_available, users ( full_name, avatar_url )',
                 )
                 .eq('is_available', true)
                 .limit(50);
@@ -80,7 +116,7 @@ class MatchingController extends ChangeNotifier {
               .select(
                 'worker_profile_id, user_id, title, bio, location, working_area, '
                 'expected_rate, verification_status, rating_average, total_reviews, '
-                'completed_jobs, is_available, users ( full_name, avatar_url )',
+                'completed_jobs, years_experience, is_available, users ( full_name, avatar_url )',
               )
               .eq('is_available', true)
               .eq('category_id', resolvedCategoryUuid)
@@ -88,6 +124,29 @@ class MatchingController extends ChangeNotifier {
         }
 
         if (response.isNotEmpty) {
+          final workerIds = response
+              .map((r) => r['worker_profile_id']?.toString() ?? '')
+              .where((id) => id.isNotEmpty)
+              .toList();
+          final Map<String, List<String>> workerSkillsMap = {};
+          if (workerIds.isNotEmpty) {
+            try {
+              final skillRows = await client
+                  .from(DatabaseTables.workerSkills)
+                  .select('worker_profile_id, skills(name)')
+                  .inFilter('worker_profile_id', workerIds);
+              for (final sRow in (skillRows as List)) {
+                final wpId = sRow['worker_profile_id']?.toString() ?? '';
+                final sName = sRow['skills']?['name']?.toString().trim() ?? '';
+                if (wpId.isNotEmpty && sName.isNotEmpty) {
+                  workerSkillsMap.putIfAbsent(wpId, () => []).add(sName);
+                }
+              }
+            } catch (e) {
+              debugPrint('[MatchingController] worker_skills notice: $e');
+            }
+          }
+
           for (final row in response) {
             final usersData = row['users'] as Map<String, dynamic>?;
             final hasTotalReviews = (row as Map).containsKey('total_reviews');
@@ -107,6 +166,7 @@ class MatchingController extends ChangeNotifier {
                 (row['avatar_url'] as String?)?.trim().isNotEmpty == true
                 ? (row['avatar_url'] as String).trim()
                 : usersData?['avatar_url'];
+            final wpId = row['worker_profile_id']?.toString() ?? '';
             rawWorkers.add({
               'worker_profile_id': row['worker_profile_id'],
               'user_id': row['user_id'],
@@ -120,7 +180,10 @@ class MatchingController extends ChangeNotifier {
               'rating_average': effectiveRating,
               'total_reviews': totalReviews,
               'completed_jobs': (row['completed_jobs'] as num?)?.toInt() ?? 0,
+              'years_experience':
+                  (row['years_experience'] as num?)?.toInt() ?? 0,
               'is_verified': verificationStatus.toLowerCase() == 'verified',
+              'skills': workerSkillsMap[wpId] ?? const <String>[],
             });
           }
         }
@@ -134,6 +197,7 @@ class MatchingController extends ChangeNotifier {
           requirementZone: requirementZone,
           clientBudget: clientBudget,
           rawWorkers: rawWorkers,
+          requiredSkills: resolvedRequiredSkills.toList(),
         );
 
         // Persist match audit log to Supabase
@@ -165,7 +229,6 @@ class MatchingController extends ChangeNotifier {
       final records = topMatches
           .map(
             (m) => {
-              'requirement_id': reqId,
               'worker_profile_id': m.workerProfileId,
               'match_score': m.matchScore,
               'rank_position': m.rankPosition,
@@ -173,10 +236,14 @@ class MatchingController extends ChangeNotifier {
               'distance_score': m.distanceScore,
               'rating_score': m.ratingScore,
               'rate_score': m.rateScore,
+              'experience_score': m.experienceScore,
             },
           )
           .toList();
-      await client.from('match_results').insert(records);
+      await client.rpc(
+        'save_requirement_matches',
+        params: {'p_requirement_id': reqId, 'p_matches': records},
+      );
     } catch (_) {
       // Best-effort audit logging
     }

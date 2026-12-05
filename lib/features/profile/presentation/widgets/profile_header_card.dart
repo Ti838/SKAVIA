@@ -4,6 +4,7 @@ import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../shared/enums/app_role_mode.dart';
+import '../../../../shared/widgets/storage_network_image.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 import '../../data/models/user_profile_model.dart';
 
@@ -86,10 +87,10 @@ class ProfileHeaderCard extends StatelessWidget {
                   fit: StackFit.expand,
                   children: [
                     if (effectiveCoverUrl != null)
-                      Image.network(
-                        effectiveCoverUrl!,
+                      StorageNetworkImage(
+                        source: effectiveCoverUrl!,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => Container(
+                        errorBuilder: (_) => Container(
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
                               begin: Alignment.topLeft,
@@ -244,8 +245,11 @@ class ProfileHeaderCard extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 8),
-        Row(
-          mainAxisSize: MainAxisSize.min,
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
@@ -262,7 +266,6 @@ class ProfileHeaderCard extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 8),
             GestureDetector(
               onTap: () => Navigator.pushNamed(context, AppRoutes.nidVerification),
               child: Container(
@@ -299,20 +302,23 @@ class ProfileHeaderCard extends StatelessWidget {
                               : tokens.brandAccent),
                     ),
                     const SizedBox(width: 4),
-                    Text(
-                      profile.verificationStatus == 'verified'
-                          ? (isBn ? 'এনআইডি যাচাইকৃত' : 'NID Verified')
-                          : (profile.verificationStatus == 'pending'
-                              ? (isBn ? 'পর্যালোচনাধীন' : 'Reviewing')
-                              : (isBn ? 'এনআইডি যাচাই' : 'Verify NID')),
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: profile.verificationStatus == 'verified'
-                            ? AppColors.successGreen
+                    Flexible(
+                      child: Text(
+                        profile.verificationStatus == 'verified'
+                            ? (isBn ? 'এনআইডি যাচাইকৃত' : 'NID Verified')
                             : (profile.verificationStatus == 'pending'
-                                ? AppColors.warningAmber
-                                : tokens.brandAccent),
+                                ? (isBn ? 'পর্যালোচনাধীন' : 'Reviewing')
+                                : (isBn ? 'এনআইডি যাচাই' : 'Verify NID')),
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: profile.verificationStatus == 'verified'
+                              ? AppColors.successGreen
+                              : (profile.verificationStatus == 'pending'
+                                  ? AppColors.warningAmber
+                                  : tokens.brandAccent),
+                        ),
                       ),
                     ),
                   ],

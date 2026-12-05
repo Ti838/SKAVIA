@@ -94,6 +94,13 @@ describe('RBAC & ABAC Authorization Engine', () => {
       })
     ).toThrow(/outside your assigned SKAVIA branch scope/i);
 
+    expect(() =>
+      assertAuthorized(techBm, {
+        permission: 'worker.verify',
+        targetBranchId: null,
+      })
+    ).toThrow(/branch scope/i);
+
     const unassignedBm = buildSession({ assignedBranches: [] });
     expect(() =>
       assertAuthorized(unassignedBm, { permission: 'worker.verify' })

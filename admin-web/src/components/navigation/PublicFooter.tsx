@@ -37,9 +37,9 @@ export function PublicFooter() {
             </Link>
 
             <p className="text-xs leading-relaxed max-w-sm text-neutral-600 dark:text-neutral-400">
-              Accountable on-demand trade maintenance and commercial workforce platform. 
-              Operates across 8 internal specialization branches with biometric NID verification, 
-              4-digit arrival OTP handshakes, and atomic escrow protection.
+              Accountable on-demand trade maintenance and commercial workforce platform.
+              Operates across 8 internal specialization branches with NID &amp; skill review,
+              4-digit arrival OTP handshakes, and SSLCommerz verified checkout.
             </p>
 
             <div className="pt-2 flex flex-wrap gap-2 text-[11px] font-mono text-neutral-500">
@@ -50,7 +50,7 @@ export function PublicFooter() {
                 <KeyRound className="h-3 w-3 text-blue-600 dark:text-blue-400" /> 4-Digit Arrival OTP
               </span>
               <span className="inline-flex items-center gap-1 rounded-md border border-neutral-200 dark:border-neutral-800 px-2 py-0.5 bg-neutral-50 dark:bg-neutral-900">
-                <BadgeCheck className="h-3 w-3 text-amber-600 dark:text-amber-400" /> Escrow Protected
+                <BadgeCheck className="h-3 w-3 text-amber-600 dark:text-amber-400" /> SSLCommerz Verified
               </span>
             </div>
 
@@ -128,7 +128,7 @@ export function PublicFooter() {
               </li>
               <li>
                 <Link href="/specialists" className="hover:text-neutral-950 dark:hover:text-white transition-colors">
-                  Specialist 90% Earnings Charter
+                  Specialist 85% Earnings Charter
                 </Link>
               </li>
               <li>
@@ -178,7 +178,7 @@ export function PublicFooter() {
         {/* Bottom Bar: Copyright and BITA STUDIO Engineering Backing */}
         <div className="pt-8 border-t border-neutral-200 dark:border-neutral-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-500">
           <div className="flex flex-wrap items-center gap-4">
-            <p>© {new Date().getFullYear()} SKAVIA Technologies. Headquartered in Dhaka, Bangladesh.</p>
+            <p>© {new Date().getFullYear()} SKAVIA. Headquartered in Dhaka, Bangladesh.</p>
           </div>
           <a
             href="https://bita-studio.vercel.app/"

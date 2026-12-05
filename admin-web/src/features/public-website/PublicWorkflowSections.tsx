@@ -139,7 +139,7 @@ export function HeroSection({ t: theme }: { t: PublicThemeTokens }) {
           </div>
           <div className="space-y-1">
             <p className="font-heading font-extrabold text-2xl sm:text-3xl text-amber-500 dark:text-amber-400">
-              90/10 Escrow
+              85/15 Escrow
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               Settlement on Customer Sign-Off
@@ -310,13 +310,13 @@ export function WorkflowSection({
     },
     {
       id: 'delivery' as WorkflowTab,
-      label: '3. Handshake & Escrow',
-      title: '4-Digit Arrival OTP & Atomic Escrow',
-      desc: 'The technician enters your confidential 4-digit arrival OTP upon physical door arrival. Payment is held in atomic escrow and released only after your digital sign-off.',
+      label: '3. Handshake & Verification',
+      title: '4-Digit Arrival OTP & Ledger Settlement',
+      desc: 'The technician enters your confidential 4-digit arrival OTP upon physical door arrival. Online payments are verified via SSLCommerz and ledger settlement unlocks only after completion verification.',
       points: [
         'Guaranteed physical technician presence before timer starts',
-        '90% direct transfer to specialist with zero hidden commission cuts',
-        'Official digital tax invoice and property protection warranty',
+        '85% allocated to specialist balance with zero hidden commission cuts',
+        'Digital receipt and completion record saved in your booking history',
       ],
     },
   ];
@@ -334,7 +334,7 @@ export function WorkflowSection({
             How SKAVIA Delivers Guaranteed Quality
           </h2>
           <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-            From natural requirement scoping to physical arrival OTP and atomic escrow release: a transparent four-stage process.
+            From natural requirement scoping to physical arrival OTP and server-verified settlement: a transparent four-stage process.
           </p>
         </div>
 

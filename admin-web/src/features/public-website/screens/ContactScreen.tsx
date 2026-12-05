@@ -27,22 +27,48 @@ export function ContactScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.name || !form.contact || !form.message) {
-      showToast('Please fill in all required fields.', 'error');
+    if (!form.name.trim() || !form.contact.trim() || form.message.trim().length < 10) {
+      showToast('Please provide name, contact details, and a message (min 10 chars).', 'error');
       return;
     }
 
     setSubmitting(true);
-    setTimeout(() => {
-      setSubmitting(false);
+    setErrorMsg(null);
+    try {
+      const res = await fetch('/api/public/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: form.name.trim(),
+          contact: form.contact.trim(),
+          inquiryType: form.inquiryType,
+          branch: form.branch,
+          message: form.message.trim(),
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        success?: boolean;
+        error?: string;
+      };
+      if (!res.ok || !data.success) {
+        const msg = data.error || 'Could not submit inquiry. Please retry later.';
+        setErrorMsg(msg);
+        showToast(msg, 'error');
+        return;
+      }
       setSubmitted(true);
-      showToast(
-        'SKAVIA Operations Desk will respond to your inquiry shortly.',
-        'success'
-      );
-    }, 600);
+      showToast('SKAVIA Operations Desk received your inquiry.', 'success');
+    } catch {
+      const msg = 'Network error while sending inquiry. Please check connection.';
+      setErrorMsg(msg);
+      showToast(msg, 'error');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -94,7 +120,7 @@ export function ContactScreen() {
                           Dhaka Headquarters &amp; Dispatch Center
                         </p>
                         <p className={`text-xs mt-1 leading-relaxed ${t.textSecondary}`}>
-                          Gulshan-2, Dhaka-1212, Bangladesh
+                          Dhaka, Bangladesh (Operations Hub)
                         </p>
                       </div>
                     </div>
@@ -106,13 +132,13 @@ export function ContactScreen() {
                       </div>
                       <div>
                         <p className={`font-bold ${t.textPrimary}`}>
-                          Emergency Operations Hotline
+                          Dispatch &amp; Support Policy
                         </p>
                         <p className="text-xs font-mono-code text-[#3898EC] mt-1 font-semibold">
-                          +880 9612-SKAVIA
+                          Phone hotline: Unconfigured
                         </p>
                         <p className="text-[11px] text-slate-400 mt-0.5">
-                          09:00 – 21:00 BST Daily
+                          Use email or in-app complaint escalation
                         </p>
                       </div>
                     </div>
@@ -127,7 +153,7 @@ export function ContactScreen() {
                           Official Operations Inquiries
                         </p>
                         <p className="text-xs font-mono-code text-slate-400 mt-1">
-                          operations@skavia.com &middot; support@skavia.com
+                          timonbiswas33@gmail.com
                         </p>
                       </div>
                     </div>
@@ -184,6 +210,11 @@ export function ContactScreen() {
                     </div>
                   ) : (
                     <form onSubmit={handleSubmit} className="space-y-4">
+                      {errorMsg && (
+                        <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs font-medium text-red-600 dark:text-red-300">
+                          {errorMsg}
+                        </div>
+                      )}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-1.5">
                           <label className={`block text-xs font-semibold ${t.textPrimary}`}>

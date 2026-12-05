@@ -18,7 +18,7 @@ import '../../../authentication/presentation/controllers/auth_controller.dart';
 import '../../../chat/presentation/screens/chat_list_screen.dart';
 import '../../../customer/presentation/screens/category_catalog_screen.dart';
 import '../../../customer/presentation/screens/live_job_feed_screen.dart';
-import '../../../customer/presentation/widgets/avatar_picker_sheet.dart';
+import '../../../profile/presentation/widgets/avatar_picker_sheet.dart';
 import '../../../customer/presentation/widgets/customer_dashboard_view.dart';
 import '../../../customer/presentation/widgets/dashboard_location_sheet.dart';
 import '../../../customer/presentation/widgets/job_otp_dialog.dart';
@@ -89,6 +89,7 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
   bool _initializedFromArgs = false;
   bool _updatePromptScheduled = false;
   bool _mandatoryScreenPushed = false;
+  String? _dashboardLoadError;
 
   @override
   void initState() {
@@ -373,12 +374,19 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
           _liveJobRequests = workerStats.incomingRequests;
           _activeWorkerJob = workerStats.activeJob;
           _liveRequirements = liveReqs;
+          _dashboardLoadError = null;
           _hasUnreadNotifications =
               hasUnread ||
               NotificationCenterController.instance.unreadCount > 0;
         });
       }
-    } catch (_) {}
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _dashboardLoadError = e.toString();
+        });
+      }
+    }
   }
 
   /// Switch between authorized Customer, Enterprise and Worker modes without race conditions.
@@ -395,7 +403,7 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
     if (uid != null) {
       final modeStr = mode == AppRoleMode.worker
           ? 'worker'
-          : (mode == AppRoleMode.enterprise ? 'enterprise' : 'customer');
+          : (mode == AppRoleMode.enterprise ? 'business' : 'customer');
       await _dashboardRepository.updateActiveMode(uid, modeStr);
     }
     await _loadDashboardData(respectLocalMode: true);
@@ -517,17 +525,21 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
     Navigator.pushNamed(context, AppRoutes.settings);
   }
 
-  /// Launch Emergency Call Dialer
+  /// Launch Support Contact
   Future<void> _callHelpline() async {
-    final Uri phoneUri = Uri(scheme: 'tel', path: '16524');
+    final Uri supportUri = Uri(
+      scheme: 'mailto',
+      path: 'timonbiswas33@gmail.com',
+      queryParameters: {'subject': 'SKAVIA Support Request'},
+    );
     try {
-      if (await canLaunchUrl(phoneUri)) {
-        await launchUrl(phoneUri);
+      if (await canLaunchUrl(supportUri)) {
+        await launchUrl(supportUri);
       } else {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Emergency Hotline: 16524 (SKAVIA 24/7 Helpline)'),
+              content: Text('Support Email: timonbiswas33@gmail.com (Phone hotline unconfigured)'),
             ),
           );
         }
@@ -536,7 +548,7 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Emergency Hotline: 16524 (SKAVIA 24/7 Helpline)'),
+            content: Text('Support Email: timonbiswas33@gmail.com (Phone hotline unconfigured)'),
           ),
         );
       }
@@ -577,37 +589,81 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-            child: _currentMode == AppRoleMode.worker
-                ? WorkerDashboardView(
-                    workerEarnings: _workerEarnings,
-                    workerCompletedJobs: _workerCompletedJobs,
-                    workerRating: _workerTotalReviews > 0 ? _workerRating : 0.0,
-                    isWorkerAvailable: _isWorkerAvailable,
-                    locationZone: _currentLocationZone,
-                    liveJobRequests: _liveJobRequests,
-                    onToggleAvailability: _toggleWorkerAvailability,
-                    verificationStatus: _workerVerificationStatus,
-                    activeJob: _activeWorkerJob,
-                  )
-                : CustomerDashboardView(
-                    searchController: _searchController,
-                    currentLocationZone: _currentLocationZone,
-                    userIdentifier: _effectiveUserName.isNotEmpty
-                        ? _effectiveUserName
-                        : (currentUser?.email ?? currentUser?.phoneNumber),
-                    userAvatarUrl: _effectiveAvatarUrl,
-                    isEnterpriseMode: _currentMode == AppRoleMode.enterprise,
-                    businessStats: _businessStats,
-                    activeClientBooking: _activeClientBooking,
-                    onSelectServicesTab: () => setState(() => _navIndex = 1),
-                    onOpenChat: () => setState(() => _navIndex = 2),
-                    onOpenProjectsTab: () => setState(() => _navIndex = 3),
-                    onViewOtp: _handleViewActiveBookingOtp,
-                    onCallHelpline: _callHelpline,
-                    onQuickBookService: (name, catId, rate) =>
-                        _showQuickBookingSheet(name, catId, rate),
-                    liveRequirements: _liveRequirements,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (_dashboardLoadError != null)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.errorContainer.withValues(alpha: 0.55),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.cloud_off_rounded,
+                          size: 18,
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                        const SizedBox(width: 8),
+                        const Expanded(
+                          child: Text(
+                            'Some live data failed to refresh. Pull down or retry.',
+                            style: TextStyle(fontSize: 12.5),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () =>
+                              _loadDashboardData(respectLocalMode: true),
+                          child: const Text('Retry'),
+                        ),
+                      ],
+                    ),
                   ),
+                _currentMode == AppRoleMode.worker
+                    ? WorkerDashboardView(
+                        workerEarnings: _workerEarnings,
+                        workerCompletedJobs: _workerCompletedJobs,
+                        workerRating:
+                            _workerTotalReviews > 0 ? _workerRating : 0.0,
+                        isWorkerAvailable: _isWorkerAvailable,
+                        locationZone: _currentLocationZone,
+                        liveJobRequests: _liveJobRequests,
+                        onToggleAvailability: _toggleWorkerAvailability,
+                        verificationStatus: _workerVerificationStatus,
+                        activeJob: _activeWorkerJob,
+                      )
+                    : CustomerDashboardView(
+                        searchController: _searchController,
+                        currentLocationZone: _currentLocationZone,
+                        userId: currentUser?.uid,
+                        userIdentifier: _effectiveUserName.isNotEmpty
+                            ? _effectiveUserName
+                            : (currentUser?.email ?? currentUser?.phoneNumber),
+                        userAvatarUrl: _effectiveAvatarUrl,
+                        isEnterpriseMode:
+                            _currentMode == AppRoleMode.enterprise,
+                        businessStats: _businessStats,
+                        activeClientBooking: _activeClientBooking,
+                        onSelectServicesTab: () =>
+                            setState(() => _navIndex = 1),
+                        onOpenChat: () => setState(() => _navIndex = 2),
+                        onOpenProjectsTab: () => setState(() => _navIndex = 3),
+                        onViewOtp: _handleViewActiveBookingOtp,
+                        onCallHelpline: _callHelpline,
+                        onQuickBookService: (name, catId, rate) =>
+                            _showQuickBookingSheet(name, catId, rate),
+                        liveRequirements: _liveRequirements,
+                      ),
+              ],
+            ),
           ),
         );
       case 1:

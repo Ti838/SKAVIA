@@ -4,7 +4,7 @@ import { withAdminRoute } from '@/server/http/guard';
 export async function GET(req: Request) {
   return withAdminRoute(
     req,
-    { permission: 'security.audit.view', requireStepUp: false },
+    { permission: 'security.audit.view', requirePrimarySuperAdmin: true, requireStepUp: false },
     async ({ repo }) => {
       const url = new URL(req.url);
       const action = url.searchParams.get('action') || undefined;

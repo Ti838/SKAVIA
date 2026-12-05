@@ -1,37 +1,36 @@
-graph TB
-    subgraph Users ["Actors & Stakeholder Personas"]
-        ClientUser["👤 Individual Customer<br/>(Service discovery, Instant booking, Email/Phone OTP)"]
-        BizUser["🏢 Business Client / Organization<br/>(Turnkey projects, Milestone contracts, Kanban boards)"]
-        WorkerUser["🔧 Skilled Specialist / Contractor<br/>(Accepts dispatches, Job execution, Wallet earnings)"]
-        AdminUser["👔 Internal SKAVIA Administrator<br/>(KYC verification, Dispute mediation, Operations audit)"]
+flowchart TB
+    subgraph Actors ["Stakeholder Personas (7 Roles)"]
+        C["Individual Customer"]
+        B["Business Client / Organization"]
+        W["Skilled Worker / Team Leader"]
+        BM["Branch Manager (8 Branches)"]
+        CA["Company Admin"]
+        SA["Primary Super Admin"]
     end
 
-    subgraph SKAVIA_System ["🏢 SKAVIA Core Enterprise Platform"]
-        UserApp["📱 SKAVIA Client Application<br/>(Flutter 3.13+ / Dart 3 Null-Safe)"]
-        AdminWeb["🌐 SKAVIA Web Administration & Public Portal<br/>(Next.js 15 App Router, TypeScript)"]
-        CloudBackend["☁️ SKAVIA Backend Infrastructure<br/>(Supabase PostgreSQL 15, PostgREST API, Realtime WSS)"]
-        
-        UserApp <-->|HTTPS REST & Realtime WSS| CloudBackend
-        AdminWeb <-->|Server-Side Service Role & PostgREST| CloudBackend
-        UserApp <-->|Cloud OTP & Releases| AdminWeb
+    subgraph Platform ["SKAVIA Platform Core"]
+        Mobile["Flutter Mobile App (Android / iOS / Web)"]
+        Web["Next.js 15 Public Portal & Admin Console"]
+        Supa["Supabase Cloud (PG 17, PostgREST, Realtime, 7 Storage Buckets, pg_cron)"]
+        Edge["Supabase Edge Functions (analyze-requirement, create-sslcommerz-session, verify-sslcommerz-ipn, send-push-notification)"]
     end
 
-    subgraph External_Services ["🌐 External Cloud & Financial Rails"]
-        FirebaseEngine["🔥 Google Firebase Cloud<br/>(Firebase Auth Spark Bridge, Google OAuth, Media Storage)"]
-        EmailEngine["✉️ Transactional Messaging Rails<br/>(Mailjet SMTP Primary, Resend Fallback, Multi-Gateway BD SMS)"]
-        PaymentRails["💳 Bangladesh Banking & MFS Rails<br/>(SSLCommerz Gateway v4, bKash Direct, Nagad)"]
-        AIEngines["🤖 Natural Language Inference Cloud<br/>(Task breakdown & Diagnostic prompt processing)"]
-        MapEngine["🗺️ Geospatial & Cartography Engine<br/>(CartoDB Positron / OSM Basemap & Geolocator)"]
+    subgraph External ["External Cloud & Financial Infrastructure"]
+        Firebase["Firebase Project (skavia-113a3): Auth, JWKS, FCM, Storage"]
+        SSL["SSLCommerz v4 Gateway (bKash, Nagad, Cards, Bank)"]
+        LLM["OpenRouter / Groq LLM API + Local SRS Fallback"]
+        Mail["Resend / SMTP (OTP & Admin Invitations)"]
     end
 
-    ClientUser <-->|Orders Services| UserApp
-    BizUser <-->|Manages Projects| UserApp
-    WorkerUser <-->|Fulfills Dispatches| UserApp
-    AdminUser <-->|Supervises Operations| AdminWeb
-
-    UserApp <-->|Auth Tokens & Storage| FirebaseEngine
-    AdminWeb <-->|OTP & Admin Invitations| EmailEngine
-    UserApp <-->|Telemetry & Distance| MapEngine
-    CloudBackend <-->|AI Diagnostics| AIEngines
-    CloudBackend <-->|Server-to-Server IPN| PaymentRails
-    UserApp -->|Hosted Checkout Redirect| PaymentRails
+    C & B & W <--> Mobile
+    C & B & W <--> Web
+    BM & CA & SA <--> Web
+    Mobile <-->|"PostgREST / Realtime WSS"| Supa
+    Mobile -->|"HTTPS + Firebase ID Token"| Edge
+    Mobile <-->|"Auth + FCM Token"| Firebase
+    Web <-->|"Service Role / Authenticated REST"| Supa
+    Web <-->|"OTP & Invites"| Mail
+    Edge <-->|"IPN + Validation API"| SSL
+    Edge -->|"FCM v1 Dispatch"| Firebase
+    Edge -->|"Requirement Extraction"| LLM
+    Edge <-->|"Service Role Atomic RPCs"| Supa

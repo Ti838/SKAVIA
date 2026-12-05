@@ -1,61 +1,54 @@
 classDiagram
-    class HardwareTelemetry {
-        +String manufacturer
-        +String model
-        +String osName
-        +String osVersion
-        +int sdkInt
-        +List~String~ supportedAbis
-        +bool isPhysicalDevice
-        +String deviceType
-        +bool is64BitArm
-        +bool isMinSdkSatisfied
-        +DiagnosticStatus compatibilityStatus
+    class RequirementEntity {
+        +String requirementId
+        +String clientId
+        +String title
+        +String categoryId
+        +double budget
+        +bool isComplexProject
+        +List~String~ attachmentUrls
     }
-
-    class PermissionHealth {
-        +DiagnosticStatus camera
-        +DiagnosticStatus location
-        +DiagnosticStatus notifications
-        +DiagnosticStatus microphone
-        +DiagnosticStatus storage
+    class MatchingScoringEngine {
+        +double weightSkill
+        +double weightLocation
+        +evaluateSkillScore() double
+        +evaluateLocationScore() double
+        +rankCandidates() List~MatchResultEntity~
     }
-
-    class NetworkBenchmark {
-        +bool isOnline
-        +int latencyMs
-        +String testEndpoint
-        +DiagnosticStatus quality
-        +String connectionType
+    class MatchResultEntity {
+        +String matchId
+        +String workerProfileId
+        +double matchScore
+        +int rankPosition
+        +List~String~ skills
     }
-
-    class PerformanceTelemetry {
-        +int startupDurationMs
-        +DiagnosticStatus responsiveness
-        +double recentFrameRasterDurationMs
-        +String estimatedStorageStatus
+    class CheckoutEscrowScreen {
+        +String title
+        +double amount
+        +String? serviceRequestId
+        +String? projectId
+        +String? milestoneId
     }
-
-    class DiagnosticReport {
-        +DateTime timestamp
-        +HardwareTelemetry hardware
-        +PermissionHealth permissions
-        +NetworkBenchmark network
-        +PerformanceTelemetry performance
-        +Map~String, dynamic~ toRedactedJson()
+    class ChatRemoteDataSource {
+        +getMessagesStream() Stream
+        +sendMessage() Future~ChatMessageModel~
+        +getOrCreateConversation() Future~ConversationModel~
+        +markMessagesAsRead() Future~void~
     }
-
-    DiagnosticReport *-- HardwareTelemetry
-    DiagnosticReport *-- PermissionHealth
-    DiagnosticReport *-- NetworkBenchmark
-    DiagnosticReport *-- PerformanceTelemetry
-
-    class AppReleaseModel {
-        +String releaseId
-        +String versionName
-        +int versionCode
-        +String apkUrl
-        +String sha256Checksum
-        +bool isMandatory
-        +bool isSuspended
+    class FcmPushService {
+        +initialize() Future~void~
+        +syncUserToken() Future~void~
+        +deactivateCurrentSession() Future~void~
     }
+    class AdminRepository {
+        <<interface>>
+        +listBranches()
+        +listWorkers()
+        +getFinanceSnapshot()
+        +createApprovalRequest()
+        +settlePayoutRequest()
+    }
+    RequirementEntity --> MatchingScoringEngine : "matched by"
+    MatchingScoringEngine --> MatchResultEntity : "produces"
+    RequirementEntity --> CheckoutEscrowScreen : "funded via"
+    ChatRemoteDataSource --> FcmPushService : "triggers push"

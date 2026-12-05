@@ -293,7 +293,11 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
         onTap: () {
           _controller.markAsRead(notif.id);
           if (notif.actionRoute != null) {
-            Navigator.pushNamed(context, notif.actionRoute!);
+            Navigator.pushNamed(
+              context,
+              notif.actionRoute!,
+              arguments: notif.metadata.isNotEmpty ? notif.metadata : null,
+            );
           }
         },
         borderRadius: BorderRadius.circular(14),

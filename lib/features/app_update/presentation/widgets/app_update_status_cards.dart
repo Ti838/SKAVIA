@@ -214,8 +214,10 @@ class AppUpdateSupportGuidanceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final helpline = supportInfo?.helpline ?? '16524';
-    final email = supportInfo?.supportEmail ?? 'support@skavia.com';
+    final helpline = supportInfo?.helpline.trim() ?? '';
+    final email = (supportInfo?.supportEmail.trim().isNotEmpty == true)
+        ? supportInfo!.supportEmail.trim()
+        : 'timonbiswas33@gmail.com';
     final websiteUrl = supportInfo?.websiteDownloadUrl;
 
     return AppCard(
@@ -247,11 +249,12 @@ class AppUpdateSupportGuidanceCard extends StatelessWidget {
             spacing: 8,
             runSpacing: 8,
             children: [
-              OutlinedButton.icon(
-                onPressed: () => _launchSupportCall(helpline),
-                icon: const Icon(Icons.phone_in_talk_outlined, size: 16),
-                label: Text('Helpline $helpline'),
-              ),
+              if (helpline.isNotEmpty)
+                OutlinedButton.icon(
+                  onPressed: () => _launchSupportCall(helpline),
+                  icon: const Icon(Icons.phone_in_talk_outlined, size: 16),
+                  label: Text('Helpline $helpline'),
+                ),
               OutlinedButton.icon(
                 onPressed: () => _launchSupportEmail(email),
                 icon: const Icon(Icons.email_outlined, size: 16),

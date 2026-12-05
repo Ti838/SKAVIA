@@ -258,7 +258,7 @@ export default function VerificationsPage() {
                           checked={policeClearanceChecked}
                           onChange={(e) => setPoliceClearanceChecked(e.target.checked)}
                         />
-                        Background / Police clearance checked (if applicable)
+                        Background &amp; compliance review checked (if applicable)
                       </label>
                     </div>
 

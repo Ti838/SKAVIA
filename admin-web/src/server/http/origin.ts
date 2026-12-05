@@ -29,8 +29,8 @@ export function resolvePublicRequestOrigin(req: Request): string {
 /**
  * Resolves the activation link origin for invited admins.
  * - Uses http://localhost... on local dev
- * - Uses dedicated NEXT_PUBLIC_ADMIN_HOST when running on separate skavia.com subdomains
- * - Uses the current request origin (e.g. https://<app>.vercel.app) on single-domain Vercel deployments
+ * - Uses dedicated NEXT_PUBLIC_ADMIN_HOST when running on separate custom subdomains
+ * - Uses the current request origin (e.g. https://skavia-bd.vercel.app) on single-domain deployments
  */
 export function resolveActivationOrigin(req: Request): string {
   const origin = resolvePublicRequestOrigin(req);
@@ -40,11 +40,7 @@ export function resolveActivationOrigin(req: Request): string {
   }
 
   const cfg = getServerEnvConfig();
-  const explicitAdminHost = process.env.NEXT_PUBLIC_ADMIN_HOST?.trim().toLowerCase();
-  if (explicitAdminHost && (host.endsWith('.skavia.com') || host === 'skavia.com')) {
-    return `https://${cfg.adminHost}`;
-  }
-  if (!explicitAdminHost && (host.startsWith('superadmin.') || host.startsWith('www.'))) {
+  if (cfg.adminHost && (host.startsWith('superadmin.') || host.startsWith('www.'))) {
     return `https://${cfg.adminHost}`;
   }
 

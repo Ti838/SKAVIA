@@ -24,7 +24,7 @@ export function SkaviaBrandMark({
     const width = Math.max(1, Math.round(size * (480 / 653)));
     return (
       <Image
-        src="/images/skavia_logo.png"
+        src="/images/skavia-logo.png"
         alt="SKAVIA Official Logo"
         width={width * 3}
         height={size * 3}
@@ -40,7 +40,7 @@ export function SkaviaBrandMark({
   const width = Math.max(1, Math.round(size * (480 / 633)));
   return (
     <Image
-      src="/images/skavia_emblem.png"
+      src="/images/skavia-emblem.png"
       alt="SKAVIA Official Emblem"
       width={width * 3}
       height={size * 3}

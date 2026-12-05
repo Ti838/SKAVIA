@@ -11,8 +11,8 @@ function normalizeHost(rawHost: string | null | undefined): string {
 
 /**
  * Resolves which SKAVIA surface handles the incoming request based on hostname
- * (in production: www.skavia.com | superadmin.skavia.com | admin.skavia.com)
- * or explicit development surface headers/query parameters on localhost.
+ * (when multi-host DNS is configured, e.g. www / superadmin / admin)
+ * or explicit development surface headers/query parameters on single-origin / localhost.
  */
 export function resolvePortalSurfaceFromRequest(
   req: { headers: Pick<Headers, 'get'>; url?: string },
@@ -27,13 +27,13 @@ export function resolvePortalSurfaceFromRequest(
   const adminHost = normalizeHost(cfg.adminHost);
   const publicHost = normalizeHost(cfg.publicHost);
 
-  if (host === superadminHost || host.startsWith('superadmin.')) {
+  if ((superadminHost && host === superadminHost) || host.startsWith('superadmin.')) {
     return 'superadmin';
   }
-  if (host === adminHost || host.startsWith('admin.')) {
+  if ((adminHost && host === adminHost) || host.startsWith('admin.')) {
     return 'admin';
   }
-  if (host === publicHost || host === 'skavia.com' || host.startsWith('www.')) {
+  if ((publicHost && host === publicHost) || host.startsWith('www.')) {
     return 'public';
   }
 
@@ -72,10 +72,10 @@ export function surfaceToStrictPortal(
 }
 
 /**
- * Enforces strict separation between:
- *  - Public website (`www.skavia.com`) -> no admin login allowed
- *  - Super Admin portal (`superadmin.skavia.com`) -> primary Super Admin only
- *  - Internal Admin portal (`admin.skavia.com`) -> Company Admin & Branch Manager only
+ * Enforces strict separation between multi-host portal surfaces when dedicated hostnames are active:
+ *  - Public website (`NEXT_PUBLIC_PUBLIC_HOST`) -> no admin login allowed
+ *  - Super Admin portal (`NEXT_PUBLIC_SUPERADMIN_HOST`) -> primary Super Admin only
+ *  - Internal Admin portal (`NEXT_PUBLIC_ADMIN_HOST`) -> Company Admin & Branch Manager only
  */
 export function assertSurfaceRoleCompatibility(params: {
   surface: ResolvedSurface;

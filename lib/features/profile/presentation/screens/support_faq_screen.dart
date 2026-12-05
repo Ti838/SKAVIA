@@ -197,22 +197,14 @@ class _SupportFaqScreenState extends State<SupportFaqScreen> {
               spacing: 10,
               runSpacing: 10,
               children: [
-                ElevatedButton.icon(
-                  onPressed: () => _launchContact(
-                    Uri(scheme: 'tel', path: '16524'),
-                    'SKAVIA 24/7 Helpline: 16524',
-                  ),
-                  icon: const Icon(Icons.phone_in_talk_rounded, size: 18),
-                  label: const Text('Call 16524'),
-                ),
                 OutlinedButton.icon(
                   onPressed: () => _launchContact(
                     Uri(
                       scheme: 'mailto',
-                      path: 'support@skavia.com',
+                      path: 'timonbiswas33@gmail.com',
                       queryParameters: {'subject': 'SKAVIA Support Request'},
                     ),
-                    'Email support: support@skavia.com',
+                    'Email support: timonbiswas33@gmail.com',
                   ),
                   icon: const Icon(Icons.email_outlined, size: 18),
                   label: const Text('Email Support'),

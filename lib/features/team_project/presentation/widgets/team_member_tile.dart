@@ -25,6 +25,15 @@ class TeamMemberTile extends StatelessWidget {
     final name = member['name'] as String? ?? 'Member';
     final role = member['role'] as String? ?? 'Developer';
     final isLeader = member['isLeader'] == true;
+    final allocationType =
+        member['allocationType']?.toString() ?? 'PERCENTAGE';
+    final allocationValue =
+        (member['allocationValue'] as num?)?.toDouble() ?? 0.0;
+    final shareLabel = allocationValue > 0
+        ? (allocationType == 'FIXED_AMOUNT'
+              ? '৳${allocationValue.toStringAsFixed(0)} share'
+              : '${allocationValue.toStringAsFixed(allocationValue.truncateToDouble() == allocationValue ? 0 : 1)}% pool')
+        : null;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -74,6 +83,25 @@ class TeamMemberTile extends StatelessWidget {
                           ),
                         ),
                       ),
+                    if (shareLabel != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: tokens.softBlueBg,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          shareLabel,
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: tokens.brandAccent,
+                          ),
+                        ),
+                      ),
                   ],
                 ),
                 const SizedBox(height: 2),
@@ -105,8 +133,14 @@ class TeamMemberTile extends StatelessWidget {
                   );
                   return;
                 }
-                final otherId =
-                    'user_${name.replaceAll(' ', '_').toLowerCase()}';
+                final otherId = member['userId']?.toString().trim() ?? '';
+                if (otherId.isEmpty) {
+                  UiFeedbackHelper.showInfo(
+                    context,
+                    'Messaging is available once the specialist joins with an active account.',
+                  );
+                  return;
+                }
                 final conv = await ChatRemoteDataSource()
                     .getOrCreateConversation(
                       currentUserId: currentUid,

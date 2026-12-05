@@ -1,4 +1,6 @@
+import { createClient } from '@supabase/supabase-js';
 import { getServerEnvConfig } from '@/server/config/env';
+import { sendPaymentReceiptEmail } from '@/server/services/email';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,7 +22,7 @@ function renderCallbackPage(params: {
   const title =
     params.status === 'success'
       ? params.verified
-        ? 'Payment Verified & Held in Escrow'
+        ? 'Payment Verified & Recorded'
         : 'Payment Submitted — Verifying'
       : params.status === 'cancel'
         ? 'Payment Cancelled'
@@ -120,7 +122,44 @@ async function handleGatewayRedirect(req: Request): Promise<Response> {
         const payload = (await ipnRes.json()) as { success?: boolean };
         if (payload.success) {
           verified = true;
-          message = 'Payment verified with SSLCommerz and secured in SKAVIA escrow.';
+          message = 'Payment verified with SSLCommerz and recorded in SKAVIA ledger.';
+          if (paymentId) {
+            try {
+              const adminDb = createClient(supabaseUrl, supabaseServiceRoleKey, {
+                auth: { persistSession: false, autoRefreshToken: false },
+              });
+              const { data: receipt } = await adminDb
+                .from('payment_receipts')
+                .select('receipt_id, receipt_number, client_id, amount_bdt, currency, payment_method, gateway_tx_id, paid_at')
+                .eq('payment_id', paymentId)
+                .maybeSingle();
+              if (receipt) {
+                const { data: clientUser } = await adminDb
+                  .from('users')
+                  .select('email, full_name')
+                  .eq('user_id', receipt.client_id)
+                  .maybeSingle();
+                if (clientUser?.email) {
+                  const mailRes = await sendPaymentReceiptEmail({
+                    to: String(clientUser.email),
+                    customerName: String(clientUser.full_name || 'SKAVIA Customer'),
+                    receiptNumber: String(receipt.receipt_number),
+                    amountBdt: Number(receipt.amount_bdt),
+                    currency: String(receipt.currency || 'BDT'),
+                    paymentMethod: String(receipt.payment_method || 'SSLCommerz'),
+                    gatewayTxId: String(receipt.gateway_tx_id || valId),
+                    paidAtIso: String(receipt.paid_at || new Date().toISOString()),
+                  });
+                  await adminDb
+                    .from('payment_receipts')
+                    .update({ email_delivery_status: mailRes.status })
+                    .eq('receipt_id', receipt.receipt_id);
+                }
+              }
+            } catch {
+              // Email dispatch is best-effort after verified settlement
+            }
+          }
         }
       }
     } catch {
