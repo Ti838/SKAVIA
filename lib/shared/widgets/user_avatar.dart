@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/extensions/context_extensions.dart';
+import 'storage_network_image.dart';
 
 /// Reusable user avatar with verified badge and safe network image fallback.
 /// Uses adaptive semantic tokens and always renders genuine user initials
@@ -55,11 +56,8 @@ class UserAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final tokens = context.skavia;
-    final hasValidUrl =
-        imageUrl != null &&
-        imageUrl!.trim().isNotEmpty &&
-        (imageUrl!.trim().startsWith('http://') ||
-            imageUrl!.trim().startsWith('https://'));
+    final trimmedImageUrl = imageUrl?.trim() ?? '';
+    final hasValidUrl = trimmedImageUrl.isNotEmpty;
 
     final diameter = radius * 2;
     Widget avatar = Container(
@@ -72,12 +70,13 @@ class UserAvatar extends StatelessWidget {
       ),
       clipBehavior: Clip.antiAlias,
       child: hasValidUrl
-          ? Image.network(
-              imageUrl!.trim(),
+          ? StorageNetworkImage(
+              source: trimmedImageUrl,
               width: diameter,
               height: diameter,
               fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => _buildInitialsFallback(context),
+              placeholderBuilder: _buildInitialsFallback,
+              errorBuilder: _buildInitialsFallback,
             )
           : _buildInitialsFallback(context),
     );

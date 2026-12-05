@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/utils/supabase_guard.dart';
-import '../../../../data/tables/database_tables.dart';
+import '../../../../core/constants/database_tables.dart';
 
 class AdminRemoteDataSource {
   final SupabaseClient? _client;
@@ -22,24 +22,36 @@ class AdminRemoteDataSource {
     }
 
     try {
-      final usersRes = await client
+      final Future<int> totalUsersFuture = client
           .from(DatabaseTables.users)
-          .select('user_id');
-      final activeReqRes = await client
+          .count(CountOption.exact);
+      final Future<int> activeRequestsFuture = client
           .from(DatabaseTables.serviceRequests)
-          .select('service_request_id');
-      final paymentsRes = await client
+          .count(CountOption.exact);
+      final Future<List<Map<String, dynamic>>> paymentsFuture = client
           .from(DatabaseTables.payments)
-          .select('total_amount');
+          .select('total_amount')
+          .order('created_at', ascending: false)
+          .limit(500);
+
+      final results = await Future.wait<dynamic>([
+        totalUsersFuture,
+        activeRequestsFuture,
+        paymentsFuture,
+      ]);
+
+      final totalUsers = results[0] as int;
+      final activeRequests = results[1] as int;
+      final paymentsRes = results[2] as List<Map<String, dynamic>>;
 
       double totalVolume = 0.0;
-      for (final p in (paymentsRes as List)) {
+      for (final p in paymentsRes) {
         totalVolume += (p['total_amount'] as num?)?.toDouble() ?? 0.0;
       }
 
       return {
-        'totalUsers': (usersRes as List).length,
-        'activeRequests': (activeReqRes as List).length,
+        'totalUsers': totalUsers,
+        'activeRequests': activeRequests,
         'totalVolume': totalVolume,
         'isLive': true,
       };
@@ -61,9 +73,12 @@ class AdminRemoteDataSource {
     try {
       final res = await client
           .from(DatabaseTables.verifications)
-          .select('*')
+          .select(
+            'verification_id, worker_profile_id, document_type, document_number, document_file_url, status, review_notes, created_at',
+          )
           .eq('status', 'Pending')
-          .order('created_at', ascending: false);
+          .order('created_at', ascending: false)
+          .limit(100);
 
       return List<Map<String, dynamic>>.from(res as List);
     } catch (e) {
@@ -76,20 +91,9 @@ class AdminRemoteDataSource {
     String verificationId,
     bool isApproved,
   ) async {
-    final client = _client;
-    if (client == null) return;
-
-    try {
-      await client
-          .from(DatabaseTables.verifications)
-          .update({
-            'status': isApproved ? 'Approved' : 'Rejected',
-            'reviewed_at': DateTime.now().toIso8601String(),
-          })
-          .eq('verification_id', verificationId);
-    } catch (e) {
-      debugPrint('[AdminRemoteDataSource] reviewVerification notice: $e');
-    }
+    throw UnsupportedError(
+      'Direct verification mutation from mobile client is disabled. Use SKAVIA Admin Web with Step-Up MFA.',
+    );
   }
 
   Future<List<Map<String, dynamic>>> getOpenDisputes() async {
@@ -99,9 +103,10 @@ class AdminRemoteDataSource {
     try {
       final res = await client
           .from(DatabaseTables.disputes)
-          .select('*')
+          .select('dispute_id, complaint_id, status, resolution, created_at')
           .eq('status', 'Investigating')
-          .order('created_at', ascending: false);
+          .order('created_at', ascending: false)
+          .limit(100);
 
       return List<Map<String, dynamic>>.from(res as List);
     } catch (e) {
@@ -111,20 +116,8 @@ class AdminRemoteDataSource {
   }
 
   Future<void> resolveDispute(String disputeId, String resolution) async {
-    final client = _client;
-    if (client == null) return;
-
-    try {
-      await client
-          .from(DatabaseTables.disputes)
-          .update({
-            'status': 'Resolved',
-            'resolution': resolution,
-            'resolved_at': DateTime.now().toIso8601String(),
-          })
-          .eq('dispute_id', disputeId);
-    } catch (e) {
-      debugPrint('[AdminRemoteDataSource] resolveDispute notice: $e');
-    }
+    throw UnsupportedError(
+      'Direct dispute mutation from mobile client is disabled. Use SKAVIA Admin Web with Step-Up MFA.',
+    );
   }
 }

@@ -10,7 +10,7 @@ const RevokeSessionSchema = z.object({
 export async function GET(req: Request) {
   return withAdminRoute(
     req,
-    { permission: 'security.audit.view', requireStepUp: false },
+    { permission: 'security.audit.view', requirePrimarySuperAdmin: true, requireStepUp: false },
     async ({ repo, session }) => {
       const url = new URL(req.url);
       const userId = url.searchParams.get('userId') || undefined;
@@ -24,7 +24,7 @@ export async function GET(req: Request) {
 export async function DELETE(req: Request) {
   return withAdminRoute(
     req,
-    { permission: 'security.session.revoke', requireStepUp: true },
+    { permission: 'security.session.revoke', requirePrimarySuperAdmin: true, requireStepUp: true },
     async ({ session, repo, correlationId, ipAddress }) => {
       const input = RevokeSessionSchema.parse(await req.json());
       await repo.revokeSession(input.sessionId, session.userId);

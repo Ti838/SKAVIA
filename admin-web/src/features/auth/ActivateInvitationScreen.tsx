@@ -164,6 +164,7 @@ function ActivateInvitationContent() {
             token,
             idToken,
             fullName: fullName.trim() || preview.full_name,
+            acceptedTerms,
           }),
         }
       );
@@ -403,7 +404,7 @@ function ActivateInvitationContent() {
       </main>
 
       <footer className="relative z-10 w-full max-w-4xl mx-auto py-3 text-center text-xs text-slate-500">
-        <p>© {new Date().getFullYear()} SKAVIA Technologies Ltd. &middot; Accountable Workforce Platform</p>
+        <p>© {new Date().getFullYear()} SKAVIA Platform (bita-studio) &middot; Accountable Workforce Platform</p>
       </footer>
     </div>
   );

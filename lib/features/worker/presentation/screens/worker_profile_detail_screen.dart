@@ -8,6 +8,7 @@ import '../../../../core/utils/ui_feedback_helper.dart';
 import '../../../../shared/widgets/app_app_bar.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 import '../../../chat/data/datasources/chat_remote_datasource.dart';
+import '../../data/datasources/worker_profile_remote_datasource.dart';
 
 /// Worker Profile Detail Screen displaying specialist credentials, stats, skills, and Message/Hire CTAs.
 class WorkerProfileDetailScreen extends StatefulWidget {
@@ -44,6 +45,56 @@ class WorkerProfileDetailScreen extends StatefulWidget {
 }
 
 class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
+  final _profileRemote = WorkerProfileRemoteDataSource();
+  late List<String> _displaySkills;
+  List<Map<String, dynamic>> _portfolio = const [];
+  List<Map<String, dynamic>> _certificates = const [];
+  List<Map<String, dynamic>> _availabilitySlots = const [];
+  String? _workerUserId;
+  bool _loadingDetails = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _displaySkills = List<String>.from(widget.skills);
+    _loadPublicDetails();
+  }
+
+  Future<void> _loadPublicDetails() async {
+    final wpId = widget.workerProfileId;
+    if (wpId == null || wpId.isEmpty || wpId.startsWith('wp_')) return;
+
+    setState(() => _loadingDetails = true);
+    try {
+      final details = await _profileRemote.fetchPublicProfileDetails(wpId);
+      if (!mounted || details.isEmpty) return;
+
+      final liveSkills = List<String>.from(details['skills'] as List? ?? []);
+      setState(() {
+        final fetchedUserId = details['workerUserId']?.toString().trim() ?? '';
+        if (fetchedUserId.isNotEmpty) {
+          _workerUserId = fetchedUserId;
+        }
+        if (liveSkills.isNotEmpty) {
+          _displaySkills = liveSkills;
+        }
+        _portfolio = List<Map<String, dynamic>>.from(
+          details['portfolio'] as List? ?? const [],
+        );
+        _certificates = List<Map<String, dynamic>>.from(
+          details['certificates'] as List? ?? const [],
+        );
+        _availabilitySlots = List<Map<String, dynamic>>.from(
+          details['slots'] as List? ?? const [],
+        );
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _loadingDetails = false);
+      }
+    }
+  }
+
   double _parseHourlyRate() {
     final numeric = widget.hourlyRate.replaceAll(RegExp(r'[^0-9.]'), '');
     final parsed = double.tryParse(numeric);
@@ -178,25 +229,47 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
                         );
                         return;
                       }
-                      final otherId =
-                          widget.workerProfileId ??
-                          'worker_${widget.name.replaceAll(' ', '_').toLowerCase()}';
-                      final conv = await ChatRemoteDataSource()
-                          .getOrCreateConversation(
-                            currentUserId: currentUid,
-                            otherUserId: otherId,
+                      String? targetUserId = _workerUserId;
+                      if ((targetUserId == null || targetUserId.isEmpty) &&
+                          widget.workerProfileId != null &&
+                          widget.workerProfileId!.isNotEmpty) {
+                        targetUserId = await _profileRemote
+                            .resolveWorkerUserId(widget.workerProfileId!);
+                      }
+                      if (targetUserId == null || targetUserId.isEmpty) {
+                        if (context.mounted) {
+                          UiFeedbackHelper.showError(
+                            context,
+                            'Unable to resolve specialist messaging account.',
                           );
-                      if (context.mounted) {
-                        Navigator.pushNamed(
-                          context,
-                          AppRoutes.chatRoom,
-                          arguments: {
-                            'conversationId': conv.conversationId,
-                            'otherParticipantName': widget.name,
-                            'otherParticipantAvatar': widget.avatarUrl,
-                            'otherParticipantId': otherId,
-                          },
-                        );
+                        }
+                        return;
+                      }
+                      try {
+                        final conv = await ChatRemoteDataSource()
+                            .getOrCreateConversation(
+                              currentUserId: currentUid,
+                              otherUserId: targetUserId,
+                            );
+                        if (context.mounted) {
+                          Navigator.pushNamed(
+                            context,
+                            AppRoutes.chatRoom,
+                            arguments: {
+                              'conversationId': conv.conversationId,
+                              'otherParticipantName': widget.name,
+                              'otherParticipantAvatar': widget.avatarUrl,
+                              'otherParticipantId': targetUserId,
+                            },
+                          );
+                        }
+                      } catch (e) {
+                        if (context.mounted) {
+                          UiFeedbackHelper.showError(
+                            context,
+                            'Unable to open chat with this specialist right now.',
+                          );
+                        }
                       }
                     },
                     style: OutlinedButton.styleFrom(
@@ -311,7 +384,7 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
                 child: Wrap(
                   spacing: 8,
                   runSpacing: 8,
-                  children: widget.skills.map((skill) {
+                  children: _displaySkills.map((skill) {
                     return Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 14,
@@ -336,8 +409,178 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
                   }).toList(),
                 ),
               ),
+              if (_loadingDetails) ...[
+                const SizedBox(height: 18),
+                const Center(
+                  child: SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                ),
+              ],
+              if (_availabilitySlots.isNotEmpty) ...[
+                const SizedBox(height: 24),
+                _buildSectionHeader(context, 'Availability'),
+                const SizedBox(height: 10),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: _availabilitySlots.take(8).map((slot) {
+                      final day = slot['day_of_week']?.toString() ?? '';
+                      final start = (slot['start_time']?.toString() ?? '')
+                          .split(':')
+                          .take(2)
+                          .join(':');
+                      final end = (slot['end_time']?.toString() ?? '')
+                          .split(':')
+                          .take(2)
+                          .join(':');
+                      return Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: tokens.subtleCardBg,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: tokens.border),
+                        ),
+                        child: Text(
+                          '$day $start–$end'.trim(),
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: colorScheme.onSurface,
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+              ],
+              if (_certificates.isNotEmpty) ...[
+                const SizedBox(height: 24),
+                _buildSectionHeader(context, 'Trade Certificates'),
+                const SizedBox(height: 10),
+                ..._certificates.map((cert) {
+                  final verified =
+                      cert['verification_status']?.toString() == 'verified';
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: tokens.subtleCardBg,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: tokens.border),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          verified
+                              ? Icons.verified_rounded
+                              : Icons.workspace_premium_outlined,
+                          size: 18,
+                          color: verified
+                              ? tokens.success
+                              : tokens.brandAccent,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                cert['title']?.toString() ?? 'Certificate',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: colorScheme.onSurface,
+                                ),
+                              ),
+                              if ((cert['issuer']?.toString() ?? '').isNotEmpty)
+                                Text(
+                                  cert['issuer']!.toString(),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: tokens.mutedText,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+              ],
+              if (_portfolio.isNotEmpty) ...[
+                const SizedBox(height: 24),
+                _buildSectionHeader(context, 'Portfolio Samples'),
+                const SizedBox(height: 10),
+                ..._portfolio.map((item) {
+                  return Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: tokens.subtleCardBg,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: tokens.border),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item['title']?.toString() ?? 'Work Sample',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: colorScheme.onSurface,
+                          ),
+                        ),
+                        if ((item['description']?.toString() ?? '')
+                            .isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            item['description']!.toString(),
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: tokens.secondaryText,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  );
+                }),
+              ],
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSectionHeader(BuildContext context, String title) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Text(
+        title,
+        style: TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w700,
+          color: context.colorScheme.onSurface,
         ),
       ),
     );

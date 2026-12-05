@@ -81,7 +81,7 @@ class FeatureEligibilityService {
 
         if (profile.verificationStatus != 'verified') {
           missing.add(
-            'National ID (NID) and police clearance verification are required before accepting jobs.',
+            'National ID (NID) and KYC identity verification are required before accepting jobs.',
           );
           actionRoute = AppRoutes.editDetailedProfile;
           actionLabel = 'Complete Profile & Verification';

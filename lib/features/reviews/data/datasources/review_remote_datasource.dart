@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/utils/supabase_guard.dart';
-import '../../../../data/tables/database_tables.dart';
+import '../../../../core/constants/database_tables.dart';
 import '../models/review_model.dart';
 
 class ReviewRemoteDataSource {
@@ -29,6 +29,38 @@ class ReviewRemoteDataSource {
 
     final now = DateTime.now().toIso8601String();
     try {
+      try {
+        final rpcRes = await client.rpc(
+          'submit_worker_review',
+          params: {
+            'p_worker_profile_id': workerProfileId,
+            'p_rating': rating,
+            if (comment != null && comment.trim().isNotEmpty)
+              'p_comment': comment.trim(),
+            if (serviceRequestId != null && serviceRequestId.isNotEmpty)
+              'p_service_request_id': serviceRequestId,
+            if (projectId != null && projectId.isNotEmpty)
+              'p_project_id': projectId,
+          },
+        );
+        if (rpcRes is Map) {
+          if (rpcRes['success'] == true) {
+            return true;
+          }
+          if (rpcRes['error'] != null) {
+            throw Exception(rpcRes['error'].toString());
+          }
+        }
+      } catch (rpcErr) {
+        // Fallback if Part 12 RPC is not yet deployed in Supabase
+        final msg = rpcErr.toString().toLowerCase();
+        if (!msg.contains('submit_worker_review') &&
+            !msg.contains('could not find the function') &&
+            !msg.contains('pgrst202')) {
+          rethrow;
+        }
+      }
+
       await client.from(DatabaseTables.reviews).insert({
         'worker_profile_id': workerProfileId,
         'client_id': clientId,
@@ -57,6 +89,7 @@ class ReviewRemoteDataSource {
           .from(DatabaseTables.workerProfiles)
           .update({
             'rating_average': double.parse(averageRating.toStringAsFixed(2)),
+            'total_reviews': totalRatings,
           })
           .eq('worker_profile_id', workerProfileId);
 

@@ -1,17 +1,21 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/utils/supabase_guard.dart';
 import '../models/worker_profile_model.dart';
 
 class WorkerRemoteDataSource {
-  final SupabaseClient _client;
+  final SupabaseClient? _injectedClient;
 
-  WorkerRemoteDataSource({SupabaseClient? client})
-    : _client = client ?? Supabase.instance.client;
+  WorkerRemoteDataSource({SupabaseClient? client}) : _injectedClient = client;
+
+  SupabaseClient? get _safeClient => _injectedClient ?? tryGetSupabaseClient();
 
   Future<WorkerProfileModel?> getWorkerProfile(String userId) async {
+    final client = _safeClient;
+    if (client == null) return null;
     try {
-      final res = await _client
+      final res = await client
           .from('worker_profiles')
           .select('*')
           .eq('user_id', userId)
@@ -27,25 +31,28 @@ class WorkerRemoteDataSource {
     }
   }
 
-  Future<void> updateAvailability(
+  Future<bool> updateAvailability(
     String workerProfileId,
     bool isAvailable,
   ) async {
-    try {
-      await _client
-          .from('worker_profiles')
-          .update({'is_available': isAvailable})
-          .eq('worker_profile_id', workerProfileId);
-    } catch (e) {
-      debugPrint('[WorkerRemoteDataSource] updateAvailability notice: $e');
+    final client = _safeClient;
+    if (client == null) {
+      throw StateError('Worker status service is unavailable.');
     }
+    await client
+        .from('worker_profiles')
+        .update({'is_available': isAvailable})
+        .eq('worker_profile_id', workerProfileId);
+    return true;
   }
 
   Future<List<Map<String, dynamic>>> getIncomingRequests(
     String workerProfileId,
   ) async {
+    final client = _safeClient;
+    if (client == null) return [];
     try {
-      final res = await _client
+      final res = await client
           .from('service_requests')
           .select('*')
           .eq('worker_profile_id', workerProfileId)
@@ -59,26 +66,58 @@ class WorkerRemoteDataSource {
     }
   }
 
+  /// Server-verified booking state transition via `transition_service_request_status`.
+  Future<Map<String, dynamic>> transitionBookingStatus({
+    required String serviceRequestId,
+    required String newStatus,
+    String? reason,
+  }) async {
+    final client = _safeClient;
+    if (client == null) {
+      return const {
+        'success': false,
+        'error': 'Offline: active connection required to update booking.',
+      };
+    }
+    try {
+      final raw = await client.rpc(
+        'transition_service_request_status',
+        params: {
+          'p_service_request_id': serviceRequestId,
+          'p_new_status': newStatus,
+          if (reason != null && reason.trim().isNotEmpty)
+            'p_reason': reason.trim(),
+        },
+      );
+      if (raw is Map) {
+        return Map<String, dynamic>.from(raw);
+      }
+      return const {'success': false, 'error': 'Invalid booking transition response.'};
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+
   Future<void> updateRequestStatus(
     String serviceRequestId,
-    String status,
-  ) async {
-    try {
-      await _client
-          .from('service_requests')
-          .update({
-            'status': status,
-            'updated_at': DateTime.now().toIso8601String(),
-          })
-          .eq('service_request_id', serviceRequestId);
-    } catch (e) {
-      debugPrint('[WorkerRemoteDataSource] updateRequestStatus notice: $e');
+    String status, {
+    String? reason,
+  }) async {
+    final res = await transitionBookingStatus(
+      serviceRequestId: serviceRequestId,
+      newStatus: status,
+      reason: reason,
+    );
+    if (res['success'] != true) {
+      throw StateError(res['error']?.toString() ?? 'Booking transition failed.');
     }
   }
 
   Future<double> getTotalEarnings(String workerProfileId) async {
+    final client = _safeClient;
+    if (client == null) return 0.0;
     try {
-      final res = await _client
+      final res = await client
           .from('worker_earnings')
           .select('amount')
           .eq('worker_profile_id', workerProfileId);
@@ -96,7 +135,11 @@ class WorkerRemoteDataSource {
 
   /// Authoritative wallet summary via `get_worker_wallet_summary` RPC.
   Future<Map<String, dynamic>> getWalletSummary() async {
-    final raw = await _client.rpc('get_worker_wallet_summary');
+    final client = _safeClient;
+    if (client == null) {
+      return const {'success': false, 'error': 'Supabase not initialized'};
+    }
+    final raw = await client.rpc('get_worker_wallet_summary');
     if (raw is Map) {
       return Map<String, dynamic>.from(raw);
     }
@@ -109,7 +152,11 @@ class WorkerRemoteDataSource {
     required String channel,
     required String destinationAccount,
   }) async {
-    final raw = await _client.rpc(
+    final client = _safeClient;
+    if (client == null) {
+      return const {'success': false, 'error': 'Supabase not initialized'};
+    }
+    final raw = await client.rpc(
       'request_worker_payout',
       params: {
         'p_amount': amount,

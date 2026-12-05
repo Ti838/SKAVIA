@@ -1,0 +1,8 @@
+flowchart LR
+    Code["Source Changes (lib/, admin-web/, supabase/)"] --> Mig["Validate SQL Chain (supabase/migrations 01..17 + seed.sql)"]
+    Mig --> PushDB["supabase db push --remote (on explicit approval)"]
+    PushDB --> EdgeDeploy["supabase functions deploy (4 Edge Functions)"]
+    Code --> WebGate["admin-web: tsc --noEmit + eslint --max-warnings=0 + vitest run + next build"]
+    Code --> AppGate["Flutter: flutter analyze lib test + flutter test --no-pub"]
+    WebGate --> Vercel["Deploy Next.js Web Console (skavia-bd.vercel.app)"]
+    AppGate --> ApkBuild["Build Signed Android Release APK + Publish to /api/admin/releases"]

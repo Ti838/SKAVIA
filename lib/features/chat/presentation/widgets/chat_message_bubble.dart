@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../shared/widgets/storage_network_image.dart';
 import '../../data/models/chat_message_model.dart';
 
 /// Single chat message bubble with timestamp and delivery status indicators.
@@ -53,6 +54,61 @@ class ChatMessageBubble extends StatelessWidget {
               ? CrossAxisAlignment.end
               : CrossAxisAlignment.start,
           children: [
+            if ((message.attachmentUrl ?? '').trim().isNotEmpty) ...[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxHeight: 160,
+                    minHeight: 40,
+                  ),
+                  child: StorageNetworkImage(
+                    source: message.attachmentUrl!,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_) => Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isMe
+                            ? Colors.white.withValues(alpha: 0.16)
+                            : tokens.subtleCardBg,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.attach_file_rounded,
+                            size: 16,
+                            color: isMe
+                                ? tokens.onBrandAccent
+                                : tokens.brandAccent,
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              'Attachment',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: isMe
+                                    ? tokens.onBrandAccent
+                                    : colorScheme.onSurface,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
             Text(
               message.messageText,
               style: TextStyle(

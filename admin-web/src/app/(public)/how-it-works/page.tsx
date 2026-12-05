@@ -4,7 +4,7 @@ import { HowItWorksScreen } from '@/features/public-website/screens/HowItWorksSc
 export const metadata: Metadata = {
   title: 'How SKAVIA Works — 4-Step Accountable Service Lifecycle | SKAVIA',
   description:
-    'From natural language requirement scoping to verified dispatch, 4-digit physical arrival handshake OTP, and atomic escrow payment release upon completed work.',
+    'From natural language requirement scoping to verified dispatch, 4-digit physical arrival handshake OTP, and verified completion settlement.',
 };
 
 export default function HowItWorksPage() {

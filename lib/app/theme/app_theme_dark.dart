@@ -13,9 +13,9 @@ ThemeData buildDarkTheme({String languageCode = 'en'}) {
   );
 
   const darkBg = Color(0xFF070A11);
-  const darkSurface = Color(0xFF0B101D);
-  const darkCard = Color(0xFF101726);
-  const darkSurfaceTinted = Color(0xFF151E32);
+  const darkSurface = Color(0xFF0E1424);
+  const darkCard = Color(0xFF0E1424);
+  const darkSurfaceTinted = Color(0xFF141C30);
   const darkElevated = Color(0xFF1C2740);
   const darkBorderSubtle = Color(0xFF192338);
   const darkBorderInteractive = Color(0xFF546C8D);

@@ -95,7 +95,12 @@ export async function POST(
       }
 
       // action === 'resend': invalidate old token via fresh hash + extend expiry
-      if (inv.status === 'Active' || inv.status === 'Revoked') {
+      if (
+        inv.status === 'Active' ||
+        inv.status === 'Revoked' ||
+        inv.status === 'PendingApproval' ||
+        inv.status === 'SetupInProgress'
+      ) {
         throw new AuthorizationError(
           'INVALID_RESEND_STATE',
           `Cannot resend an invitation in ${inv.status} state.`,
@@ -112,6 +117,13 @@ export async function POST(
         rawToken
       )}`;
 
+      await repo.updateInvitationState(inv.invitation_id, {
+        token_hash: tokenHash,
+        expires_at: expiresAt,
+        status: 'Invited',
+        delivery_status: 'Pending',
+      });
+
       const emailResult = await sendAdminInvitationEmail({
         to: inv.email,
         fullName: inv.full_name,
@@ -120,11 +132,10 @@ export async function POST(
         activationUrl,
         expiresAt,
         invitedByName: session.fullName,
+        idempotencyKey: `admin-invite-resend:${inv.invitation_id}:${tokenHash.slice(0, 12)}`,
       });
 
       const resent = await repo.updateInvitationState(inv.invitation_id, {
-        token_hash: tokenHash,
-        expires_at: expiresAt,
         status: emailResult.status === 'Sent' ? 'Delivered' : 'Invited',
         delivery_status: emailResult.status,
         delivery_error: emailResult.error ?? null,

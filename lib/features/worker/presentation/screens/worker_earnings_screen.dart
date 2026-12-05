@@ -29,6 +29,7 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
   double _commissionDue = 0.0;
   bool _isLoading = true;
   bool _isSubmittingWithdrawal = false;
+  String? _loadError;
   String? _defaultPhone;
   List<Map<String, dynamic>> _transactions = [];
 
@@ -39,7 +40,10 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
   }
 
   Future<void> _fetchRealEarnings() async {
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+    });
 
     try {
       User? user;
@@ -201,6 +205,7 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
       }
     } catch (e) {
       debugPrint('Error fetching worker earnings: $e');
+      _loadError = e.toString();
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -267,6 +272,16 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
   }
 
   void _showWithdrawModal() {
+    if (_availableBalance <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'No available settled balance to withdraw yet. Complete jobs or wait for escrow release.',
+          ),
+        ),
+      );
+      return;
+    }
     WorkerWithdrawalSheet.show(
       context,
       availableBalance: _availableBalance,
@@ -338,10 +353,44 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (_loadError != null)
+                          Container(
+                            margin: const EdgeInsets.only(bottom: 14),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.error.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.error_outline,
+                                  color: AppColors.error,
+                                  size: 18,
+                                ),
+                                const SizedBox(width: 8),
+                                const Expanded(
+                                  child: Text(
+                                    'Could not refresh wallet summary.',
+                                    style: TextStyle(fontSize: 12.5),
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: _fetchRealEarnings,
+                                  child: const Text('Retry'),
+                                ),
+                              ],
+                            ),
+                          ),
                         SizedBox(
                           width: double.infinity,
                           child: AppButton(
-                            text: 'Instant Cashout (bKash / Nagad)',
+                            text: _availableBalance > 0
+                                ? 'Instant Cashout (bKash / Nagad)'
+                                : 'Instant Cashout (৳0 Available)',
                             isLoading: _isSubmittingWithdrawal,
                             onPressed: _isSubmittingWithdrawal
                                 ? null

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../team_project/presentation/widgets/create_project_dialog.dart';
 import '../screens/candidate_matches_screen.dart';
 
 class PostRequirementSuccessDialog extends StatelessWidget {
@@ -11,6 +12,8 @@ class PostRequirementSuccessDialog extends StatelessWidget {
   final double budget;
   final String selectedLocation;
   final String requirementType;
+  final String? categoryId;
+  final List<String> requiredSkills;
 
   const PostRequirementSuccessDialog({
     super.key,
@@ -19,6 +22,8 @@ class PostRequirementSuccessDialog extends StatelessWidget {
     required this.budget,
     required this.selectedLocation,
     required this.requirementType,
+    this.categoryId,
+    this.requiredSkills = const [],
   });
 
   static Future<void> show(
@@ -28,6 +33,8 @@ class PostRequirementSuccessDialog extends StatelessWidget {
     required double budget,
     required String selectedLocation,
     required String requirementType,
+    String? categoryId,
+    List<String> requiredSkills = const [],
   }) {
     return showDialog<void>(
       context: context,
@@ -38,6 +45,8 @@ class PostRequirementSuccessDialog extends StatelessWidget {
         budget: budget,
         selectedLocation: selectedLocation,
         requirementType: requirementType,
+        categoryId: categoryId,
+        requiredSkills: requiredSkills,
       ),
     );
   }
@@ -133,6 +142,20 @@ class PostRequirementSuccessDialog extends StatelessWidget {
             ),
           ),
         ),
+        if (requirementType == 'Complex')
+          OutlinedButton.icon(
+            onPressed: () {
+              Navigator.pop(context);
+              CreateProjectDialog.show(
+                context,
+                initialTitle: title,
+                initialBudget: budget,
+                requirementId: requirementId,
+              );
+            },
+            icon: const Icon(Icons.folder_open_rounded, size: 17),
+            label: const Text('Create Project'),
+          ),
         FilledButton(
           style: FilledButton.styleFrom(
             backgroundColor: AppColors.primarySky,
@@ -155,6 +178,8 @@ class PostRequirementSuccessDialog extends StatelessWidget {
                   requirementZone: selectedLocation,
                   budget: budget,
                   isComplexProject: requirementType == 'Complex',
+                  categoryId: categoryId,
+                  requiredSkills: requiredSkills,
                 ),
               ),
             );

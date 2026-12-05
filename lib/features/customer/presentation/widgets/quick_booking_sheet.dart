@@ -86,7 +86,7 @@ class QuickBookingSheet extends StatelessWidget {
       if (catUuid != null) {
         candidate = await client
             .from('worker_profiles')
-            .select('worker_profile_id, full_name, title, expected_rate')
+            .select('worker_profile_id, title, expected_rate, users(full_name)')
             .eq('category_id', catUuid)
             .eq('is_available', true)
             .limit(1)
@@ -94,7 +94,7 @@ class QuickBookingSheet extends StatelessWidget {
       }
       candidate ??= await client
           .from('worker_profiles')
-          .select('worker_profile_id, full_name, title, expected_rate')
+          .select('worker_profile_id, title, expected_rate, users(full_name)')
           .eq('is_available', true)
           .limit(1)
           .maybeSingle();
@@ -115,10 +115,11 @@ class QuickBookingSheet extends StatelessWidget {
         return;
       }
 
-      final workerName =
-          candidate?['full_name']?.toString().trim().isNotEmpty == true
-          ? candidate!['full_name'].toString()
-          : 'Verified Specialist';
+      final nestedUser = candidate?['users'] is Map
+          ? Map<String, dynamic>.from(candidate!['users'] as Map)
+          : null;
+      final rawName = nestedUser?['full_name']?.toString().trim() ?? '';
+      final workerName = rawName.isNotEmpty ? rawName : 'Verified Specialist';
       final tradeTitle =
           candidate?['title']?.toString().trim().isNotEmpty == true
           ? candidate!['title'].toString()

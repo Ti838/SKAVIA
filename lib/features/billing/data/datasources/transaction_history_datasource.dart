@@ -3,11 +3,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/storage/local_cache_service.dart';
 import '../../../../core/utils/supabase_guard.dart';
-import '../../../../data/tables/database_tables.dart';
+import '../../../../core/constants/database_tables.dart';
 
 class TransactionHistoryEntry {
   final String paymentId;
   final String invoiceNumber;
+  final String? receiptNumber;
   final String clientName;
   final String serviceTitle;
   final String paymentMethod;
@@ -21,6 +22,7 @@ class TransactionHistoryEntry {
   const TransactionHistoryEntry({
     required this.paymentId,
     required this.invoiceNumber,
+    this.receiptNumber,
     required this.clientName,
     required this.serviceTitle,
     required this.paymentMethod,
@@ -35,6 +37,7 @@ class TransactionHistoryEntry {
   Map<String, dynamic> toJson() => {
     'paymentId': paymentId,
     'invoiceNumber': invoiceNumber,
+    'receiptNumber': receiptNumber,
     'clientName': clientName,
     'serviceTitle': serviceTitle,
     'paymentMethod': paymentMethod,
@@ -49,7 +52,8 @@ class TransactionHistoryEntry {
   factory TransactionHistoryEntry.fromJson(Map<String, dynamic> json) =>
       TransactionHistoryEntry(
         paymentId: json['paymentId']?.toString() ?? '',
-        invoiceNumber: json['invoiceNumber']?.toString() ?? 'INV',
+        invoiceNumber: json['invoiceNumber']?.toString() ?? 'AWAITING-SETTLEMENT',
+        receiptNumber: json['receiptNumber']?.toString(),
         clientName: json['clientName']?.toString() ?? 'SKAVIA Client',
         serviceTitle: json['serviceTitle']?.toString() ?? 'Service',
         paymentMethod: json['paymentMethod']?.toString() ?? 'Escrow',
@@ -131,6 +135,7 @@ class TransactionHistoryRemoteDataSource {
 
       final invoiceByPayment = <String, Map<String, dynamic>>{};
       final txByPayment = <String, Map<String, dynamic>>{};
+      final receiptByPayment = <String, Map<String, dynamic>>{};
 
       if (paymentIds.isNotEmpty) {
         final results = await Future.wait<List<dynamic>>([
@@ -158,6 +163,17 @@ class TransactionHistoryRemoteDataSource {
               return const <dynamic>[];
             }
           }(),
+          () async {
+            try {
+              final rows = await client
+                  .from(DatabaseTables.paymentReceipts)
+                  .select('payment_id, receipt_number, status')
+                  .inFilter('payment_id', paymentIds);
+              return rows as List<dynamic>;
+            } catch (_) {
+              return const <dynamic>[];
+            }
+          }(),
         ]);
 
         for (final row in results[0].whereType<Map>()) {
@@ -174,12 +190,20 @@ class TransactionHistoryRemoteDataSource {
             txByPayment.putIfAbsent(pid, () => map);
           }
         }
+        for (final row in results[2].whereType<Map>()) {
+          final map = Map<String, dynamic>.from(row);
+          final pid = map['payment_id']?.toString();
+          if (pid != null && pid.isNotEmpty) {
+            receiptByPayment.putIfAbsent(pid, () => map);
+          }
+        }
       }
 
       final loaded = payments.map((p) {
         final paymentId = p['payment_id']?.toString() ?? '';
         final inv = invoiceByPayment[paymentId];
         final tx = txByPayment[paymentId];
+        final rec = receiptByPayment[paymentId];
         final total = (p['total_amount'] as num?)?.toDouble() ?? 0.0;
         final fee =
             (inv?['skavia_fee'] as num?)?.toDouble() ??
@@ -192,7 +216,9 @@ class TransactionHistoryRemoteDataSource {
           paymentId: paymentId,
           invoiceNumber:
               inv?['invoice_number']?.toString() ??
-              'INV-${paymentId.substring(0, paymentId.length >= 6 ? 6 : paymentId.length).toUpperCase()}',
+              rec?['receipt_number']?.toString() ??
+              'AWAITING-SETTLEMENT',
+          receiptNumber: rec?['receipt_number']?.toString(),
           clientName: inv?['client_name']?.toString() ?? 'SKAVIA Client',
           serviceTitle: p['project_id'] != null
               ? 'Turnkey Project Milestone'

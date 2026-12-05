@@ -158,7 +158,8 @@ class RoleOptionCard extends StatelessWidget {
                   ),
                 ],
               ),
-              if (roleId == 'enterprise' && isSelected) ...[
+              if ((roleId == 'business' || roleId == 'enterprise') &&
+                  isSelected) ...[
                 const SizedBox(height: 12),
                 Divider(color: skavia.subtleBorder, height: 1),
                 const SizedBox(height: 10),

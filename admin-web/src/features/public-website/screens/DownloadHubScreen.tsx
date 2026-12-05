@@ -18,7 +18,7 @@ import { useSakugaToast } from '@/components/sakuga';
 import { HeroAtmosphere } from '../components/HeroAtmosphere';
 import { PublicPageShell } from '../components/PublicPageShell';
 import { INITIAL_DISTRIBUTION, type DistributionInfo } from '../public-site-data';
-import { useDeviceDetection } from '../hooks/useDeviceDetection';
+import { useDeviceDetection } from '../hooks/use-device-detection';
 import { SmartphoneDeviceMockup } from '../SmartphoneDeviceMockup';
 import { DeviceCompatibilityCard } from '../components/DeviceCompatibilityCard';
 import { DownloadQrCode } from '../components/DownloadQrCode';
@@ -36,29 +36,36 @@ export function DownloadHubScreen({
   const dist = activeDist;
   const [copiedSha, setCopiedSha] = useState(false);
 
-  const directApkUrl = activeDist.apkUrl ?? '/downloads/skavia-latest.apk';
-  const [fullDownloadUrl, setFullDownloadUrl] = useState(`https://skavia-bd.vercel.app${directApkUrl}`);
+  const isPublished = Boolean(activeDist.published && activeDist.apkUrl);
+  const directApkUrl = activeDist.apkUrl || '';
+  const [fullDownloadUrl, setFullDownloadUrl] = useState(
+    directApkUrl ? `https://skavia-bd.vercel.app${directApkUrl}` : ''
+  );
 
-  const versionLabel = activeDist.version ? `v${activeDist.version}` : 'v1.0.0';
-  const buildLabel = activeDist.buildNumber ? `#${activeDist.buildNumber}` : '#8';
+  const versionLabel = activeDist.version ? `v${activeDist.version}` : 'Pending';
+  const buildLabel =
+    activeDist.buildNumber && activeDist.buildNumber > 0
+      ? `#${activeDist.buildNumber}`
+      : 'Unpublished';
   const apkSizeLabel =
     activeDist.fileSizeBytes && activeDist.fileSizeBytes > 0
       ? formatBytes(activeDist.fileSizeBytes, 1)
-      : '69.7 MB';
+      : 'Not published';
   const publishedDateLabel = activeDist.publishedAt
     ? new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' }).format(
         new Date(activeDist.publishedAt)
       )
-    : 'Latest Production';
+    : 'Pending Publication';
 
   useEffect(() => {
-    fetch('/api/public/app-update?platform=android&channel=stable&installed_build=0')
+    fetch('/api/public/app-update?platform=android&channel=stable&build=0')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.latestRelease) {
           const lr = data.latestRelease;
           setActiveDist((prev) => ({
             ...prev,
+            published: true,
             version: lr.versionName || prev.version,
             buildNumber: lr.buildNumber || prev.buildNumber,
             fileSizeBytes: lr.fileSizeBytes || prev.fileSizeBytes,
@@ -113,8 +120,8 @@ export function DownloadHubScreen({
               </h1>
 
               <p className="mt-3 text-base sm:text-lg leading-relaxed max-w-2xl mx-auto text-neutral-600 dark:text-neutral-400">
-                Single unified app for Individual Clients, Enterprise Businesses, and Skilled Specialists. 
-                Features real-time Haversine dispatch, 4-digit arrival OTP handshakes, and atomic escrow release.
+                Single unified app for Individual Clients, Enterprise Businesses, and Skilled Specialists.
+                Features real-time Haversine dispatch, 4-digit arrival OTP handshakes, and SSLCommerz verified checkout.
               </p>
 
               {/* Quick Trust Highlights */}
@@ -187,42 +194,52 @@ export function DownloadHubScreen({
 
                   {/* Primary Download Action Bar */}
                   <div className="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 relative z-10">
-                    <a
-                      href={directApkUrl}
-                      download="skavia-latest.apk"
-                      onClick={handleDownloadClick}
-                      className="sakuga-spring-tap flex-1 inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl bg-neutral-950 text-white hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200 text-sm font-bold shadow-xl transition-all text-center active:scale-[0.98]"
-                    >
-                      <Download className="h-4 w-4 shrink-0" />
-                      <span>Download Universal APK ({apkSizeLabel})</span>
-                      <ArrowRight className="h-4 w-4 shrink-0" />
-                    </a>
+                    {isPublished ? (
+                      <a
+                        href={directApkUrl}
+                        download={dist.fileName || 'skavia-latest.apk'}
+                        onClick={handleDownloadClick}
+                        className="sakuga-spring-tap flex-1 inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl bg-neutral-950 text-white hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200 text-sm font-bold shadow-xl transition-all text-center active:scale-[0.98]"
+                      >
+                        <Download className="h-4 w-4 shrink-0" />
+                        <span>Download Universal APK ({apkSizeLabel})</span>
+                        <ArrowRight className="h-4 w-4 shrink-0" />
+                      </a>
+                    ) : (
+                      <div className="flex-1 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-5 py-3 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                        No official signed APK release has been published yet. Administrators can publish a build in Release Management.
+                      </div>
+                    )}
 
-                    <button
-                      type="button"
-                      onClick={() => handleCopySha(dist.sha256Checksum ?? '')}
-                      className="inline-flex items-center justify-center gap-1.5 px-4 py-3.5 rounded-2xl border border-neutral-300 dark:border-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-xs font-mono transition text-neutral-700 dark:text-neutral-300 active:scale-[0.98]"
-                      title="Copy SHA-256 Checksum"
-                    >
-                      {copiedSha ? <Check className="h-4 w-4 text-emerald-500" /> : <Copy className="h-4 w-4" />}
-                      <span>{copiedSha ? 'SHA-256 Copied' : 'Copy Checksum'}</span>
-                    </button>
+                    {isPublished && dist.sha256Checksum && (
+                      <button
+                        type="button"
+                        onClick={() => handleCopySha(dist.sha256Checksum ?? '')}
+                        className="inline-flex items-center justify-center gap-1.5 px-4 py-3.5 rounded-2xl border border-neutral-300 dark:border-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-xs font-mono transition text-neutral-700 dark:text-neutral-300 active:scale-[0.98]"
+                        title="Copy SHA-256 Checksum"
+                      >
+                        {copiedSha ? <Check className="h-4 w-4 text-emerald-500" /> : <Copy className="h-4 w-4" />}
+                        <span>{copiedSha ? 'SHA-256 Copied' : 'Copy Checksum'}</span>
+                      </button>
+                    )}
                   </div>
 
                   {/* Cryptographic SHA-256 Checksum Block */}
-                  <div className="pt-1 relative z-10 space-y-1.5">
-                    <div className="flex items-center justify-between text-xs text-neutral-500">
-                      <span className="font-mono uppercase tracking-wider text-[11px] font-semibold">
-                        SHA-256 Fingerprint
-                      </span>
-                      <span className="font-mono text-[10px]">ECDSA SHA256withRSA Signed</span>
+                  {isPublished && dist.sha256Checksum && (
+                    <div className="pt-1 relative z-10 space-y-1.5">
+                      <div className="flex items-center justify-between text-xs text-neutral-500">
+                        <span className="font-mono uppercase tracking-wider text-[11px] font-semibold">
+                          SHA-256 Fingerprint
+                        </span>
+                        <span className="font-mono text-[10px]">ECDSA SHA256withRSA Signed</span>
+                      </div>
+                      <div className="p-2.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/60 overflow-x-auto">
+                        <code className="text-[11px] font-mono text-emerald-600 dark:text-teal-400 break-all select-all">
+                          {dist.sha256Checksum}
+                        </code>
+                      </div>
                     </div>
-                    <div className="p-2.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/60 overflow-x-auto">
-                      <code className="text-[11px] font-mono text-emerald-600 dark:text-teal-400 break-all select-all">
-                        {dist.sha256Checksum}
-                      </code>
-                    </div>
-                  </div>
+                  )}
                 </div>
 
                 {/* Live Admin Release Notes & What's New Card */}

@@ -185,6 +185,7 @@ class UserProfileModel {
     Map<String, dynamic>? notificationPreferences,
     List<UserAddressModel>? savedAddresses,
     int? profileCompletionPercentage,
+    bool clearCorporateFields = false,
   }) {
     return UserProfileModel(
       id: id ?? this.id,
@@ -195,9 +196,13 @@ class UserProfileModel {
       coverUrl: coverUrl ?? this.coverUrl,
       role: role ?? this.role,
       customerType: customerType ?? this.customerType,
-      companyName: companyName ?? this.companyName,
-      tradeLicense: tradeLicense ?? this.tradeLicense,
-      billingAddress: billingAddress ?? this.billingAddress,
+      companyName: clearCorporateFields ? null : (companyName ?? this.companyName),
+      tradeLicense: clearCorporateFields
+          ? null
+          : (tradeLicense ?? this.tradeLicense),
+      billingAddress: clearCorporateFields
+          ? null
+          : (billingAddress ?? this.billingAddress),
       dateOfBirth: dateOfBirth ?? this.dateOfBirth,
       birthdayNotificationsEnabled:
           birthdayNotificationsEnabled ?? this.birthdayNotificationsEnabled,

@@ -7,9 +7,13 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/utils/ui_feedback_helper.dart';
-import '../../../../data/tables/database_tables.dart';
+import '../../../../core/utils/uuid_util.dart';
+import '../../../../core/constants/database_tables.dart';
 import '../../../../shared/widgets/app_app_bar.dart';
 import '../../../../shared/widgets/user_avatar.dart';
+import '../../../chat/data/datasources/chat_remote_datasource.dart';
+import '../../../chat/presentation/screens/chat_room_screen.dart';
+import '../../data/datasources/project_remote_datasource.dart';
 
 /// Screen listing team members, their roles, certifications, and project workload.
 /// Loads live data from Supabase with zero fake profiles.
@@ -45,17 +49,41 @@ class _TeamRosterScreenState extends State<TeamRosterScreen> {
     }
 
     try {
-      final res = await client
-          .from(DatabaseTables.teamMembers)
-          .select(
-            'team_member_id, role_in_team, '
-            'worker_profiles(title, rating_average, total_reviews, completed_jobs, verification_status, users(full_name, avatar_url))',
-          )
-          .limit(20);
+      final hasProjectUuid = UuidUtil.isValidUuid(widget.projectId);
+      final selectCols = hasProjectUuid
+          ? 'team_member_id, role_in_team, is_team_leader, allocation_type, allocation_value, '
+                'teams!inner(project_id), '
+                'worker_profiles(user_id, title, rating_average, total_reviews, completed_jobs, verification_status, users(full_name, avatar_url))'
+          : 'team_member_id, role_in_team, is_team_leader, allocation_type, allocation_value, '
+                'worker_profiles(user_id, title, rating_average, total_reviews, completed_jobs, verification_status, users(full_name, avatar_url))';
+
+      var query = client.from(DatabaseTables.teamMembers).select(selectCols);
+      if (hasProjectUuid) {
+        query = query.eq('teams.project_id', widget.projectId);
+      }
+      final res = await query.limit(25);
+
+      final taskCountByMember = <String, int>{};
+      if (hasProjectUuid) {
+        try {
+          final taskRows = await client
+              .from('tasks')
+              .select('assigned_team_member_id, status')
+              .eq('project_id', widget.projectId);
+          for (final t in (taskRows as List)) {
+            final tmId = t['assigned_team_member_id']?.toString() ?? '';
+            final st = t['status']?.toString() ?? '';
+            if (tmId.isNotEmpty && st != 'Verified' && st != 'Completed') {
+              taskCountByMember[tmId] = (taskCountByMember[tmId] ?? 0) + 1;
+            }
+          }
+        } catch (_) {}
+      }
 
       if (mounted) {
         setState(() {
           _members = (res as List).map((m) {
+            final tmId = m['team_member_id']?.toString() ?? '';
             final worker = m['worker_profiles'] as Map<String, dynamic>?;
             final user = worker?['users'] as Map<String, dynamic>?;
             final name =
@@ -72,10 +100,12 @@ class _TeamRosterScreenState extends State<TeamRosterScreen> {
                 'verified';
 
             return {
+              'teamMemberId': tmId,
+              'userId': worker?['user_id']?.toString() ?? '',
               'name': name,
               'role': role,
               'trade': trade,
-              'activeTasks': 0,
+              'activeTasks': taskCountByMember[tmId] ?? 0,
               'isVerified': isVerified,
               'rating': reviews > 0 ? rawRating : 0.0,
             };
@@ -86,6 +116,94 @@ class _TeamRosterScreenState extends State<TeamRosterScreen> {
     } catch (_) {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  Future<void> _openInviteSpecialistSheet() async {
+    if (!UuidUtil.isValidUuid(widget.projectId)) {
+      UiFeedbackHelper.showInfo(
+        context,
+        'Open a live project workspace first to invite verified specialists.',
+      );
+      return;
+    }
+    final client = tryGetSupabaseClient();
+    if (client == null) return;
+    final rows = await client
+        .from(DatabaseTables.workerProfiles)
+        .select('worker_profile_id, title, rating_average, users(full_name)')
+        .eq('is_available', true)
+        .limit(20);
+    if (!mounted) return;
+    final candidates = List<Map<String, dynamic>>.from(rows as List);
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => Container(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(ctx).size.height * 0.65,
+        ),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Add Verified Specialist to Team',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 12),
+            if (candidates.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: Center(
+                  child: Text('No available verified specialists found yet.'),
+                ),
+              )
+            else
+              Expanded(
+                child: ListView.separated(
+                  itemCount: candidates.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  itemBuilder: (ctx, i) {
+                    final c = candidates[i];
+                    final wpId = c['worker_profile_id']?.toString() ?? '';
+                    final name =
+                        (c['users'] as Map?)?['full_name']?.toString() ??
+                        'Specialist';
+                    final trade = c['title']?.toString() ?? 'Trade Specialist';
+                    return ListTile(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      title: Text(name),
+                      subtitle: Text(trade),
+                      trailing: FilledButton(
+                        onPressed: () async {
+                          final ok = await ProjectRemoteDataSource()
+                              .addTeamMemberToProject(
+                                projectId: widget.projectId,
+                                workerProfileId: wpId,
+                                roleInTeam: trade,
+                              );
+                          if (ctx.mounted) Navigator.pop(ctx);
+                          if (ok && mounted) {
+                            UiFeedbackHelper.showSuccess(
+                              context,
+                              '$name added to team roster.',
+                            );
+                            await _loadTeamMembers();
+                          }
+                        },
+                        child: const Text('Assign'),
+                      ),
+                    );
+                  },
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -105,12 +223,8 @@ class _TeamRosterScreenState extends State<TeamRosterScreen> {
               size: 22,
               color: colorScheme.onSurface,
             ),
-            onPressed: () {
-              UiFeedbackHelper.showInfo(
-                context,
-                'Team specialist assignment for ${widget.projectTitle} is coordinated by your Team Leader.',
-              );
-            },
+            tooltip: 'Assign Specialist',
+            onPressed: _openInviteSpecialistSheet,
           ),
         ],
       ),
@@ -263,23 +377,36 @@ class _TeamRosterScreenState extends State<TeamRosterScreen> {
                           color: tokens.brandAccent,
                           size: 20,
                         ),
-                        onPressed: () {
+                        onPressed: () async {
                           User? currentUser;
                           try {
                             currentUser = FirebaseAuth.instance.currentUser;
                           } catch (_) {
                             currentUser = null;
                           }
-                          if (currentUser == null) {
+                          final otherUid = member['userId']?.toString() ?? '';
+                          if (currentUser == null || otherUid.isEmpty) {
                             UiFeedbackHelper.showInfo(
                               context,
                               'Sign in to message ${member['name']}.',
                             );
                             return;
                           }
-                          UiFeedbackHelper.showInfo(
+                          final conv = await ChatRemoteDataSource()
+                              .getOrCreateConversation(
+                                currentUserId: currentUser.uid,
+                                otherUserId: otherUid,
+                              );
+                          if (!context.mounted) return;
+                          Navigator.push(
                             context,
-                            'Use the Project Messages tab to coordinate with ${member['name']}.',
+                            MaterialPageRoute(
+                              builder: (_) => ChatRoomScreen(
+                                conversationId: conv.conversationId,
+                                otherParticipantName: member['name'] as String,
+                                otherParticipantId: otherUid,
+                              ),
+                            ),
                           );
                         },
                       ),

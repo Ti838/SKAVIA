@@ -25,8 +25,8 @@ export default function PrivacyPolicyPage() {
         {
           heading: '3. Support & Inquiries',
           headingBn: '৩. সহায়তা ও জিজ্ঞাসা',
-          body: 'For privacy inquiries, data subject requests, or account deletion, contact support@skavia.com.',
-          bodyBn: 'যেকোনো গোপনীয়তা সংক্রান্ত জিজ্ঞাসা বা ডেটা মুছে ফেলার অনুরোধের জন্য support@skavia.com এ যোগাযোগ করুন।',
+          body: 'For privacy inquiries, data subject requests, or account deletion, contact timonbiswas33@gmail.com.',
+          bodyBn: 'যেকোনো গোপনীয়তা সংক্রান্ত জিজ্ঞাসা বা ডেটা মুছে ফেলার অনুরোধের জন্য timonbiswas33@gmail.com এ যোগাযোগ করুন।',
         },
       ]}
     />

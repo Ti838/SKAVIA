@@ -96,7 +96,7 @@ export async function resolveVerifiedAdminSession(
     );
   }
 
-  if (session.revoked_at) {
+  if (session.is_revoked || session.revoked_at) {
     throw new AuthorizationError(
       'SESSION_REVOKED',
       'This administrator session has been revoked.',

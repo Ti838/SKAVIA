@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
-import '../../../../core/storage/local_cache_service.dart';
 import '../../../../core/utils/ui_feedback_helper.dart';
 import '../../../../shared/widgets/app_app_bar.dart';
 import '../../../../shared/widgets/app_button.dart';
@@ -17,8 +16,6 @@ class TeamAssemblyScreen extends StatefulWidget {
 }
 
 class _TeamAssemblyScreenState extends State<TeamAssemblyScreen> {
-  static const String _cacheKey = 'admin_last_assembled_team';
-
   late final TextEditingController _teamNameController;
   late final TextEditingController _projectBudgetController;
 
@@ -36,23 +33,9 @@ class _TeamAssemblyScreenState extends State<TeamAssemblyScreen> {
   @override
   void initState() {
     super.initState();
-    final rawCached = LocalCacheService.instance.get(_cacheKey);
-    final cached = rawCached is Map
-        ? Map<String, dynamic>.from(rawCached)
-        : null;
-    _teamNameController = TextEditingController(
-      text:
-          cached?['name']?.toString() ?? 'Gulshan Commercial MEP Response Unit',
-    );
-    _projectBudgetController = TextEditingController(
-      text: cached?['budget']?.toString() ?? '75000',
-    );
-    final savedTrades = (cached?['trades'] as List<dynamic>?)
-        ?.map((e) => e.toString())
-        .toList();
-    _selectedTrades = savedTrades != null && savedTrades.isNotEmpty
-        ? savedTrades
-        : ['Electrical & Lighting', 'HVAC & AC', 'Plumbing & Water Systems'];
+    _teamNameController = TextEditingController();
+    _projectBudgetController = TextEditingController();
+    _selectedTrades = <String>[];
   }
 
   @override
@@ -67,17 +50,14 @@ class _TeamAssemblyScreenState extends State<TeamAssemblyScreen> {
       UiFeedbackHelper.showError(context, 'Enter a unit or team call-sign.');
       return;
     }
-    LocalCacheService.instance.put(_cacheKey, {
-      'name': _teamNameController.text.trim(),
-      'budget': _projectBudgetController.text.trim(),
-      'trades': List<String>.from(_selectedTrades),
-      'updatedAt': DateTime.now().toIso8601String(),
-    });
-    UiFeedbackHelper.showSuccess(
+    if (_selectedTrades.isEmpty) {
+      UiFeedbackHelper.showError(context, 'Select at least one required trade.');
+      return;
+    }
+    UiFeedbackHelper.showError(
       context,
-      'Turnkey team unit draft saved. Deploy verified specialists from project roster.',
+      'Specialized unit deployment requires an active Admin Web project assignment (unavailable from mobile cache).',
     );
-    Navigator.of(context).pop();
   }
 
   @override
@@ -189,7 +169,7 @@ class _TeamAssemblyScreenState extends State<TeamAssemblyScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'SKAVIA Matching Engine ranks verified specialists within the project zone by certification and availability.',
+                      'Backend provisioning is required via SKAVIA Admin Web Operations & Supabase projects before specialists are assigned.',
                       style: TextStyle(
                         fontSize: 12,
                         color: colorScheme.onSurface,
@@ -203,7 +183,7 @@ class _TeamAssemblyScreenState extends State<TeamAssemblyScreen> {
             const SizedBox(height: 32),
 
             AppButton(
-              text: 'Save & Deploy Unit Configuration',
+              text: 'Submit Unit Request (Admin Web Required)',
               onPressed: _assembleTeam,
             ),
             const SizedBox(height: 24),

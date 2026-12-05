@@ -8,9 +8,9 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/utils/ui_feedback_helper.dart';
 import '../../../../core/utils/uuid_util.dart';
-import '../../../../data/tables/database_tables.dart';
+import '../../../../core/constants/database_tables.dart';
 import '../../../../shared/motion/sakuga_vfx_overlay.dart';
-import '../../../billing/presentation/screens/simulated_checkout_screen.dart';
+import '../../../billing/presentation/screens/checkout_escrow_screen.dart';
 import '../widgets/booking_action_button.dart';
 import '../widgets/booking_address_notes_card.dart';
 import '../widgets/booking_payment_details_card.dart';
@@ -149,29 +149,16 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
     final isCash = _selectedPaymentMethod == 'Cash';
 
     try {
-      String? effectiveWorkerProfileId =
+      final effectiveWorkerProfileId =
           UuidUtil.isValidUuid(widget.workerProfileId)
           ? widget.workerProfileId.trim()
           : null;
 
       if (effectiveWorkerProfileId == null) {
-        final fallbackWorker = await client
-            .from(DatabaseTables.workerProfiles)
-            .select('worker_profile_id')
-            .eq('is_available', true)
-            .limit(1)
-            .maybeSingle();
-        final candidateId = fallbackWorker?['worker_profile_id']?.toString();
-        if (candidateId != null && UuidUtil.isValidUuid(candidateId)) {
-          effectiveWorkerProfileId = candidateId;
-        }
-      }
-
-      if (effectiveWorkerProfileId == null) {
         if (mounted) {
           UiFeedbackHelper.showError(
             context,
-            'No verified specialist is currently assigned to accept this booking. Please post a requirement for algorithmic matching.',
+            'Please choose a verified specialist or post a requirement for algorithmic matching before confirming checkout.',
           );
         }
         return;
@@ -210,7 +197,7 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
         if (!isCash) {
           Navigator.of(context).pushReplacement(
             MaterialPageRoute(
-              builder: (_) => SimulatedCheckoutScreen(
+              builder: (_) => CheckoutEscrowScreen(
                 title: effectiveTitle,
                 amount: _totalPrice,
                 serviceRequestId: requestId,

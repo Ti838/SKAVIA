@@ -94,9 +94,9 @@ export const INITIAL_DISTRIBUTION: DistributionInfo = {
     sha256Checksum: '039af46c0525b29c5829a65f0558a49a217ce218118154112c1df99f72c4c230',
     signingCertSha256: '8ae8d16712e610e8a69dc832f961388e93c2dbb214159db290be466593c9b83f',
     releaseNotes:
-      'SKAVIA v1.0.0 official production release. Verified BITA STUDIO platform, Bangladesh Cloud Phone OTP & NID verification, real-time Google Maps street tiles, and dark mode splash support.',
+      'SKAVIA v1.0.0 official production release. Bangladesh Cloud Phone & Email OTP, NID verification, OpenStreetMap/CARTO map tiles, and dark mode splash support.',
     isMandatory: false,
-    publishedAt: new Date().toISOString(),
+    publishedAt: '2026-12-04T00:00:00.000Z',
     channel: 'stable',
     distributionMethod: 'Official Universal Signed Production APK',
     armv7Url: '/downloads/skavia-v1.0.0-armeabi-v7a.apk',
@@ -366,10 +366,10 @@ export function getWorkerOnboardingSteps(isBengali = false): Array<{
         : 'Once approved, accept individual jobs, collaborate inside teams, or advance to Team Leader.',
     },
     {
-      step: isBengali ? 'ধাপ ৪ · ৯০% সরাসরি আয় ও সাপ্তাহিক পেমেন্ট' : 'Step 4 · 90% Direct Payout & Settlements',
+      step: isBengali ? 'ধাপ ৪ · ৮৫% সরাসরি আয় ও সেটেলমেন্ট' : 'Step 4 · 85% Direct Share & Settlements',
       detail: isBengali
-        ? 'প্রতিটি কাজের মোট মূল্যের ৯০% সরাসরি আপনার অ্যাকাউন্টে জমা হবে এবং সাপ্তাহিক নিরাপদ ব্যাংক বা এমএফএস উইথড্রয়াল পাবেন।'
-        : 'Earn 90% direct payout on every customer booking with guaranteed weekly bank or MFS settlements upon completion.',
+        ? 'প্রতিটি কাজের মোট মূল্যের ৮৫% আপনার উপার্জন খাতায় জমা হয় এবং সম্পন্ন কাজের পর অ্যাডমিন ফিন্যান্স যাচাইয়ের মাধ্যমে ব্যাংক বা এমএফএস সেটেলমেন্ট সম্পন্ন হয়।'
+        : 'Earn 85% direct share on completed orders, settled to your bank or MFS account after Admin Finance Maker-Checker review (automated disbursement not yet enabled).',
     },
   ];
 }

@@ -59,11 +59,8 @@ export async function POST(req: Request) {
     });
 
     const emailDelivered = emailResult.status === 'Sent';
-    const allowDemoFallback =
-      process.env.NODE_ENV !== 'production' ||
-      process.env.OTP_ALLOW_DEMO_FALLBACK === 'true';
 
-    if (!emailDelivered && !allowDemoFallback) {
+    if (!emailDelivered) {
       await supabase
         .from('user_sessions')
         .update({ is_revoked: true, revoked_at: new Date().toISOString() })
@@ -76,23 +73,17 @@ export async function POST(req: Request) {
             emailResult.error ||
             'Email delivery failed. Configure SMTP or verify a Resend domain.',
         },
-        { status: 502 }
+        { status: 503 }
       );
     }
-
-    const deliveryChannel = emailDelivered ? 'email' : 'in_app_demo';
 
     return NextResponse.json({
       success: true,
       verificationId: issued.verificationId,
       email: normalizedEmail,
-      deliveryChannel,
-      ...(emailDelivered ? {} : { otp: issued.otp }),
-      ...(emailResult.error ? { emailDeliveryNote: emailResult.error } : {}),
+      deliveryChannel: 'email',
       expiresAt: issued.expiresAt,
-      message: emailDelivered
-        ? `A 6-digit verification code has been sent to ${normalizedEmail}.`
-        : `Verification code generated for ${normalizedEmail}.`,
+      message: `A 6-digit verification code has been sent to ${normalizedEmail}.`,
     });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Unknown error';

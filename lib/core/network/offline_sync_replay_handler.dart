@@ -1,6 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 
-import '../../data/tables/database_tables.dart';
+import '../constants/database_tables.dart';
 import '../utils/supabase_guard.dart';
 import 'offline_sync_queue_manager.dart';
 

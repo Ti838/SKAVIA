@@ -16,6 +16,7 @@ import { getCurrentFirebaseIdToken } from '@/lib/firebase-client';
 import { formatBdt } from '@/lib/formatters';
 import { useTranslation } from '@/lib/l10n/LanguageContext';
 import { EmptyPanel } from '@/components/ui/StatePanels';
+import { SupportTicketPanel } from './SupportTicketPanel';
 
 interface DispatchItem {
   id: string;
@@ -34,6 +35,8 @@ export function WorkerConsoleScreen() {
   const [otpInput, setOtpInput] = useState<Record<string, string>>({});
   const [otpSuccess, setOtpSuccess] = useState<Record<string, boolean>>({});
   const [otpError, setOtpError] = useState<Record<string, string | null>>({});
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(true);
+  const [consoleError, setConsoleError] = useState<string | null>(null);
   const [dispatches, setDispatches] = useState<DispatchItem[]>([]);
   const [wallet, setWallet] = useState({
     totalEarned: 0,
@@ -42,13 +45,23 @@ export function WorkerConsoleScreen() {
   });
 
   const loadConsole = useCallback(async () => {
+    setConsoleError(null);
     try {
       const token = await getCurrentFirebaseIdToken();
-      if (!token) return;
-      const res = await fetch('/api/public/portal', {
+      if (!token) {
+        setIsAuthenticated(false);
+        setDispatches([]);
+        return;
+      }
+      setIsAuthenticated(true);
+      const res = await fetch('/api/public/portal?scope=worker', {
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (!res.ok) return;
+      if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as { error?: string };
+        setConsoleError(body.error || 'Failed to load worker console data.');
+        return;
+      }
       const data = (await res.json()) as {
         workerProfile?: { is_available?: boolean } | null;
         workerDispatches?: Array<Record<string, unknown>>;
@@ -68,13 +81,16 @@ export function WorkerConsoleScreen() {
         const rawUser = d['users!service_requests_client_id_fkey'] ?? d.users;
         const u = Array.isArray(rawUser) ? rawUser[0] : rawUser;
         const notes = String(d.service_notes ?? '');
+        const addrMatch = notes.match(/Addr:([^|]+)/i);
+        const clientLoc = (u as { location?: string | null } | null)?.location?.trim();
+        const location = (addrMatch?.[1]?.trim() || clientLoc || 'Location pending');
         const id = String(d.service_request_id ?? '');
         return {
           id,
           bookingRef: id.slice(0, 8).toUpperCase(),
           serviceTitle: notes.split('|')[0]?.trim() || 'Assigned Service',
           customerName: (u as { full_name?: string } | null)?.full_name || 'Customer',
-          location: 'Dhaka',
+          location,
           scheduledTime: d.scheduled_at ? String(d.scheduled_at).slice(0, 16).replace('T', ' ') : 'Today',
           amountBdt: Number(d.agreed_price ?? 0),
           status: String(d.status ?? 'Requested'),
@@ -82,7 +98,7 @@ export function WorkerConsoleScreen() {
       });
       setDispatches(mapped);
     } catch {
-      // Keep honest empty state when unauthenticated or offline
+      setConsoleError('Network error while loading worker dispatches.');
     }
   }, []);
 
@@ -91,12 +107,15 @@ export function WorkerConsoleScreen() {
   }, [loadConsole]);
 
   const handleToggleAvailability = async () => {
+    setConsoleError(null);
+    const token = await getCurrentFirebaseIdToken();
+    if (!token) {
+      setConsoleError('Sign in required to change worker availability.');
+      return;
+    }
     const next = !isOnline;
-    setIsOnline(next);
     try {
-      const token = await getCurrentFirebaseIdToken();
-      if (!token) return;
-      await fetch('/api/public/portal', {
+      const res = await fetch('/api/public/portal', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -104,8 +123,14 @@ export function WorkerConsoleScreen() {
         },
         body: JSON.stringify({ action: 'toggle_availability', isAvailable: next }),
       });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as { error?: string };
+        setConsoleError(body.error || 'Could not update worker availability.');
+        return;
+      }
+      setIsOnline(next);
     } catch {
-      setIsOnline(!next);
+      setConsoleError('Network error updating availability.');
     }
   };
 
@@ -195,6 +220,38 @@ export function WorkerConsoleScreen() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {!isAuthenticated && (
+          <div
+            className="sm:col-span-3 rounded-xl border px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2"
+            style={{
+              backgroundColor: 'var(--bg-surface)',
+              borderColor: 'var(--border-subtle)',
+              color: 'var(--text-secondary)',
+            }}
+          >
+            <span>
+              Sign in with your verified SKAVIA Specialist account to view live job dispatches, arrival OTPs, and payouts.
+            </span>
+            <a
+              href="/portal-login?target=/worker"
+              className="font-semibold text-blue-700 dark:text-sky-400 underline shrink-0"
+            >
+              Sign In to Worker Portal
+            </a>
+          </div>
+        )}
+        {consoleError && (
+          <div className="sm:col-span-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-700 dark:text-red-300 flex items-center justify-between gap-2">
+            <span>{consoleError}</span>
+            <button
+              type="button"
+              onClick={() => void loadConsole()}
+              className="font-semibold underline shrink-0"
+            >
+              Retry
+            </button>
+          </div>
+        )}
         <div className="rounded-2xl border p-4 sm:p-5" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
           <div className="flex items-center justify-between text-xs font-medium mb-1.5" style={{ color: 'var(--text-muted)' }}>
             <span>{t.totalEarned}</span>
@@ -331,6 +388,8 @@ export function WorkerConsoleScreen() {
           </div>
         )}
       </div>
+
+      {isAuthenticated && <SupportTicketPanel requesterRole="worker" />}
     </div>
   );
 }

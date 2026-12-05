@@ -16,17 +16,23 @@ const FIREBASE_JWKS = createRemoteJWKSet(
 );
 
 function buildCorsHeaders(req: Request) {
-  const allowedOrigins = (Deno.env.get("ALLOWED_ORIGINS") || "https://skavia.app,https://admin.skavia.app")
+  const allowedOrigins = (
+    Deno.env.get("ALLOWED_ORIGINS") ||
+    "https://skavia-bd.vercel.app"
+  )
     .split(",")
     .map((s: string) => s.trim())
     .filter(Boolean);
   const origin = req.headers.get("origin") || "";
-  const allowOrigin = allowedOrigins.includes(origin) ? origin : allowedOrigins[0];
-  return {
-    "Access-Control-Allow-Origin": allowOrigin,
+  const baseHeaders: Record<string, string> = {
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Vary": "Origin",
   };
+  if (origin && allowedOrigins.includes(origin)) {
+    baseHeaders["Access-Control-Allow-Origin"] = origin;
+  }
+  return baseHeaders;
 }
 
 async function verifyCaller(req: Request): Promise<string | null> {
@@ -87,6 +93,20 @@ Strict rules:
 - Do NOT fabricate skills or qualifications (SRS FR-F06).
 `;
 
+const aiRateMap = new Map<string, { count: number; resetAt: number }>();
+
+function checkAiRateLimit(callerKey: string): boolean {
+  const now = Date.now();
+  const current = aiRateMap.get(callerKey);
+  if (!current || now >= current.resetAt) {
+    aiRateMap.set(callerKey, { count: 1, resetAt: now + 60_000 });
+    return true;
+  }
+  if (current.count >= 20) return false;
+  current.count += 1;
+  return true;
+}
+
 Deno.serve(async (req: any) => {
   const corsHeaders = buildCorsHeaders(req);
   if (req.method === "OPTIONS") {
@@ -99,6 +119,13 @@ Deno.serve(async (req: any) => {
       return new Response(
         JSON.stringify({ error: "Unauthorized: valid Firebase or Supabase session token required." }),
         { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    if (!checkAiRateLimit(callerUid)) {
+      return new Response(
+        JSON.stringify({ error: "Rate limit exceeded. Please try again later." }),
+        { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
@@ -159,7 +186,7 @@ Deno.serve(async (req: any) => {
           headers: {
             "Authorization": `Bearer ${openRouterKey}`,
             "Content-Type": "application/json",
-            "HTTP-Referer": "https://skavia.app",
+            "HTTP-Referer": "https://skavia-bd.vercel.app",
             "X-Title": "SKAVIA",
           },
           body: JSON.stringify({
@@ -229,9 +256,9 @@ Deno.serve(async (req: any) => {
       JSON.stringify({ ...fallback, provider: "local_rule_fallback", is_ai_assisted: false }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
-  } catch (err) {
+  } catch (_err) {
     return new Response(
-      JSON.stringify({ error: err.message }),
+      JSON.stringify({ error: "Requirement analysis error." }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }

@@ -15,6 +15,7 @@ import type {
   AdminAccountRecord,
   AdminInvitationRecord,
   AdminLoginEventRecord,
+  AdminNotificationRecord,
   AdminPasskeyRecord,
   AdminRepository,
   AdminSessionRecord,
@@ -42,6 +43,8 @@ import { SupabaseOperationsDispatchStore } from './stores/operations-dispatch-st
 import { SupabasePasskeysStore } from './stores/passkeys-store';
 import { SupabaseReleasesStore } from './stores/releases-store';
 import { SupabaseReleasesTelemetryStore } from './stores/releases-telemetry-store';
+import { SupabaseSupportStore } from './stores/support-store';
+import { SupabaseHrStore } from './stores/hr-store';
 
 /**
  * Facade implementing [AdminRepository] by composing cohesive domain stores
@@ -61,6 +64,8 @@ export class SupabaseAdminRepository implements AdminRepository {
   private readonly governance: SupabaseGovernanceStore;
   private readonly releases: SupabaseReleasesStore;
   private readonly releaseTelemetry: SupabaseReleasesTelemetryStore;
+  private readonly support: SupabaseSupportStore;
+  private readonly hr: SupabaseHrStore;
 
   constructor(supabaseUrl: string, serviceRoleKey: string) {
     this.db = createClient(supabaseUrl, serviceRoleKey, {
@@ -75,6 +80,8 @@ export class SupabaseAdminRepository implements AdminRepository {
     this.governance = new SupabaseGovernanceStore(this.db, this.identity, this.directory, this.dispatch);
     this.releases = new SupabaseReleasesStore(this.db);
     this.releaseTelemetry = new SupabaseReleasesTelemetryStore(this.db);
+    this.support = new SupabaseSupportStore(this.db);
+    this.hr = new SupabaseHrStore(this.db);
   }
 
   // Auth & Session + Admin IAM + Audit
@@ -189,6 +196,9 @@ export class SupabaseAdminRepository implements AdminRepository {
   ): Promise<AdminInvitationRecord> {
     return this.invitations.updateInvitationState(invitationId, patch);
   }
+  claimInvitationForSetup(invitationId: string): Promise<boolean> {
+    return this.invitations.claimInvitationForSetup(invitationId);
+  }
   activateInvitedAdmin(input: {
     invitationId: string;
     userId: string;
@@ -292,7 +302,7 @@ export class SupabaseAdminRepository implements AdminRepository {
   updateCustomer(customerId: string, patch: { fullName?: string; location?: string; accountStatus?: string }): Promise<CustomerDirectoryItem> {
     return this.directory.updateCustomer(customerId, patch);
   }
-  listWorkers(filters: { branchFilter: string[] | null; verificationStatus?: string; search?: string }): Promise<WorkerDirectoryItem[]> {
+  listWorkers(filters: { branchFilter: string[] | null; verificationStatus?: string; search?: string; workerProfileId?: string }): Promise<WorkerDirectoryItem[]> {
     return this.directory.listWorkers(filters);
   }
   updateWorker(workerProfileId: string, action: 'suspend' | 'reactivate' | 'assign_branch', branchId?: string): Promise<WorkerDirectoryItem> {
@@ -310,7 +320,7 @@ export class SupabaseAdminRepository implements AdminRepository {
   createVerificationSignedUrl(fileUrlOrPath: string): Promise<string> {
     return this.directory.createVerificationSignedUrl(fileUrlOrPath);
   }
-  listBookings(filters: { branchFilter: string[] | null; status?: string }): Promise<BookingListItem[]> {
+  listBookings(filters: { branchFilter: string[] | null; status?: string; bookingId?: string }): Promise<BookingListItem[]> {
     return this.dispatch.listBookings(filters);
   }
   updateBooking(bookingId: string, patch: { action: 'assign_worker' | 'reschedule' | 'cancel' | 'complete'; workerProfileId?: string; scheduledAt?: string; reason: string; actorUserId: string }): Promise<BookingListItem> {
@@ -319,10 +329,102 @@ export class SupabaseAdminRepository implements AdminRepository {
   listProjects(branchFilter: string[] | null): Promise<ProjectSummaryItem[]> {
     return this.dispatch.listProjects(branchFilter);
   }
+  async updateProjectTaskStatus(input: { taskId: string; status: string; revisionNotes?: string }): Promise<void> {
+    const { error } = await this.db
+      .from('tasks')
+      .update({
+        status: input.status,
+        ...(input.revisionNotes !== undefined ? { revision_notes: input.revisionNotes } : {}),
+        updated_at: new Date().toISOString(),
+      })
+      .eq('task_id', input.taskId);
+    if (error) throw new Error(error.message);
+  }
+  async listNotifications(limit = 50): Promise<AdminNotificationRecord[]> {
+    const { data, error } = await this.db
+      .from('notifications')
+      .select('notification_id, user_id, title, body, type, is_read, created_at')
+      .order('created_at', { ascending: false })
+      .limit(limit);
+    if (error) throw new Error(error.message);
+    return (data ?? []).map((n) => ({
+      id: String(n.notification_id),
+      user_id: String(n.user_id),
+      title: String(n.title),
+      body: String(n.body),
+      category: String(n.type ?? 'system'),
+      is_read: Boolean(n.is_read),
+      created_at: String(n.created_at),
+    }));
+  }
+  async sendBroadcastNotification(input: {
+    targetMode: 'all' | 'role' | 'user';
+    targetRole?: 'Customer' | 'Worker' | 'Business Client';
+    targetUserId?: string;
+    title: string;
+    body: string;
+    category: string;
+    actionRoute?: string;
+  }): Promise<{ sentCount: number }> {
+    let targetIds: string[] = [];
+    if (input.targetMode === 'user' && input.targetUserId) {
+      targetIds = [input.targetUserId];
+    } else if (input.targetMode === 'role' && input.targetRole) {
+      if (input.targetRole === 'Worker') {
+        const { data } = await this.db.from('worker_profiles').select('user_id').limit(500);
+        targetIds = (data ?? []).map((r) => String(r.user_id));
+      } else {
+        const typeFilter = input.targetRole === 'Business Client' ? ['Business Client', 'Organization'] : ['Individual'];
+        const { data } = await this.db.from('customer_profiles').select('user_id').in('customer_type', typeFilter).limit(500);
+        targetIds = (data ?? []).map((r) => String(r.user_id));
+      }
+    } else {
+      const { data } = await this.db.from('users').select('user_id').limit(500);
+      targetIds = (data ?? []).map((r) => String(r.user_id));
+    }
+
+    const uniqueIds = Array.from(new Set(targetIds.filter(Boolean)));
+    if (uniqueIds.length === 0) return { sentCount: 0 };
+
+    const rows = uniqueIds.map((uid) => ({
+      user_id: uid,
+      title: input.title,
+      body: input.body,
+      type: input.category,
+      is_read: false,
+    }));
+    const { error } = await this.db.from('notifications').insert(rows);
+    if (error) throw new Error(error.message);
+
+    try {
+      await this.db.from('user_notifications').insert(
+        uniqueIds.map((uid) => ({
+          user_id: uid,
+          title: input.title,
+          body: input.body,
+          category: input.category,
+          action_route: input.actionRoute ?? null,
+          is_read: false,
+        }))
+      );
+    } catch {
+      // Optional table on partial migrations
+    }
+
+    return { sentCount: uniqueIds.length };
+  }
   assembleProjectTeam(input: {
     projectId: string;
     teamName: string;
-    members: Array<{ workerProfileId: string; roleInTeam: string; isTeamLeader: boolean }>;
+    actorUserId?: string;
+    expectedPoolBdt?: number;
+    members: Array<{
+      workerProfileId: string;
+      roleInTeam: string;
+      isTeamLeader: boolean;
+      allocationType?: 'PERCENTAGE' | 'FIXED_AMOUNT';
+      allocationValue?: number;
+    }>;
     initialTasks: Array<{ title: string; description?: string; priority: 'Low' | 'Medium' | 'High'; deadline?: string; assignedWorkerProfileId?: string }>;
   }): Promise<ProjectSummaryItem> {
     return this.dispatch.assembleProjectTeam(input);
@@ -467,5 +569,42 @@ export class SupabaseAdminRepository implements AdminRepository {
     channel?: AppReleaseChannel;
   }) {
     return this.releaseTelemetry.getReleaseAnalytics(filters);
+  }
+
+  // Support Ticketing & Inquiries
+  listSupportTickets(filters: Parameters<SupabaseSupportStore['listSupportTickets']>[0]) {
+    return this.support.listSupportTickets(filters);
+  }
+  mutateSupportTicket(input: Parameters<SupabaseSupportStore['mutateSupportTicket']>[0]) {
+    return this.support.mutateSupportTicket(input);
+  }
+  listContactInquiries(filters: Parameters<SupabaseSupportStore['listContactInquiries']>[0]) {
+    return this.support.listContactInquiries(filters);
+  }
+  updateContactInquiryStatus(inquiryId: string, status: string) {
+    return this.support.updateContactInquiryStatus(inquiryId, status);
+  }
+
+  // HR & Internal Staff
+  getHrOverview() {
+    return this.hr.getHrOverview();
+  }
+  createDepartment(input: Parameters<SupabaseHrStore['createDepartment']>[0]) {
+    return this.hr.createDepartment(input);
+  }
+  createJobPosting(input: Parameters<SupabaseHrStore['createJobPosting']>[0]) {
+    return this.hr.createJobPosting(input);
+  }
+  updateJobApplicationStage(input: Parameters<SupabaseHrStore['updateJobApplicationStage']>[0]) {
+    return this.hr.updateJobApplicationStage(input);
+  }
+  createStaffInvitation(input: Parameters<SupabaseHrStore['createStaffInvitation']>[0]) {
+    return this.hr.createStaffInvitation(input);
+  }
+  decideLeaveRequest(input: Parameters<SupabaseHrStore['decideLeaveRequest']>[0]) {
+    return this.hr.decideLeaveRequest(input);
+  }
+  offboardStaff(input: Parameters<SupabaseHrStore['offboardStaff']>[0]) {
+    return this.hr.offboardStaff(input);
   }
 }

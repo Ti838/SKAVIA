@@ -141,10 +141,16 @@ class ProfileController extends ChangeNotifier {
     String? timezone,
     Map<String, dynamic>? privacySettings,
     Map<String, dynamic>? notificationPreferences,
+    bool clearCorporateFields = false,
   }) async {
-    if (_profile == null) return false;
+    if (_profile == null || _profile!.id == 'guest') {
+      _errorMessage = 'Please sign in to save your profile.';
+      notifyListeners();
+      return false;
+    }
 
     _isLoading = true;
+    _errorMessage = null;
     notifyListeners();
 
     final updatedPrivacy = Map<String, dynamic>.from(
@@ -167,6 +173,7 @@ class ProfileController extends ChangeNotifier {
       companyName: companyName ?? _profile!.companyName,
       tradeLicense: tradeLicense ?? _profile!.tradeLicense,
       billingAddress: billingAddress ?? _profile!.billingAddress,
+      clearCorporateFields: clearCorporateFields,
       dateOfBirth: dateOfBirth ?? _profile!.dateOfBirth,
       birthdayNotificationsEnabled:
           birthdayNotificationsEnabled ??
@@ -205,6 +212,8 @@ class ProfileController extends ChangeNotifier {
           );
         } catch (_) {}
       }
+    } else {
+      _errorMessage = 'Unable to sync profile changes to the server.';
     }
 
     _isLoading = false;
@@ -273,7 +282,12 @@ class ProfileController extends ChangeNotifier {
   }
 
   Future<void> loadSessions() async {
-    final userId = _profile?.id ?? _tryCurrentFirebaseUser()?.uid ?? 'guest';
+    final userId = _profile?.id ?? _tryCurrentFirebaseUser()?.uid ?? '';
+    if (userId.isEmpty || userId == 'guest') {
+      _sessions = const [];
+      notifyListeners();
+      return;
+    }
     _isSessionsLoading = true;
     notifyListeners();
     try {

@@ -11,7 +11,7 @@ import '../../../../core/storage/remote_storage_datasource.dart';
 import '../../../../core/utils/category_resolver.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/utils/ui_feedback_helper.dart';
-import '../../../../data/tables/database_tables.dart';
+import '../../../../core/constants/database_tables.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../authentication/presentation/controllers/auth_controller.dart';
 import '../../data/datasources/live_job_feed_datasource.dart';
@@ -173,7 +173,8 @@ class _PostComposerSheetState extends State<PostComposerSheet> {
         try {
           final storageRes = await RemoteStorageDataSource().uploadFileDetailed(
             file: _attachedImage!,
-            path: 'posts/${user.uid}/${DateTime.now().millisecondsSinceEpoch}.jpg',
+            path: 'posts/${DateTime.now().millisecondsSinceEpoch}.jpg',
+            bucket: StorageBuckets.projectFiles,
           );
           if (storageRes.isSuccess) {
             uploadedMediaUrl = storageRes.url;

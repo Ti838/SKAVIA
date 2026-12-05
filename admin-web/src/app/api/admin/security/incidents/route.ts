@@ -6,7 +6,7 @@ import { withAdminRoute } from '@/server/http/guard';
 export async function GET(req: Request) {
   return withAdminRoute(
     req,
-    { permission: 'security.incident.manage', requireStepUp: false },
+    { permission: 'security.incident.manage', requirePrimarySuperAdmin: true, requireStepUp: false },
     async ({ repo }) => {
       const incidents = await repo.listIncidents();
       return NextResponse.json({ incidents });
@@ -17,7 +17,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   return withAdminRoute(
     req,
-    { permission: 'security.incident.manage', requireStepUp: true },
+    { permission: 'security.incident.manage', requirePrimarySuperAdmin: true, requireStepUp: true },
     async ({ session, repo, correlationId, ipAddress }) => {
       const input = IncidentCreateSchema.parse(await req.json());
       const incident = await repo.createIncident(input);
@@ -40,7 +40,7 @@ export async function POST(req: Request) {
 export async function PATCH(req: Request) {
   return withAdminRoute(
     req,
-    { permission: 'security.incident.manage', requireStepUp: true },
+    { permission: 'security.incident.manage', requirePrimarySuperAdmin: true, requireStepUp: true },
     async ({ session, repo, correlationId, ipAddress }) => {
       const input = IncidentUpdateSchema.parse(await req.json());
       const incident = await repo.updateIncident({

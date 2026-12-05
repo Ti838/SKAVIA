@@ -19,7 +19,7 @@ export default function FinancePage() {
   >('PAYOUT_APPROVAL');
   const [entityId, setEntityId] = useState('');
   const [amount, setAmount] = useState('');
-  const [feePercent, setFeePercent] = useState('0.12');
+  const [feePercent, setFeePercent] = useState('0.15');
   const [reason, setReason] = useState('');
   const [checkerNotes, setCheckerNotes] = useState('');
   const [payoutRefById, setPayoutRefById] = useState<Record<string, string>>({});
@@ -105,6 +105,33 @@ export default function FinancePage() {
       await loadFinance();
     } catch (err) {
       setError(err instanceof AdminApiError ? err.message : 'Could not queue payout approval.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleQueueRefundApproval(refund: FinanceLedgerDto['refundRequests'][number]) {
+    setSubmitting(true);
+    setError(null);
+    setStatusMessage(null);
+    try {
+      await apiFetch('/api/admin/finance/approvals', {
+        method: 'POST',
+        body: JSON.stringify({
+          actionType: 'REFUND_APPROVAL',
+          entityId: refund.refund_id,
+          amount: refund.refund_amount,
+          reason: refund.reason && refund.reason.trim().length >= 8
+            ? refund.reason.trim()
+            : `Approve customer refund ${refund.refund_id.slice(0, 8)} (${formatBdt(refund.refund_amount)})`,
+          idempotencyKey: `refund-mc-${refund.refund_id}`,
+          branchId: selectedBranchId || null,
+        }),
+      });
+      setStatusMessage(`Queued Maker-Checker approval for refund ${refund.refund_id.slice(0, 8)}.`);
+      await loadFinance();
+    } catch (err) {
+      setError(err instanceof AdminApiError ? err.message : 'Could not queue refund approval.');
     } finally {
       setSubmitting(false);
     }
@@ -226,16 +253,32 @@ export default function FinancePage() {
           </p>
         </div>
         {canApprove && (
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={() => void handleRunReconciliation()}
-            className="inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold text-white"
+          <div className="flex flex-wrap items-center gap-2">
+            {(['payments', 'receipts', 'refunds', 'payouts', 'credit_notes'] as const).map(
+              (ds) => (
+                <a
+                  key={ds}
+                  href={`/api/admin/finance/exports?dataset=${ds}${
+                    selectedBranchId ? `&branchId=${encodeURIComponent(selectedBranchId)}` : ''
+                  }`}
+                  className="rounded-lg border px-2.5 py-1.5 text-xs font-semibold"
+                  style={{ borderColor: 'var(--border-subtle)' }}
+                >
+                  Export {ds.replace('_', ' ')} CSV
+                </a>
+              )
+            )}
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => void handleRunReconciliation()}
+              className="inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold text-white"
             style={{ backgroundColor: '#003399' }}
           >
             <RefreshCw className="h-3.5 w-3.5" />
             Run Ledger Reconciliation
           </button>
+          </div>
         )}
       </div>
 
@@ -334,7 +377,7 @@ export default function FinancePage() {
                     required
                     value={feePercent}
                     onChange={(e) => setFeePercent(e.target.value)}
-                    placeholder="Fee decimal (e.g. 0.12 for 12%)"
+                    placeholder="Fee decimal (e.g. 0.15 for 15%)"
                     className="w-full rounded-lg border px-3 py-2 text-sm"
                     style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-subtle)' }}
                   />
@@ -536,6 +579,121 @@ export default function FinancePage() {
           </section>
 
           <section className="space-y-3">
+            <h2 className="text-base font-semibold">Customer Refund Requests</h2>
+            {finance.refundRequests.length === 0 ? (
+              <div
+                className="rounded-xl border p-5 text-xs"
+                style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
+              >
+                No customer refund requests queued.
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {finance.refundRequests.map((r) => (
+                  <div
+                    key={r.refund_id}
+                    className="rounded-xl border p-4 flex flex-wrap items-center justify-between gap-3"
+                    style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+                  >
+                    <div>
+                      <p className="text-sm font-semibold">
+                        Refund {r.refund_id.slice(0, 8)} &middot; {formatBdt(r.refund_amount)}
+                      </p>
+                      <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                        Payment {r.payment_id.slice(0, 8)}
+                        {r.dispute_id ? ` · Dispute ${r.dispute_id.slice(0, 8)}` : ''} &middot; {r.reason}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <StatusBadge status={r.status} />
+                      {r.status === 'Requested' && !r.approval_id && canRequest && (
+                        <button
+                          type="button"
+                          disabled={submitting}
+                          onClick={() => void handleQueueRefundApproval(r)}
+                          className="rounded-lg px-3 py-1.5 text-xs font-semibold text-white"
+                          style={{ backgroundColor: '#003399' }}
+                        >
+                          Queue Maker Approval
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <section className="space-y-3">
+              <h2 className="text-base font-semibold">Active Commission Rules</h2>
+              {finance.commissionRules.length === 0 ? (
+                <div
+                  className="rounded-xl border p-5 text-xs"
+                  style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
+                >
+                  No explicit commission rules configured (platform default applies).
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {finance.commissionRules.map((c) => (
+                    <div
+                      key={c.rule_id}
+                      className="rounded-xl border p-3.5 flex items-center justify-between text-xs"
+                      style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+                    >
+                      <div>
+                        <p className="font-semibold">
+                          Fee Rate: {Math.round(c.fee_percent * 10000) / 100}%
+                        </p>
+                        <p style={{ color: 'var(--text-muted)' }}>
+                          Scope: {c.branch_id ? `Branch ${c.branch_id.slice(0, 8)}` : 'Global'}{' '}
+                          {c.category_id ? `· Category ${c.category_id.slice(0, 8)}` : ''} &middot; From{' '}
+                          {formatDateTime(c.effective_from)}
+                        </p>
+                      </div>
+                      <StatusBadge status={c.is_active ? 'Active' : 'Inactive'} />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section className="space-y-3">
+              <h2 className="text-base font-semibold">Reconciliation History</h2>
+              {finance.reconciliationRuns.length === 0 ? (
+                <div
+                  className="rounded-xl border p-5 text-xs"
+                  style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
+                >
+                  No reconciliation audits recorded yet.
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {finance.reconciliationRuns.map((run) => (
+                    <div
+                      key={run.run_id}
+                      className="rounded-xl border p-3.5 flex items-center justify-between text-xs"
+                      style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+                    >
+                      <div>
+                        <p className="font-semibold">
+                          Run {run.run_id.slice(0, 8)} &middot; Variance {formatBdt(run.variance_amount)}
+                        </p>
+                        <p style={{ color: 'var(--text-muted)' }}>
+                          Payments {formatBdt(run.total_payments)} &middot; Fee {formatBdt(run.total_skavia_fee)} &middot;{' '}
+                          {formatDateTime(run.created_at)}
+                        </p>
+                      </div>
+                      <StatusBadge status={run.status} />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
+
+          <section className="space-y-3">
             <h2 className="text-base font-semibold">Payments & Gateway Ledger</h2>
             <DataTable
               columns={paymentCols}
@@ -543,6 +701,92 @@ export default function FinancePage() {
               rowKey={(r) => r.payment_id}
             />
           </section>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <section className="space-y-3">
+              <h2 className="text-base font-semibold">
+                Official Payment Receipts ({finance.receipts.length})
+              </h2>
+              {finance.receipts.length === 0 ? (
+                <div
+                  className="rounded-xl border p-5 text-xs"
+                  style={{
+                    backgroundColor: 'var(--bg-surface)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--text-muted)',
+                  }}
+                >
+                  Receipts are generated exclusively when gateway settlements complete.
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {finance.receipts.slice(0, 25).map((rec) => (
+                    <div
+                      key={rec.receipt_id}
+                      className="rounded-xl border p-3.5 flex items-center justify-between text-xs"
+                      style={{
+                        backgroundColor: 'var(--bg-surface)',
+                        borderColor: 'var(--border-subtle)',
+                      }}
+                    >
+                      <div>
+                        <p className="font-mono-code font-semibold">
+                          {rec.receipt_number} &middot; {formatBdt(rec.amount_bdt)}
+                        </p>
+                        <p style={{ color: 'var(--text-muted)' }}>
+                          {rec.client_name} &middot; {rec.payment_method} &middot;{' '}
+                          {rec.gateway_tx_id}
+                        </p>
+                      </div>
+                      <StatusBadge status={rec.status} />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section className="space-y-3">
+              <h2 className="text-base font-semibold">
+                Refund Credit Notes ({finance.creditNotes.length})
+              </h2>
+              {finance.creditNotes.length === 0 ? (
+                <div
+                  className="rounded-xl border p-5 text-xs"
+                  style={{
+                    backgroundColor: 'var(--bg-surface)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--text-muted)',
+                  }}
+                >
+                  Credit notes appear here once an approved SSLCommerz refund settles.
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {finance.creditNotes.slice(0, 25).map((cn) => (
+                    <div
+                      key={cn.credit_note_id}
+                      className="rounded-xl border p-3.5 flex items-center justify-between text-xs"
+                      style={{
+                        backgroundColor: 'var(--bg-surface)',
+                        borderColor: 'var(--border-subtle)',
+                      }}
+                    >
+                      <div>
+                        <p className="font-mono-code font-semibold">
+                          {cn.credit_note_number} &middot; {formatBdt(cn.refund_amount)}
+                        </p>
+                        <p style={{ color: 'var(--text-muted)' }}>
+                          Ref: {cn.gateway_refund_id || 'N/A'} &middot;{' '}
+                          {formatDateTime(cn.issued_at)}
+                        </p>
+                      </div>
+                      <StatusBadge status="Refunded" />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
         </>
       )}
     </div>

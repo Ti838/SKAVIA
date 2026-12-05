@@ -32,10 +32,14 @@ export async function POST(req: Request) {
     if (inv.status === 'Expired') {
       throw new AuthorizationError('INVITATION_EXPIRED', 'This invitation has expired.', 410);
     }
-    if (inv.status === 'Active' || inv.status === 'PendingApproval') {
+    if (
+      inv.status === 'Active' ||
+      inv.status === 'PendingApproval' ||
+      inv.status === 'SetupInProgress'
+    ) {
       throw new AuthorizationError(
         'INVITATION_ALREADY_USED',
-        'Single-use invitation token has already been consumed.',
+        'Single-use invitation token has already been consumed or is in progress.',
         409
       );
     }
@@ -59,10 +63,14 @@ export async function POST(req: Request) {
       );
     }
 
-    await repo.updateInvitationState(inv.invitation_id, {
-      status: 'SetupInProgress',
-      setup_started_at: inv.setup_started_at ?? new Date().toISOString(),
-    });
+    const claimed = await repo.claimInvitationForSetup(inv.invitation_id);
+    if (!claimed) {
+      throw new AuthorizationError(
+        'INVITATION_ALREADY_USED',
+        'Single-use invitation token has already been consumed, superseded, or expired.',
+        409
+      );
+    }
 
     const targetStatus = inv.require_approval ? 'PendingApproval' : 'Active';
 

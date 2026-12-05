@@ -30,20 +30,29 @@ export function BusinessPortalScreen() {
   const [projects, setProjects] = useState<CorporateProject[]>([]);
   const [invoices, setInvoices] = useState<CorporateInvoice[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
 
   const loadBusinessData = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
       const token = await getCurrentFirebaseIdToken();
       if (!token) {
+        setIsAuthenticated(false);
         setProjects([]);
         setInvoices([]);
         return;
       }
-      const res = await fetch('/api/public/portal', {
+      setIsAuthenticated(true);
+      const res = await fetch('/api/public/portal?scope=business', {
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (!res.ok) return;
+      if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as { error?: string };
+        setError(body.error || 'Failed to load business projects and invoices.');
+        return;
+      }
       const data = (await res.json()) as {
         projects?: Array<Record<string, unknown>>;
         payments?: Array<Record<string, unknown>>;
@@ -85,6 +94,8 @@ export function BusinessPortalScreen() {
 
       setProjects(mappedProjects);
       setInvoices(mappedInvoices);
+    } catch {
+      setError('Network error while loading business portal data.');
     } finally {
       setLoading(false);
     }
@@ -142,6 +153,38 @@ export function BusinessPortalScreen() {
           borderColor: 'var(--border-subtle)',
         }}
       >
+        {!loading && !isAuthenticated && (
+          <div
+            className="mb-4 rounded-xl border px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2"
+            style={{
+              backgroundColor: 'var(--bg-canvas)',
+              borderColor: 'var(--border-subtle)',
+              color: 'var(--text-secondary)',
+            }}
+          >
+            <span>
+              Sign in with your authorized Business / Organization account to view turnkey projects and VAT invoices.
+            </span>
+            <a
+              href="/portal-login?target=/business-portal"
+              className="font-semibold text-blue-700 dark:text-sky-400 underline shrink-0"
+            >
+              Sign In to Business Portal
+            </a>
+          </div>
+        )}
+        {error && (
+          <div className="mb-4 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-700 dark:text-red-300 flex items-center justify-between gap-2">
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={() => void loadBusinessData()}
+              className="font-semibold underline shrink-0"
+            >
+              Retry
+            </button>
+          </div>
+        )}
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-base sm:text-lg font-bold" style={{ color: 'var(--text-primary)' }}>
             {t.corporateProjects}

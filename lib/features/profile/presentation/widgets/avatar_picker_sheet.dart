@@ -11,8 +11,9 @@ import '../../../../core/services/media_picker_service.dart';
 import '../../../../core/storage/remote_storage_datasource.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/utils/ui_feedback_helper.dart';
-import '../../../../data/tables/database_tables.dart';
+import '../../../../core/constants/database_tables.dart';
 import '../../../../shared/screens/image_crop_resize_screen.dart';
+import '../../../../shared/widgets/storage_network_image.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 import '../controllers/profile_controller.dart';
 
@@ -109,8 +110,8 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
       final prefix = _isCover ? 'cover' : 'avatar';
       final result = await RemoteStorageDataSource().uploadFileDetailed(
         file: croppedFile,
-        path: '${prefix}_${DateTime.now().millisecondsSinceEpoch}.jpg',
-        bucket: StorageBuckets.avatars,
+        path: '$prefix/${prefix}_${DateTime.now().millisecondsSinceEpoch}.jpg',
+        bucket: StorageBuckets.userProfiles,
         mimeType: 'image/jpeg',
       );
 
@@ -277,10 +278,10 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
                       ),
                       clipBehavior: Clip.antiAlias,
                       child: hasCurrentPhoto
-                          ? Image.network(
-                              widget.currentAvatarUrl!.trim(),
+                          ? StorageNetworkImage(
+                              source: widget.currentAvatarUrl!.trim(),
                               fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => Icon(
+                              errorBuilder: (_) => Icon(
                                 Icons.panorama_rounded,
                                 color: tokens.brandAccent,
                                 size: 20,

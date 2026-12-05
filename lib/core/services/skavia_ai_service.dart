@@ -30,11 +30,11 @@ Key Knowledge & Guidelines:
 1. Provide accurate advice for skilled trades: Electrical, Plumbing, HVAC/AC Repair, Carpentry, Painting & Polish, Masonry & Tiles, Appliance Repair, and Corporate IT/Security.
 2. Provide realistic pricing estimates in Bangladeshi Taka (৳ BDT) based on prevailing market rates in Dhaka.
 3. For business clients, guide them through Turnkey Business Projects (restaurants, offices, retail stores, clinics) with multi-trade team coordination.
-4. Emphasize SKAVIA's safety guarantees: 100% Escrow Protection, Anti-fraud 4-digit Job OTP verification, and Verified Background-checked Specialists.
+4. Emphasize SKAVIA's safety workflow: SSLCommerz-verified online checkout, anti-fraud 4-digit Job OTP arrival/completion confirmation, and NID/skill verification checks.
 5. Communicate fluently in English or Bengali (বাংলা) depending on user preference. Keep responses polite, highly structured, practical, and concise.
 ''';
 
-  /// Sends a conversational query to SKAVIA AI (Groq with OpenRouter & Pollinations fallbacks).
+  /// Sends a conversational query to SKAVIA AI (Groq / OpenRouter with offline deterministic fallback).
   Future<String> askSkaviaAi({
     required String prompt,
     List<Map<String, String>>? conversationHistory,
@@ -111,28 +111,6 @@ Key Knowledge & Guidelines:
       } catch (e) {
         debugPrint('[SkaviaAiService OpenRouter notice]: $e');
       }
-    }
-
-    try {
-      final encodedPrompt = Uri.encodeComponent(prompt);
-      final encodedSystem = Uri.encodeComponent(_defaultSystemPrompt);
-      final pollinationsUrl = Uri.parse(
-        'https://text.pollinations.ai/$encodedPrompt?system=$encodedSystem&model=openai',
-      );
-      final response = await _httpClient
-          .get(pollinationsUrl)
-          .timeout(const Duration(seconds: 12));
-
-      if (response.statusCode == 200) {
-        final bodyText = utf8.decode(response.bodyBytes).trim();
-        if (bodyText.isNotEmpty &&
-            !bodyText.toLowerCase().contains('free limit reached') &&
-            !bodyText.toLowerCase().contains('rate limit')) {
-          return bodyText;
-        }
-      }
-    } catch (e) {
-      debugPrint('[SkaviaAiService Pollinations notice]: $e');
     }
 
     return SkaviaAiFallbackEngine.generateChatResponse(prompt);

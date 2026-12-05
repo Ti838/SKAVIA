@@ -16,7 +16,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { formatBytes } from '@/lib/formatters';
-import type { DeviceTelemetry } from '../hooks/useDeviceDetection';
+import type { DeviceTelemetry } from '../hooks/use-device-detection';
 import type { DistributionInfo, PublicThemeTokens } from '../public-site-data';
 
 interface DeviceCompatibilityCardProps {

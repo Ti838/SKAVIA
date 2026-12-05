@@ -126,7 +126,7 @@ export function SmartphoneDeviceMockup({
               <div className="flex items-center gap-2">
                 <div className="h-7 w-7 rounded-lg bg-[#003399] flex items-center justify-center p-1 shadow-xs">
                   <Image
-                    src="/images/skavia_emblem.png"
+                    src="/images/skavia-emblem.png"
                     alt="SKAVIA"
                     width={20}
                     height={20}

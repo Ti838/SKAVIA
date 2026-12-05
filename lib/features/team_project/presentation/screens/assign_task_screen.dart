@@ -7,6 +7,7 @@ import '../../../../core/utils/ui_feedback_helper.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../shared/widgets/app_app_bar.dart';
 import '../../../../shared/widgets/app_button.dart';
+import '../../data/datasources/project_remote_datasource.dart';
 import '../../data/models/task_item_model.dart';
 
 /// Screen allowing project managers or team leaders to assign new deliverables.
@@ -28,11 +29,40 @@ class _AssignTaskScreenState extends State<AssignTaskScreen> {
   String _priority = 'Medium';
   String _assignedWorkerName = 'Unassigned (Project Pool)';
   String _assignedWorkerId = 'unassigned';
+  bool _isSaving = false;
 
-  final List<Map<String, String>> _availableSpecialists = const [
+  final List<Map<String, String>> _availableSpecialists = [
     {'id': 'unassigned', 'name': 'Unassigned (Project Pool)'},
-    {'id': 'leader', 'name': 'Team Leader'},
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTeamMembers();
+  }
+
+  Future<void> _loadTeamMembers() async {
+    final members = await ProjectRemoteDataSource().fetchProjectTeamMembers(
+      widget.projectId,
+    );
+    if (!mounted || members.isEmpty) return;
+    setState(() {
+      _availableSpecialists
+        ..clear()
+        ..add({'id': 'unassigned', 'name': 'Unassigned (Project Pool)'});
+      for (final m in members) {
+        final tmId = m['teamMemberId']?.toString() ?? '';
+        final name = m['name']?.toString() ?? 'Specialist';
+        final role = m['role']?.toString() ?? '';
+        if (tmId.isNotEmpty) {
+          _availableSpecialists.add({
+            'id': tmId,
+            'name': role.isNotEmpty ? '$name ($role)' : name,
+          });
+        }
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -42,26 +72,50 @@ class _AssignTaskScreenState extends State<AssignTaskScreen> {
     super.dispose();
   }
 
-  void _saveTask() {
-    if (_formKey.currentState?.validate() ?? false) {
-      final task = TaskItemModel(
-        taskId: 'task_${DateTime.now().millisecondsSinceEpoch}',
+  Future<void> _saveTask() async {
+    if (!(_formKey.currentState?.validate() ?? false) || _isSaving) return;
+    setState(() => _isSaving = true);
+    try {
+      final created = await ProjectRemoteDataSource().createTask(
         projectId: widget.projectId,
         title: _titleController.text.trim(),
         description: _descController.text.trim(),
-        priority: _priority,
-        status: 'To Do',
-        assignedWorkerId: _assignedWorkerId,
-        assignedWorkerName: _assignedWorkerName,
-        budgetWeight: double.tryParse(_budgetController.text.trim()) ?? 5000.0,
+        assignedTeamMemberId: _assignedWorkerId == 'unassigned'
+            ? null
+            : _assignedWorkerId,
         deadline: DateTime.now().add(const Duration(days: 7)),
       );
-
+      if (!mounted) return;
+      final task =
+          created?.copyWith(
+            priority: _priority,
+            assignedWorkerName: _assignedWorkerName,
+            budgetWeight:
+                double.tryParse(_budgetController.text.trim()) ?? 0.0,
+          ) ??
+          TaskItemModel(
+            taskId: 'task_${DateTime.now().millisecondsSinceEpoch}',
+            projectId: widget.projectId,
+            title: _titleController.text.trim(),
+            description: _descController.text.trim(),
+            priority: _priority,
+            status: 'To Do',
+            assignedWorkerId: _assignedWorkerId,
+            assignedWorkerName: _assignedWorkerName,
+            budgetWeight:
+                double.tryParse(_budgetController.text.trim()) ?? 0.0,
+            deadline: DateTime.now().add(const Duration(days: 7)),
+          );
       UiFeedbackHelper.showSuccess(
         context,
         'Task assigned to $_assignedWorkerName',
       );
       Navigator.of(context).pop(task);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isSaving = false);
+        UiFeedbackHelper.showError(context, 'Could not assign task: $e');
+      }
     }
   }
 

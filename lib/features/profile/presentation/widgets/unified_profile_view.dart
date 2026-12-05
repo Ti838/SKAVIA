@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../shared/enums/app_role_mode.dart';
 import '../../../authentication/presentation/controllers/auth_controller.dart';
-import '../../../customer/presentation/widgets/avatar_picker_sheet.dart';
+import 'avatar_picker_sheet.dart';
 import '../../data/models/user_profile_model.dart';
 import '../../domain/services/profile_completion_engine.dart';
 import '../controllers/profile_controller.dart';
@@ -108,7 +108,7 @@ class _UnifiedProfileViewState extends State<UnifiedProfileView> {
             ? profile.email
             : (user?.email?.isNotEmpty == true
                   ? user!.email!
-                  : (user?.phoneNumber ?? 'contact@skavia.com'));
+                  : (user?.phoneNumber ?? ''));
 
         final rawAvatarUrl =
             widget.customAvatarUrl ??

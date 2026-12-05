@@ -138,7 +138,8 @@ export default function BookingsPage() {
           <option value="Accepted">Accepted</option>
           <option value="In Progress">In Progress</option>
           <option value="Completed">Completed</option>
-          <option value="Canceled">Canceled</option>
+          <option value="Canceled">Canceled (Admin)</option>
+          <option value="Cancelled">Cancelled (App)</option>
           <option value="Rejected">Rejected</option>
         </select>
       </div>

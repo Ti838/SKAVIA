@@ -1,0 +1,12 @@
+flowchart TD
+    Req["Incoming Admin Request"] --> Auth["Verify skavia_admin_session + Surface Isolation"]
+    Auth --> RoleCheck{"Role Check"}
+    RoleCheck -->|"Super Admin"| GlobalScope["Global Scope (branchScoped = false, All 8 Branches)"]
+    RoleCheck -->|"Company Admin"| GlobalScope
+    RoleCheck -->|"Branch Manager"| BranchLookup["Read assignedBranches from user_roles"]
+    BranchLookup --> TargetCheck{"Is targetBranchId supplied & valid?"}
+    TargetCheck -->|"Missing/Null on mutation"| Block403["Throw 403 BRANCH_SCOPE_VIOLATION"]
+    TargetCheck -->|"Outside assignedBranches"| Block403
+    TargetCheck -->|"In assignedBranches"| StepUp["Verify Step-Up MFA Window"]
+    GlobalScope --> StepUp
+    StepUp --> CommRule["Enforce Commission Rule: 15% Fee / 85% Specialist Pool"]

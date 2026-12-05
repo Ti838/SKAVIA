@@ -59,16 +59,16 @@ export function HowItWorksScreen() {
     },
     {
       num: '04',
-      titleEn: 'Atomic Escrow Protection & Digital Sign-off',
+      titleEn: 'Server-Verified Payment & Digital Sign-off',
       descEn:
-        'Customer funds are held safely in atomic bank escrow. The technician completes the work under standard SOPs, you inspect the result, and funds are released only upon your final digital confirmation.',
+        'Online payments are verified server-side via SSLCommerz. The technician completes the work under standard SOPs, you confirm completion with OTP, and worker ledger balance updates upon verification.',
       icon: Wallet,
       accent: '#10B981',
-      badgeEn: '90/10 Fair Settlement',
+      badgeEn: '85/15 Fair Settlement',
       pointsEn: [
-        '90% of funds transfer directly to the technician with zero broker cuts',
-        '10% platform fee funds damage protection, operations, and support',
-        'Official digital tax invoice and warranty certificate emailed instantly',
+        '85% of order value allocates to the technician balance with zero broker cuts',
+        '15% platform fee funds operations, verification, and dispute support',
+        'Digital receipt and completion record saved to your account',
       ],
     },
   ];
@@ -90,7 +90,7 @@ export function HowItWorksScreen() {
               </h1>
 
               <p className="mt-4 text-base sm:text-lg leading-relaxed max-w-2xl mx-auto text-neutral-600 dark:text-neutral-400">
-                From natural requirement scoping to physical OTP arrival and atomic escrow release: a transparent four-stage process.
+                From natural requirement scoping to physical OTP arrival and verified settlement: a transparent four-stage process.
               </p>
             </div>
           </section>

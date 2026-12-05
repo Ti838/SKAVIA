@@ -4,7 +4,7 @@ import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/storage/local_cache_service.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/utils/ui_feedback_helper.dart';
-import '../../../../data/tables/database_tables.dart';
+import '../../../../core/constants/database_tables.dart';
 import '../../../../shared/widgets/app_app_bar.dart';
 import '../widgets/team_discovery_card.dart';
 import '../widgets/team_discovery_filter_chip.dart';
@@ -25,7 +25,10 @@ class _TeamDiscoveryScreenState extends State<TeamDiscoveryScreen> {
   String _selectedAvailability = 'Any';
 
   bool _isLoading = true;
+  bool _hasError = false;
   List<Map<String, dynamic>> _teams = [];
+  List<String> _skillOptions = const ['All Skills'];
+  List<String> _locationOptions = const ['All Locations'];
   Set<String> _savedIds = {};
 
   @override
@@ -39,6 +42,10 @@ class _TeamDiscoveryScreenState extends State<TeamDiscoveryScreen> {
   }
 
   Future<void> _loadTeams() async {
+    setState(() {
+      _isLoading = true;
+      _hasError = false;
+    });
     final client = tryGetSupabaseClient();
     if (client == null) {
       if (mounted) setState(() => _isLoading = false);
@@ -47,32 +54,97 @@ class _TeamDiscoveryScreenState extends State<TeamDiscoveryScreen> {
     try {
       final res = await client
           .from(DatabaseTables.teams)
-          .select('team_id, name, project_id')
+          .select(
+            'team_id, name, project_id, status, '
+            'projects(status), '
+            'team_members(role_in_team, worker_profiles(rating_average, completed_jobs, working_area, title))',
+          )
           .limit(20);
       if (mounted) {
-        setState(() {
-          _teams = (res as List).map((t) {
+        final loadedTeams = (res as List).map((t) {
             final id = t['team_id']?.toString() ?? '';
+            final memberRows = (t['team_members'] as List?)?.whereType<Map>().toList() ?? [];
+            double ratingSum = 0.0;
+            int ratedCount = 0;
+            int totalJobs = 0;
+            final skills = <String>{};
+            String loc = 'Dhaka';
+
+            for (final mr in memberRows) {
+              final role = mr['role_in_team']?.toString().trim() ?? '';
+              if (role.isNotEmpty) skills.add(role);
+              final wp = mr['worker_profiles'] as Map<String, dynamic>?;
+              if (wp != null) {
+                final title = wp['title']?.toString().trim() ?? '';
+                if (title.isNotEmpty) skills.add(title);
+                final area = wp['working_area']?.toString().trim() ?? '';
+                if (area.isNotEmpty) loc = area;
+                final r = (wp['rating_average'] as num?)?.toDouble() ?? 0.0;
+                if (r > 0) {
+                  ratingSum += r;
+                  ratedCount++;
+                }
+                totalJobs += (wp['completed_jobs'] as num?)?.toInt() ?? 0;
+              }
+            }
+
+            final proj = t['projects'] as Map<String, dynamic>?;
+            final teamStatus = t['status']?.toString() ?? 'Active';
             return {
               'id': id,
               'projectId': t['project_id']?.toString() ?? '',
               'name': t['name']?.toString() ?? 'Project Crew',
-              'membersCount': 0,
-              'projectsCount': 0,
-              'rating': 0.0,
-              'reviews': 0,
+              'membersCount': memberRows.length,
+              'projectsCount': proj != null ? 1 : (totalJobs > 0 ? totalJobs : 0),
+              'rating': ratedCount > 0 ? ratingSum / ratedCount : 0.0,
+              'reviews': ratedCount,
               'avatar': '',
-              'skills': <String>[],
-              'location': 'Dhaka',
-              'availability': 'Active',
+              'skills': skills.take(4).toList(),
+              'location': loc,
+              'availability': teamStatus == 'Active' ? 'Immediate' : teamStatus,
               'isSaved': _savedIds.contains(id),
             };
           }).toList();
+        final dynamicSkills = <String>{'All Skills'};
+        final dynamicLocations = <String>{'All Locations'};
+        for (final tm in loadedTeams) {
+          for (final s in (tm['skills'] as List<dynamic>? ?? const [])) {
+            final str = s.toString().trim();
+            if (str.isNotEmpty) dynamicSkills.add(str);
+          }
+          final locStr = tm['location']?.toString().trim() ?? '';
+          if (locStr.isNotEmpty) dynamicLocations.add(locStr);
+        }
+        try {
+          final catalogSkills = await client
+              .from(DatabaseTables.skills)
+              .select('name')
+              .limit(40);
+          for (final sr in (catalogSkills as List)) {
+            final sName = sr['name']?.toString().trim() ?? '';
+            if (sName.isNotEmpty) dynamicSkills.add(sName);
+          }
+        } catch (_) {}
+        setState(() {
+          _teams = loadedTeams;
+          _skillOptions = dynamicSkills.toList();
+          _locationOptions = dynamicLocations.toList();
+          if (!_skillOptions.contains(_selectedSkill)) {
+            _selectedSkill = 'All Skills';
+          }
+          if (!_locationOptions.contains(_selectedLocation)) {
+            _selectedLocation = 'All Locations';
+          }
           _isLoading = false;
         });
       }
     } catch (_) {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _hasError = true;
+        });
+      }
     }
   }
 
@@ -144,16 +216,10 @@ class _TeamDiscoveryScreenState extends State<TeamDiscoveryScreen> {
                       isActive: _selectedSkill != 'All Skills',
                       onTap: () {
                         setState(() {
-                          const opts = [
-                            'All Skills',
-                            'Flutter',
-                            'React',
-                            'Design',
-                            'Cloud',
-                          ];
+                          final opts = _skillOptions;
+                          final idx = opts.indexOf(_selectedSkill);
                           _selectedSkill =
-                              opts[(opts.indexOf(_selectedSkill) + 1) %
-                                  opts.length];
+                              opts[((idx < 0 ? 0 : idx) + 1) % opts.length];
                         });
                       },
                     ),
@@ -164,15 +230,10 @@ class _TeamDiscoveryScreenState extends State<TeamDiscoveryScreen> {
                       isActive: _selectedLocation != 'All Locations',
                       onTap: () {
                         setState(() {
-                          const opts = [
-                            'All Locations',
-                            'Dhanmondi',
-                            'Gulshan',
-                            'Uttara',
-                          ];
+                          final opts = _locationOptions;
+                          final idx = opts.indexOf(_selectedLocation);
                           _selectedLocation =
-                              opts[(opts.indexOf(_selectedLocation) + 1) %
-                                  opts.length];
+                              opts[((idx < 0 ? 0 : idx) + 1) % opts.length];
                         });
                       },
                     ),
@@ -201,12 +262,42 @@ class _TeamDiscoveryScreenState extends State<TeamDiscoveryScreen> {
             ),
             const SizedBox(height: 8),
 
-            // Teams List or Contextual Empty State
+            // Teams List or Contextual Empty / Error State
             Expanded(
               child: _isLoading
                   ? Center(
                       child: CircularProgressIndicator(
                         color: tokens.brandAccent,
+                      ),
+                    )
+                  : _hasError
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.cloud_off_rounded,
+                              size: 48,
+                              color: context.colorScheme.error,
+                            ),
+                            const SizedBox(height: 12),
+                            const Text(
+                              'Unable to load teams',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            ElevatedButton.icon(
+                              onPressed: _loadTeams,
+                              icon: const Icon(Icons.refresh_rounded, size: 18),
+                              label: const Text('Retry'),
+                            ),
+                          ],
+                        ),
                       ),
                     )
                   : visibleTeams.isEmpty

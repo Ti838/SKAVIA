@@ -23,6 +23,7 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
   final TransactionHistoryRemoteDataSource _dataSource =
       TransactionHistoryRemoteDataSource();
   bool _isLoading = true;
+  String? _loadError;
   String _selectedFilter = 'All';
   List<TransactionHistoryEntry> _entries = const [];
 
@@ -33,7 +34,10 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
   }
 
   Future<void> _loadHistory() async {
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+    });
     final userId = _dataSource.resolveUserId();
     if (userId == null) {
       setState(() {
@@ -47,12 +51,21 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
       _entries = _dataSource.getCachedHistory(userId);
     }
 
-    final loaded = await _dataSource.fetchHistory(userId);
-    if (mounted) {
-      setState(() {
-        _entries = loaded;
-        _isLoading = false;
-      });
+    try {
+      final loaded = await _dataSource.fetchHistory(userId);
+      if (mounted) {
+        setState(() {
+          _entries = loaded;
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _loadError = e.toString();
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -63,7 +76,18 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
 
     final filtered = _entries.where((e) {
       if (_selectedFilter == 'All') return true;
-      return e.status.toLowerCase() == _selectedFilter.toLowerCase();
+      final normalized = e.status.toLowerCase().replaceAll(' ', '');
+      final filterNorm = _selectedFilter.toLowerCase().replaceAll(' ', '');
+      if (filterNorm == 'escrowheld') {
+        return normalized.contains('escrow');
+      }
+      if (filterNorm == 'completed') {
+        return normalized == 'completed' ||
+            normalized == 'settled' ||
+            normalized == 'released' ||
+            normalized == 'paid';
+      }
+      return normalized == filterNorm;
     }).toList();
 
     return Scaffold(
@@ -77,7 +101,14 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                 child: Row(
-                  children: ['All', 'Completed', 'Pending', 'Refunded'].map((
+                  children: [
+                    'All',
+                    'EscrowHeld',
+                    'Completed',
+                    'Pending',
+                    'Requested',
+                    'Refunded',
+                  ].map((
                     status,
                   ) {
                     final selected = _selectedFilter == status;
@@ -137,6 +168,15 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
               Expanded(
                 child: _isLoading && _entries.isEmpty
                     ? const ListShimmerSkeleton(itemCount: 4, itemHeight: 92)
+                    : _loadError != null && _entries.isEmpty
+                    ? EmptyDataView(
+                        icon: Icons.error_outline_rounded,
+                        title: 'Unable to Load History',
+                        message:
+                            'Could not sync transactions right now. Pull down or tap retry.',
+                        actionText: 'Retry',
+                        onAction: _loadHistory,
+                      )
                     : filtered.isEmpty
                     ? EmptyDataView(
                         icon: Icons.receipt_long_outlined,
@@ -161,6 +201,8 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                                     ? AppColors.primarySky
                                     : AppColors.warning);
 
+                          final isPayout =
+                              item.invoiceNumber.startsWith('PAYOUT-');
                           return AppCard(
                             onTap: () => Navigator.pushNamed(
                               context,
@@ -170,13 +212,16 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                                 'serviceTitle': item.serviceTitle,
                                 'clientName': item.clientName,
                                 'clientPhone': '',
-                                'specialistName': 'SKAVIA Verified Team',
+                                'specialistName': isPayout
+                                    ? 'SKAVIA Disbursements'
+                                    : 'SKAVIA Verified Team',
                                 'baseAmount': item.baseAmount,
                                 'platformFee': item.platformFee,
                                 'totalAmount': item.totalAmount,
                                 'paymentMethod': item.paymentMethod,
                                 'transactionId': item.transactionId,
                                 'paidAt': item.paidAt,
+                                'status': item.status,
                               },
                             ),
                             padding: const EdgeInsets.all(14),
@@ -227,7 +272,7 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                                   alignment: WrapAlignment.spaceBetween,
                                   children: [
                                     Text(
-                                      '${item.invoiceNumber} • ${item.paymentMethod}',
+                                      '${item.receiptNumber ?? item.invoiceNumber} • ${item.paymentMethod}',
                                       style: TextStyle(
                                         fontSize: 12,
                                         color: colorScheme.onSurfaceVariant,

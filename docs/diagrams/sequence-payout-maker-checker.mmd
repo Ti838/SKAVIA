@@ -1,0 +1,18 @@
+sequenceDiagram
+    autonumber
+    actor Worker
+    actor Maker as Company Admin / Branch Manager
+    actor Checker as Super Admin
+    participant API as /api/admin/finance/approvals & settle
+    participant RBAC as assertAuthorized + assertMakerCheckerSeparation
+    participant DB as Supabase PG (payout_requests, approval_requests, transactions)
+
+    Worker->>DB: Request Payout -> payout_requests (Pending)
+    Maker->>API: POST /api/admin/finance/approvals (PAYOUT_APPROVAL)
+    API->>DB: Lookup worker authoritative branch_id (ignores spoofed input.branchId)
+    API->>RBAC: assertAuthorized (Step-Up MFA + strict branch scope)
+    API->>DB: INSERT approval_requests (Pending)
+    Checker->>API: PATCH /api/admin/finance/approvals (Approved)
+    API->>RBAC: assertAuthorized + assertMakerCheckerSeparation (Maker != Checker)
+    Checker->>API: POST /api/admin/finance/payouts/[id]/settle (gatewayPayoutRef)
+    API->>DB: settlePayoutRequest -> Mark Paid & record gateway reference + audit_logs

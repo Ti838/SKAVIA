@@ -61,6 +61,9 @@ class _NidVerificationScreenState extends State<NidVerificationScreen> {
   }
 
   Future<void> _loadInitialStatus() async {
+    if (_effectiveController.profile == null) {
+      await _effectiveController.loadCurrentUserIfNeeded();
+    }
     final profile = _effectiveController.profile;
     final userId = profile?.id ?? '';
 
@@ -151,8 +154,9 @@ class _NidVerificationScreenState extends State<NidVerificationScreen> {
       final side = isFront ? 'front' : 'back';
       final uploadRes = await RemoteStorageDataSource().uploadFileDetailed(
         file: compressed,
-        path: 'nid_${side}_${DateTime.now().millisecondsSinceEpoch}.jpg',
-        bucket: StorageBuckets.verifications,
+        path:
+            'verification-documents/nid_${side}_${DateTime.now().millisecondsSinceEpoch}.jpg',
+        bucket: StorageBuckets.userProfiles,
         mimeType: 'image/jpeg',
       );
 
@@ -537,7 +541,7 @@ class _NidVerificationScreenState extends State<NidVerificationScreen> {
             keyboardType: TextInputType.number,
             validator: (v) {
               final clean = (v ?? '').replaceAll(RegExp(r'\D'), '');
-              if (clean.length != 10 && clean.length != 13 && clean.length != 17) {
+              if (clean.length != 10 && clean.length != 17) {
                 return 'Enter valid 10-digit Smart NID or 17-digit Classic NID';
               }
               return null;
@@ -637,6 +641,17 @@ class _NidVerificationScreenState extends State<NidVerificationScreen> {
             isLoading: _isSubmitting,
             onPressed: _handleSubmit,
           ),
+          if (_isResubmitting) ...[
+            const SizedBox(height: 10),
+            Center(
+              child: TextButton(
+                onPressed: _isSubmitting
+                    ? null
+                    : () => setState(() => _isResubmitting = false),
+                child: Text(isBn ? 'বাতিল করুন' : 'Cancel Resubmission'),
+              ),
+            ),
+          ],
         ],
       ),
     );

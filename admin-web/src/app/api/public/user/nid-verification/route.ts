@@ -101,6 +101,23 @@ export async function GET(req: Request) {
   }
 }
 
+function sanitizeAttachmentRef(raw: unknown, callerUid: string): string | null {
+  if (raw === null || raw === undefined) return null;
+  const trimmed = String(raw).trim();
+  if (!trimmed) return null;
+  if (trimmed.length > 500) {
+    throw new Error('Attachment reference exceeds maximum length (500 characters).');
+  }
+  const isHttps = /^https:\/\/[^\s<>'"]+$/i.test(trimmed);
+  const safePath = /^[a-zA-Z0-9._/-]+$/.test(trimmed) && !trimmed.includes('..');
+  const isLegacyPath = safePath && /^(verifications|documents)\//.test(trimmed);
+  const isUserScopedPath = safePath && trimmed.startsWith(`user-profiles/${callerUid}/`);
+  if (!isHttps && !isLegacyPath && !isUserScopedPath) {
+    throw new Error('Attachment must be a valid HTTPS URL or caller-scoped verification storage path.');
+  }
+  return trimmed;
+}
+
 /**
  * POST /api/public/user/nid-verification
  * Submits the authenticated caller's NID document for compliance inspection.
@@ -151,14 +168,33 @@ export async function POST(req: Request) {
       );
     }
 
+    let safeFrontRef: string | null = null;
+    let safeBackRef: string | null = null;
+    try {
+      safeFrontRef = sanitizeAttachmentRef(frontImageUrl, verified.uid);
+      safeBackRef = sanitizeAttachmentRef(backImageUrl, verified.uid);
+    } catch (validationErr) {
+      return NextResponse.json(
+        {
+          error:
+            validationErr instanceof Error ? validationErr.message : 'Invalid NID attachment reference.',
+        },
+        { status: 400 }
+      );
+    }
+
     const supabase = getAdminClient();
     const nowIso = new Date().toISOString();
 
-    const { data: existingUser } = await supabase
+    const { data: existingUser, error: userLookupErr } = await supabase
       .from('users')
       .select('privacy_settings')
       .eq('user_id', userId)
       .maybeSingle();
+
+    if (userLookupErr) {
+      return NextResponse.json({ error: userLookupErr.message }, { status: 500 });
+    }
 
     const existingPrivacy = (existingUser?.privacy_settings as Record<string, unknown>) || {};
     const updatedPrivacy = {
@@ -166,12 +202,12 @@ export async function POST(req: Request) {
       nid_number: cleanNid,
       nid_dob: dateOfBirth || null,
       nid_full_name: fullName || null,
-      nid_front_url: frontImageUrl || null,
-      nid_back_url: backImageUrl || null,
+      nid_front_url: safeFrontRef,
+      nid_back_url: safeBackRef,
       nid_submitted_at: nowIso,
     };
 
-    await supabase
+    const { error: userUpdateErr } = await supabase
       .from('users')
       .update({
         verification_status: 'pending',
@@ -179,6 +215,10 @@ export async function POST(req: Request) {
         updated_at: nowIso,
       })
       .eq('user_id', userId);
+
+    if (userUpdateErr) {
+      return NextResponse.json({ error: userUpdateErr.message }, { status: 500 });
+    }
 
     let workerProfileId: string | null = null;
     const { data: existingWp } = await supabase
@@ -207,6 +247,8 @@ export async function POST(req: Request) {
           branch_id: branch?.branch_id || null,
           title: 'Citizen Member',
           verification_status: 'Pending',
+          is_available: false,
+          expected_rate: 0,
           location: 'Dhaka, Bangladesh',
           working_area: 'All Dhaka City',
         })
@@ -219,14 +261,17 @@ export async function POST(req: Request) {
     }
 
     if (workerProfileId) {
-      await supabase.from('verifications').insert({
+      const { error: verifInsertErr } = await supabase.from('verifications').insert({
         worker_profile_id: workerProfileId,
         document_type: documentType,
         document_number: cleanNid,
-        document_file_url: frontImageUrl || '',
+        document_file_url: safeFrontRef || '',
         status: 'Pending',
         review_notes: `NID submission | Name: ${fullName || 'Citizen'} | DOB: ${dateOfBirth || 'N/A'}`,
       });
+      if (verifInsertErr) {
+        return NextResponse.json({ error: verifInsertErr.message }, { status: 500 });
+      }
     }
 
     return NextResponse.json({

@@ -7,7 +7,7 @@ import '../../../../core/services/app_language_service.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/utils/ui_feedback_helper.dart';
 import '../../../../core/utils/uuid_util.dart';
-import '../../../../data/tables/database_tables.dart';
+import '../../../../core/constants/database_tables.dart';
 import '../../data/models/requirement_model.dart';
 
 /// Modal bottom sheet for workers to submit direct bids to client requirements
@@ -157,28 +157,25 @@ class _LiveJobBidSheetState extends State<LiveJobBidSheet> {
         return;
       }
 
-      final insertedReq = await client
-          .from(DatabaseTables.serviceRequests)
-          .insert({
+      final upsertedBid = await client
+          .from('post_bids')
+          .upsert({
             'requirement_id': widget.job.id,
-            'client_id': clientId,
             'worker_profile_id': workerProfileId,
-            'status': 'Requested',
-            'payment_status': 'Unpaid',
-            'escrow_status': 'None',
-            'agreed_price': proposedPrice,
-            'service_notes':
-                'Bid Proposal: $note | ETA: ${_arrivalController.text.trim()}',
-            'scheduled_at': DateTime.now()
-                .add(const Duration(hours: 1))
-                .toIso8601String(),
-          })
-          .select('service_request_id')
+            'proposed_price': proposedPrice,
+            'estimated_arrival': _arrivalController.text.trim().isEmpty
+                ? 'Within 2 hours'
+                : _arrivalController.text.trim(),
+            'message': note,
+            'status': 'Submitted',
+            'updated_at': DateTime.now().toIso8601String(),
+          }, onConflict: 'requirement_id,worker_profile_id')
+          .select('bid_id')
           .maybeSingle();
 
-      // Best-effort real notification for client (non-fatal if RLS requires trigger).
-      final reqId = insertedReq?['service_request_id']?.toString();
-      if (reqId != null && UuidUtil.isValidUuid(reqId)) {
+      // Best-effort real notification for client.
+      final bidId = upsertedBid?['bid_id']?.toString();
+      if (bidId != null && UuidUtil.isValidUuid(bidId)) {
         try {
           await client.from(DatabaseTables.notifications).insert({
             'user_id': clientId,
@@ -186,7 +183,7 @@ class _LiveJobBidSheetState extends State<LiveJobBidSheet> {
             'body':
                 'A verified specialist proposed ৳ ${proposedPrice.toStringAsFixed(0)} (ETA: ${_arrivalController.text.trim()}).',
             'type': 'bid_received',
-            'reference_id': reqId,
+            'reference_id': widget.job.id,
           });
         } catch (_) {}
       }

@@ -124,13 +124,29 @@ export async function POST(req: Request) {
     }
 
     const deliveryChannel =
-      smsResult.channel === 'sms'
+      smsResult.channel === 'sms' && smsResult.sent
         ? 'sms'
         : emailDelivered
           ? 'email'
-          : 'in_app_demo';
+          : null;
 
-    const exposeDemoOtp = deliveryChannel === 'in_app_demo';
+    if (!deliveryChannel) {
+      await supabase
+        .from('user_sessions')
+        .update({ is_revoked: true, revoked_at: new Date().toISOString() })
+        .eq('device_id', issued.verificationId);
+
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            emailError ||
+            smsResult.error ||
+            'OTP delivery failed: configure an SMS gateway (SMS_PROVIDER) or an Email provider (Resend/SMTP) to send verification codes.',
+        },
+        { status: 503 }
+      );
+    }
 
     return NextResponse.json({
       success: true,
@@ -139,14 +155,11 @@ export async function POST(req: Request) {
       email: emailDelivered ? resolvedEmail : null,
       deliveryChannel,
       ...(emailError ? { emailDeliveryNote: emailError } : {}),
-      ...(exposeDemoOtp ? { otp: issued.otp } : {}),
       expiresAt: issued.expiresAt,
       message:
         deliveryChannel === 'sms'
           ? `A 6-digit verification SMS has been sent to ${normalized}.`
-          : deliveryChannel === 'email'
-            ? `A 6-digit verification code has been sent to ${resolvedEmail}.`
-            : `Verification code generated for ${normalized}.`,
+          : `A 6-digit verification code has been sent to ${resolvedEmail}.`,
     });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Unknown error';

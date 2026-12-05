@@ -1,25 +1,33 @@
 import type { FinanceLedgerSnapshot } from '../repository';
 import { prepareWorkerPayoutDisbursement } from '@/server/payments/payout-adapter';
 import { executeSslCommerzRefund } from '@/server/payments/sslcommerz-refund';
+import { sendRefundCreditNoteEmail } from '@/server/services/email';
 import { firstJoined, type StoreDbClient } from './base';
 
 export class SupabaseFinanceStore {
   constructor(private readonly db: StoreDbClient) {}
 
   async getFinanceSnapshot(branchFilter: string[] | null): Promise<FinanceLedgerSnapshot> {
-    const [payRes, appRes, rulesRes, earnRes, payoutsRes, refundsRes, reconRes] = await Promise.all([
-      this.db
-        .from('payments')
-        .select('payment_id, branch_id, client_id, total_amount, skavia_fee, commission_percent_snapshot, status, paid_at, created_at, users(full_name), transactions(gateway_name, gateway_tx_id), invoices(invoice_number)')
-        .order('created_at', { ascending: false })
-        .limit(150),
-      this.db
-        .from('maker_checker_approvals')
-        .select(
-          'approval_id, action_type, entity_type, entity_id, branch_id, payload, idempotency_key, status, maker_user_id, checker_user_id, maker_reason, checker_notes, created_at, decided_at'
-        )
-        .order('created_at', { ascending: false })
-        .limit(100),
+    const paymentsQuery = this.db
+      .from('payments')
+      .select('payment_id, branch_id, client_id, total_amount, skavia_fee, commission_percent_snapshot, status, paid_at, created_at, users(full_name), transactions(gateway_name, gateway_tx_id), invoices(invoice_number)')
+      .order('created_at', { ascending: false })
+      .limit(150);
+    const approvalsQuery = this.db
+      .from('maker_checker_approvals')
+      .select(
+        'approval_id, action_type, entity_type, entity_id, branch_id, payload, idempotency_key, status, maker_user_id, checker_user_id, maker_reason, checker_notes, created_at, decided_at'
+      )
+      .order('created_at', { ascending: false })
+      .limit(100);
+    if (branchFilter && branchFilter.length > 0) {
+      paymentsQuery.in('branch_id', branchFilter);
+      approvalsQuery.in('branch_id', branchFilter);
+    }
+
+    const [payRes, appRes, rulesRes, earnRes, payoutsRes, refundsRes, reconRes, receiptsRes, notesRes] = await Promise.all([
+      paymentsQuery,
+      approvalsQuery,
       this.db
         .from('commission_rules')
         .select('rule_id, branch_id, category_id, fee_percent, is_active, effective_from, approved_by')
@@ -40,6 +48,16 @@ export class SupabaseFinanceStore {
         .select('run_id, period_start, period_end, total_payments, total_worker_earnings, total_skavia_fee, total_refunds, total_payouts, variance_amount, status, notes, created_at')
         .order('created_at', { ascending: false })
         .limit(20),
+      this.db
+        .from('payment_receipts')
+        .select('receipt_id, payment_id, receipt_number, client_id, amount_bdt, currency, payment_method, gateway_tx_id, status, email_delivery_status, paid_at, users(full_name)')
+        .order('paid_at', { ascending: false })
+        .limit(150),
+      this.db
+        .from('credit_notes')
+        .select('credit_note_id, refund_request_id, payment_id, credit_note_number, client_id, refund_amount, currency, gateway_refund_id, reason, issued_at')
+        .order('issued_at', { ascending: false })
+        .limit(100),
     ]);
 
     const payments = (payRes.data ?? [])
@@ -159,6 +177,35 @@ export class SupabaseFinanceStore {
         notes: r.notes ?? null,
         created_at: r.created_at,
       })),
+      receipts: (receiptsRes.data ?? []).map((rec) => {
+        const ru = firstJoined(rec.users) as { full_name?: string } | null;
+        return {
+          receipt_id: String(rec.receipt_id),
+          payment_id: String(rec.payment_id),
+          receipt_number: String(rec.receipt_number),
+          client_id: String(rec.client_id),
+          client_name: ru?.full_name ?? 'SKAVIA Customer',
+          amount_bdt: Number(rec.amount_bdt ?? 0),
+          currency: String(rec.currency ?? 'BDT'),
+          payment_method: String(rec.payment_method ?? 'SSLCommerz'),
+          gateway_tx_id: String(rec.gateway_tx_id ?? ''),
+          status: String(rec.status ?? 'Paid'),
+          email_delivery_status: rec.email_delivery_status ? String(rec.email_delivery_status) : null,
+          paid_at: String(rec.paid_at),
+        };
+      }),
+      creditNotes: (notesRes.data ?? []).map((n) => ({
+        credit_note_id: String(n.credit_note_id),
+        refund_request_id: String(n.refund_request_id),
+        payment_id: String(n.payment_id),
+        credit_note_number: String(n.credit_note_number),
+        client_id: String(n.client_id),
+        refund_amount: Number(n.refund_amount ?? 0),
+        currency: String(n.currency ?? 'BDT'),
+        gateway_refund_id: n.gateway_refund_id ? String(n.gateway_refund_id) : null,
+        reason: n.reason ? String(n.reason) : null,
+        issued_at: String(n.issued_at),
+      })),
     };
   }
 
@@ -225,8 +272,10 @@ export class SupabaseFinanceStore {
         if (!payRow) {
           throw new Error('Target refund_request or payment was not found.');
         }
-        if (payRow.status !== 'Completed') {
-          throw new Error(`Only Completed payments can be refunded (current status: ${payRow.status}).`);
+        if (payRow.status !== 'Completed' && payRow.status !== 'EscrowHeld') {
+          throw new Error(
+            `Only Completed or EscrowHeld payments can be refunded (current status: ${payRow.status}).`
+          );
         }
         const refundAmt = Number(input.payload.amount ?? payRow.total_amount);
         if (refundAmt <= 0 || refundAmt > Number(payRow.total_amount)) {
@@ -405,7 +454,7 @@ export class SupabaseFinanceStore {
 
     const { data: paymentRow } = await this.db
       .from('payments')
-      .select('payment_id, client_id, service_request_id, total_amount, bank_tran_id, status')
+      .select('payment_id, client_id, service_request_id, project_milestone_id, total_amount, bank_tran_id, status')
       .eq('payment_id', refundRow.payment_id)
       .single();
 
@@ -467,6 +516,13 @@ export class SupabaseFinanceStore {
         .eq('service_request_id', paymentRow.service_request_id);
     }
 
+    if (paymentRow.project_milestone_id) {
+      await this.db
+        .from('project_milestones')
+        .update({ status: 'Refunded' })
+        .eq('milestone_id', paymentRow.project_milestone_id);
+    }
+
     // Void unreleased worker earnings for refunded payment
     await this.db
       .from('worker_earnings')
@@ -493,7 +549,51 @@ export class SupabaseFinanceStore {
       reference_id: refundRow.refund_id,
     });
 
-    return `SSLCommerz refund executed (Ref: ${gwResult.refundRefId}).`;
+    const isPartialRefund =
+      Number(refundRow.refund_amount) + 0.01 < Number(paymentRow.total_amount ?? refundRow.refund_amount);
+    const creditNoteNumber = `CRN-${new Date().toISOString().slice(0, 7).replace('-', '')}-${String(refundRow.refund_id).replaceAll('-', '').slice(0, 8).toUpperCase()}`;
+
+    await Promise.all([
+      this.db
+        .from('payment_receipts')
+        .update({ status: isPartialRefund ? 'PartiallyRefunded' : 'Refunded' })
+        .eq('payment_id', paymentRow.payment_id),
+      this.db.from('credit_notes').upsert(
+        {
+          refund_request_id: refundRow.refund_id,
+          payment_id: paymentRow.payment_id,
+          credit_note_number: creditNoteNumber,
+          client_id: paymentRow.client_id,
+          refund_amount: Number(refundRow.refund_amount),
+          currency: 'BDT',
+          gateway_refund_id: gwResult.refundRefId ?? null,
+          reason: refundRow.reason ?? null,
+          issued_at: now,
+        },
+        { onConflict: 'refund_request_id' }
+      ),
+    ]);
+
+    try {
+      const { data: clientUser } = await this.db
+        .from('users')
+        .select('email, full_name')
+        .eq('user_id', paymentRow.client_id)
+        .maybeSingle();
+      if (clientUser?.email) {
+        await sendRefundCreditNoteEmail({
+          to: String(clientUser.email),
+          customerName: String(clientUser.full_name || 'SKAVIA Customer'),
+          creditNoteNumber,
+          refundAmount: Number(refundRow.refund_amount),
+          gatewayRefundId: gwResult.refundRefId ?? String(refundRow.refund_id),
+        });
+      }
+    } catch {
+      // Refund settlement already committed cleanly; email failure must not roll back DB settlement
+    }
+
+    return `SSLCommerz refund executed (Ref: ${gwResult.refundRefId}; Credit Note: ${creditNoteNumber}).`;
   }
 
   async settlePayoutRequest(input: {
@@ -662,7 +762,7 @@ export class SupabaseFinanceStore {
     const periodStart =
       options?.periodStart ?? new Date(new Date(periodEnd).getTime() - 30 * 86400 * 1000).toISOString();
 
-    const [{ data: payments }, { data: invoices }, { data: refunds }, { data: payouts }] = await Promise.all([
+    const [{ data: payments }, { data: invoices }, { data: refunds }, { data: payouts }, { data: earnings }] = await Promise.all([
       this.db
         .from('payments')
         .select('payment_id, branch_id, total_amount, skavia_fee, status, created_at')
@@ -676,16 +776,21 @@ export class SupabaseFinanceStore {
         .lte('issued_at', periodEnd),
       this.db
         .from('refund_requests')
-        .select('refund_amount, status, refunded_at')
+        .select('refund_amount, status, refunded_at, payments(branch_id)')
         .eq('status', 'Refunded')
         .gte('refunded_at', periodStart)
         .lte('refunded_at', periodEnd),
       this.db
         .from('payout_requests')
-        .select('amount, status, processed_at')
+        .select('amount, status, processed_at, worker_profiles(branch_id)')
         .eq('status', 'Disbursed')
         .gte('processed_at', periodStart)
         .lte('processed_at', periodEnd),
+      this.db
+        .from('worker_earnings')
+        .select('amount, status, created_at, worker_profiles(branch_id)')
+        .gte('created_at', periodStart)
+        .lte('created_at', periodEnd),
     ]);
 
     const branchFilter = options?.branchFilter ?? null;
@@ -696,17 +801,35 @@ export class SupabaseFinanceStore {
     const scopedInvoices = (invoices ?? []).filter(
       (i) => !branchFilter || scopedPaymentIds.has(i.payment_id)
     );
+    const scopedRefunds = (refunds ?? []).filter((r) => {
+      if (!branchFilter) return true;
+      const pay = firstJoined(r.payments) as { branch_id?: string | null } | null;
+      return Boolean(pay?.branch_id && branchFilter.includes(pay.branch_id));
+    });
+    const scopedPayouts = (payouts ?? []).filter((p) => {
+      if (!branchFilter) return true;
+      const wp = firstJoined(p.worker_profiles) as { branch_id?: string | null } | null;
+      return Boolean(wp?.branch_id && branchFilter.includes(wp.branch_id));
+    });
+    const scopedEarnings = (earnings ?? []).filter((e) => {
+      if (!branchFilter) return true;
+      const wp = firstJoined(e.worker_profiles) as { branch_id?: string | null } | null;
+      return Boolean(wp?.branch_id && branchFilter.includes(wp.branch_id));
+    });
 
-    const totalPayments = scopedPayments
-      .filter((p) => p.status === 'Completed')
-      .reduce((s, p) => s + Number(p.total_amount ?? 0), 0);
+    const grossSettled = scopedPayments.reduce(
+      (s, p) => s + Number(p.total_amount ?? 0),
+      0
+    );
+    const totalRefunds = scopedRefunds.reduce((s, r) => s + Number(r.refund_amount ?? 0), 0);
+    const totalPayments = Number(Math.max(0, grossSettled - totalRefunds).toFixed(2));
     const totalSkaviaFee = scopedPayments
       .filter((p) => p.status === 'Completed')
       .reduce((s, p) => s + Number(p.skavia_fee ?? 0), 0);
-    const totalRefunds = (refunds ?? []).reduce((s, r) => s + Number(r.refund_amount ?? 0), 0);
-    const totalPayouts = (payouts ?? []).reduce((s, r) => s + Number(r.amount ?? 0), 0);
+    const totalPayouts = scopedPayouts.reduce((s, r) => s + Number(r.amount ?? 0), 0);
+    const totalWorkerEarnings = scopedEarnings.reduce((s, e) => s + Number(e.amount ?? 0), 0);
     const totalInvoices = scopedInvoices.reduce((s, i) => s + Number(i.total_amount ?? 0), 0);
-    const variance = Number(Math.abs(totalPayments + totalRefunds - totalInvoices).toFixed(2));
+    const variance = Number(Math.abs(grossSettled - totalInvoices).toFixed(2));
     const status = variance <= 0.01 ? 'Matched' : 'VarianceDetected';
 
     const { data, error } = await this.db
@@ -715,7 +838,7 @@ export class SupabaseFinanceStore {
         period_start: periodStart,
         period_end: periodEnd,
         total_payments: totalPayments,
-        total_worker_earnings: totalPayments - totalSkaviaFee,
+        total_worker_earnings: totalWorkerEarnings,
         total_skavia_fee: totalSkaviaFee,
         total_refunds: totalRefunds,
         total_payouts: totalPayouts,
@@ -724,8 +847,8 @@ export class SupabaseFinanceStore {
         run_by: actorUserId,
         notes:
           status === 'Matched'
-            ? `Matched across ${scopedPayments.length} settled payments in window.`
-            : `Variance ৳${variance.toFixed(2)} detected between payments and invoices in window.`,
+            ? `Matched across ${scopedPayments.length} settled payments (net collected ৳${totalPayments.toFixed(2)}).`
+            : `Variance ৳${variance.toFixed(2)} detected between gross settled payments and invoices in window.`,
       })
       .select('run_id, status, variance_amount')
       .single();

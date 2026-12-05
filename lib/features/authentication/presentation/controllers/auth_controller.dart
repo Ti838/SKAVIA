@@ -2,7 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fb;
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../../core/constants/app_constants.dart';
+import '../../../../core/storage/local_cache_service.dart';
 import '../../../notifications/presentation/controllers/notification_center_controller.dart';
 import '../../../profile/presentation/controllers/profile_controller.dart';
 import '../../data/datasources/auth_remote_datasource.dart';
@@ -258,8 +261,13 @@ class AuthController extends ChangeNotifier {
     );
   }
 
-  /// Verify 6-digit SMS code
-  Future<bool> verifyPhoneOtp(String smsCode, {String? fullName}) async {
+  /// Verify 6-digit SMS/Email code
+  Future<bool> verifyPhoneOtp(
+    String smsCode, {
+    String? fullName,
+    String? phoneNumber,
+    String? emailAddress,
+  }) async {
     final activeId = verificationId;
     if (activeId == null) {
       _setError('Verification session expired. Please request a new code.');
@@ -272,6 +280,8 @@ class AuthController extends ChangeNotifier {
         verificationId: activeId,
         smsCode: smsCode,
         fullName: fullName,
+        phoneNumber: phoneNumber,
+        emailAddress: emailAddress,
       );
       _user = credential.user;
       _setLoading(false);
@@ -314,11 +324,26 @@ class AuthController extends ChangeNotifier {
 
   /// Logout and wipe session caches & stale OTP verification state
   Future<void> logout() async {
+    final prevUid = user?.uid;
     await _dataSource.signOut();
     _user = null;
     _verificationId = null;
     _globalVerificationId = null;
     _errorMessage = null;
+    LocalCacheService.instance.remove(AppConstants.userModeStorageKey);
+    if (prevUid != null && prevUid.isNotEmpty) {
+      LocalCacheService.instance.remove(
+        '${AppConstants.userModeStorageKey}_$prevUid',
+      );
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.remove('${AppConstants.userModeStorageKey}_$prevUid');
+      } catch (_) {}
+    }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(AppConstants.userModeStorageKey);
+    } catch (_) {}
     NotificationCenterController.instance.clearSession();
     ProfileController.shared.clearSession();
     notifyListeners();

@@ -11,6 +11,9 @@ class TaskItemModel {
   final String? assignedWorkerName;
   final DateTime? deadline;
   final double budgetWeight;
+  final String? submissionNotes;
+  final String? attachmentUrl;
+  final String? revisionNotes;
 
   const TaskItemModel({
     required this.taskId,
@@ -23,7 +26,18 @@ class TaskItemModel {
     this.assignedWorkerName,
     this.deadline,
     this.budgetWeight = 0.0,
+    this.submissionNotes,
+    this.attachmentUrl,
+    this.revisionNotes,
   });
+
+  static String normalizeBoardStatus(String raw) {
+    final s = raw.trim().toLowerCase();
+    if (s == 'verified' || s == 'done' || s == 'completed') return 'Done';
+    if (s == 'submitted' || s == 'in review') return 'In Review';
+    if (s == 'in progress') return 'In Progress';
+    return 'To Do';
+  }
 
   factory TaskItemModel.fromJson(Map<String, dynamic> json) {
     final rawDate = json['deadline'] ?? json['due_date'];
@@ -32,13 +46,16 @@ class TaskItemModel {
       projectId: json['project_id']?.toString() ?? '',
       title: json['title']?.toString() ?? 'Project Task',
       description: json['description']?.toString() ?? '',
-      status: json['status']?.toString() ?? 'Assigned',
+      status: normalizeBoardStatus(json['status']?.toString() ?? 'Assigned'),
       priority: json['priority']?.toString() ?? 'Medium',
       assignedWorkerId: (json['assigned_team_member_id'] ?? json['assigned_to'])
           ?.toString(),
       assignedWorkerName: json['assigned_worker_name']?.toString(),
       deadline: rawDate != null ? DateTime.tryParse(rawDate.toString()) : null,
       budgetWeight: (json['budget_weight'] as num?)?.toDouble() ?? 0.0,
+      submissionNotes: json['submission_notes']?.toString(),
+      attachmentUrl: json['attachment_url']?.toString(),
+      revisionNotes: json['revision_notes']?.toString(),
     );
   }
 
@@ -53,6 +70,9 @@ class TaskItemModel {
       'assigned_to': assignedWorkerId,
       'due_date': deadline?.toIso8601String(),
       'budget_weight': budgetWeight,
+      if (submissionNotes != null) 'submission_notes': submissionNotes,
+      if (attachmentUrl != null) 'attachment_url': attachmentUrl,
+      if (revisionNotes != null) 'revision_notes': revisionNotes,
     };
   }
 
@@ -67,6 +87,9 @@ class TaskItemModel {
     String? assignedWorkerName,
     DateTime? deadline,
     double? budgetWeight,
+    String? submissionNotes,
+    String? attachmentUrl,
+    String? revisionNotes,
   }) {
     return TaskItemModel(
       taskId: taskId ?? this.taskId,
@@ -79,6 +102,9 @@ class TaskItemModel {
       assignedWorkerName: assignedWorkerName ?? this.assignedWorkerName,
       deadline: deadline ?? this.deadline,
       budgetWeight: budgetWeight ?? this.budgetWeight,
+      submissionNotes: submissionNotes ?? this.submissionNotes,
+      attachmentUrl: attachmentUrl ?? this.attachmentUrl,
+      revisionNotes: revisionNotes ?? this.revisionNotes,
     );
   }
 }

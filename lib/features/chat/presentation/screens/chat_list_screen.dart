@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/utils/supabase_guard.dart';
+import '../../../../core/constants/database_tables.dart';
 import '../../../../shared/empty_states/empty_data_view.dart';
 import '../../../../shared/error_states/error_view.dart';
 import '../../../../shared/loaders/list_shimmer_skeleton.dart';
@@ -30,25 +33,51 @@ class _ChatListScreenState extends State<ChatListScreen> {
   bool _isLoading = true;
   bool _hasError = false;
   String _searchQuery = '';
+  RealtimeChannel? _conversationsChannel;
 
   @override
   void initState() {
     super.initState();
     _loadConversations();
+    _subscribeRealtimeConversations();
+  }
+
+  void _subscribeRealtimeConversations() {
+    final client = tryGetSupabaseClient();
+    final userId = _authController.user?.uid ?? '';
+    if (client == null || userId.isEmpty) return;
+    _conversationsChannel = client
+        .channel('chat_list_$userId')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: DatabaseTables.conversations,
+          callback: (_) => _loadConversations(silent: true),
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.insert,
+          schema: 'public',
+          table: DatabaseTables.messages,
+          callback: (_) => _loadConversations(silent: true),
+        )
+        .subscribe();
   }
 
   @override
   void dispose() {
+    _conversationsChannel?.unsubscribe();
     _searchController.dispose();
     _authController.dispose();
     super.dispose();
   }
 
-  Future<void> _loadConversations() async {
-    setState(() {
-      _isLoading = true;
-      _hasError = false;
-    });
+  Future<void> _loadConversations({bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _isLoading = true;
+        _hasError = false;
+      });
+    }
     final userId = _authController.user?.uid ?? '';
     if (userId.isEmpty) {
       if (mounted) {

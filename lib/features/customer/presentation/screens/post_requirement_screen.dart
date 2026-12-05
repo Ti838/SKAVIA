@@ -1,15 +1,19 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/services/media_picker_service.dart';
 import '../../../../core/services/skavia_ai_service.dart';
 import '../../../../core/utils/category_resolver.dart';
 import '../../../../core/utils/supabase_guard.dart';
-import '../../../../data/tables/database_tables.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../authentication/presentation/controllers/auth_controller.dart';
 import '../../data/models/category_model.dart';
+import '../../domain/entities/requirement_entity.dart';
+import '../controllers/post_requirement_controller.dart';
 import '../widgets/post_requirement_ai_button.dart';
 import '../widgets/post_requirement_category_picker.dart';
 import '../widgets/post_requirement_deadline_selector.dart';
@@ -21,8 +25,13 @@ import '../widgets/requirement_type_selector.dart';
 
 class PostRequirementScreen extends StatefulWidget {
   final String? preselectedCategory;
+  final RequirementEntity? existingRequirement;
 
-  const PostRequirementScreen({super.key, this.preselectedCategory});
+  const PostRequirementScreen({
+    super.key,
+    this.preselectedCategory,
+    this.existingRequirement,
+  });
 
   @override
   State<PostRequirementScreen> createState() => _PostRequirementScreenState();
@@ -34,12 +43,22 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
   final _descriptionController = TextEditingController();
   final _budgetController = TextEditingController();
   final AuthController _authController = AuthController();
+  final PostRequirementController _reqController = PostRequirementController();
 
   String _requirementType = 'Individual'; // 'Individual' vs 'Team Project'
   String _selectedCategory = 'cat_electrical';
   String _selectedLocation = 'Gulshan, Dhaka';
+  String _selectedUrgency = 'Medium';
   DateTime? _selectedDeadline;
   String _selectedBudgetRange = '৳2,000 - ৳5,000';
+  final List<String> _existingAttachmentUrls = [];
+  final List<File> _pendingAttachmentFiles = [];
+  static const List<String> _urgencyLevels = [
+    'Low',
+    'Medium',
+    'High',
+    'Emergency',
+  ];
   final List<String> _budgetRangeOptions = [
     '৳500 - ৳2,000',
     '৳2,000 - ৳5,000',
@@ -49,6 +68,8 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
   ];
   bool _isSubmitting = false;
   bool _isDiagnosing = false;
+  Map<String, dynamic>? _lastAiAnalysis;
+  List<String> _candidateSkills = const [];
 
   final List<String> _dhakaZones = [
     'Gulshan, Dhaka',
@@ -62,10 +83,29 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
     'Bashundhara R/A, Dhaka',
   ];
 
+  bool get _isEditMode => widget.existingRequirement != null;
+
   @override
   void initState() {
     super.initState();
-    if (widget.preselectedCategory != null) {
+    final existing = widget.existingRequirement;
+    if (existing != null) {
+      _titleController.text = existing.title;
+      _descriptionController.text = existing.description;
+      _budgetController.text = existing.budget.toStringAsFixed(0);
+      _selectedCategory = _normalizeCategoryOption(existing.categoryId);
+      if (_dhakaZones.contains(existing.location)) {
+        _selectedLocation = existing.location;
+      }
+      _selectedDeadline = existing.requiredDate;
+      _selectedUrgency = _urgencyLevels.contains(existing.urgency)
+          ? existing.urgency
+          : 'Medium';
+      _requirementType = existing.isComplexProject
+          ? 'Team Project'
+          : 'Individual';
+      _existingAttachmentUrls.addAll(existing.attachmentUrls);
+    } else if (widget.preselectedCategory != null) {
       _selectedCategory = _normalizeCategoryOption(widget.preselectedCategory!);
     }
   }
@@ -94,7 +134,25 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
     _descriptionController.dispose();
     _budgetController.dispose();
     _authController.dispose();
+    _reqController.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickAttachment() async {
+    if (_existingAttachmentUrls.length + _pendingAttachmentFiles.length >= 4) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Maximum 4 photos/files per requirement.'),
+        ),
+      );
+      return;
+    }
+    final picked = await MediaPickerService.pickImage();
+    if (picked != null && mounted) {
+      final compressed = await MediaPickerService.compressToJpeg(picked);
+      if (!mounted) return;
+      setState(() => _pendingAttachmentFiles.add(compressed));
+    }
   }
 
   Future<void> _runAiDiagnosis() async {
@@ -113,18 +171,25 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
 
     setState(() => _isDiagnosing = true);
     try {
-      final diag = await SkaviaAiService().diagnoseRequirement(text);
-      if (diag != null && mounted) {
-        final catId = diag['category_id'] as String?;
-        final title = diag['suggested_title'] as String?;
-        final budget = diag['budget_estimate'];
-        final summary =
-            diag['technical_summary'] as String? ?? 'Analysis complete';
+        final diag = await SkaviaAiService().diagnoseRequirement(text);
+        if (diag != null && mounted) {
+          final catId = diag['category_id'] as String?;
+          final title = diag['suggested_title'] as String?;
+          final budget = diag['budget_estimate'];
+          final diagSkills = (diag['skills'] as List?)
+              ?.map((e) => e.toString().trim())
+              .where((e) => e.isNotEmpty)
+              .toList() ??
+              const <String>[];
+          final summary =
+              diag['technical_summary'] as String? ?? 'Analysis complete';
 
-        setState(() {
-          if (catId != null && catId.trim().isNotEmpty) {
-            _selectedCategory = _normalizeCategoryOption(catId);
-          }
+          setState(() {
+            _lastAiAnalysis = diag;
+            _candidateSkills = diagSkills;
+            if (catId != null && catId.trim().isNotEmpty) {
+              _selectedCategory = _normalizeCategoryOption(catId);
+            }
           if (title != null && title.isNotEmpty) {
             _titleController.text = title;
           }
@@ -198,48 +263,60 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
 
     try {
       final budget = double.tryParse(_budgetController.text.trim()) ?? 1500.0;
-      final resolvedCategoryUuid = await CategoryResolver.resolveCategoryUuid(
-        client,
-        _selectedCategory,
-      );
       final normalizedType = CategoryResolver.normalizeRequirementType(
         _requirementType,
       );
 
-      // Submit to Supabase `requirements` table (SRS Section 3.1.D & 4.4)
-      final inserted = await client
-          .from(DatabaseTables.requirements)
-          .insert({
-            'submitted_by': user.uid,
-            'category_id': ?resolvedCategoryUuid,
-            'title': _titleController.text.trim(),
-            'description': _descriptionController.text.trim(),
-            'requirement_type': normalizedType,
-            'urgency': 'Medium',
-            'budget': budget,
-            'location': _selectedLocation,
-            if (_selectedDeadline != null)
-              'required_date': _selectedDeadline!
-                  .toIso8601String()
-                  .split('T')
-                  .first,
-            'status': 'Open',
-          })
-          .select('requirement_id')
-          .single();
+      final resultId = await _reqController.submitRequirement(
+        existingRequirementId: widget.existingRequirement?.requirementId,
+        clientId: user.uid,
+        title: _titleController.text.trim(),
+        description: _descriptionController.text.trim(),
+        categoryId: _selectedCategory,
+        location: _selectedLocation,
+        budget: budget,
+        isComplex: _requirementType == 'Team Project',
+        urgency: _selectedUrgency,
+        requiredDate: _selectedDeadline,
+        existingAttachmentUrls: _existingAttachmentUrls,
+        newAttachmentFiles: _pendingAttachmentFiles,
+        requiredSkills: _candidateSkills,
+        analysisData: _lastAiAnalysis,
+      );
 
       if (!mounted) return;
-
       setState(() => _isSubmitting = false);
+
+      if (resultId == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              _reqController.lastError ?? 'Failed to save requirement.',
+            ),
+            backgroundColor: AppColors.error,
+          ),
+        );
+        return;
+      }
+
+      if (_isEditMode) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Requirement updated successfully.')),
+        );
+        Navigator.pop(context, true);
+        return;
+      }
 
       // Show Success Dialog only on genuine database success
       await PostRequirementSuccessDialog.show(
         context,
-        requirementId: inserted['requirement_id']?.toString(),
+        requirementId: resultId,
         title: _titleController.text.trim(),
         budget: budget,
         selectedLocation: _selectedLocation,
         requirementType: normalizedType,
+        categoryId: _selectedCategory,
+        requiredSkills: _candidateSkills,
       );
     } catch (e) {
       if (mounted) {
@@ -383,11 +460,107 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
                         },
                       ),
 
-                      const SizedBox(height: 32),
+                      const SizedBox(height: 16),
 
-                      // Submit Button matching Screen 6 (Next)
+                      // Urgency Level Chips
+                      Text(
+                        'Urgency',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: tokens.secondaryText,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: _urgencyLevels.map((level) {
+                          final selected = _selectedUrgency == level;
+                          return ChoiceChip(
+                            label: Text(level),
+                            selected: selected,
+                            onSelected: (_) =>
+                                setState(() => _selectedUrgency = level),
+                          );
+                        }).toList(),
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Site Photos / Reference Attachments
+                      SizedBox(
+                        width: double.infinity,
+                        child: Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 4,
+                          children: [
+                            Text(
+                              'Site Photos / Attachments',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: tokens.secondaryText,
+                              ),
+                            ),
+                            TextButton.icon(
+                              onPressed: _pickAttachment,
+                              icon: const Icon(
+                                Icons.attach_file_rounded,
+                                size: 18,
+                              ),
+                              label: const Text('Add Photo'),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (_existingAttachmentUrls.isNotEmpty ||
+                          _pendingAttachmentFiles.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: [
+                            ..._existingAttachmentUrls.asMap().entries.map((
+                              entry,
+                            ) {
+                              return Chip(
+                                label: Text('Saved Photo ${entry.key + 1}'),
+                                onDeleted: () => setState(
+                                  () => _existingAttachmentUrls.removeAt(
+                                    entry.key,
+                                  ),
+                                ),
+                              );
+                            }),
+                            ..._pendingAttachmentFiles.asMap().entries.map((
+                              entry,
+                            ) {
+                              final name = entry.value.uri.pathSegments.last;
+                              return Chip(
+                                label: Text(
+                                  name.length > 18
+                                      ? '${name.substring(0, 15)}...'
+                                      : name,
+                                ),
+                                onDeleted: () => setState(
+                                  () => _pendingAttachmentFiles.removeAt(
+                                    entry.key,
+                                  ),
+                                ),
+                              );
+                            }),
+                          ],
+                        ),
+                      ],
+                      const SizedBox(height: 24),
+
+                      // Submit Button matching Screen 6 (Next / Save Changes)
                       AppButton(
-                        text: _isSubmitting ? 'Posting Requirement...' : 'Next',
+                        text: _isSubmitting
+                            ? 'Saving Requirement...'
+                            : (_isEditMode ? 'Save Changes' : 'Next'),
                         isLoading: _isSubmitting,
                         onPressed: _handleSubmitRequirement,
                       ),

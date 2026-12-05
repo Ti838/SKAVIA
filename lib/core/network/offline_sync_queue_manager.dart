@@ -196,9 +196,8 @@ class OfflineSyncQueueManager {
   }
 
   Future<bool> _executeDefaultSync(SyncQueueItem item) async {
-    // Basic verification of operation integrity
-    await Future.delayed(const Duration(milliseconds: 100));
-    return item.payload.isNotEmpty;
+    // Fail closed when no real backend sync callback has been registered.
+    return false;
   }
 
   void _loadFromCache() {

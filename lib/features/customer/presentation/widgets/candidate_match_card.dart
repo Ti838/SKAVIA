@@ -239,6 +239,11 @@ class CandidateMatchCard extends StatelessWidget {
               ),
               _buildMetricChip(
                 context,
+                'Experience',
+                '${candidate.yearsExperience}y (${candidate.experienceScore.toStringAsFixed(0)}%)',
+              ),
+              _buildMetricChip(
+                context,
                 'Hourly Rate',
                 '৳ ${candidate.hourlyRate.toStringAsFixed(0)}/hr',
               ),

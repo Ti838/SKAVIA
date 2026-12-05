@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { verifyFirebaseIdToken } from '@/server/auth/firebase-jwt';
-import { getServerEnvConfig } from '@/server/config/env';
+import { getServerEnvConfig, ServerConfigError } from '@/server/config/env';
 
 function extractBearer(req: Request): string {
   const raw = req.headers.get('authorization') || '';
@@ -27,31 +27,104 @@ export async function GET(req: Request) {
     const uid = verified.uid;
     const db = getServiceDb();
 
-    const [bookingsRes, projectsRes, paymentsRes, workerRes] = await Promise.all([
-      db
-        .from('service_requests')
-        .select('service_request_id, status, scheduled_at, agreed_price, service_notes, created_at, worker_profiles(users(full_name)), service_request_otps(otp_code, verified_at)')
-        .eq('client_id', uid)
-        .order('created_at', { ascending: false })
-        .limit(40),
-      db
-        .from('projects')
-        .select('project_id, title, status, total_budget, deadline, branches(name), tasks(task_id, status)')
-        .eq('client_id', uid)
-        .order('created_at', { ascending: false })
-        .limit(20),
-      db
-        .from('payments')
-        .select('payment_id, total_amount, skavia_fee, status, paid_at, created_at, project_id, invoices(invoice_number)')
-        .eq('client_id', uid)
-        .order('created_at', { ascending: false })
-        .limit(30),
+    const { data: userRow } = await db
+      .from('users')
+      .select('user_id, status, account_status')
+      .eq('user_id', uid)
+      .maybeSingle();
+    if (
+      !userRow ||
+      userRow.status !== 'Active' ||
+      (userRow.account_status && userRow.account_status !== 'active')
+    ) {
+      return NextResponse.json(
+        { error: 'Account is inactive, suspended, or not provisioned.' },
+        { status: 403 }
+      );
+    }
+
+    const url = new URL(req.url);
+    const requestedScope = (url.searchParams.get('scope') || '').toLowerCase();
+    const [{ data: roleRows }, workerCheck] = await Promise.all([
+      db.from('user_roles').select('roles(role_name)').eq('user_id', uid),
       db
         .from('worker_profiles')
         .select('worker_profile_id, is_available, verification_status, completed_jobs')
         .eq('user_id', uid)
         .maybeSingle(),
     ]);
+    const roleNames = (roleRows ?? [])
+      .map((r) => {
+        const rr = r.roles as { role_name?: string } | { role_name?: string }[] | null;
+        return Array.isArray(rr) ? rr[0]?.role_name : rr?.role_name;
+      })
+      .filter((x): x is string => Boolean(x));
+
+    const hasCustomerAccess =
+      roleNames.includes('Customer') ||
+      roleNames.includes('Business Client') ||
+      roleNames.includes('Super Admin');
+    const hasBusinessAccess =
+      roleNames.includes('Business Client') || roleNames.includes('Super Admin');
+    const hasWorkerAccess =
+      roleNames.includes('Worker') ||
+      roleNames.includes('Super Admin') ||
+      Boolean(workerCheck.data?.worker_profile_id);
+
+    if (requestedScope === 'customer' && !hasCustomerAccess) {
+      return NextResponse.json(
+        { error: 'Portal restricted to verified SKAVIA Customer accounts.' },
+        { status: 403 }
+      );
+    }
+    if (requestedScope === 'business' && !hasBusinessAccess) {
+      return NextResponse.json(
+        { error: 'Portal restricted to verified SKAVIA Business accounts.' },
+        { status: 403 }
+      );
+    }
+    if (requestedScope === 'worker' && !hasWorkerAccess) {
+      return NextResponse.json(
+        { error: 'Portal restricted to verified SKAVIA Specialist (Worker) accounts.' },
+        { status: 403 }
+      );
+    }
+
+    const allowCustomer = !requestedScope || requestedScope === 'customer';
+    const allowBusiness = !requestedScope || requestedScope === 'business';
+    const allowWorker = (!requestedScope || requestedScope === 'worker') && hasWorkerAccess;
+
+    const [bookingsRes, projectsRes, paymentsRes] = await Promise.all([
+      allowCustomer
+        ? db
+            .from('service_requests')
+            .select(
+              'service_request_id, status, scheduled_at, agreed_price, service_notes, created_at, worker_profiles(users(full_name)), service_request_otps(otp_code, verified_at)'
+            )
+            .eq('client_id', uid)
+            .order('created_at', { ascending: false })
+            .limit(40)
+        : Promise.resolve({ data: [] as Array<Record<string, unknown>> }),
+      allowBusiness
+        ? db
+            .from('projects')
+            .select('project_id, title, status, total_budget, deadline, branches(name), tasks(task_id, status)')
+            .eq('client_id', uid)
+            .order('created_at', { ascending: false })
+            .limit(20)
+        : Promise.resolve({ data: [] as Array<Record<string, unknown>> }),
+      allowCustomer || allowBusiness
+        ? db
+            .from('payments')
+            .select(
+              'payment_id, total_amount, skavia_fee, status, paid_at, created_at, project_id, invoices(invoice_number), payment_receipts(receipt_id, receipt_number, status, paid_at, amount_bdt, payment_method, gateway_tx_id)'
+            )
+            .eq('client_id', uid)
+            .order('created_at', { ascending: false })
+            .limit(40)
+        : Promise.resolve({ data: [] as Array<Record<string, unknown>> }),
+    ]);
+    const workerRes = workerCheck;
 
     let workerDispatches: Array<Record<string, unknown>> = [];
     const workerWallet = {
@@ -62,11 +135,11 @@ export async function GET(req: Request) {
     };
 
     const wpId = workerRes.data?.worker_profile_id as string | undefined;
-    if (wpId) {
+    if (allowWorker && wpId) {
       const [dispRes, earnRes, payoutRes, ledgerRes] = await Promise.all([
         db
           .from('service_requests')
-          .select('service_request_id, status, scheduled_at, agreed_price, service_notes, users!service_requests_client_id_fkey(full_name)')
+          .select('service_request_id, status, scheduled_at, agreed_price, service_notes, users!service_requests_client_id_fkey(full_name, location)')
           .eq('worker_profile_id', wpId)
           .in('status', ['Requested', 'Accepted', 'In Progress', 'Completed'])
           .order('created_at', { ascending: false })
@@ -74,16 +147,19 @@ export async function GET(req: Request) {
         db
           .from('worker_earnings')
           .select('amount, status')
-          .eq('worker_profile_id', wpId),
+          .eq('worker_profile_id', wpId)
+          .limit(500),
         db
           .from('payout_requests')
           .select('amount, status')
           .eq('worker_profile_id', wpId)
-          .in('status', ['Requested', 'PendingApproval', 'Approved']),
+          .in('status', ['Requested', 'PendingApproval', 'Approved'])
+          .limit(200),
         db
           .from('worker_commission_ledger')
           .select('entry_type, amount_bdt')
-          .eq('worker_profile_id', wpId),
+          .eq('worker_profile_id', wpId)
+          .limit(500),
       ]);
 
       workerDispatches = (dispRes.data ?? []) as Array<Record<string, unknown>>;
@@ -114,16 +190,17 @@ export async function GET(req: Request) {
 
     return NextResponse.json({
       uid,
-      customerBookings: bookingsRes.data ?? [],
-      projects: projectsRes.data ?? [],
-      payments: paymentsRes.data ?? [],
-      workerProfile: workerRes.data ?? null,
-      workerDispatches,
+      roles: roleNames,
+      customerBookings: allowCustomer ? (bookingsRes.data ?? []) : [],
+      projects: allowBusiness ? (projectsRes.data ?? []) : [],
+      payments: allowCustomer || allowBusiness ? (paymentsRes.data ?? []) : [],
+      workerProfile: allowWorker ? (workerRes.data ?? null) : null,
+      workerDispatches: allowWorker ? workerDispatches : [],
       workerWallet,
     });
-  } catch (err) {
+  } catch {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Unauthorized' },
+      { error: 'Unauthorized: invalid or expired session.' },
       { status: 401 }
     );
   }
@@ -139,6 +216,45 @@ export async function POST(req: Request) {
     const verified = await verifyFirebaseIdToken(token);
     const uid = verified.uid;
     const db = getServiceDb();
+
+    const { data: userRow } = await db
+      .from('users')
+      .select('user_id, status, account_status')
+      .eq('user_id', uid)
+      .maybeSingle();
+    if (
+      !userRow ||
+      userRow.status !== 'Active' ||
+      (userRow.account_status && userRow.account_status !== 'active')
+    ) {
+      return NextResponse.json(
+        { error: 'Account is inactive, suspended, or not provisioned.' },
+        { status: 403 }
+      );
+    }
+
+    const url = new URL(req.url);
+    const requestedScope = (url.searchParams.get('scope') || '').toLowerCase();
+    const { data: roleRows } = await db
+      .from('user_roles')
+      .select('roles(role_name)')
+      .eq('user_id', uid);
+    const roleNames = (roleRows ?? [])
+      .map((r) => {
+        const rr = r.roles as { role_name?: string } | { role_name?: string }[] | null;
+        return Array.isArray(rr) ? rr[0]?.role_name : rr?.role_name;
+      })
+      .filter((x): x is string => Boolean(x));
+
+    const allowWorker =
+      (!requestedScope || requestedScope === 'worker') &&
+      (roleNames.includes('Worker') || roleNames.includes('Super Admin') || !requestedScope);
+    if (!allowWorker) {
+      return NextResponse.json(
+        { error: 'Forbidden: specialist role required for worker console actions.' },
+        { status: 403 }
+      );
+    }
     const body = (await req.json()) as {
       action?: string;
       isAvailable?: boolean;
@@ -147,14 +263,22 @@ export async function POST(req: Request) {
     };
 
     if (body.action === 'toggle_availability') {
-      const { error } = await db
+      const { data: updatedWp, error } = await db
         .from('worker_profiles')
-        .update({ is_available: Boolean(body.isAvailable) })
-        .eq('user_id', uid);
+        .update({ is_available: Boolean(body.isAvailable), updated_at: new Date().toISOString() })
+        .eq('user_id', uid)
+        .select('worker_profile_id, is_available')
+        .maybeSingle();
       if (error) {
         return NextResponse.json({ error: error.message }, { status: 400 });
       }
-      return NextResponse.json({ success: true, isAvailable: Boolean(body.isAvailable) });
+      if (!updatedWp) {
+        return NextResponse.json(
+          { error: 'Worker profile not found for this account.' },
+          { status: 404 }
+        );
+      }
+      return NextResponse.json({ success: true, isAvailable: Boolean(updatedWp.is_available) });
     }
 
     if (body.action === 'verify_otp') {
@@ -169,7 +293,7 @@ export async function POST(req: Request) {
 
       const { data: wp } = await db
         .from('worker_profiles')
-        .select('worker_profile_id')
+        .select('worker_profile_id, completed_jobs')
         .eq('user_id', uid)
         .maybeSingle();
 
@@ -179,9 +303,9 @@ export async function POST(req: Request) {
 
       const { data: sr } = await db
         .from('service_requests')
-        .select('service_request_id, worker_profile_id, client_id, payment_status, agreed_price')
+        .select('service_request_id, worker_profile_id, client_id, branch_id, status, payment_status, agreed_price')
         .eq('service_request_id', serviceRequestId)
-        .single();
+        .maybeSingle();
 
       if (!sr || sr.worker_profile_id !== wp.worker_profile_id) {
         return NextResponse.json({ error: 'Assigned booking not found.' }, { status: 403 });
@@ -191,10 +315,23 @@ export async function POST(req: Request) {
         .from('service_request_otps')
         .select('otp_hash, failed_attempts, locked_until, verified_at')
         .eq('service_request_id', serviceRequestId)
-        .single();
+        .maybeSingle();
 
       if (!otpRec) {
         return NextResponse.json({ error: 'OTP not initialized.' }, { status: 404 });
+      }
+      if (otpRec.verified_at || sr.status === 'Completed') {
+        return NextResponse.json({
+          success: true,
+          alreadyVerified: true,
+          verifiedAt: otpRec.verified_at ?? new Date().toISOString(),
+        });
+      }
+      if (sr.status !== 'Accepted' && sr.status !== 'In Progress') {
+        return NextResponse.json(
+          { error: `Booking status "${sr.status}" cannot be completed with a Job OTP.` },
+          { status: 409 }
+        );
       }
       if (otpRec.locked_until && new Date(otpRec.locked_until) > new Date()) {
         return NextResponse.json({ error: 'OTP locked due to repeated invalid attempts.' }, { status: 429 });
@@ -221,12 +358,17 @@ export async function POST(req: Request) {
       }
 
       const now = new Date().toISOString();
-      await db
+      const { error: otpUpdateErr } = await db
         .from('service_request_otps')
         .update({ verified_at: now, failed_attempts: 0, locked_until: null })
-        .eq('service_request_id', serviceRequestId);
+        .eq('service_request_id', serviceRequestId)
+        .is('verified_at', null);
 
-      await db
+      if (otpUpdateErr) {
+        return NextResponse.json({ error: otpUpdateErr.message }, { status: 500 });
+      }
+
+      const { error: srUpdateErr } = await db
         .from('service_requests')
         .update({
           status: 'Completed',
@@ -243,6 +385,18 @@ export async function POST(req: Request) {
         })
         .eq('service_request_id', serviceRequestId);
 
+      if (srUpdateErr) {
+        return NextResponse.json({ error: srUpdateErr.message }, { status: 500 });
+      }
+
+      await db
+        .from('worker_profiles')
+        .update({
+          completed_jobs: Number(wp.completed_jobs ?? 0) + 1,
+          updated_at: now,
+        })
+        .eq('worker_profile_id', wp.worker_profile_id);
+
       const { data: paidRows } = await db
         .from('payments')
         .select('payment_id')
@@ -258,21 +412,45 @@ export async function POST(req: Request) {
       }
 
       if (sr.payment_status === 'CashPending' && Number(sr.agreed_price ?? 0) > 0) {
-        const cashCommission = Number((Number(sr.agreed_price) * 0.15).toFixed(2));
+        let feePercent = 0.15;
+        const { data: activeRules } = await db
+          .from('commission_rules')
+          .select('branch_id, fee_percent, effective_from')
+          .eq('is_active', true)
+          .order('effective_from', { ascending: false })
+          .limit(20);
+        if (Array.isArray(activeRules) && activeRules.length > 0) {
+          const matchedRule =
+            (sr.branch_id ? activeRules.find((r) => r.branch_id === sr.branch_id) : undefined) ??
+            activeRules.find((r) => r.branch_id === null);
+          if (matchedRule && Number.isFinite(Number(matchedRule.fee_percent))) {
+            feePercent = Number(matchedRule.fee_percent);
+          }
+        }
+        const cashCommission = Number((Number(sr.agreed_price) * feePercent).toFixed(2));
         if (cashCommission > 0) {
-          await db.from('worker_commission_ledger').upsert(
-            {
+          const { data: existingLedger } = await db
+            .from('worker_commission_ledger')
+            .select('ledger_id')
+            .eq('service_request_id', serviceRequestId)
+            .eq('entry_type', 'CASH_COMMISSION_DUE')
+            .maybeSingle();
+
+          if (!existingLedger) {
+            const { error: ledgerErr } = await db.from('worker_commission_ledger').insert({
               worker_profile_id: wp.worker_profile_id,
               service_request_id: serviceRequestId,
               entry_type: 'CASH_COMMISSION_DUE',
               amount_bdt: cashCommission,
-              commission_percent_snapshot: 0.15,
-              notes: `15% SKAVIA commission on completed Cash job (৳${Number(sr.agreed_price).toFixed(2)})`,
+              commission_percent_snapshot: feePercent,
+              notes: `${Math.round(feePercent * 100)}% SKAVIA commission on completed Cash job (৳${Number(sr.agreed_price).toFixed(2)})`,
               created_by: uid,
               created_at: now,
-            },
-            { onConflict: 'service_request_id', ignoreDuplicates: true }
-          );
+            });
+            if (ledgerErr && !ledgerErr.message.toLowerCase().includes('duplicate')) {
+              return NextResponse.json({ error: ledgerErr.message }, { status: 500 });
+            }
+          }
         }
       }
 
@@ -281,9 +459,14 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ error: 'Unsupported action' }, { status: 400 });
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Request failed' },
-      { status: 401 }
-    );
+    if (err instanceof ServerConfigError) {
+      return NextResponse.json({ error: err.message }, { status: err.statusCode });
+    }
+    const msg = err instanceof Error ? err.message : 'Request failed';
+    const isAuthErr =
+      msg.toLowerCase().includes('token') ||
+      msg.toLowerCase().includes('jwt') ||
+      msg.toLowerCase().includes('unauthorized');
+    return NextResponse.json({ error: msg }, { status: isAuthErr ? 401 : 400 });
   }
 }

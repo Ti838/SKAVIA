@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/user_avatar.dart';
-import '../../../customer/presentation/widgets/avatar_picker_sheet.dart';
+import 'avatar_picker_sheet.dart';
 import '../../data/models/user_profile_model.dart';
 
 /// Card in EditDetailedProfileScreen displaying current avatar with upload/change triggers.

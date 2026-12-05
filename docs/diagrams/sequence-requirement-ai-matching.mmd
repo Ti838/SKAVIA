@@ -1,0 +1,20 @@
+sequenceDiagram
+    autonumber
+    actor Client as Customer / Business Client
+    participant UI as PostRequirementScreen
+    participant AI as Edge: analyze-requirement
+    participant DB as Supabase PG (requirements + requirement_skills + requirement_analyses)
+    participant Match as MatchingController & MatchingScoringEngine
+
+    Client->>UI: Enter problem description & tap Auto-Diagnose
+    UI->>AI: POST /functions/v1/analyze-requirement (Firebase JWT)
+    AI->>AI: Extract category, candidate_skills, budget, urgency (LLM or Rule Fallback)
+    AI-->>UI: Return diagnosis & candidate_skills
+    Client->>UI: Submit Requirement
+    UI->>DB: INSERT INTO requirements -> requirement_id
+    UI->>DB: UPSERT matched requirement_skills & INSERT requirement_analyses
+    UI->>Match: Navigate to CandidateMatchesScreen (requirementId, requiredSkills)
+    Match->>DB: Query requirement_skills, requirement_analyses & worker_profiles + worker_skills
+    Match->>Match: Score skill overlap + location + rating + rate + experience
+    Match->>DB: RPC save_requirement_matches (Top 5 matches)
+    Match-->>UI: Ranked Specialist Cards

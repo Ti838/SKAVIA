@@ -1,0 +1,28 @@
+# SKAVIA — Flutter Mobile Release Readiness Report
+
+**Application Root:** `D:\SKAVIA` (`Flutter 3.47.2`, `Dart 3.13.2`, Android `minSdk` / Java `17` toolchain)
+
+## 1. Automated Verification Results (Observed Post-Edit)
+- **Static Analysis (`flutter analyze --no-pub lib test`):** **No issues found!** (`5.9s`, Exit `0`)
+- **Unit & Widget Suite (`flutter test --no-pub`):** **222 / 222 passed**, `0` failures, `0` skipped (`40s`, Exit `0`)
+  - Covers `app_update_system_test.dart`, `auth_profile_settings_widgets_test.dart`, `catalog_and_worker_profile_test.dart`, `device_diagnostics_test.dart`, `foundation_theme_and_widgets_test.dart`, `invoice_pdf_and_matching_test.dart`, `marketplace_workflow_integration_test.dart`, `matching_branding_and_checkout_test.dart`, `milestone_pool_and_chat_test.dart`, `navigation_customer_ai_widgets_test.dart`, `order_lifecycle_and_matching_test.dart`, `platform_branding_and_enums_test.dart`, `responsive_layout_test.dart`, `sakuga_motion_test.dart`, `security_hardening_test.dart`, `security_settlement_test.dart`, `user_lifecycle_offline_test.dart`, `widget_test.dart`, and `worker_team_billing_admin_widgets_test.dart`.
+- **Android Debug & Release APK Builds:**
+  - `flutter build apk --debug --no-pub --android-skip-build-dependency-validation` → Built `build\app\outputs\flutter-apk\app-debug.apk` (`207.7s`, Exit `0`).
+  - `flutter build apk --release --split-per-abi --no-pub --android-skip-build-dependency-validation` → Built signed split APKs (`app-armeabi-v7a-release.apk` `23.8MB`, `app-arm64-v8a-release.apk` `25.7MB`, `app-x86_64-release.apk` `27.2MB`; `469.0s`, Exit `0`) using local `android/key.properties`.
+- **Android Release Keystore Presence:** `Test-Path D:\SKAVIA\android\key.properties` = `True` (excluded in `.gitignore`). Physical device installation and OTA release upload remain deferred pending deployment.
+
+## 2. Phase E Code & Config Fixes Applied
+1. **FCM Schema & Payload Alignment:**
+   - [fcm_push_service.dart](file:///D:/SKAVIA/lib/core/services/fcm_push_service.dart): Aligned `fcm_tokens` upsert/deactivation columns to `device_token` (`onConflict: 'device_token'`) and `last_used_at` matching Migration 08.
+   - [chat_remote_datasource.dart](file:///D:/SKAVIA/lib/features/chat/data/datasources/chat_remote_datasource.dart): Aligned `send-push-notification` payload keys to `userId`, `category`, and `actionRoute`; removed silent local-only conversation/message success when backend is unavailable (throws `StateError`).
+2. **Strict Zero-Fake Fallbacks Eliminated:**
+   - [live_job_feed_datasource.dart](file:///D:/SKAVIA/lib/features/customer/data/datasources/live_job_feed_datasource.dart), [post_comments_sheet.dart](file:///D:/SKAVIA/lib/features/customer/presentation/widgets/post_comments_sheet.dart), [job_requirement_feed_card.dart](file:///D:/SKAVIA/lib/features/customer/presentation/widgets/job_requirement_feed_card.dart): Enforce real Supabase persistence for likes/comments with optimistic rollback on failure and removal of fabricated `isLiked ? 1 : 0` counts.
+   - [project_remote_datasource.dart](file:///D:/SKAVIA/lib/features/team_project/data/datasources/project_remote_datasource.dart) & [task_board_screen.dart](file:///D:/SKAVIA/lib/features/team_project/presentation/screens/task_board_screen.dart): Return `Future<bool>` / rethrow DB errors cleanly and revert task card moves on failure.
+   - [team_assembly_screen.dart](file:///D:/SKAVIA/lib/features/admin/presentation/screens/team_assembly_screen.dart): Removed hardcoded `'Gulshan Commercial MEP Response Unit'` / `'75000'` defaults and misleading `"Turnkey team unit draft saved..."` banner.
+   - [offline_sync_queue_manager.dart](file:///D:/SKAVIA/lib/core/network/offline_sync_queue_manager.dart): `_executeDefaultSync` now returns `false` so queued offline mutations retain retry state instead of disappearing silently without a backend handler.
+   - [worker_remote_datasource.dart](file:///D:/SKAVIA/lib/features/worker/data/datasources/worker_remote_datasource.dart) & [catalog_remote_datasource.dart](file:///D:/SKAVIA/lib/features/customer/data/datasources/catalog_remote_datasource.dart): Surface worker availability errors cleanly and stop replacing empty connected `branches` responses with hardcoded defaults.
+   - [nid_verification_remote_datasource.dart](file:///D:/SKAVIA/lib/features/profile/data/datasources/nid_verification_remote_datasource.dart): Removed partial `users.update`-only fake-success fallback; depends on `/api/public/user/nid-verification` (fixed to accept `user-profiles/<uid>/...`).
+   - [skavia_ai_service.dart](file:///D:/SKAVIA/lib/core/services/skavia_ai_service.dart) & [skavia_ai_fallback_engine.dart](file:///D:/SKAVIA/lib/core/services/skavia_ai_fallback_engine.dart): Removed unauthenticated third-party `pollinations.ai` call and replaced `"100% Escrow Protection"` / `"এসক্রো সুরক্ষা"` claims across AI/checkout screens ([checkout_escrow_screen.dart](file:///D:/SKAVIA/lib/features/billing/presentation/screens/checkout_escrow_screen.dart), [payment_disclaimer_card.dart](file:///D:/SKAVIA/lib/features/billing/presentation/widgets/payment_disclaimer_card.dart)).
+3. **Android Hardening:**
+   - [build.gradle.kts](file:///D:/SKAVIA/android/app/build.gradle.kts): Fails build with `GradleException` if `*Release*` task runs without `release` signing config (no debug-key fallback for release); retains `applicationId = "com.example.skavia"` for existing OTA release parity unless migration is requested.
+   - [AndroidManifest.xml](file:///D:/SKAVIA/android/app/src/main/AndroidManifest.xml): Disabled cleartext HTTP (`android:usesCleartextTraffic="false"`).

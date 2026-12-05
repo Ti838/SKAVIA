@@ -1,0 +1,10 @@
+SKAVIA ("Every Skill. Every Opportunity.")
+Copyright (c) 2025-2026 bita-studio & Timon Biswas
+
+This repository includes third-party open-source components including:
+- Flutter SDK & Dart packages (see pubspec.yaml / pubspec.lock)
+- Next.js, React, Tailwind CSS, TypeScript & Vitest (see admin-web/package.json)
+- Supabase PostgreSQL client libraries & Deno standard modules
+- Firebase SDKs (Auth, Core, Messaging, Storage)
+
+Refer to D:\SKAVIA\docs\project\third-party-licenses.md and root LICENSE for terms.

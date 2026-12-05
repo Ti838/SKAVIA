@@ -11,7 +11,7 @@ const SettingUpsertSchema = z.object({
 export async function GET(req: Request) {
   return withAdminRoute(
     req,
-    { permission: 'system.backup.view', requireStepUp: false },
+    { permission: 'system.backup.view', requirePrimarySuperAdmin: true, requireStepUp: false },
     async ({ repo }) => {
       const [settings, backups] = await Promise.all([
         repo.getSystemSettings(),
@@ -25,7 +25,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   return withAdminRoute(
     req,
-    { permission: 'system.settings.manage', requireStepUp: true },
+    { permission: 'system.settings.manage', requirePrimarySuperAdmin: true, requireStepUp: true },
     async ({ session, repo, correlationId, ipAddress }) => {
       const input = SettingUpsertSchema.parse(await req.json());
       await repo.upsertSystemSetting(

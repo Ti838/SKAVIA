@@ -181,17 +181,17 @@ class _LoginScreenState extends State<LoginScreen> {
           profile?['active_mode']?.toString() ??
           LocalCacheService.instance
               .get('${AppConstants.userModeStorageKey}_${user.uid}')
-              ?.toString() ??
-          LocalCacheService.instance
-              .get(AppConstants.userModeStorageKey)
-              ?.toString() ??
-          'customer';
+              ?.toString();
 
       if (mounted) {
-        Navigator.of(context).pushReplacementNamed(
-          AppRoutes.appShell,
-          arguments: {'initialMode': activeMode},
-        );
+        if (activeMode == null || activeMode.isEmpty) {
+          Navigator.of(context).pushReplacementNamed(AppRoutes.roleSelection);
+        } else {
+          Navigator.of(context).pushReplacementNamed(
+            AppRoutes.appShell,
+            arguments: {'initialMode': activeMode},
+          );
+        }
         return;
       }
     }

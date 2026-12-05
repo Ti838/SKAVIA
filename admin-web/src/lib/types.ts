@@ -202,6 +202,8 @@ export interface ProjectSummaryDto {
       worker_name: string;
       role_in_team: string;
       is_team_leader: boolean;
+      allocation_type?: 'PERCENTAGE' | 'FIXED_AMOUNT';
+      allocation_value?: number;
     }>;
   }>;
   tasks: Array<{
@@ -350,6 +352,79 @@ export interface FinanceLedgerDto {
     notes: string | null;
     created_at: string;
   }>;
+  receipts: Array<{
+    receipt_id: string;
+    payment_id: string;
+    receipt_number: string;
+    client_id: string;
+    client_name: string;
+    amount_bdt: number;
+    currency: string;
+    payment_method: string;
+    gateway_tx_id: string;
+    status: string;
+    email_delivery_status: string | null;
+    paid_at: string;
+  }>;
+  creditNotes: Array<{
+    credit_note_id: string;
+    refund_request_id: string;
+    payment_id: string;
+    credit_note_number: string;
+    client_id: string;
+    refund_amount: number;
+    currency: string;
+    gateway_refund_id: string | null;
+    reason: string | null;
+    issued_at: string;
+  }>;
+}
+
+export interface SupportTicketDto {
+  ticket_id: string;
+  ticket_number: string;
+  requester_id: string;
+  requester_name: string;
+  requester_email: string | null;
+  requester_role: string;
+  category: string;
+  priority: string;
+  subject: string;
+  description: string;
+  attachment_urls: string[];
+  status: string;
+  assigned_to: string | null;
+  assigned_to_name: string | null;
+  branch_id: string | null;
+  service_request_id: string | null;
+  project_id: string | null;
+  escalated_to_admin: boolean;
+  first_response_at: string | null;
+  resolved_at: string | null;
+  closed_at: string | null;
+  reopened_count: number;
+  created_at: string;
+  updated_at: string;
+  messages: Array<{
+    message_id: string;
+    sender_id: string;
+    sender_role: string;
+    is_internal_note: boolean;
+    body: string;
+    attachment_urls: string[];
+    created_at: string;
+  }>;
+}
+
+export interface ContactInquiryDto {
+  inquiry_id: string;
+  name: string;
+  contact: string;
+  inquiry_type: string;
+  branch_code: string;
+  message: string;
+  status: string;
+  created_at: string;
 }
 
 export interface AuditLogDto {
@@ -486,6 +561,123 @@ export interface AppReleaseAnalyticsDto {
     installedBuild: number;
     installedVersion: string;
     checkIns: number;
+  }>;
+}
+
+export interface HrOverviewDto {
+  departments: Array<{
+    department_id: string;
+    code: string;
+    name: string;
+    description: string | null;
+    head_user_id: string | null;
+    is_active: boolean;
+    created_at: string;
+  }>;
+  postings: Array<{
+    posting_id: string;
+    department_id: string | null;
+    department_name: string | null;
+    branch_id: string | null;
+    title: string;
+    employment_type: string;
+    location: string;
+    description: string;
+    requirements: string | null;
+    status: string;
+    created_at: string;
+  }>;
+  applications: Array<{
+    application_id: string;
+    posting_id: string;
+    posting_title: string;
+    applicant_name: string;
+    applicant_email: string;
+    applicant_phone: string | null;
+    resume_url: string | null;
+    cover_note: string | null;
+    stage: string;
+    review_notes: string | null;
+    created_at: string;
+  }>;
+  invitations: Array<{
+    invitation_id: string;
+    application_id: string | null;
+    full_name: string;
+    email: string;
+    department_id: string | null;
+    department_name: string | null;
+    branch_id: string | null;
+    designation: string;
+    staff_role: string;
+    employment_type: string;
+    status: string;
+    delivery_status: string;
+    delivery_error: string | null;
+    expires_at: string;
+    sent_at: string | null;
+    activated_at: string | null;
+    created_at: string;
+  }>;
+  staff: Array<{
+    staff_id: string;
+    user_id: string;
+    employee_code: string;
+    full_name: string;
+    email: string | null;
+    phone: string | null;
+    department_id: string | null;
+    department_name: string | null;
+    branch_id: string | null;
+    designation: string;
+    staff_role: string;
+    employment_type: string;
+    employment_status: string;
+    joined_at: string;
+    terminated_at: string | null;
+    termination_reason: string | null;
+  }>;
+  leaveRequests: Array<{
+    leave_id: string;
+    staff_id: string;
+    employee_code: string;
+    staff_name: string;
+    leave_type: string;
+    start_date: string;
+    end_date: string;
+    reason: string;
+    status: string;
+    decision_notes: string | null;
+    created_at: string;
+  }>;
+  attendance: Array<{
+    attendance_id: string;
+    staff_id: string;
+    employee_code: string;
+    staff_name: string;
+    work_date: string;
+    check_in_at: string;
+    check_out_at: string | null;
+    status: string;
+    notes: string | null;
+  }>;
+  schedules: Array<{
+    schedule_id: string;
+    staff_id: string;
+    shift_date: string;
+    start_time: string;
+    end_time: string;
+    location: string;
+    notes: string | null;
+  }>;
+  announcements: Array<{
+    announcement_id: string;
+    title: string;
+    body: string;
+    department_id: string | null;
+    priority: string;
+    is_active: boolean;
+    created_at: string;
   }>;
 }
 

@@ -1,7 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/utils/supabase_guard.dart';
-import '../../../../data/tables/database_tables.dart';
+import '../../../../core/constants/database_tables.dart';
 import '../models/payment_transaction_model.dart';
 
 /// Remote DataSource for handling authoritative payment queries and verification in Supabase.
@@ -87,11 +87,9 @@ class PaymentRemoteDataSource {
       );
       final data = Map<String, dynamic>.from(rpcResult as Map);
 
-      final invoiceNumber =
-          data['invoice_number'] as String? ??
-          'INV-${now.year}${now.month}-${now.millisecondsSinceEpoch}';
-      final invoiceId =
-          data['invoice_id'] as String? ?? 'inv-${now.millisecondsSinceEpoch}';
+      final invoiceNumber = data['invoice_number'] as String?;
+      final invoiceId = data['invoice_id'] as String?;
+      final receiptNumber = data['receipt_number'] as String?;
       final txId =
           data['transaction_id'] as String? ??
           'tx-${now.millisecondsSinceEpoch}';
@@ -116,16 +114,19 @@ class PaymentRemoteDataSource {
           status: 'Completed',
           createdAt: now,
         ),
-        invoice: InvoiceModel(
-          invoiceId: invoiceId,
-          paymentId: paymentId,
-          invoiceNumber: invoiceNumber,
-          clientName: clientName,
-          workerAmount: workerAmount,
-          skaviaFee: skaviaFee,
-          totalAmount: totalAmount,
-          issuedAt: now,
-        ),
+        invoice: (invoiceId != null && invoiceNumber != null)
+            ? InvoiceModel(
+                invoiceId: invoiceId,
+                paymentId: paymentId,
+                invoiceNumber: invoiceNumber,
+                clientName: clientName,
+                workerAmount: workerAmount,
+                skaviaFee: skaviaFee,
+                totalAmount: totalAmount,
+                issuedAt: now,
+              )
+            : null,
+        receiptNumber: receiptNumber,
         workerEarning: workerProfileId != null
             ? WorkerEarningModel(
                 earningId: earningId ?? 'earn-${now.millisecondsSinceEpoch}',
@@ -216,6 +217,20 @@ class PaymentRemoteDataSource {
     }
   }
 
+  /// Authoritatively retrieve official payment receipt number if settled.
+  Future<String?> getReceiptNumberByPaymentId(String paymentId) async {
+    try {
+      final response = await _safeClient
+          .from(DatabaseTables.paymentReceipts)
+          .select('receipt_number')
+          .eq('payment_id', paymentId)
+          .maybeSingle();
+      return response?['receipt_number']?.toString();
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Polls for backend IPN settlement with bounded retries.
   /// Stops early on definitive 'Failed' or 'Cancelled' status.
   Future<PaymentCompletionResult?> verifyBackendSettlement({
@@ -226,35 +241,16 @@ class PaymentRemoteDataSource {
     for (int attempt = 1; attempt <= maxAttempts; attempt++) {
       final payment = await getPayment(paymentId);
       if (payment != null) {
-        if (payment.status == 'Completed') {
+        if (payment.status == 'Completed' || payment.status == 'EscrowHeld') {
           final invoice = await getInvoiceByPaymentId(paymentId);
           final transaction = await getTransactionByPaymentId(paymentId);
-          final effectiveInvoice =
-              invoice ??
-              InvoiceModel(
-                invoiceId: 'inv-${payment.paymentId}',
-                paymentId: payment.paymentId,
-                invoiceNumber: 'INV-${payment.paymentId.substring(0, payment.paymentId.length >= 8 ? 8 : payment.paymentId.length).toUpperCase()}',
-                clientName: 'Verified Client',
-                workerAmount: payment.workerAmount,
-                skaviaFee: payment.skaviaFee,
-                totalAmount: payment.totalAmount,
-                issuedAt: payment.paidAt ?? payment.createdAt,
-              );
-          final effectiveTx =
-              transaction ??
-              TransactionModel(
-                transactionId: payment.paymentId,
-                paymentId: payment.paymentId,
-                gatewayName: 'sslcommerz',
-                amount: payment.totalAmount,
-                status: 'Completed',
-                createdAt: payment.paidAt ?? payment.createdAt,
-              );
+          final receiptNumber = await getReceiptNumberByPaymentId(paymentId);
+          if (transaction == null) return null;
           return PaymentCompletionResult(
             payment: payment,
-            transaction: effectiveTx,
-            invoice: effectiveInvoice,
+            transaction: transaction,
+            invoice: invoice,
+            receiptNumber: receiptNumber,
           );
         }
         if (payment.status == 'Failed' || payment.status == 'Cancelled') {
@@ -272,13 +268,15 @@ class PaymentRemoteDataSource {
 class PaymentCompletionResult {
   final PaymentModel payment;
   final TransactionModel transaction;
-  final InvoiceModel invoice;
+  final InvoiceModel? invoice;
+  final String? receiptNumber;
   final WorkerEarningModel? workerEarning;
 
   PaymentCompletionResult({
     required this.payment,
     required this.transaction,
-    required this.invoice,
+    this.invoice,
+    this.receiptNumber,
     this.workerEarning,
   });
 }

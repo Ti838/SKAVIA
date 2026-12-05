@@ -11,7 +11,7 @@ export async function PATCH(
   const { id } = await context.params;
   return withAdminRoute(req, { permission: 'worker.view' }, async ({ session, repo, correlationId, ipAddress }) => {
     const input = WorkerActionSchema.parse(await req.json());
-    const allWorkers = await repo.listWorkers({ branchFilter: null });
+    const allWorkers = await repo.listWorkers({ branchFilter: null, workerProfileId: id });
     const targetWorker = allWorkers.find((w) => w.worker_profile_id === id);
 
     if (!targetWorker) {
@@ -21,8 +21,14 @@ export async function PATCH(
     if (input.action === 'assign_branch') {
       assertAuthorized(session, {
         permission: 'worker.branch.assign',
-        targetBranchId: input.branchId || targetWorker.branch_id,
+        targetBranchId: targetWorker.branch_id,
       });
+      if (input.branchId && input.branchId !== targetWorker.branch_id) {
+        assertAuthorized(session, {
+          permission: 'worker.branch.assign',
+          targetBranchId: input.branchId,
+        });
+      }
     } else {
       assertAuthorized(session, {
         permission: 'worker.suspend',

@@ -1,12 +1,12 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../data/tables/database_tables.dart';
+import '../constants/database_tables.dart';
 import 'uuid_util.dart';
 
 /// Shared helper for normalizing category identifiers, requirement types,
 /// and urgency values to match PostgreSQL schema constraints in
-/// `supabase_schema.sql`.
+/// `supabase/migrations/`.
 abstract class CategoryResolver {
   static const Map<String, List<String>> _slugAliases = {
     'cat_electrical': [

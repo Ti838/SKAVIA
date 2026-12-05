@@ -397,22 +397,25 @@ class DashboardRepository {
     }
   }
 
-  /// Updates active user mode ('customer' / 'enterprise' / 'worker') in database.
+  /// Updates active user mode ('customer' / 'business' / 'worker') in database.
   Future<void> updateActiveMode(String userId, String mode) async {
+    final normalizedMode = mode == 'client'
+        ? 'customer'
+        : (mode == 'enterprise' ? 'business' : mode);
     await LocalCacheService.instance.putPersisted(
       '${AppConstants.userModeStorageKey}_$userId',
-      mode,
+      normalizedMode,
     );
     await LocalCacheService.instance.putPersisted(
       AppConstants.userModeStorageKey,
-      mode,
+      normalizedMode,
     );
     final client = _client;
     if (client == null || userId.isEmpty) return;
     try {
       await client
           .from('users')
-          .update({'active_mode': mode})
+          .update({'active_mode': normalizedMode})
           .eq('user_id', userId);
     } catch (e) {
       debugPrint('[DashboardRepository] updateActiveMode error: $e');
@@ -422,13 +425,15 @@ class DashboardRepository {
   /// Toggles worker online availability. Returns `true` if persisted cleanly.
   Future<bool> updateWorkerAvailability(String userId, bool isAvailable) async {
     final client = _client;
-    if (client == null) return false;
+    if (client == null || userId.isEmpty) return false;
     try {
-      await client
+      final row = await client
           .from('worker_profiles')
           .update({'is_available': isAvailable})
-          .eq('user_id', userId);
-      return true;
+          .eq('user_id', userId)
+          .select('worker_profile_id')
+          .maybeSingle();
+      return row != null;
     } catch (e) {
       debugPrint('[DashboardRepository] updateWorkerAvailability error: $e');
       return false;

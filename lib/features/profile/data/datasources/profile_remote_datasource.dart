@@ -5,7 +5,7 @@ import '../../../../core/network/network_connectivity_service.dart';
 import '../../../../core/network/offline_sync_queue_manager.dart';
 import '../../../../core/storage/local_cache_service.dart';
 import '../../../../core/utils/supabase_guard.dart';
-import '../../../../data/tables/database_tables.dart';
+import '../../../../core/constants/database_tables.dart';
 import '../models/profile_stats_model.dart';
 import '../models/user_address_model.dart';
 import '../models/user_profile_model.dart';
@@ -138,7 +138,7 @@ class ProfileRemoteDataSource {
       id: userId,
       email: (fallbackEmail != null && fallbackEmail.isNotEmpty)
           ? fallbackEmail
-          : 'user@skavia.com',
+          : '',
       phone: fallbackPhone,
       avatarUrl: fallbackAvatarUrl,
       fullName: (fallbackName != null && fallbackName.isNotEmpty)
@@ -295,9 +295,9 @@ class ProfileRemoteDataSource {
 
     try {
       final client = _supabase;
-      if (client != null) {
-        final mergedPrivacy = Map<String, dynamic>.from(
-          profile.privacySettings,
+      if (client == null) return false;
+      final mergedPrivacy = Map<String, dynamic>.from(
+        profile.privacySettings,
         );
         final trimmedCover = profile.coverUrl?.trim();
         if (trimmedCover == null || trimmedCover.isEmpty) {
@@ -360,15 +360,10 @@ class ProfileRemoteDataSource {
         }
 
         return true;
-      }
-    } catch (_) {
-      OfflineSyncQueueManager.instance.enqueue(
-        operationType: 'update_profile',
-        payload: profile.toJson(),
-      );
+    } catch (e) {
+      debugPrint('[ProfileRemoteDataSource] updateProfile error: $e');
+      return false;
     }
-
-    return true;
   }
 
   /// Saves or updates a delivery address and guarantees single default flag.
@@ -384,45 +379,41 @@ class ProfileRemoteDataSource {
 
     try {
       final client = _supabase;
-      if (client != null) {
-        if (address.isDefault && address.userId.isNotEmpty) {
-          await client
-              .from(DatabaseTables.userAddresses)
-              .update({'is_default': false})
-              .eq('user_id', address.userId)
-              .neq('id', address.id);
-        }
-
-        final payload = Map<String, dynamic>.from(address.toJson())
-          ..removeWhere((key, value) => key == 'created_at' && value == null);
-        payload['updated_at'] = DateTime.now().toIso8601String();
-
-        await client.from(DatabaseTables.userAddresses).upsert(payload);
-        return true;
+      if (client == null) return false;
+      if (address.isDefault && address.userId.isNotEmpty) {
+        await client
+            .from(DatabaseTables.userAddresses)
+            .update({'is_default': false})
+            .eq('user_id', address.userId)
+            .neq('id', address.id);
       }
-    } catch (_) {
-      OfflineSyncQueueManager.instance.enqueue(
-        operationType: 'save_address',
-        payload: address.toJson(),
-      );
+
+      final payload = Map<String, dynamic>.from(address.toJson())
+        ..removeWhere((key, value) => key == 'created_at' && value == null);
+      payload['updated_at'] = DateTime.now().toIso8601String();
+
+      await client.from(DatabaseTables.userAddresses).upsert(payload);
+      return true;
+    } catch (e) {
+      debugPrint('[ProfileRemoteDataSource] saveAddress error: $e');
+      return false;
     }
-    return true;
   }
 
   /// Deletes a saved address.
   Future<bool> deleteAddress(String addressId, String userId) async {
     try {
       final client = _supabase;
-      if (client != null) {
-        await client
-            .from(DatabaseTables.userAddresses)
-            .delete()
-            .eq('id', addressId)
-            .eq('user_id', userId);
-        return true;
-      }
-    } catch (_) {}
-    return true;
+      if (client == null) return false;
+      await client
+          .from(DatabaseTables.userAddresses)
+          .delete()
+          .eq('id', addressId)
+          .eq('user_id', userId);
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<String> getOrCreateDeviceId() =>
@@ -444,30 +435,15 @@ class ProfileRemoteDataSource {
   Future<bool> deactivateAccount(String userId, String reason) async {
     try {
       final client = _supabase;
-      if (client != null) {
-        await client
-            .from(DatabaseTables.users)
-            .update({
-              'status': 'Deactivated',
-              'account_status': 'deactivated',
-              'updated_at': DateTime.now().toIso8601String(),
-            })
-            .eq('user_id', userId);
-
-        await client.from(DatabaseTables.auditLogs).insert({
-          'user_id': userId,
-          'action': 'account_deactivated',
-          'entity_type': 'user',
-          'entity_id': userId,
-          'details': {
-            'reason': reason,
-            'deactivated_at': DateTime.now().toIso8601String(),
-          },
-        });
-      }
+      if (client == null) return false;
+      final res = await client.rpc(
+        'record_self_account_lifecycle_event',
+        params: {'p_action': 'deactivate', 'p_reason': reason},
+      );
+      if (res is Map && res['success'] == false) return false;
       return true;
     } catch (_) {
-      return true;
+      return false;
     }
   }
 
@@ -475,29 +451,15 @@ class ProfileRemoteDataSource {
   Future<bool> requestAccountDeletion(String userId, String reason) async {
     try {
       final client = _supabase;
-      if (client != null) {
-        await client
-            .from(DatabaseTables.users)
-            .update({
-              'account_status': 'pending_deletion',
-              'status': 'Deactivated',
-              'updated_at': DateTime.now().toIso8601String(),
-            })
-            .eq('user_id', userId);
-
-        await client.from(DatabaseTables.auditLogs).insert({
-          'user_id': userId,
-          'action': 'account_deletion_requested',
-          'entity_type': 'user',
-          'entity_id': userId,
-          'details': {
-            'reason': reason,
-            'requested_at': DateTime.now().toIso8601String(),
-          },
-        });
-        return true;
-      }
-    } catch (_) {}
-    return true;
+      if (client == null) return false;
+      final res = await client.rpc(
+        'record_self_account_lifecycle_event',
+        params: {'p_action': 'request_deletion', 'p_reason': reason},
+      );
+      if (res is Map && res['success'] == false) return false;
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 }

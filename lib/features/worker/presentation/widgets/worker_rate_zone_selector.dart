@@ -33,6 +33,16 @@ class WorkerRateZoneSelector extends StatelessWidget {
           label: 'Rate (৳/Hour)',
           hint: 'e.g. 500',
           keyboardType: TextInputType.number,
+          validator: (val) {
+            final parsed = double.tryParse((val ?? '').trim());
+            if (parsed == null || parsed <= 0) {
+              return 'Enter a positive rate';
+            }
+            if (parsed > 50000) {
+              return 'Max ৳50,000/hr';
+            }
+            return null;
+          },
           prefixIcon: Icon(
             Icons.sell_outlined,
             color: tokens.brandAccent,

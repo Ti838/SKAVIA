@@ -45,7 +45,7 @@ class _AnimatedServiceShowcaseState extends State<AnimatedServiceShowcase> {
     _ShowcaseItem(
       title: 'Atomic Escrow Protection',
       subtitle: 'Payments held securely until 100% satisfied',
-      badge: '90/10 Escrow Gate',
+      badge: '85/15 Escrow Gate',
       secondaryBadge: 'Zero Risk',
       icon: Icons.shield_rounded,
       primaryColor: Color(0xFF0D9488),

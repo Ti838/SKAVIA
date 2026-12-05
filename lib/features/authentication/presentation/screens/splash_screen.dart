@@ -93,55 +93,60 @@ class _SplashScreenState extends State<SplashScreen>
               .get('${AppConstants.userModeStorageKey}_$uid')
               ?.toString();
 
-          // Priority 2: Global active mode in-memory cache
-          if (activeMode == null || activeMode.isEmpty) {
-            activeMode = LocalCacheService.instance
-                .get(AppConstants.userModeStorageKey)
-                ?.toString();
-          }
-
-          // Priority 3: Direct persistent SharedPreferences read
+          // Priority 2: Direct user-scoped SharedPreferences read
           if (activeMode == null || activeMode.isEmpty) {
             try {
               final prefs = await SharedPreferences.getInstance();
               activeMode =
-                  prefs.getString('${AppConstants.userModeStorageKey}_$uid') ??
-                  prefs.getString(AppConstants.userModeStorageKey);
+                  prefs.getString('${AppConstants.userModeStorageKey}_$uid');
             } catch (_) {}
           }
 
-          // Priority 4: Fallback fetch from Supabase database with timeout
+          // Priority 3: Fetch from Supabase database with timeout
           if (activeMode == null || activeMode.isEmpty) {
             try {
               final profile = await DashboardRepository()
                   .getUserProfileRecord(uid)
-                  .timeout(const Duration(milliseconds: 1500));
+                  .timeout(const Duration(milliseconds: 1800));
+              final acctStatus =
+                  (profile?['account_status'] ?? profile?['status'])
+                      ?.toString()
+                      .toLowerCase();
+              if (acctStatus == 'suspended' || acctStatus == 'banned') {
+                await FirebaseAuth.instance.signOut();
+                if (mounted) {
+                  Navigator.of(context).pushReplacementNamed(AppRoutes.login);
+                }
+                return;
+              }
               activeMode = profile?['active_mode']?.toString();
             } catch (_) {}
           }
         }
 
-        // Authenticated user resolution:
-        // Returning authenticated users should NEVER be trapped in role selection.
-        // If mode was not explicitly discovered, default safely to 'customer'.
-        final resolvedMode = (activeMode != null && activeMode.isNotEmpty)
-            ? activeMode
-            : 'customer';
-
-        if (uid != null && uid.isNotEmpty) {
+        // Route new authenticated users without an explicit activeMode to Role Selection.
+        if (activeMode == null || activeMode.isEmpty) {
+          isReturningUser = false;
+          targetRoute = AppRoutes.roleSelection;
+        } else {
+          final resolvedMode = activeMode == 'client'
+              ? 'customer'
+              : (activeMode == 'enterprise' ? 'business' : activeMode);
+          if (uid != null && uid.isNotEmpty) {
+            LocalCacheService.instance.put(
+              '${AppConstants.userModeStorageKey}_$uid',
+              resolvedMode,
+            );
+          }
           LocalCacheService.instance.put(
-            '${AppConstants.userModeStorageKey}_$uid',
+            AppConstants.userModeStorageKey,
             resolvedMode,
           );
-        }
-        LocalCacheService.instance.put(
-          AppConstants.userModeStorageKey,
-          resolvedMode,
-        );
 
-        isReturningUser = true;
-        targetRoute = AppRoutes.appShell;
-        routeArgs = {'initialMode': resolvedMode};
+          isReturningUser = true;
+          targetRoute = AppRoutes.appShell;
+          routeArgs = {'initialMode': resolvedMode};
+        }
       } else {
         targetRoute = AppRoutes.onboarding;
       }

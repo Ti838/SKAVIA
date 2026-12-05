@@ -153,7 +153,7 @@ class _RadarMapArtworkWidgetState extends State<RadarMapArtworkWidget>
                       urlTemplate: tileUrl,
                       fallbackUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                       retinaMode: isRetina,
-                      userAgentPackageName: 'com.skavia.app',
+                      userAgentPackageName: 'com.example.skavia',
                       maxZoom: 19,
                     ),
                     MarkerLayer(

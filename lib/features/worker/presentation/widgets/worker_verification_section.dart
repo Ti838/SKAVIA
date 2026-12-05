@@ -93,15 +93,19 @@ class WorkerVerificationBanner extends StatelessWidget {
 
 class WorkerDocumentUploadSection extends StatelessWidget {
   final bool nidUploaded;
+  final String nidStatusLabel;
   final VoidCallback onToggleNid;
   final bool certUploaded;
+  final int certificateCount;
   final VoidCallback onToggleCert;
 
   const WorkerDocumentUploadSection({
     super.key,
     required this.nidUploaded,
+    this.nidStatusLabel = '',
     required this.onToggleNid,
     required this.certUploaded,
+    this.certificateCount = 0,
     required this.onToggleCert,
   });
 
@@ -131,6 +135,9 @@ class WorkerDocumentUploadSection extends StatelessWidget {
             final nidCard = _buildDocUploadCard(
               context,
               title: 'NID Card',
+              statusText: nidStatusLabel.isNotEmpty
+                  ? nidStatusLabel
+                  : (nidUploaded ? 'Submitted' : 'Tap to Verify'),
               isUploaded: nidUploaded,
               icon: Icons.badge_rounded,
               onTap: onToggleNid,
@@ -138,8 +145,11 @@ class WorkerDocumentUploadSection extends StatelessWidget {
 
             final certCard = _buildDocUploadCard(
               context,
-              title: 'Trade License',
-              isUploaded: certUploaded,
+              title: 'Trade Certificates',
+              statusText: certificateCount > 0
+                  ? '$certificateCount Uploaded • Add'
+                  : (certUploaded ? 'Submitted • Add' : 'Tap to Upload'),
+              isUploaded: certUploaded || certificateCount > 0,
               icon: Icons.assignment_turned_in_rounded,
               onTap: onToggleCert,
             );
@@ -167,6 +177,7 @@ class WorkerDocumentUploadSection extends StatelessWidget {
   Widget _buildDocUploadCard(
     BuildContext context, {
     required String title,
+    required String statusText,
     required bool isUploaded,
     required IconData icon,
     required VoidCallback onTap,
@@ -205,7 +216,7 @@ class WorkerDocumentUploadSection extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(
-              isUploaded ? 'Marked Ready' : 'Tap to Mark Ready',
+              statusText,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 11,

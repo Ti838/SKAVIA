@@ -14,10 +14,11 @@ import '../../features/authentication/presentation/screens/role_selection_screen
 import '../../features/authentication/presentation/screens/splash_screen.dart';
 import '../../features/billing/presentation/screens/invoice_screen.dart';
 import '../../features/billing/presentation/screens/payment_success_screen.dart';
-import '../../features/billing/presentation/screens/simulated_checkout_screen.dart';
+import '../../features/billing/presentation/screens/checkout_escrow_screen.dart';
 import '../../features/billing/presentation/screens/transaction_history_screen.dart';
 import '../../features/chat/presentation/screens/chat_list_screen.dart';
 import '../../features/chat/presentation/screens/chat_room_screen.dart';
+import '../../features/customer/domain/entities/requirement_entity.dart';
 import '../../features/customer/presentation/screens/booking_confirmation_screen.dart';
 import '../../features/customer/presentation/screens/candidate_matches_screen.dart';
 import '../../features/customer/presentation/screens/category_catalog_screen.dart';
@@ -109,6 +110,8 @@ abstract class AppRouter {
           settings,
           (_) => PostRequirementScreen(
             preselectedCategory: args?['categoryId'] as String?,
+            existingRequirement:
+                args?['existingRequirement'] as RequirementEntity?,
           ),
         );
 
@@ -171,6 +174,7 @@ abstract class AppRouter {
             scheduledTime: args?['scheduledTime'] as String? ?? '',
             serviceNotes: args?['serviceNotes'] as String? ?? '',
             clientPhone: args?['clientPhone'] as String?,
+            initialStatus: args?['initialStatus'] as String? ?? 'Accepted',
           ),
         );
 
@@ -288,7 +292,7 @@ abstract class AppRouter {
         final args = settings.arguments as Map<String, dynamic>?;
         return _page(
           settings,
-          (_) => SimulatedCheckoutScreen(
+          (_) => CheckoutEscrowScreen(
             title: args?['title'] as String? ?? 'On-Demand Service',
             amount: (args?['amount'] as num?)?.toDouble() ?? 0.0,
             serviceRequestId: args?['serviceRequestId'] as String?,
@@ -348,8 +352,7 @@ abstract class AppRouter {
                 AppRoutes.invoice,
                 arguments: {
                   'invoiceNumber':
-                      args?['invoiceNumber'] as String? ??
-                      'INV-${transactionId.replaceAll(RegExp(r'[^A-Za-z0-9]'), '')}',
+                      args?['invoiceNumber'] as String? ?? 'AWAITING-SETTLEMENT',
                   'serviceTitle': jobTitle,
                   'clientName': args?['clientName'] as String? ?? 'Client',
                   'clientPhone': args?['clientPhone'] as String? ?? '',

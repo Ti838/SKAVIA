@@ -56,19 +56,22 @@ export async function POST(req: Request) {
 
     const { data: existingUser } = await supabase
       .from('users')
-      .select('user_id, full_name, email, phone, active_mode')
+      .select('user_id, full_name, email, phone, active_mode, verification_status')
       .eq('email', normalizedEmail)
       .maybeSingle();
 
     const displayName =
       fullName || existingUser?.full_name || 'SKAVIA Member';
-    const activeMode = existingUser?.active_mode || 'client';
+    const activeMode = existingUser?.active_mode || 'customer';
 
     if (existingUser) {
+      const currentStatus = String(existingUser.verification_status ?? '').toLowerCase();
+      const shouldPreserveKycStatus =
+        currentStatus === 'verified' || currentStatus === 'pending' || currentStatus === 'submitted';
       await supabase
         .from('users')
         .update({
-          verification_status: 'email_verified',
+          ...(shouldPreserveKycStatus ? {} : { verification_status: 'email_verified' }),
           ...(fullName && fullName !== existingUser.full_name
             ? { full_name: fullName }
             : {}),
@@ -97,9 +100,9 @@ export async function POST(req: Request) {
       message: 'Email verified successfully.',
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Unknown error';
+    console.error('[public/auth/email/verify-otp]', err);
     return NextResponse.json(
-      { success: false, error: `Email verification failed: ${message}` },
+      { success: false, error: 'Email verification failed. Please retry.' },
       { status: 500 }
     );
   }

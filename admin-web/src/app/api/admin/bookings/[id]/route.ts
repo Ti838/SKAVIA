@@ -11,7 +11,7 @@ export async function PATCH(
   const { id } = await context.params;
   return withAdminRoute(req, { permission: 'booking.manage' }, async ({ session, repo, correlationId, ipAddress }) => {
     const input = BookingActionSchema.parse(await req.json());
-    const allBookings = await repo.listBookings({ branchFilter: null });
+    const allBookings = await repo.listBookings({ branchFilter: null, bookingId: id });
     const target = allBookings.find((b) => b.service_request_id === id);
 
     if (!target) {
@@ -22,6 +22,27 @@ export async function PATCH(
       permission: 'booking.manage',
       targetBranchId: target.branch_id,
     });
+
+    if (input.workerProfileId) {
+      const workers = await repo.listWorkers({
+        branchFilter: null,
+        workerProfileId: input.workerProfileId,
+      });
+      const assignedWorker = workers.find((w) => w.worker_profile_id === input.workerProfileId);
+      if (!assignedWorker) {
+        throw new AuthorizationError('WORKER_NOT_FOUND', 'Assigned specialist was not found.', 404);
+      }
+      if (assignedWorker.verification_status !== 'Verified') {
+        throw new AuthorizationError('WORKER_UNVERIFIED', 'Assigned specialist must be KYC verified.', 409);
+      }
+      if (target.branch_id && assignedWorker.branch_id && assignedWorker.branch_id !== target.branch_id) {
+        throw new AuthorizationError(
+          'CROSS_BRANCH_WORKER',
+          'Assigned specialist does not belong to the booking branch.',
+          403
+        );
+      }
+    }
 
     const updated = await repo.updateBooking(id, {
       action: input.action,

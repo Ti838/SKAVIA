@@ -6,9 +6,11 @@ import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/utils/supabase_guard.dart';
+import '../../../../core/utils/uuid_util.dart';
 import '../../../../shared/empty_states/empty_data_view.dart';
 import '../../../../shared/error_states/error_view.dart';
 import '../../../customer/presentation/screens/live_job_feed_screen.dart';
+import '../../data/datasources/worker_remote_datasource.dart';
 import '../widgets/incoming_request_card.dart';
 import '../widgets/incoming_requests_segment_header.dart';
 import 'active_job_screen.dart';
@@ -98,29 +100,33 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
   }
 
   Future<void> _acceptRequest(Map<String, dynamic> request) async {
-    final reqId = request['service_request_id']?.toString();
+    final reqId = request['service_request_id']?.toString() ?? '';
+    if (UuidUtil.isValidUuid(reqId)) {
+      final res = await WorkerRemoteDataSource().transitionBookingStatus(
+        serviceRequestId: reqId,
+        newStatus: 'Accepted',
+      );
+      if (!mounted) return;
+      if (res['success'] != true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              res['error']?.toString() ?? 'Unable to accept booking.',
+            ),
+            backgroundColor: AppColors.error,
+          ),
+        );
+        return;
+      }
+    }
+
+    if (!mounted) return;
     setState(() {
       _requests.removeWhere(
         (r) => r['service_request_id'] == request['service_request_id'],
       );
     });
 
-    final client = tryGetSupabaseClient();
-    if (client != null && reqId != null && reqId.isNotEmpty) {
-      try {
-        await client
-            .from('service_requests')
-            .update({
-              'status': 'Accepted',
-              'updated_at': DateTime.now().toIso8601String(),
-            })
-            .eq('service_request_id', reqId);
-      } catch (e) {
-        debugPrint('[IncomingRequests] Supabase accept status notice: $e');
-      }
-    }
-
-    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
@@ -133,7 +139,7 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => ActiveJobScreen(
-          requestId: reqId ?? '',
+          requestId: reqId,
           clientId: request['client_id']?.toString(),
           clientName: request['client_name']?.toString() ?? 'Client',
           jobTitle: request['job_title']?.toString() ?? 'Service Job',
@@ -148,29 +154,34 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
   }
 
   Future<void> _declineRequest(Map<String, dynamic> request) async {
-    final reqId = request['service_request_id']?.toString();
+    final reqId = request['service_request_id']?.toString() ?? '';
+    if (UuidUtil.isValidUuid(reqId)) {
+      final res = await WorkerRemoteDataSource().transitionBookingStatus(
+        serviceRequestId: reqId,
+        newStatus: 'Rejected',
+        reason: 'Declined by specialist',
+      );
+      if (!mounted) return;
+      if (res['success'] != true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              res['error']?.toString() ?? 'Unable to decline booking.',
+            ),
+            backgroundColor: AppColors.error,
+          ),
+        );
+        return;
+      }
+    }
+
+    if (!mounted) return;
     setState(() {
       _requests.removeWhere(
         (r) => r['service_request_id'] == request['service_request_id'],
       );
     });
 
-    final client = tryGetSupabaseClient();
-    if (client != null && reqId != null && reqId.isNotEmpty) {
-      try {
-        await client
-            .from('service_requests')
-            .update({
-              'status': 'Canceled',
-              'updated_at': DateTime.now().toIso8601String(),
-            })
-            .eq('service_request_id', reqId);
-      } catch (e) {
-        debugPrint('[IncomingRequests] Supabase decline status notice: $e');
-      }
-    }
-
-    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text(

@@ -81,13 +81,12 @@ export function jsonErrorResponse(error: unknown, correlationId: string) {
     );
   }
 
-  const message =
-    error instanceof Error ? error.message : 'Unexpected server error.';
+  console.error('[AdminRouteError]', { correlationId, error });
   return NextResponse.json(
     {
       error: {
         code: 'INTERNAL_ERROR',
-        message,
+        message: 'Unexpected server error. Reference the correlationId in server logs.',
         correlationId,
       },
     },

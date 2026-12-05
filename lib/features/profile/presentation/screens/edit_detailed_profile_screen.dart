@@ -205,6 +205,7 @@ class _EditDetailedProfileScreenState extends State<EditDetailedProfileScreen> {
       billingAddress: _customerType == 'Individual'
           ? null
           : _billingAddressController.text.trim(),
+      clearCorporateFields: _customerType == 'Individual',
     );
 
     if (!mounted) return;

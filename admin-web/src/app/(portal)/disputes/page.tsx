@@ -1,5 +1,7 @@
-﻿import DisputesScreen from '@/features/disputes/DisputesScreen';
+import DisputesScreen from '@/features/disputes/DisputesScreen';
+import { requireAdminPortalAccess } from '@/server/auth/portal-guard';
 
-export default function RoutePage() {
+export default async function RoutePage() {
+  await requireAdminPortalAccess({ permission: 'dispute.view' });
   return <DisputesScreen />;
 }

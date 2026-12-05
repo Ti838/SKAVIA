@@ -5,6 +5,8 @@ import {
   generateSecureToken,
   hashToken,
 } from '@/server/auth/crypto-tokens';
+import { AuthorizationError } from '@/server/auth/rbac';
+import { getServerEnvConfig } from '@/server/config/env';
 import { withAdminRoute } from '@/server/http/guard';
 import { resolveActivationOrigin } from '@/server/http/origin';
 import { sendAdminInvitationEmail } from '@/server/services/email';
@@ -30,25 +32,40 @@ export async function POST(req: Request) {
     req,
     { permission: 'admin.invite', requireStepUp: true, requirePrimarySuperAdmin: true },
     async ({ session, repo, correlationId, ipAddress }) => {
-      const input = AdminInviteCreateSchema.parse(await req.json());
+      const body = (await req.json()) as Record<string, unknown>;
+      const input = AdminInviteCreateSchema.parse(body);
+      const ttlHours =
+        typeof body.expiresInHours === 'number'
+          ? input.expiresInHours
+          : getServerEnvConfig().inviteTtlHours;
       const rawToken = generateSecureToken();
       const tokenHash = hashToken(rawToken);
-      const expiresAt = new Date(
-        Date.now() + input.expiresInHours * 60 * 60 * 1000
-      ).toISOString();
+      const expiresAt = new Date(Date.now() + ttlHours * 60 * 60 * 1000).toISOString();
 
-      const created = await repo.createAdminInvitation({
-        fullName: input.fullName,
-        email: input.email,
-        roleName: input.roleName,
-        branchIds: input.branchIds,
-        permissionProfile: input.permissionProfile,
-        note: input.note,
-        tokenHash,
-        requireApproval: input.requireApproval,
-        expiresAt,
-        invitedBy: session.userId,
-      });
+      let created: Awaited<ReturnType<typeof repo.createAdminInvitation>>;
+      try {
+        created = await repo.createAdminInvitation({
+          fullName: input.fullName,
+          email: input.email,
+          roleName: input.roleName,
+          branchIds: input.branchIds,
+          permissionProfile: input.permissionProfile,
+          note: input.note,
+          tokenHash,
+          requireApproval: input.requireApproval,
+          expiresAt,
+          invitedBy: session.userId,
+        });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Unable to create invitation';
+        if (/already exists|pending approval|active invitation/i.test(msg)) {
+          throw new AuthorizationError('DUPLICATE_ADMIN_INVITE', msg, 409);
+        }
+        if (/branch|missing|does not exist/i.test(msg)) {
+          throw new AuthorizationError('INVALID_BRANCH_SCOPE', msg, 400);
+        }
+        throw err;
+      }
 
       const activationUrl = `${resolveActivationOrigin(req)}/activate?token=${encodeURIComponent(
         rawToken
@@ -62,6 +79,7 @@ export async function POST(req: Request) {
         activationUrl,
         expiresAt: created.expires_at,
         invitedByName: session.fullName,
+        idempotencyKey: `admin-invite:${created.invitation_id}`,
       });
 
       const updated = await repo.updateInvitationState(created.invitation_id, {

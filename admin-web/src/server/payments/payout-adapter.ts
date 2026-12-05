@@ -2,15 +2,17 @@ import { getServerEnvConfig } from '@/server/config/env';
 
 export interface PayoutPreparationResult {
   mode: 'manual_settlement' | 'disabled';
+  autoPayoutStatus: 'AUTO_PAYOUT_UNCONFIGURED';
   readyForDisbursement: boolean;
   note: string;
 }
 
 /**
  * Prepares or validates worker disbursement after dual-control Maker-Checker approval.
- * In `manual_settlement` mode (default without B2C bKash/Nagad payout contract),
- * Finance settles via official MFS merchant portal/bank transfer and records
- * the external transaction reference via `POST /api/admin/finance/payouts/[id]/settle`.
+ * Automated MFS/Bank B2C payout disbursement is explicitly UNCONFIGURED
+ * (`AUTO_PAYOUT_UNCONFIGURED`); Finance settles via official MFS merchant portal
+ * or bank transfer and records the external reference via
+ * `POST /api/admin/finance/payouts/[id]/settle`.
  */
 export function prepareWorkerPayoutDisbursement(input: {
   payoutId: string;
@@ -22,14 +24,16 @@ export function prepareWorkerPayoutDisbursement(input: {
   if (cfg.payoutDisbursementMode === 'disabled') {
     return {
       mode: 'disabled',
+      autoPayoutStatus: 'AUTO_PAYOUT_UNCONFIGURED',
       readyForDisbursement: false,
-      note: 'Payout disbursement is paused by server configuration.',
+      note: 'Payout disbursement is paused and automated B2C MFS payouts are UNCONFIGURED.',
     };
   }
 
   return {
     mode: 'manual_settlement',
+    autoPayoutStatus: 'AUTO_PAYOUT_UNCONFIGURED',
     readyForDisbursement: true,
-    note: `Approved ৳${input.amount.toFixed(2)} ${input.channel} payout (${input.destinationMasked}) for disbursement reference entry.`,
+    note: `Approved ৳${input.amount.toFixed(2)} ${input.channel} payout (${input.destinationMasked}) for manual disbursement reference entry (automated MFS B2C API is UNCONFIGURED).`,
   };
 }

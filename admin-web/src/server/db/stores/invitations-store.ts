@@ -28,6 +28,7 @@ export class SupabaseInvitationsStore {
       const rawStatus = String(r.status || 'Draft') as InvitationStatus;
       const isExpired =
         rawStatus !== 'Active' &&
+        rawStatus !== 'PendingApproval' &&
         rawStatus !== 'Revoked' &&
         rawStatus !== 'Suspended' &&
         new Date(String(r.expires_at)).getTime() <= Date.now();
@@ -74,11 +75,35 @@ export class SupabaseInvitationsStore {
     expiresAt: string;
     invitedBy: string;
   }): Promise<AdminInvitationRecord> {
+    const normalizedEmail = input.email.trim().toLowerCase();
+    const { data: existingInvites } = await this.db
+      .from('admin_invitations')
+      .select('invitation_id, status, expires_at')
+      .eq('email', normalizedEmail)
+      .in('status', ['Draft', 'Invited', 'Delivered', 'Opened', 'SetupInProgress', 'PendingApproval']);
+    const hasOpenInvite = (existingInvites ?? []).some(
+      (row) => row.status === 'PendingApproval' || new Date(String(row.expires_at)).getTime() > Date.now()
+    );
+    if (hasOpenInvite) {
+      throw new Error('An active or pending invitation already exists for this email address.');
+    }
+
+    if (input.branchIds.length > 0) {
+      const { data: validBranches, error: branchErr } = await this.db
+        .from('branches')
+        .select('branch_id')
+        .in('branch_id', input.branchIds)
+        .eq('is_active', true);
+      if (branchErr || (validBranches ?? []).length !== input.branchIds.length) {
+        throw new Error('One or more assigned branches do not exist or are inactive.');
+      }
+    }
+
     const { data, error } = await this.db
       .from('admin_invitations')
       .insert({
         full_name: input.fullName,
-        email: input.email.toLowerCase(),
+        email: normalizedEmail,
         role_name: input.roleName,
         assigned_branch_ids: input.branchIds,
         permission_profile: input.permissionProfile,
@@ -169,6 +194,26 @@ export class SupabaseInvitationsStore {
     return record;
   }
 
+  async claimInvitationForSetup(invitationId: string): Promise<boolean> {
+    const now = new Date().toISOString();
+    const { data, error } = await this.db
+      .from('admin_invitations')
+      .update({
+        status: 'SetupInProgress',
+        setup_started_at: now,
+        updated_at: now,
+      })
+      .eq('invitation_id', invitationId)
+      .in('status', ['Draft', 'Invited', 'Delivered', 'Opened'])
+      .gt('expires_at', now)
+      .select('invitation_id')
+      .maybeSingle();
+    if (error) {
+      throw new Error(`Failed claiming invitation for setup: ${error.message}`);
+    }
+    return Boolean(data);
+  }
+
   async activateInvitedAdmin(input: {
     invitationId: string;
     userId: string;
@@ -199,6 +244,12 @@ export class SupabaseInvitationsStore {
     const role = roleRes.data;
     if (!role) throw new Error(`Role not found: ${inv.role_name}`);
 
+    const existingAdminProf = await this.db
+      .from('admin_profiles')
+      .select('permission_version')
+      .eq('user_id', input.userId)
+      .maybeSingle();
+
     const now = new Date().toISOString();
     await Promise.all([
       this.db
@@ -208,7 +259,7 @@ export class SupabaseInvitationsStore {
         {
           user_id: input.userId,
           mfa_enforced: true,
-          permission_version: 1,
+          permission_version: (existingAdminProf.data?.permission_version ?? 0) + 1,
           is_primary_super_admin: false,
         },
         { onConflict: 'user_id' }

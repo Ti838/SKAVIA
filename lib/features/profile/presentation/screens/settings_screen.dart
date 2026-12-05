@@ -55,7 +55,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _callHelpline() async {
-    final uri = Uri(scheme: 'tel', path: '16524');
+    final uri = Uri(
+      scheme: 'mailto',
+      path: 'timonbiswas33@gmail.com',
+      queryParameters: {'subject': 'SKAVIA Support Request'},
+    );
     try {
       if (await canLaunchUrl(uri)) {
         await launchUrl(uri);
@@ -65,7 +69,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (mounted) {
       UiFeedbackHelper.showInfo(
         context,
-        'Emergency Helpline: 16524 (24/7 SKAVIA Support)',
+        'Support Email: timonbiswas33@gmail.com (Phone helpline unconfigured)',
       );
     }
   }

@@ -1,80 +1,52 @@
-# SKAVIA Documentation Hub
+# SKAVIA Engineering & Operations Documentation Hub
 
-Welcome to the official technical documentation library for **SKAVIA** — an on-demand, high-accountability service and workforce management ecosystem developed independently by **Timon Biswas** ([@Ti838](https://github.com/Ti838)).
+Welcome to the authoritative documentation index for **SKAVIA — Every Skill. Every Opportunity.**
 
-This documentation hub provides an exhaustive, verified reference for the entire system architecture, database design, mobile application, web administration portal, release infrastructure, and operational procedures.
+## Governance, Organization & Legal Drafts
+- [Organization Profile](organization/ORGANIZATION_PROFILE.md)
+- [Ownership & Contributors](organization/OWNERSHIP_AND_CONTRIBUTORS.md)
+- [Proprietary Governance Note](organization/PROPRIETARY_GOVERNANCE_NOTE.md)
+- [License Review Draft (Requires Owner Sign-Off)](legal/LICENSE_REVIEW_DRAFT.md)
+- [Terms & Privacy Alignment Draft](legal/TERMS_AND_PRIVACY_ALIGNMENT.md)
 
----
+## Architecture, Backend & Operations
+- [Brand & Design Guidelines](branding/BRAND_GUIDELINES.md)
+- [Database Schema Architecture (72 Tables, 17 Migrations)](database/SCHEMA_ARCHITECTURE.md)
+- [API & Edge Functions Reference](api/API_REFERENCE.md)
+- [Security & Access Control](security/SECURITY_ARCHITECTURE.md)
+- [Storage & File Metadata](storage/STORAGE_ARCHITECTURE.md)
+- [Business Workflows](workflows/BUSINESS_WORKFLOWS.md)
+- [External Integrations Matrix](integrations/EXTERNAL_INTEGRATIONS.md)
+- [Verification & Testing Report](testing/VERIFICATION_REPORT.md)
+- [Production Deployment Guide](DEPLOYMENT/PRODUCTION_DEPLOYMENT.md)
+- [Operations Runbook](operations/OPERATIONS_RUNBOOK.md)
+- Legacy & Detailed Backend Guides: [backend/DATABASE.md](backend/DATABASE.md), [backend/MIGRATIONS.md](backend/MIGRATIONS.md), [backend/API.md](backend/API.md), [backend/SECURITY.md](backend/SECURITY.md), [backend/STORAGE.md](backend/STORAGE.md), [backend/WORKFLOWS.md](backend/WORKFLOWS.md)
 
-## 📚 Documentation Directory
+## Audit, Structure & Maintenance Records
+- [Codebase Structure & Naming Standard](maintenance/CODEBASE_STRUCTURE.md) | [File Rename Plan](maintenance/FILE_RENAME_PLAN.md) | [Executed Rename Mapping](maintenance/FILE_RENAME_MAPPING.md)
+- [File Naming Audit](maintenance/FILE_NAMING_AUDIT.md) | [Folder Structure Audit](maintenance/FOLDER_STRUCTURE_AUDIT.md)
+- [Project Audit](audit/PROJECT_AUDIT.md) | [File Inventory](audit/FILE_INVENTORY.md) | [Dependency Audit](audit/DEPENDENCY_AUDIT.md) | [Feature Matrix](audit/FEATURE_COMPLETION_MATRIX.md)
+- [Database Audit](audit/DATABASE_AUDIT.md) | [Security Audit](audit/SECURITY_AUDIT.md) | [Integration Audit](audit/INTEGRATION_AUDIT.md) | [Technical Debt](audit/TECHNICAL_DEBT.md)
+- [Cleanup Report](maintenance/CLEANUP_REPORT.md) | [Removed Files](maintenance/REMOVED_FILES.md) | [Dependency Decisions](maintenance/DEPENDENCY_DECISIONS.md)
 
-```
-docs/
-├── README.md                          # This index and overview
-│
-├── architecture/                      # System blueprints and architectural designs
-│   ├── system-overview.md             # High-level C4 context, business domain, and multi-tier layout
-│   ├── application-architecture.md    # Flutter Clean Architecture, Layering & State Management
-│   ├── feature-architecture.md        # Modular feature-first source tree organization
-│   ├── authentication-flow.md         # Firebase Phone SMS OTP, Google OAuth & Supabase JWT handshake
-│   ├── authorization-and-roles.md     # 4 User Roles, ABAC/RBAC, and Row-Level Security (RLS)
-│   ├── data-flow.md                   # Real-time WebSockets, offline sync, and event lifecycles
-│   └── infrastructure.md              # Multi-cloud layout (Supabase, Firebase, Vercel, SSLCommerz)
-│
-├── diagrams/                          # Standalone, editable Mermaid architectural diagrams
-│   ├── system-context.mmd             # C4 Level-1 System Context Diagram
-│   ├── component-diagram.mmd          # C4 Level-2 & Level-3 Flutter Component Decomposition
-│   ├── class-diagram.mmd              # Core Domain Entity & Repository Class Relationships
-│   ├── database-er-diagram.mmd        # PostgreSQL 34-Table Relational Schema Diagram
-│   ├── authentication-flow.mmd        # Sequence diagram of Phone OTP & Passkey WebAuthn
-│   ├── user-journey.mmd               # End-to-end booking, dispatch, OTP arrival & escrow payout
-│   └── deployment-diagram.mmd         # Production multi-surface cloud topology
-│
-├── development/                       # Developer guides, local setup, and engineering standards
-│   ├── getting-started.md             # Prerequisites, environment variables & local initialization
-│   ├── project-structure.md           # Deep dive into directory conventions and responsibilities
-│   ├── coding-guidelines.md           # Dart 3 / Flutter style guide, responsive rules & anti-patterns
-│   ├── dependencies.md                # Complete dependency audit and rationale
-│   └── troubleshooting.md             # Common errors, build issues, and debugging workflows
-│
-├── backend/                           # PostgreSQL, Supabase, and Serverless specifications
-│   ├── database-schema.md             # Full 58-table catalog, migrations, indexes, and triggers
-│   ├── supabase-integration.md        # PostgREST querying, Realtime channels, and RPC procedures
-│   ├── rls-security.md                # Row Level Security policies and security hardening
-│   ├── storage.md                     # Storage bucket policies (Firebase Storage & Supabase releases)
-│   └── api-reference.md               # Next.js App Router endpoints & Supabase RPC functions
-│
-├── features/                          # In-depth functional specifications of core capabilities
-│   ├── authentication.md              # Phone OTP, Google Sign-In, onboarding & role selection
-│   ├── user-roles.md                  # Customer, Worker, Business Client & Admin roles
-│   ├── customer.md                    # Service discovery, instant booking & requirement posting
-│   ├── worker.md                      # Incoming requests, dispatch radar, work log & earnings wallet
-│   ├── services.md                    # 8 Standard trade categories, SKU taxonomy & pricing rules
-│   ├── booking.md                     # Order lifecycle, arrival verification OTP & job completion
-│   ├── payments.md                    # SSLCommerz gateway, escrow accounts & payout settlement
-│   └── localization.md                # Dual-language architecture (English & Bengali)
-│
-├── deployment/                        # DevOps, release pipelines, and distribution
-│   ├── android-release.md             # Keystore signing, R8 shrinking & per-ABI APK generation
-│   ├── ios-release.md                 # iOS configuration and Web App (PWA) parity
-│   └── production-checklist.md       # Pre-flight audit, environment verification & health checks
-│
-└── project/                           # Project metadata, legal attribution, and history
-    ├── project-status.md              # Current development status, test metrics & milestones
-    ├── roadmap.md                     # Future release roadmap and enhancements
-    ├── changelog.md                   # Chronological version history
-    └── third-party-licenses.md        # Complete third-party open-source license inventory
-```
-
----
-
-## ⚡ Quick Navigation
-
-| If you are looking for... | Start here: |
-| :--- | :--- |
-| **How to run the Flutter app locally** | [Getting Started](development/getting-started.md) |
-| **Understanding the Flutter architecture** | [Application Architecture](architecture/application-architecture.md) |
-| **Database tables and PostgreSQL schema** | [Database Schema](backend/database-schema.md) |
-| **System diagrams (editable Mermaid)** | [Diagrams Directory](diagrams/) |
-| **In-app device diagnostics & 5G support** | [Application Architecture](architecture/application-architecture.md) & [Changelog](project/changelog.md) |
-| **License, copyright, and legal attribution** | [LICENSE](../LICENSE) & [Third-Party Licenses](project/third-party-licenses.md) |
+## Verified Mermaid Diagrams (20 Files — `docs/diagrams/`)
+1. [system-context.mmd](diagrams/system-context.mmd)
+2. [component-diagram.mmd](diagrams/component-diagram.mmd)
+3. [authentication-flow.mmd](diagrams/authentication-flow.mmd)
+4. [user-journey.mmd](diagrams/user-journey.mmd)
+5. [database-er-diagram.mmd](diagrams/database-er-diagram.mmd)
+6. [database-identity-org-er.mmd](diagrams/database-identity-org-er.mmd)
+7. [database-matching-project-er.mmd](diagrams/database-matching-project-er.mmd)
+8. [database-financial-governance-er.mmd](diagrams/database-financial-governance-er.mmd)
+9. [class-diagram.mmd](diagrams/class-diagram.mmd)
+10. [deployment-diagram.mmd](diagrams/deployment-diagram.mmd)
+11. [sequence-requirement-ai-matching.mmd](diagrams/sequence-requirement-ai-matching.mmd)
+12. [sequence-booking-otp-escrow.mmd](diagrams/sequence-booking-otp-escrow.mmd)
+13. [sequence-turnkey-milestone-team.mmd](diagrams/sequence-turnkey-milestone-team.mmd)
+14. [sequence-payout-maker-checker.mmd](diagrams/sequence-payout-maker-checker.mmd)
+15. [sequence-realtime-chat-fcm.mmd](diagrams/sequence-realtime-chat-fcm.mmd)
+16. [workflow-branch-scoping-rbac.mmd](diagrams/workflow-branch-scoping-rbac.mmd)
+17. [workflow-dispute-refund-reconciliation.mmd](diagrams/workflow-dispute-refund-reconciliation.mmd)
+18. [workflow-kyc-verification-storage.mmd](diagrams/workflow-kyc-verification-storage.mmd)
+19. [workflow-ota-app-update.mmd](diagrams/workflow-ota-app-update.mmd)
+20. [workflow-production-ci-pipeline.mmd](diagrams/workflow-production-ci-pipeline.mmd)

@@ -368,6 +368,28 @@ describe('Admin Portal API Security, RBAC/ABAC & End-to-End Workflows', () => {
       'totp'
     );
 
+    const unverifiedRes = await assembleTeamRoute(
+      new Request('http://localhost:3001/api/admin/teams', {
+        method: 'POST',
+        headers: { cookie: techBm.cookie, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          projectId: TEST_IDS.projects.techProject,
+          teamName: 'Unverified Blocked Crew',
+          members: [
+            {
+              workerProfileId: TEST_IDS.workerProfiles.tech,
+              roleInTeam: 'Team Lead',
+              isTeamLeader: true,
+            },
+          ],
+          initialTasks: [],
+        }),
+      })
+    );
+    expect(unverifiedRes.status).toBe(409);
+
+    repo.workers[0]!.verification_status = 'Verified';
+
     const okTeam = await assembleTeamRoute(
       new Request('http://localhost:3001/api/admin/teams', {
         method: 'POST',

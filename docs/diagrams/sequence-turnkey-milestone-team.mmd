@@ -1,0 +1,18 @@
+sequenceDiagram
+    autonumber
+    actor Client as Business Client / User
+    actor TL as Team Leader
+    participant App as ProjectDashboardScreen
+    participant RPC as Supabase RPCs & Tables
+    participant Checkout as CheckoutEscrowScreen
+
+    Client->>App: Create Turnkey Project
+    App->>RPC: create_project_with_team -> projects + teams + team_members (with allocation_type & allocation_value)
+    Client->>App: Tap Fund Milestone
+    App->>RPC: createProjectMilestone -> project_milestones (status = Pending)
+    App->>Checkout: Navigate to CheckoutEscrowScreen (projectId, milestoneId, amount)
+    Checkout->>RPC: Verify SSLCommerz Escrow Payment -> milestone status = EscrowHeld
+    TL->>App: Submit Milestone Deliverables
+    App->>RPC: submit_project_milestone -> status = Submitted
+    Client->>App: Approve & Release Milestone
+    App->>RPC: approve_and_release_project_milestone -> Distributes 85% worker pool across team_members & 15% platform fee

@@ -22,10 +22,13 @@ export default function CustomersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<CustomerDirectoryDto | null>(null);
+  const [editFullName, setEditFullName] = useState('');
+  const [editLocation, setEditLocation] = useState('');
   const [confirmSuspend, setConfirmSuspend] = useState<'suspend' | 'activate' | null>(null);
   const [mutating, setMutating] = useState(false);
 
   const canSuspend = session.effectivePermissions.includes('customer.suspend');
+  const canUpdate = session.effectivePermissions.includes('customer.update');
 
   const loadCustomers = useCallback(async () => {
     setLoading(true);
@@ -70,6 +73,31 @@ export default function CustomersPage() {
       await loadCustomers();
     } catch (err) {
       setError(err instanceof AdminApiError ? err.message : 'Failed updating customer.');
+    } finally {
+      setMutating(false);
+    }
+  }
+
+  async function handleSaveCustomerDetails(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selected) return;
+    setMutating(true);
+    setError(null);
+    try {
+      const res = await apiFetch<{ customer: CustomerDirectoryDto }>(
+        `/api/admin/customers/${selected.user_id}`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({
+            fullName: editFullName.trim() || undefined,
+            location: editLocation.trim() || undefined,
+          }),
+        }
+      );
+      setSelected(res.customer);
+      await loadCustomers();
+    } catch (err) {
+      setError(err instanceof AdminApiError ? err.message : 'Failed updating customer profile.');
     } finally {
       setMutating(false);
     }
@@ -167,7 +195,11 @@ export default function CustomersPage() {
           columns={columns}
           rows={customers}
           rowKey={(r) => r.user_id}
-          onRowClick={(r) => setSelected(r)}
+          onRowClick={(r) => {
+            setSelected(r);
+            setEditFullName(r.full_name);
+            setEditLocation(r.location || '');
+          }}
         />
       )}
 
@@ -230,6 +262,44 @@ export default function CustomersPage() {
               </dt>
               <dd className="font-medium mt-0.5">{formatDateTime(selected.created_at)}</dd>
             </div>
+
+            {canUpdate && (
+              <form
+                onSubmit={(e) => void handleSaveCustomerDetails(e)}
+                className="pt-3 border-t space-y-2.5"
+                style={{ borderColor: 'var(--border-subtle)' }}
+              >
+                <p className="text-xs font-semibold uppercase" style={{ color: 'var(--text-muted)' }}>
+                  Update Customer Details
+                </p>
+                <input
+                  type="text"
+                  required
+                  minLength={2}
+                  value={editFullName}
+                  onChange={(e) => setEditFullName(e.target.value)}
+                  placeholder="Full Name"
+                  className="w-full rounded-lg border px-3 py-1.5 text-sm"
+                  style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-subtle)' }}
+                />
+                <input
+                  type="text"
+                  value={editLocation}
+                  onChange={(e) => setEditLocation(e.target.value)}
+                  placeholder="Location / Address"
+                  className="w-full rounded-lg border px-3 py-1.5 text-sm"
+                  style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-subtle)' }}
+                />
+                <button
+                  type="submit"
+                  disabled={mutating}
+                  className="rounded-lg px-3.5 py-1.5 text-xs font-semibold text-white"
+                  style={{ backgroundColor: '#003399' }}
+                >
+                  {mutating ? 'Saving...' : 'Save Customer Details'}
+                </button>
+              </form>
+            )}
           </dl>
         )}
       </SideDrawer>

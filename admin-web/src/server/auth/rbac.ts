@@ -155,12 +155,14 @@ export function assertAuthorized(
         403
       );
     }
-    if (req.targetBranchId && !allowedIds.has(req.targetBranchId)) {
-      throw new AuthorizationError(
-        'BRANCH_SCOPE_VIOLATION',
-        'Access denied: target resource lies outside your assigned SKAVIA branch scope.',
-        403
-      );
+    if (req.targetBranchId !== undefined) {
+      if (!req.targetBranchId || !allowedIds.has(req.targetBranchId)) {
+        throw new AuthorizationError(
+          'BRANCH_SCOPE_VIOLATION',
+          'Access denied: target resource lies outside your assigned SKAVIA branch scope.',
+          403
+        );
+      }
     }
   }
 

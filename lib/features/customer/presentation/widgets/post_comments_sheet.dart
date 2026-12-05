@@ -56,17 +56,6 @@ class _PostCommentsSheetState extends State<PostCommentsSheet> {
     super.dispose();
   }
 
-  List<Map<String, dynamic>> _loadCachedComments() {
-    final raw = LocalCacheService.instance.get(_cacheKey);
-    if (raw is List) {
-      return raw
-          .whereType<Map>()
-          .map((e) => Map<String, dynamic>.from(e))
-          .toList();
-    }
-    return <Map<String, dynamic>>[];
-  }
-
   Future<void> _fetchComments() async {
     setState(() => _isLoading = true);
     final list = <Map<String, dynamic>>[];
@@ -75,30 +64,26 @@ class _PostCommentsSheetState extends State<PostCommentsSheet> {
     if (client != null && UuidUtil.isValidUuid(widget.job.id)) {
       try {
         final res = await client
-            .from('messages')
+            .from('post_comments')
             .select(
-              'message_id, sender_id, message_text, created_at, users(full_name)',
+              'comment_id, author_id, body, created_at, users(full_name)',
             )
-            .eq('conversation_id', widget.job.id)
+            .eq('requirement_id', widget.job.id)
             .order('created_at', ascending: true)
             .limit(50);
 
         for (final r in (res as List<dynamic>)) {
           final users = r['users'] as Map<String, dynamic>?;
           list.add({
-            'id': r['message_id']?.toString() ?? '',
+            'id': r['comment_id']?.toString() ?? '',
             'author': users?['full_name'] ?? 'Verified Member',
-            'body': r['message_text'] ?? '',
+            'body': r['body'] ?? '',
             'time': 'Recent',
           });
         }
       } catch (e) {
         debugPrint('[PostCommentsSheet fetch notice]: $e');
       }
-    }
-
-    if (list.isEmpty) {
-      list.addAll(_loadCachedComments());
     }
 
     if (mounted) {
@@ -122,36 +107,53 @@ class _PostCommentsSheetState extends State<PostCommentsSheet> {
       return;
     }
 
+    final client = tryGetSupabaseClient();
+    if (client == null || !UuidUtil.isValidUuid(widget.job.id)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Comments require a live server connection.'),
+        ),
+      );
+      return;
+    }
+
     setState(() => _isSending = true);
     final userName =
         user.displayName ?? user.email?.split('@').first ?? 'Member';
 
-    final entry = <String, dynamic>{
-      'id': DateTime.now().millisecondsSinceEpoch.toString(),
-      'author': userName,
-      'body': text,
-      'time': 'Just now',
-    };
+    try {
+      await client.from('post_comments').insert({
+        'requirement_id': widget.job.id,
+        'author_id': user.uid,
+        'body': text,
+      });
 
-    setState(() {
-      _comments.add(entry);
-      _commentController.clear();
-      _isSending = false;
-    });
+      final entry = <String, dynamic>{
+        'id': DateTime.now().millisecondsSinceEpoch.toString(),
+        'author': userName,
+        'body': text,
+        'time': 'Just now',
+      };
 
-    LocalCacheService.instance.put(_cacheKey, _comments);
-    widget.onCommentAdded?.call();
-
-    final client = tryGetSupabaseClient();
-    if (client != null && UuidUtil.isValidUuid(widget.job.id)) {
-      try {
-        await client.from('messages').insert({
-          'conversation_id': widget.job.id,
-          'sender_id': user.uid,
-          'message_text': text,
+      if (mounted) {
+        setState(() {
+          _comments.add(entry);
+          _commentController.clear();
+          _isSending = false;
         });
-      } catch (e) {
-        debugPrint('[PostCommentsSheet remote sync notice]: $e');
+      }
+
+      LocalCacheService.instance.put(_cacheKey, _comments);
+      widget.onCommentAdded?.call();
+    } catch (e) {
+      debugPrint('[PostCommentsSheet remote sync error]: $e');
+      if (mounted) {
+        setState(() => _isSending = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Failed to post comment. Please try again.'),
+          ),
+        );
       }
     }
   }

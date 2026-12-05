@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatBdtLocale, toBengaliDigits } from '@/lib/formatters';
 import { translations, type TranslationDictionary } from '@/lib/l10n/translations';
+import { getWorkerOnboardingSteps } from '@/features/public-website/public-site-data';
 
 describe('SKAVIA Phase 7 & 8 — 7-Role Portals & Bilingual Formatters', () => {
   it('converts Latin numerals to Bengali digits flawlessly', () => {
@@ -75,5 +76,13 @@ describe('SKAVIA Phase 7 & 8 — 7-Role Portals & Bilingual Formatters', () => {
 
     expect(en.verifyOtpAction).toContain('OTP');
     expect(bn.verifyOtpAction).toContain('ওটিপি');
+  });
+
+  it('enforces 85% worker pool / 15% commission copy in public worker onboarding steps', () => {
+    const enSteps = getWorkerOnboardingSteps(false);
+    const bnSteps = getWorkerOnboardingSteps(true);
+    expect(enSteps.some((s) => s.step.includes('85%') && s.detail.includes('85%'))).toBe(true);
+    expect(bnSteps.some((s) => s.step.includes('৮৫%') && s.detail.includes('৮৫%'))).toBe(true);
+    expect(enSteps.some((s) => s.step.includes('90%') || s.detail.includes('90%'))).toBe(false);
   });
 });

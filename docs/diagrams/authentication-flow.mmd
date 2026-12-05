@@ -1,64 +1,26 @@
 sequenceDiagram
     autonumber
-    actor User as 👤 App User / Admin
-    participant Flutter as 📱 SKAVIA App / Web
-    participant ApiServer as ⚙️ SKAVIA Server (Vercel)
-    participant Mailjet as ✉️ Mailjet SMTP / SMS
-    participant Supabase as ☁️ Supabase PostgreSQL
-    participant Firebase as 🔥 Firebase Auth (Spark Bridge)
+    actor User
+    participant Client as Flutter / Web Client
+    participant FB as Firebase Auth
+    participant API as /api/public/auth/otp & /api/admin/auth/session
+    participant DB as Supabase PostgreSQL
 
-    %% Section 1: User Phone/Email OTP Authentication
-    rect rgb(240, 248, 255)
-        Note over User,Firebase: FLOW 1: User Phone & Email OTP Authentication
-        User->>Flutter: Inputs BD Phone (+880...) + Optional Email
-        Flutter->>ApiServer: POST /api/public/auth/phone/send-otp
-        ApiServer->>ApiServer: Generate 6-Digit OTP + Compute HMAC-SHA256 Hash
-        ApiServer->>Supabase: Save Challenge in user_sessions (device_id, ip_address, 5m TTL)
-        alt Mailjet SMTP Configured
-            ApiServer->>Mailjet: Dispatch Branded OTP Email (HTML)
-            Mailjet-->>User: Delivers 6-Digit OTP to Inbox
-        else SMS Provider Configured
-            ApiServer->>Mailjet: Dispatch SMS via BD Gateway
-            Mailjet-->>User: Delivers SMS to SIM
-        else In-App Demo Fallback (No Gateway/Email)
-            ApiServer-->>Flutter: Return OTP in payload (Dev only)
+    alt Mobile / End-User Auth
+        User->>Client: Email/Password, Google, or Cloud OTP
+        Client->>FB: Authenticate & obtain Firebase ID Token (JWT)
+        Client->>DB: Sync users row + customer/worker profile + session + fcm_tokens
+        Client->>DB: PostgREST calls attach Firebase JWT -> public.skavia_uid() verifies sub claim
+    else Admin Console Auth (4-Surface Isolation)
+        User->>Client: Admin login on admin/superadmin/localhost surface
+        Client->>FB: Sign in with primary factor (Email/Passkey/TOTP)
+        Client->>API: POST /api/admin/auth/session {idToken, surface}
+        API->>API: Resolve Portal Surface + assertSurfaceRoleCompatibility
+        API->>DB: Verify admin_profiles, user_roles & active status
+        API-->>Client: Issue HMAC-signed skavia_admin_session HttpOnly cookie
+        opt High-Risk Action (Payout, Refund, Admin Suspend)
+            User->>Client: Complete Step-Up MFA (TOTP / WebAuthn Passkey / Recovery Code)
+            Client->>API: POST /api/admin/auth/step-up
+            API-->>Client: Grant short-lived Step-Up window
         end
-        ApiServer-->>Flutter: 200 OK (verificationId, deliveryChannel)
-        User->>Flutter: Enters 6-Digit Code
-        Flutter->>ApiServer: POST /api/public/auth/phone/verify-otp (code, verificationId)
-        ApiServer->>ApiServer: Verify HMAC Hash + Rate Limit (max 5 attempts)
-        ApiServer->>Supabase: Mark Challenge Session as Revoked (Single-Use)
-        ApiServer->>ApiServer: Derive Deterministic Firebase Bridge Creds (HMAC)
-        ApiServer-->>Flutter: 200 OK (bridgeEmail, bridgePassword, user info)
-        Flutter->>Firebase: signInWithEmailAndPassword(bridgeEmail, bridgePassword)
-        alt Account Not Yet Created in Firebase
-            Firebase-->>Flutter: error: user-not-found
-            Flutter->>Firebase: createUserWithEmailAndPassword(bridgeEmail, bridgePassword)
-        end
-        Firebase-->>Flutter: UserCredential (UID & Auth Tokens)
-        Flutter->>Supabase: _syncUserToSupabase(UID, name, phone, role)
-        Supabase-->>Flutter: Profile & Session Registered
-        Flutter-->>User: Route to Dashboard (Client/Worker Mode)
-    end
-
-    %% Section 2: Admin One-Time Invitation & Activation
-    rect rgb(255, 248, 240)
-        Note over User,Firebase: FLOW 2: Internal Admin Invitation & Activation
-        actor SuperAdmin as 👔 Super Admin
-        SuperAdmin->>ApiServer: POST /api/admin/invitations (name, email, role, branches)
-        ApiServer->>ApiServer: Generate 32-Byte Secure Token + Compute SHA-256 Hash
-        ApiServer->>Supabase: INSERT INTO admin_invitations (token_hash, status: 'Invited')
-        ApiServer->>Mailjet: sendAdminInvitationEmail(activationUrl, role, branches)
-        Mailjet-->>User: Official Invitation Email Delivered
-        User->>ApiServer: GET /api/public/invitations/verify?token=...
-        ApiServer->>Supabase: Lookup by tokenHash -> Verify Expiry/Revocation -> Update status: 'Opened'
-        ApiServer-->>User: Invitation Details (masked email, role, branches)
-        User->>Flutter: Authenticate with Firebase (Google or Email)
-        Flutter->>ApiServer: POST /api/public/invitations/activate (token, idToken)
-        ApiServer->>Firebase: verifyFirebaseIdToken(idToken)
-        ApiServer->>ApiServer: Verify Authenticated Email matches Invitation Email
-        ApiServer->>Supabase: activateInvitedAdmin() -> INSERT INTO admin_profiles
-        ApiServer->>Supabase: Record Audit Log (admin.invitation.activated)
-        ApiServer-->>Flutter: 200 OK (status: Active / PendingApproval)
-        Flutter-->>User: Access Granted to Internal Admin Portal
     end

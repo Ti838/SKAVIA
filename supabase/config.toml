@@ -1,0 +1,53 @@
+# ==============================================================================
+# SKAVIA PLATFORM — SUPABASE CLI CONFIGURATION
+# Compatible with Supabase CLI >= 2.x and PostgreSQL 17
+# Never commit secrets or local .env files to this file.
+# ==============================================================================
+
+project_id = "mfsrvtvgjrwrwapkmlxg"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 17
+
+[db.migrations]
+enabled = true
+schema_paths = []
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[studio]
+enabled = true
+port = 54323
+
+[storage]
+enabled = true
+file_size_limit = "150MiB"
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+enable_signup = true
+
+# Edge functions authenticate callers internally (Firebase JWKS / SSLCommerz Validation API)
+[functions.analyze-requirement]
+verify_jwt = false
+
+[functions.create-sslcommerz-session]
+verify_jwt = false
+
+[functions.verify-sslcommerz-ipn]
+verify_jwt = false
+
+[functions.send-push-notification]
+verify_jwt = false

@@ -7,9 +7,11 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/utils/uuid_util.dart';
-import '../../../../data/tables/database_tables.dart';
+import '../../../../core/constants/database_tables.dart';
 import '../../../../shared/widgets/app_button.dart';
+import '../../data/datasources/customer_remote_datasource.dart';
 import '../widgets/booking_timeline_step.dart';
+import '../widgets/cancel_booking_sheet.dart';
 import '../widgets/job_otp_banner_card.dart';
 import '../widgets/timeline_worker_card.dart';
 
@@ -51,6 +53,11 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
   String? _resolvedWorkerProfileId;
   late String _displayOtp;
   bool _isUpdating = false;
+  bool _isCancelled = false;
+  bool _isRejected = false;
+  String? _cancellationReason;
+  Map<String, dynamic>? _refundInfo;
+  final _customerRemote = CustomerRemoteDataSource();
 
   @override
   void initState() {
@@ -67,7 +74,7 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
     try {
       final row = await client
           .from(DatabaseTables.serviceRequests)
-          .select('status, worker_profile_id')
+          .select('status, worker_profile_id, cancellation_reason')
           .eq('service_request_id', widget.requestId)
           .maybeSingle();
       String? fetchedOtp;
@@ -82,6 +89,9 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
           }
         } catch (_) {}
       }
+      final refund = await _customerRemote.getRefundStatusForBooking(
+        widget.requestId,
+      );
       if (row != null && mounted) {
         final statusStr = (row['status']?.toString() ?? '').toLowerCase();
         final wpId = row['worker_profile_id']?.toString();
@@ -92,6 +102,10 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
           if (wpId != null && wpId.isNotEmpty) {
             _resolvedWorkerProfileId = wpId;
           }
+          _refundInfo = refund;
+          _cancellationReason = row['cancellation_reason']?.toString();
+          _isCancelled = statusStr == 'cancelled' || statusStr == 'canceled';
+          _isRejected = statusStr == 'rejected';
           if (statusStr == 'completed') {
             _currentStep = 3;
           } else if (statusStr == 'in progress') {
@@ -104,6 +118,63 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
         });
       }
     } catch (_) {}
+  }
+
+  Future<void> _openCancellationSheet() async {
+    final result = await CancelBookingSheet.show(
+      context,
+      serviceRequestId: widget.requestId,
+    );
+    if (!mounted || result == null) return;
+
+    setState(() {
+      _isCancelled = true;
+      _cancellationReason = result['reason']?.toString();
+      if (result['refund_id'] != null) {
+        _refundInfo = {
+          'refund_id': result['refund_id'],
+          'status': 'Requested',
+          'refund_amount': widget.totalPrice,
+        };
+      }
+    });
+    await _loadInitialRequestState();
+    if (!mounted) return;
+    final hasRefund = result['refund_id'] != null || _refundInfo?['refund_id'] != null;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          hasRefund
+              ? 'Booking cancelled & refund request queued for review.'
+              : 'Booking cancelled successfully.',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _submitRefundRequest() async {
+    setState(() => _isUpdating = true);
+    final res = await _customerRemote.requestBookingRefund(
+      serviceRequestId: widget.requestId,
+      reason: _cancellationReason ?? 'Customer requested refund after cancellation',
+    );
+    if (!mounted) return;
+    setState(() => _isUpdating = false);
+    if (res['success'] == true) {
+      await _loadInitialRequestState();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Refund request submitted successfully.')),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            res['error']?.toString() ?? 'Could not submit refund request.',
+          ),
+        ),
+      );
+    }
   }
 
   Future<void> _advanceStep() async {
@@ -270,8 +341,67 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
                     ),
                     const SizedBox(height: AppDimensions.paddingLarge),
 
+                    // Cancellation / Refund Status Banner
+                    if (_isCancelled || _isRejected || _refundInfo?['refund_id'] != null) ...[
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: colorScheme.errorContainer.withValues(alpha: 0.4),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: colorScheme.error.withValues(alpha: 0.4),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _isRejected
+                                  ? 'Booking Declined by Specialist'
+                                  : 'Booking Cancelled',
+                              style: AppTypography.titleSmall.copyWith(
+                                color: colorScheme.error,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            if ((_cancellationReason ?? '').isNotEmpty) ...[
+                              const SizedBox(height: 4),
+                              Text(
+                                'Reason: $_cancellationReason',
+                                style: AppTypography.caption.copyWith(
+                                  color: colorScheme.onSurface,
+                                ),
+                              ),
+                            ],
+                            if (_refundInfo?['refund_id'] != null) ...[
+                              const SizedBox(height: 6),
+                              Text(
+                                'Refund Status: ${_refundInfo!['status']} · ৳${((_refundInfo!['refund_amount'] as num?)?.toDouble() ?? widget.totalPrice).toStringAsFixed(0)}',
+                                style: AppTypography.caption.copyWith(
+                                  color: tokens.success,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ] else if ((_refundInfo?['payment_status'] == 'EscrowHeld' ||
+                                    _refundInfo?['payment_status'] == 'Completed') &&
+                                _refundInfo?['gateway_name'] != 'Cash on Completion') ...[
+                              const SizedBox(height: 8),
+                              OutlinedButton(
+                                onPressed: _isUpdating
+                                    ? null
+                                    : _submitRefundRequest,
+                                child: const Text('Submit Refund Request'),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: AppDimensions.paddingLarge),
+                    ],
+
                     // Real-Time Progression Action (Updates active service lifecycle)
-                    if (_currentStep < 3)
+                    if (!_isCancelled && !_isRejected && _currentStep < 3) ...[
                       SizedBox(
                         width: double.infinity,
                         child: OutlinedButton(
@@ -309,6 +439,24 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
                                 ),
                         ),
                       ),
+                      if (_currentStep <= 1) ...[
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          width: double.infinity,
+                          child: TextButton(
+                            onPressed: _isUpdating
+                                ? null
+                                : _openCancellationSheet,
+                            child: Text(
+                              'Cancel Booking',
+                              style: AppTypography.button.copyWith(
+                                color: colorScheme.error,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
 
                     if (_currentStep == 3) ...[
                       SizedBox(
@@ -330,6 +478,28 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
                         ),
                       ),
                     ],
+
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.pushNamed(
+                            context,
+                            AppRoutes.submitComplaint,
+                            arguments: {
+                              if (UuidUtil.isValidUuid(widget.requestId))
+                                'serviceRequestId': widget.requestId,
+                            },
+                          );
+                        },
+                        icon: const Icon(
+                          Icons.report_problem_outlined,
+                          size: 18,
+                        ),
+                        label: const Text('Report Issue / File Dispute'),
+                      ),
+                    ),
 
                     const SizedBox(height: AppDimensions.paddingLarge),
                   ],

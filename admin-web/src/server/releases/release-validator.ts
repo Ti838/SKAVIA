@@ -258,8 +258,9 @@ export function evaluatePublicUpdateState(params: {
       latestRelease: null,
       supportInfo: {
         websiteDownloadUrl,
-        helpline: '16524',
-        supportEmail: 'support@skavia.com',
+        helpline: process.env.SKAVIA_SUPPORT_HELPLINE?.trim() || '',
+        supportEmail:
+          process.env.SKAVIA_SUPPORT_EMAIL?.trim() || 'timonbiswas33@gmail.com',
       },
       checkedAt: new Date().toISOString(),
     };
@@ -318,8 +319,8 @@ export function evaluatePublicUpdateState(params: {
     },
     supportInfo: {
       websiteDownloadUrl,
-      helpline: '16524',
-      supportEmail: 'support@skavia.com',
+      helpline: process.env.SKAVIA_SUPPORT_HELPLINE?.trim() || '',
+      supportEmail: process.env.SKAVIA_SUPPORT_EMAIL?.trim() || 'timonbiswas33@gmail.com',
     },
     checkedAt: new Date().toISOString(),
   };

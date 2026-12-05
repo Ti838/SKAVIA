@@ -1,11 +1,13 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../app/config/app_config.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/services/app_language_service.dart';
 import '../../../../core/storage/local_cache_service.dart';
-import '../../../../core/utils/supabase_guard.dart';
+import '../../data/datasources/live_job_feed_datasource.dart';
 import '../../data/models/requirement_model.dart';
 import 'feed_card_actions.dart';
 import 'feed_card_body.dart';
@@ -91,27 +93,47 @@ class _JobRequirementFeedCardState extends State<JobRequirementFeedCard> {
     _commentsCount = widget.job.commentsCount;
   }
 
-  void _toggleLike() {
+  Future<void> _toggleLike() async {
+    String? uid;
+    try {
+      uid = FirebaseAuth.instance.currentUser?.uid;
+    } catch (_) {}
+    if (uid == null || uid.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please sign in to like posts.')),
+      );
+      return;
+    }
+
+    final prevLiked = _isLiked;
+    final prevCount = _likesCount;
+    final nextLiked = !prevLiked;
+    final nextCount = (prevCount + (nextLiked ? 1 : -1)).clamp(0, 1 << 30);
+
     setState(() {
-      _isLiked = !_isLiked;
-      _likesCount += _isLiked ? 1 : -1;
-      if (_likesCount < 0) _likesCount = 0;
+      _isLiked = nextLiked;
+      _likesCount = nextCount;
     });
 
-    _writeIdToggle(_likedCacheKey, widget.job.id, _isLiked);
-
-    final updated = widget.job.copyWith(
-      isLikedByMe: _isLiked,
-      likesCount: _likesCount,
-    );
-    widget.onJobUpdated?.call(updated);
-
-    final client = tryGetSupabaseClient();
-    if (client != null) {
-      final user = client.auth.currentUser;
-      if (user != null) {
-        debugPrint(
-          '[FeedCard] Recorded local like toggle for ${widget.job.id}',
+    try {
+      await LiveJobFeedDataSource().togglePostLike(
+        requirementId: widget.job.id,
+        userId: uid,
+        isLiked: nextLiked,
+      );
+      widget.onJobUpdated?.call(
+        widget.job.copyWith(isLikedByMe: nextLiked, likesCount: nextCount),
+      );
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _isLiked = prevLiked;
+          _likesCount = prevCount;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not update like. Check your connection.'),
+          ),
         );
       }
     }
@@ -144,7 +166,8 @@ class _JobRequirementFeedCardState extends State<JobRequirementFeedCard> {
   }
 
   void _sharePost() {
-    final link = 'https://skavia.app/jobs/${widget.job.id}';
+    final link =
+        '${AppConfig.releaseApiBaseUrl.replaceAll(RegExp(r'/+$'), '')}/worker-console?req=${widget.job.id}';
     Clipboard.setData(ClipboardData(text: link));
     final isBn = AppLanguageService.isBengali;
     ScaffoldMessenger.of(context).showSnackBar(
