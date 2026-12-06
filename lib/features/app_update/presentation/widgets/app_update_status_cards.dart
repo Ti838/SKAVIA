@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/constants/app_assets.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../data/models/app_release_model.dart';
@@ -21,90 +22,296 @@ class AppUpdateSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final tokens = context.skavia;
+    final isBn = context.isBengali;
     final eval = evaluation;
+    final release = eval?.latestRelease;
+    final status = eval?.status;
 
-    return AppCard(
-      padding: const EdgeInsets.all(18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    final bool isErrorState =
+        status == AppUpdateAvailability.networkUnavailable ||
+        status == AppUpdateAvailability.invalidMetadata;
+    final bool isUpToDate =
+        status == AppUpdateAvailability.upToDate ||
+        status == AppUpdateAvailability.noPublishedRelease;
+
+    final List<Color> gradientColors = isBlocking
+        ? const [Color(0xFF991B1B), Color(0xFFDC2626), Color(0xFFEA580C)]
+        : isUpToDate
+        ? const [Color(0xFF065F46), Color(0xFF0D9488), Color(0xFF0EA5E9)]
+        : isErrorState
+        ? const [Color(0xFF334155), Color(0xFF475569), Color(0xFF64748B)]
+        : const [Color(0xFF001F5C), Color(0xFF003399), Color(0xFF1D6CE0)];
+
+    final String statusChip = _statusChipFor(
+      eval,
+      phase,
+      isBlocking,
+      isBn,
+    );
+
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: gradientColors,
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: gradientColors.first.withValues(alpha: 0.28),
+            blurRadius: 22,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Stack(
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: (isBlocking ? AppColors.errorRed : tokens.brandAccent)
-                      .withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(
-                  isBlocking
-                      ? Icons.security_update_warning_rounded
-                      : Icons.system_update_rounded,
-                  color: isBlocking ? AppColors.errorRed : tokens.brandAccent,
-                  size: 28,
-                ),
+          Positioned(
+            right: -28,
+            top: -28,
+            child: Container(
+              width: 128,
+              height: 128,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withValues(alpha: 0.08),
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            ),
+          ),
+          Positioned(
+            left: -20,
+            bottom: -36,
+            child: Container(
+              width: 100,
+              height: 100,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withValues(alpha: 0.06),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 10,
+                  runSpacing: 8,
                   children: [
-                    Text(
-                      _headlineFor(eval, phase),
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        color: colorScheme.onSurface,
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.24),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            isBlocking
+                                ? Icons.shield_outlined
+                                : isUpToDate
+                                ? Icons.verified_rounded
+                                : Icons.auto_awesome_rounded,
+                            size: 13,
+                            color: Colors.white,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            statusChip,
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      eval != null
-                          ? 'Installed: v${eval.installedVersion} (Build #${eval.installedBuild})'
-                          : 'Checking installed SKAVIA version...',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: colorScheme.onSurfaceVariant,
+                    Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Image.asset(
+                        AppAssets.emblem,
+                        width: 22,
+                        height: 22,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, _, _) => Icon(
+                          isBlocking
+                              ? Icons.security_update_warning_rounded
+                              : Icons.system_update_rounded,
+                          color: gradientColors[1],
+                          size: 20,
+                        ),
                       ),
                     ),
                   ],
                 ),
-              ),
-            ],
-          ),
-          if (isBlocking && eval != null) ...[
-            const SizedBox(height: 14),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.errorRed.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: AppColors.errorRed.withValues(alpha: 0.35),
+                const SizedBox(height: 16),
+                Text(
+                  _headlineFor(eval, phase),
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white,
+                    letterSpacing: -0.3,
+                    height: 1.2,
+                  ),
                 ),
-              ),
-              child: Text(
-                eval.status == AppUpdateAvailability.unsupportedInstalledBuild
-                    ? 'Build #${eval.installedBuild} is no longer supported. Updating preserves your account, bookings, and data seamlessly.'
-                    : eval.installedBuildSuspended &&
-                          eval.installedSuspensionReason != null
-                    ? eval.installedSuspensionReason!
-                    : 'This critical release is required before continuing.',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  color: colorScheme.onSurface,
-                  height: 1.4,
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.22),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        eval != null
+                            ? 'Installed: v${eval.installedVersion} (#${eval.installedBuild})'
+                            : (isBn
+                                  ? 'সংস্করণ যাচাই হচ্ছে...'
+                                  : 'Checking installed SKAVIA version...'),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white.withValues(alpha: 0.92),
+                        ),
+                      ),
+                    ),
+                    if (release != null && (eval?.updateAvailable ?? false))
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.arrow_forward_rounded,
+                              size: 13,
+                              color: gradientColors[1],
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              'v${release.versionName} (#${release.buildNumber})',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                color: gradientColors[1],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
                 ),
-              ),
+                if (isBlocking && eval != null) ...[
+                  const SizedBox(height: 14),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.24),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.22),
+                      ),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(
+                          Icons.info_outline_rounded,
+                          size: 18,
+                          color: Colors.white,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            eval.status ==
+                                    AppUpdateAvailability
+                                        .unsupportedInstalledBuild
+                                ? (isBn
+                                      ? 'Build #${eval.installedBuild} আর সমর্থিত নয়। আপডেট করলে আপনার অ্যাকাউন্ট, বুকিং ও সকল তথ্য সুরক্ষিত থাকবে।'
+                                      : 'Build #${eval.installedBuild} is no longer supported. Updating preserves your account, bookings, and data seamlessly.')
+                                : eval.installedBuildSuspended &&
+                                      eval.installedSuspensionReason != null
+                                ? eval.installedSuspensionReason!
+                                : (isBn
+                                      ? 'অ্যাপটি নিরাপদ ও সঠিকভাবে ব্যবহার করতে এই গুরুত্বপূর্ণ আপডেটটি ইনস্টল করা আবশ্যক।'
+                                      : 'This critical release is required before continuing. Your signed-in account stays preserved.'),
+                            style: TextStyle(
+                              fontSize: 12.2,
+                              color: Colors.white.withValues(alpha: 0.95),
+                              height: 1.4,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
             ),
-          ],
+          ),
         ],
       ),
     );
+  }
+
+  static String _statusChipFor(
+    AppUpdateEvaluation? eval,
+    AppUpdatePhase phase,
+    bool isBlocking,
+    bool isBn,
+  ) {
+    if (phase == AppUpdatePhase.checking) {
+      return isBn ? 'চেক করা হচ্ছে' : 'CHECKING RELEASE';
+    }
+    if (phase == AppUpdatePhase.downloading) {
+      return isBn ? 'ডাউনলোড হচ্ছে' : 'DOWNLOADING';
+    }
+    if (phase == AppUpdatePhase.verifying) {
+      return isBn ? 'নিরাপত্তা যাচাই' : 'VERIFYING SHA-256';
+    }
+    if (isBlocking) {
+      return isBn ? 'বাধ্যতামূলক আপডেট' : 'CRITICAL UPDATE';
+    }
+    if (eval?.status == AppUpdateAvailability.optionalUpdate) {
+      return isBn ? 'নতুন সংস্করণ প্রস্তুত' : 'UPDATE AVAILABLE';
+    }
+    if (eval?.status == AppUpdateAvailability.upToDate) {
+      return isBn ? 'সর্বশেষ সংস্করণ' : 'UP TO DATE';
+    }
+    return isBn ? 'SKAVIA ওটিএ' : 'SKAVIA OTA RELEASE';
   }
 
   static String _headlineFor(AppUpdateEvaluation? eval, AppUpdatePhase phase) {
@@ -141,28 +348,64 @@ class AppUpdateStatusInfoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final isOffline =
+        evaluation.status == AppUpdateAvailability.networkUnavailable;
+    final isUpToDate = evaluation.status == AppUpdateAvailability.upToDate;
+
     return AppCard(
-      padding: const EdgeInsets.all(16),
-      child: Column(
+      padding: const EdgeInsets.all(18),
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            _statusSubtitle(evaluation),
-            style: TextStyle(
-              fontSize: 13,
-              color: colorScheme.onSurfaceVariant,
-              height: 1.45,
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: (isUpToDate
+                      ? AppColors.success
+                      : isOffline
+                      ? AppColors.warning
+                      : colorScheme.primary)
+                  .withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(
+              isUpToDate
+                  ? Icons.check_circle_outline_rounded
+                  : isOffline
+                  ? Icons.wifi_off_rounded
+                  : Icons.info_outline_rounded,
+              size: 20,
+              color: isUpToDate
+                  ? AppColors.success
+                  : isOffline
+                  ? AppColors.warning
+                  : colorScheme.primary,
             ),
           ),
-          if (evaluation.status == AppUpdateAvailability.networkUnavailable &&
-              !isBusy) ...[
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh_rounded, size: 18),
-              label: const Text('Retry Connection'),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _statusSubtitle(evaluation),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: colorScheme.onSurfaceVariant,
+                    height: 1.45,
+                  ),
+                ),
+                if (isOffline && !isBusy) ...[
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: onRetry,
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    label: const Text('Retry Connection'),
+                  ),
+                ],
+              ],
             ),
-          ],
+          ),
         ],
       ),
     );
@@ -172,10 +415,16 @@ class AppUpdateStatusInfoCard extends StatelessWidget {
     return switch (eval.status) {
       AppUpdateAvailability.upToDate =>
         'You are running the latest verified SKAVIA Android build.',
-      AppUpdateAvailability.noPublishedRelease => 'No newer Android release has been published on your release channel yet.',
-      AppUpdateAvailability.networkUnavailable => eval.errorMessage ?? 'Could not reach SKAVIA release servers right now. You can continue using the app normally and retry when online.',
-      AppUpdateAvailability.unconfigured => 'This development build does not define SKAVIA_WEB_ORIGIN. Pass --dart-define=SKAVIA_WEB_ORIGIN=<url> when building, or download updates directly from the official SKAVIA website.',
-      AppUpdateAvailability.invalidMetadata => eval.errorMessage ?? 'Server returned incomplete or invalid release metadata. Safety checks aborted this update prompt.',
+      AppUpdateAvailability.noPublishedRelease =>
+        'No newer Android release has been published on your release channel yet.',
+      AppUpdateAvailability.networkUnavailable =>
+        eval.errorMessage ??
+            'Could not reach SKAVIA release servers right now. You can continue using the app normally and retry when online.',
+      AppUpdateAvailability.unconfigured =>
+        'This development build does not define SKAVIA_WEB_ORIGIN. Pass --dart-define=SKAVIA_WEB_ORIGIN=<url> when building, or download updates directly from the official SKAVIA website.',
+      AppUpdateAvailability.invalidMetadata =>
+        eval.errorMessage ??
+            'Server returned incomplete or invalid release metadata. Safety checks aborted this update prompt.',
       _ => '',
     };
   }
@@ -214,37 +463,126 @@ class AppUpdateSupportGuidanceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final tokens = context.skavia;
+    final isBn = context.isBengali;
     final helpline = supportInfo?.helpline.trim() ?? '';
     final email = (supportInfo?.supportEmail.trim().isNotEmpty == true)
         ? supportInfo!.supportEmail.trim()
         : 'timonbiswas33@gmail.com';
     final websiteUrl = supportInfo?.websiteDownloadUrl;
 
+    final steps = [
+      (
+        '01',
+        isBn ? 'ডাউনলোড ও SHA-256 যাচাই' : 'Download & SHA-256 Verify',
+        isBn
+            ? 'অফিসিয়াল স্বাক্ষরিত APK ফাইল নিরাপদ অ্যাপ স্টোরেজে সংরক্ষিত ও যাচাই হবে।'
+            : 'Saves the signed official APK safely and verifies cryptographic checksum.',
+      ),
+      (
+        '02',
+        isBn ? 'একবার অনুমতি দিন (প্রয়োজনে)' : 'One-Time Install Permission',
+        isBn
+            ? 'Android চাইলে শুধুমাত্র একবার SKAVIA-র জন্য "Allow from this source" চালু করুন।'
+            : 'If prompted once by Android, enable "Allow from this source" for SKAVIA.',
+      ),
+      (
+        '03',
+        isBn ? 'তথ্য অক্ষুণ্ণ রেখে আপগ্রেড' : 'Seamless In-Place Upgrade',
+        isBn
+            ? 'Update বাটনে ট্যাপ করুন—আপনার অ্যাকাউন্ট, বুকিং ও লগইন সেশন অটুট থাকবে।'
+            : 'Tap Update in Android installer — your account and session remain signed in.',
+      ),
+    ];
+
     return AppCard(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Install Guidance & Emergency Support',
-            style: TextStyle(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w800,
-              color: colorScheme.onSurface,
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: tokens.brandAccent.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  Icons.install_mobile_rounded,
+                  size: 18,
+                  color: tokens.brandAccent,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  isBn
+                      ? 'দ্রুত ইনস্টল নির্দেশিকা ও সহায়তা'
+                      : 'Install Guidance & Upgrade Support',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: colorScheme.onSurface,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          ...steps.map(
+            (step) => Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 26,
+                    height: 26,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: tokens.brandAccent.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      step.$1,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: tokens.brandAccent,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          step.$2,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: colorScheme.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          step.$3,
+                          style: TextStyle(
+                            fontSize: 11.8,
+                            color: colorScheme.onSurfaceVariant,
+                            height: 1.38,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: 6),
-          Text(
-            '1. Tap Download & Verify to save the official APK into protected app storage.\n'
-            '2. If Android asks for permission once, enable "Allow from this source" for SKAVIA.\n'
-            '3. Confirm Update in the Android installer — your account and session stay signed in.',
-            style: TextStyle(
-              fontSize: 12,
-              color: colorScheme.onSurfaceVariant,
-              height: 1.45,
-            ),
-          ),
-          const SizedBox(height: 12),
+          Divider(color: tokens.subtleBorder, height: 18),
           Wrap(
             spacing: 8,
             runSpacing: 8,
