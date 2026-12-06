@@ -199,7 +199,9 @@ class QuickBookingSheet extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          'Starting Rate: ৳ ${startingRate.toStringAsFixed(0)} • $currentLocationZone',
+                          startingRate > 0
+                              ? 'Starting Rate: ৳ ${startingRate.toStringAsFixed(0)} • $currentLocationZone'
+                              : 'Custom Quote • $currentLocationZone',
                           style: const TextStyle(
                             fontSize: 12,
                             color: AppColors.primarySky,
@@ -288,14 +290,14 @@ class QuickBookingSheet extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Estimated Dispatch Time',
+                            'Dispatch Availability',
                             style: TextStyle(
                               fontSize: 11,
                               color: colorScheme.onSurfaceVariant,
                             ),
                           ),
                           Text(
-                            'Immediate • Within 30-45 mins in $currentLocationZone',
+                            'Scheduled or nearest verified specialist in $currentLocationZone',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w800,

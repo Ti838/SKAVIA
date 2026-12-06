@@ -8,11 +8,13 @@ import '../../../../core/storage/local_cache_service.dart';
 import '../../../../core/storage/secure_storage_service.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../navigation/data/repositories/dashboard_repository.dart';
+import '../../../navigation/presentation/widgets/legal_policies_sheet.dart';
 import '../../../profile/presentation/controllers/profile_controller.dart';
 import '../../data/datasources/auth_remote_datasource.dart';
 import '../controllers/auth_controller.dart';
 import '../widgets/auth_header_widget.dart';
 import '../widgets/email_login_form.dart';
+import '../widgets/email_otp_login_form.dart';
 import '../widgets/forgot_password_modal_sheet.dart';
 import '../widgets/login_method_toggle.dart';
 import '../widgets/phone_login_form.dart';
@@ -135,6 +137,39 @@ class _LoginScreenState extends State<LoginScreen> {
           'phoneNumber': formattedPhone,
           'email': AuthRemoteDataSource.latestTargetEmail,
           'deliveryChannel': AuthRemoteDataSource.latestDeliveryChannel,
+          'verificationId': _authController.verificationId,
+          'isLogin': true,
+        },
+      );
+    } else if (_authController.errorMessage != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(_authController.errorMessage!),
+          backgroundColor: AppColors.error,
+        ),
+      );
+    }
+  }
+
+  Future<void> _handleEmailOtpSend() async {
+    if (!_formKey.currentState!.validate()) return;
+    final trimmedEmail = _emailController.text.trim();
+    final emailError = Validators.email(trimmedEmail);
+    if (emailError != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(emailError), backgroundColor: AppColors.error),
+      );
+      return;
+    }
+
+    final success = await _authController.sendEmailOtp(trimmedEmail);
+    if (!mounted) return;
+    if (success) {
+      Navigator.of(context).pushNamed(
+        AppRoutes.otpVerification,
+        arguments: {
+          'email': trimmedEmail,
+          'deliveryChannel': 'email',
           'verificationId': _authController.verificationId,
           'isLogin': true,
         },
@@ -317,6 +352,12 @@ class _LoginScreenState extends State<LoginScreen> {
                               authController: _authController,
                               onLogin: _handleLogin,
                             )
+                          : _selectedMethodIndex == 1
+                          ? EmailOtpLoginForm(
+                              emailController: _emailController,
+                              authController: _authController,
+                              onSendOtp: _handleEmailOtpSend,
+                            )
                           : PhoneLoginForm(
                               phoneController: _phoneController,
                               emailController: _otpEmailController,
@@ -361,6 +402,44 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ),
                         ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          context.isBengali
+                              ? 'চালিয়ে যাওয়ার মাধ্যমে আপনি আমাদের '
+                              : 'By continuing, you agree to our ',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        GestureDetector(
+                          onTap: () => LegalPoliciesSheet.show(context),
+                          child: Text(
+                            context.isBengali
+                                ? 'শর্তাবলী ও গোপনীয়তা নীতি'
+                                : 'Terms & Privacy Policy',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: skavia.brandAccent,
+                              decoration: TextDecoration.underline,
+                            ),
+                          ),
+                        ),
+                        if (context.isBengali)
+                          Text(
+                            ' মেনে নিচ্ছেন।',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
                       ],
                     ),
                     const SizedBox(height: 12),

@@ -14,6 +14,8 @@ import { CinematicAtmosphereCanvas } from './CinematicAtmosphereCanvas';
 import { CinematicStoryModal } from './CinematicStoryModal';
 import { HeroAtmosphere } from './components/HeroAtmosphere';
 import { SakugaButton, SakugaLink } from '@/components/sakuga';
+import type { PublicLiveSnapshot } from '@/server/public/public-live-snapshot';
+import type { PublicServiceDetail } from './services-catalog-data';
 import {
   getBusinessHighlights,
   getIndividualHighlights,
@@ -22,7 +24,13 @@ import {
   type WorkflowTab,
 } from './public-site-data';
 
-export function HeroSection({ t: theme }: { t: PublicThemeTokens }) {
+export function HeroSection({
+  t: theme,
+  stats,
+}: {
+  t: PublicThemeTokens;
+  stats?: PublicLiveSnapshot['stats'];
+}) {
   const [isStoryOpen, setIsStoryOpen] = useState(false);
 
   const branches = [
@@ -119,14 +127,16 @@ export function HeroSection({ t: theme }: { t: PublicThemeTokens }) {
 
 
 
-        {/* Linear/Stripe-style Trust Metric Strip */}
+        {/* Live Platform Trust Metric Strip */}
         <div className="mt-16 pt-8 border-t border-slate-200 dark:border-slate-800/80 grid grid-cols-2 lg:grid-cols-4 gap-6 text-center">
           <div className="space-y-1">
             <p className="font-heading font-extrabold text-2xl sm:text-3xl text-[#003399] dark:text-[#3898EC]">
-              8 Branches
+              {stats?.branchesCount ?? 8} Branches
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              One Accountable Enterprise
+              {(stats?.servicesCount ?? 0) > 0
+                ? `${stats?.servicesCount} Live Trade Packages`
+                : 'One Accountable Enterprise'}
             </p>
           </div>
           <div className="space-y-1">
@@ -139,15 +149,19 @@ export function HeroSection({ t: theme }: { t: PublicThemeTokens }) {
           </div>
           <div className="space-y-1">
             <p className="font-heading font-extrabold text-2xl sm:text-3xl text-amber-500 dark:text-amber-400">
-              85/15 Escrow
+              {stats?.workerSharePercent ?? 85}/{stats?.platformFeePercent ?? 15} Escrow
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Settlement on Customer Sign-Off
+              {(stats?.completedJobsCount ?? 0) > 0
+                ? `${stats?.completedJobsCount} Completed Jobs Verified`
+                : 'Settlement on Customer Sign-Off'}
             </p>
           </div>
           <div className="space-y-1">
             <p className="font-heading font-extrabold text-2xl sm:text-3xl text-indigo-600 dark:text-indigo-400">
-              100% NID
+              {(stats?.verifiedSpecialistsCount ?? 0) > 0
+                ? `${stats?.verifiedSpecialistsCount} Verified`
+                : '100% NID'}
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               Pre-Vetted Skilled Workforce
@@ -162,12 +176,19 @@ export function HeroSection({ t: theme }: { t: PublicThemeTokens }) {
 export function BranchesSection({
   selectedBranchCode,
   onSelectBranch,
+  liveServices = [],
 }: {
   t: PublicThemeTokens;
   selectedBranchCode: string;
   onSelectBranch: (code: string) => void;
+  liveServices?: PublicServiceDetail[];
 }) {
   const branches = getSpecializationBranches(false);
+  const serviceCountByBranch = liveServices.reduce<Record<string, number>>((acc, s) => {
+    acc[s.branchCode] = (acc[s.branchCode] ?? 0) + 1;
+    return acc;
+  }, {});
+  void serviceCountByBranch;
 
   return (
     <section id="branches" className="py-16 sm:py-24 border-t border-b border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-[#070A11] transition-colors scroll-mt-20">

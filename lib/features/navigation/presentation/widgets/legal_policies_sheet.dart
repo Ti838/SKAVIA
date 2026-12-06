@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../app/config/app_config.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/services/app_language_service.dart';
 
 /// Modal bottom sheet displaying verified legal terms, privacy policies, fee schedules, and escrow rules.
@@ -146,6 +149,51 @@ class LegalPoliciesSheet extends StatelessWidget {
                   details: isBn
                       ? '• কাজ শুরুর পূর্বে কোনো অর্থ কারিগরের নিকট হস্তান্তর হয় না।\n• গ্রাহক কাজ পরিদর্শন করে ৪-ডিজিটের গোপন ওটিপি প্রদানের পরেই অর্থ রিলিজ হয়।\n• কাজ শুরুর আগে বাতিল করলে শতভাগ অর্থ ফেরতযোগ্য।'
                       : '• Funds are never released to workers prior to physical inspection.\n• Client must verify work and provide the 4-digit secret Job OTP to release payout.\n• Free cancellation before technician dispatch; fair dispute mediation via admin support.',
+                ),
+                const SizedBox(height: 12),
+                _buildPolicyCard(
+                  context,
+                  icon: Icons.balance_rounded,
+                  title: isBn
+                      ? 'আইনগত এখতিয়ার ও যোগাযোগ (Governing Law)'
+                      : 'Governing Law & Contact',
+                  subtitle: isBn
+                      ? 'সর্বশেষ হালনাগাদ: ডিসেম্বর ২০২৬ • ঢাকা, বাংলাদেশ'
+                      : 'Effective Date: December 2026 • Dhaka, Bangladesh',
+                  details: isBn
+                      ? '• এই শর্তাবলী গণপ্রজাতন্ত্রী বাংলাদেশের প্রচলিত আইন দ্বারা পরিচালিত হবে।\n• যেকোনো প্রশ্ন, অ্যাকাউন্ট মুছে ফেলা বা আইনি সহায়তার জন্য যোগাযোগ করুন: ${AppConstants.supportEmail}'
+                      : '• Governed by the laws of the People\'s Republic of Bangladesh (Dhaka jurisdiction).\n• For privacy inquiries, data deletion, or legal support, contact ${AppConstants.supportEmail}.',
+                ),
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () => launchUrl(
+                        Uri.parse('${AppConfig.releaseApiBaseUrl}/terms'),
+                        mode: LaunchMode.externalApplication,
+                      ),
+                      icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                      label: Text(
+                        isBn
+                            ? 'পূর্ণ শর্তাবলী (ওয়েব)'
+                            : 'Full Terms on Web',
+                      ),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => launchUrl(
+                        Uri.parse('${AppConfig.releaseApiBaseUrl}/privacy'),
+                        mode: LaunchMode.externalApplication,
+                      ),
+                      icon: const Icon(Icons.privacy_tip_outlined, size: 16),
+                      label: Text(
+                        isBn
+                            ? 'পূর্ণ গোপনীয়তা নীতি (ওয়েব)'
+                            : 'Full Privacy Policy on Web',
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),

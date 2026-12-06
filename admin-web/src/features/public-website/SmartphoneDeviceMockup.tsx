@@ -190,12 +190,12 @@ export function SmartphoneDeviceMockup({
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
                           <p className="font-semibold text-xs truncate">
-                            Md. Rafiqul Islam
+                            Assigned HVAC Specialist
                           </p>
                           <ShieldCheck className="h-3 w-3 text-emerald-500 shrink-0" />
                         </div>
                         <p className="text-[10px] text-slate-500 dark:text-slate-400">
-                          Certified HVAC Specialist &middot; ★ 4.95
+                          Interactive Sample &middot; NID Verified
                         </p>
                       </div>
                     </div>
@@ -207,11 +207,11 @@ export function SmartphoneDeviceMockup({
                     >
                       <div className="flex items-center gap-1 text-slate-600 dark:text-slate-300">
                         <MapPin className="h-3 w-3 text-blue-500 shrink-0" />
-                        <span className="truncate">0.8 km away</span>
+                        <span className="truncate">Dhaka Zone Dispatch</span>
                       </div>
                       <div className="flex items-center gap-1 text-slate-600 dark:text-slate-300">
                         <Clock className="h-3 w-3 text-blue-500 shrink-0" />
-                        <span>ETA: 14 mins</span>
+                        <span>Sample Preview</span>
                       </div>
                     </div>
                   </div>
@@ -280,24 +280,24 @@ export function SmartphoneDeviceMockup({
                     <div className="flex items-center justify-between">
                       <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                        Online &amp; Active
+                        Sample Worker View
                       </span>
                       <span className="text-[9px] font-mono-code text-slate-400">
-                        NID: Verified ★ 4.95
+                        NID Verified Flow
                       </span>
                     </div>
 
                     <div className="grid grid-cols-2 gap-2 text-center pt-1 border-t border-slate-100 dark:border-white/[0.05]">
                       <div>
-                        <p className="text-[9px] text-slate-500">Today&apos;s Earnings</p>
+                        <p className="text-[9px] text-slate-500">Escrow Share</p>
                         <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400 font-mono-code">
-                          ৳ 3,450
+                          85% Payout
                         </p>
                       </div>
                       <div>
-                        <p className="text-[9px] text-slate-500">Completed Jobs</p>
+                        <p className="text-[9px] text-slate-500">Arrival Gate</p>
                         <p className="text-xs font-bold text-[#003399] dark:text-[#3898EC] font-mono-code">
-                          3
+                          4-Digit OTP
                         </p>
                       </div>
                     </div>
@@ -313,10 +313,10 @@ export function SmartphoneDeviceMockup({
                   >
                     <div className="flex items-center justify-between">
                       <span className="inline-flex items-center gap-1 rounded bg-amber-500/15 border border-amber-500/30 px-1.5 py-0.2 text-[9.5px] font-semibold text-amber-600 dark:text-amber-400">
-                        Urgent Dispatch
+                        Sample Job Request
                       </span>
                       <span className="text-[10px] font-mono-code text-slate-500">
-                        1.2 km away
+                        Local Zone
                       </span>
                     </div>
 
@@ -326,13 +326,13 @@ export function SmartphoneDeviceMockup({
                       </h4>
                       <p className="text-[10px] text-slate-500 dark:text-slate-400 flex items-center gap-1 mt-0.5">
                         <MapPin className="h-3 w-3 text-red-500 shrink-0" />
-                        <span className="truncate">Bashundhara R/A, Block C</span>
+                        <span className="truncate">Dhaka Service Zone</span>
                       </p>
                     </div>
 
                     <div className="flex items-center justify-between text-[10px] font-semibold pt-1 border-t border-slate-100 dark:border-white/[0.05]">
-                      <span className="text-slate-600 dark:text-slate-300">Net Worker Payout:</span>
-                      <span className="text-emerald-600 dark:text-emerald-400 font-mono-code">৳ 1,620</span>
+                      <span className="text-slate-600 dark:text-slate-300">Example Split:</span>
+                      <span className="text-emerald-600 dark:text-emerald-400 font-mono-code">85% Worker / 15% Fee</span>
                     </div>
 
                     <div className="grid grid-cols-2 gap-1.5 pt-1">

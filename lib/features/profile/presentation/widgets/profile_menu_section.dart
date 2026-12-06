@@ -272,8 +272,8 @@ class ProfileMenuSection extends StatelessWidget {
           icon: Icons.phone_in_talk_outlined,
           title: l10n.homeHelpline,
           subtitle: isBn
-              ? 'জরুরি ডিসপ্যাচ সাপোর্ট হটলাইন'
-              : 'Emergency dispatch support hotline',
+              ? 'ইন-অ্যাপ টিকেট ও ইমেইল ডিসপ্যাচ সাপোর্ট'
+              : 'In-app ticket & email dispatch support',
           onTap: onCallHelpline,
         ),
         const SizedBox(height: 8),
@@ -282,8 +282,8 @@ class ProfileMenuSection extends StatelessWidget {
           icon: Icons.info_outline_rounded,
           title: l10n.profileAboutSkavia,
           subtitle: isBn
-              ? 'প্ল্যাটফর্ম সংস্করণ ও ৯টি ট্রেড স্পেশালাইজেশন'
-              : 'Platform version & 9 specialization branches',
+              ? 'প্ল্যাটফর্ম সংস্করণ ও ৮টি ট্রেড স্পেশালাইজেশন'
+              : 'Platform version & 8 specialization branches',
           onTap: () => Navigator.pushNamed(context, AppRoutes.aboutSkavia),
         ),
         if (currentMode == AppRoleMode.worker) ...[

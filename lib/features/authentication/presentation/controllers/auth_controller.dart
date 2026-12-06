@@ -285,6 +285,45 @@ class AuthController extends ChangeNotifier {
     );
   }
 
+  /// Send 6-digit login OTP directly to an email inbox via Brevo/SMTP
+  Future<bool> sendEmailOtp(String email) async {
+    _setLoading(true);
+    _setError(null);
+    final completer = Completer<bool>();
+
+    try {
+      await _dataSource.sendEmailOtp(
+        email: email,
+        onCodeSent: (verificationId) {
+          _verificationId = verificationId;
+          _globalVerificationId = verificationId;
+          _setLoading(false);
+          if (!completer.isCompleted) completer.complete(true);
+        },
+        onVerificationFailed: (e) {
+          _setError(e.message ?? 'Failed to send email verification code.');
+          _setLoading(false);
+          if (!completer.isCompleted) completer.complete(false);
+        },
+      );
+    } catch (e) {
+      _setError(e.toString());
+      _setLoading(false);
+      if (!completer.isCompleted) completer.complete(false);
+    }
+
+    return completer.future.timeout(
+      const Duration(seconds: 30),
+      onTimeout: () {
+        _setLoading(false);
+        _setError(
+          'Email OTP request timed out. Please check your internet connection.',
+        );
+        return false;
+      },
+    );
+  }
+
   /// Verify 6-digit SMS/Email code
   Future<bool> verifyPhoneOtp(
     String smsCode, {

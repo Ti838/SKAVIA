@@ -1,12 +1,12 @@
 {
-  "versionName": "1.0.3",
-  "buildNumber": 4,
+  "versionName": "1.0.4",
+  "buildNumber": 5,
   "channel": "stable",
   "apkUrl": "https://skavia-bd.vercel.app/downloads/skavia-latest.apk",
   "latestApkUrl": "https://skavia-bd.vercel.app/downloads/skavia-latest.apk",
   "fileName": "skavia-latest.apk",
-  "fileSizeBytes": 47919680,
-  "sha256Checksum": "91c52f941f59addb12810ddbab181c389b56d6f22deebdb2428baf04053c8b08",
-  "deployedAt": "2026-12-05T18:15:00Z",
-  "releaseNotes": "- SKAVIA v1.0.3 official universal & ABI-split production release\n- Fixed Google Sign-In + Firebase-to-Supabase Third-Party Auth JWT role & profile sync\n- Includes updated release SHA-1 google-services.json, live AI Copilot, SSLCommerz checkout & FCM push"
+  "fileSizeBytes": 47985534,
+  "sha256Checksum": "42c298d32b8137c135bbf30e50f989ce1303af2aebac52516ab7fe0a3547b3ca",
+  "deployedAt": "2026-12-06T06:16:00Z",
+  "releaseNotes": "- SKAVIA v1.0.4 official universal & ABI-split production release\n- Full Email OTP passwordless login, signup Terms & Privacy Policy enforcement, and bilingual legal sheet\n- Honest live-aligned onboarding banners, pricing labels, and live Supabase catalog sync"
 }

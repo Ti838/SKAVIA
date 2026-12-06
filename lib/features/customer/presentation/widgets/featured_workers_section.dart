@@ -275,7 +275,7 @@ class _FeaturedWorkersSectionState extends State<FeaturedWorkersSection> {
               'location': location.isNotEmpty ? location : 'Dhaka, Bangladesh',
               'hourlyRate': expectedRate > 0
                   ? '৳ ${expectedRate.toStringAsFixed(0)}/hr'
-                  : '৳ 0/hr',
+                  : 'Rate on Request',
               'avatarUrl': avatarUrl,
               'isVerified': isVerified,
             },

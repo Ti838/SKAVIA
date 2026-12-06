@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../shared/motion/sakuga_checkbox.dart';
+import '../../../navigation/presentation/widgets/legal_policies_sheet.dart';
 
 /// Terms of Service and Privacy Policy acceptance checkbox row with legal modals.
 class AuthTermsCheckbox extends StatelessWidget {
@@ -16,25 +17,8 @@ class AuthTermsCheckbox extends StatelessWidget {
     required this.onChanged,
   });
 
-  void _showLegalDialog(BuildContext context, String title, String content) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-        content: SingleChildScrollView(
-          child: Text(
-            content,
-            style: const TextStyle(fontSize: 13, height: 1.5),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
-    );
+  void _openLegalPolicies(BuildContext context) {
+    LegalPoliciesSheet.show(context);
   }
 
   @override
@@ -71,13 +55,7 @@ class AuthTermsCheckbox extends StatelessWidget {
                     ),
                   ),
                   GestureDetector(
-                    onTap: () => _showLegalDialog(
-                      context,
-                      isBn ? 'সেবার শর্তাবলী' : 'Terms of Service',
-                      isBn
-                          ? 'SKAVIA ব্যবহার করার মাধ্যমে আপনি আমাদের প্ল্যাটফর্ম সেবার শর্তাবলী, এসক্রো নিয়মাবলী এবং কর্মক্ষেত্রের মান মেনে চলতে সম্মত হচ্ছেন।'
-                          : 'By accessing or using SKAVIA, you agree to be bound by our platform service terms, verified operational procedures, escrow rules, and workplace safety standards.',
-                    ),
+                    onTap: () => _openLegalPolicies(context),
                     child: Text(
                       isBn ? 'সেবার শর্তাবলী' : 'Terms of Service',
                       style: TextStyle(
@@ -98,13 +76,7 @@ class AuthTermsCheckbox extends StatelessWidget {
                     ),
                   ),
                   GestureDetector(
-                    onTap: () => _showLegalDialog(
-                      context,
-                      isBn ? 'গোপনীয়তা নীতি' : 'Privacy Policy',
-                      isBn
-                          ? 'SKAVIA আপনার ব্যক্তিগত তথ্য ডেটা সুরক্ষা আইন ও ক্রিপ্টোগ্রাফিক সুরক্ষা অনুযায়ী নিরাপদে সংরক্ষণ করে।'
-                          : 'SKAVIA collects and protects your personal data in accordance with our national data protection obligations and cryptographic access security rules.',
-                    ),
+                    onTap: () => _openLegalPolicies(context),
                     child: Text(
                       isBn ? 'গোপনীয়তা নীতি' : 'Privacy Policy',
                       style: TextStyle(

@@ -124,7 +124,7 @@ class ProfileCompletionEngine {
           key: 'date_of_birth',
           label: 'Date of Birth',
           weight: 15,
-          reason: 'Receive annual birthday discounts and membership gifts',
+          reason: 'Receive celebratory birthday notifications and membership milestones',
           actionRoute: AppRoutes.editDetailedProfile,
         ),
       );

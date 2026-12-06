@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import type { PublicLiveSnapshot } from '@/server/public/public-live-snapshot';
 import {
   INITIAL_DISTRIBUTION,
   type DistributionInfo,
@@ -21,8 +22,10 @@ import { PublicPageShell } from './components/PublicPageShell';
 
 export function PublicWebsiteScreen({
   initialDistribution = INITIAL_DISTRIBUTION,
+  liveSnapshot,
 }: {
   initialDistribution?: DistributionInfo;
+  liveSnapshot?: PublicLiveSnapshot;
 }) {
   const [activeTab, setActiveTab] = useState<WorkflowTab>('requirement');
   const [selectedBranchCode, setSelectedBranchCode] = useState<string>('HOME');
@@ -33,11 +36,12 @@ export function PublicWebsiteScreen({
     <PublicPageShell>
       {(t) => (
         <>
-          <HeroSection t={t} />
+          <HeroSection t={t} stats={liveSnapshot?.stats} />
           <BranchesSection
             t={t}
             selectedBranchCode={selectedBranchCode}
             onSelectBranch={setSelectedBranchCode}
+            liveServices={liveSnapshot?.services}
           />
           <WorkflowSection t={t} activeTab={activeTab} onSelectTab={setActiveTab} />
           <SolutionsSection t={t} />
@@ -47,6 +51,8 @@ export function PublicWebsiteScreen({
             t={t}
             openFaq={openFaq}
             onToggleFaq={(idx) => setOpenFaq((prev) => (prev === idx ? null : idx))}
+            supportEmail={liveSnapshot?.supportEmail}
+            supportHelplineConfigured={liveSnapshot?.supportHelplineConfigured}
           />
         </>
       )}

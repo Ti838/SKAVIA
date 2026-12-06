@@ -48,10 +48,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Future<void> _handleRegister() async {
+    final isBn = context.isBengali;
     setState(() {
       _termsError = _agreeToTerms
           ? null
-          : 'You must accept the Terms of Service & Privacy Policy';
+          : (isBn
+                ? 'অ্যাকাউন্ট তৈরি করতে শর্তাবলী ও গোপনীয়তা নীতি মেনে নিতে হবে'
+                : 'You must accept the Terms of Service & Privacy Policy');
     });
 
     if (!_formKey.currentState!.validate() || !_agreeToTerms) return;
@@ -99,6 +102,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Future<void> _handleGoogleSignUp() async {
+    final isBn = context.isBengali;
+    if (!_agreeToTerms) {
+      setState(() {
+        _termsError = isBn
+            ? 'Google দিয়ে সাইন-আপ করতে শর্তাবলী ও গোপনীয়তা নীতি মেনে নিন'
+            : 'Please accept the Terms of Service & Privacy Policy before continuing with Google';
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(_termsError!),
+          backgroundColor: AppColors.error,
+        ),
+      );
+      return;
+    }
+    setState(() => _termsError = null);
+
     final success = await _authController.signInWithGoogle();
     if (!mounted) return;
 

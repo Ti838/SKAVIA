@@ -93,11 +93,11 @@ class ProfilePreferencesSection extends StatelessWidget {
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: const Text(
-            'Receive Birthday Discount Perks',
+            'Receive Birthday Greetings',
             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
           ),
           subtitle: Text(
-            'SKAVIA gifts 20% off on your birthday week',
+            'Get a celebratory notification on your birthday',
             style: TextStyle(fontSize: 11, color: colorScheme.onSurfaceVariant),
           ),
           value: birthdayAlertsEnabled,

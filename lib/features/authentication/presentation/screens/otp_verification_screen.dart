@@ -135,11 +135,19 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   Future<void> _handleResend() async {
     if (!_canResend) return;
     final phone = widget.phoneNumber?.trim();
-    if (phone == null || phone.isEmpty) {
+    final targetEmail =
+        (widget.email ?? AuthRemoteDataSource.latestTargetEmail)?.trim();
+    final isEmailFlow = (phone == null || phone.isEmpty) &&
+        targetEmail != null &&
+        targetEmail.isNotEmpty;
+
+    if (!isEmailFlow && (phone == null || phone.isEmpty)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Phone number is missing. Please go back and enter your phone number.',
+            context.isBengali
+                ? 'ফোন বা ইমেইল তথ্য পাওয়া যায়নি। অনুগ্রহ করে ফিরে গিয়ে আবার চেষ্টা করুন।'
+                : 'Email or phone number is missing. Please go back and try again.',
           ),
           backgroundColor: AppColors.error,
         ),
@@ -147,10 +155,12 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
       return;
     }
 
-    final success = await _authController.sendPhoneOtp(
-      phone,
-      email: widget.email ?? AuthRemoteDataSource.latestTargetEmail,
-    );
+    final success = isEmailFlow
+        ? await _authController.sendEmailOtp(targetEmail)
+        : await _authController.sendPhoneOtp(
+            phone!,
+            email: targetEmail,
+          );
     if (!mounted) return;
     if (success) {
       if (_authController.user != null) {
@@ -212,11 +222,26 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   }
 
   Future<void> _onVerificationSuccess() async {
+    final channel =
+        widget.deliveryChannel ?? AuthRemoteDataSource.latestDeliveryChannel;
+    final isEmailOnly = (widget.phoneNumber?.trim().isEmpty ?? true) &&
+        ((widget.email ?? AuthRemoteDataSource.latestTargetEmail)
+                ?.trim()
+                .isNotEmpty ??
+            false);
     AuthRemoteDataSource.latestDeliveryChannel = null;
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Phone verified successfully! Welcome to SKAVIA.'),
+      SnackBar(
+        content: Text(
+          (channel == 'email' || isEmailOnly)
+              ? (context.isBengali
+                    ? 'ইমেইল সফলভাবে যাচাই হয়েছে! SKAVIA-তে স্বাগতম।'
+                    : 'Email verified successfully! Welcome to SKAVIA.')
+              : (context.isBengali
+                    ? 'ফোন নম্বর যাচাই সম্পন্ন হয়েছে! SKAVIA-তে স্বাগতম।'
+                    : 'Phone verified successfully! Welcome to SKAVIA.'),
+        ),
         backgroundColor: AppColors.statusActive,
       ),
     );
@@ -373,8 +398,10 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                         color: skavia.softPeachBg,
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
-                        Icons.sms_rounded,
+                      child: Icon(
+                        channel == 'email'
+                            ? Icons.mark_email_read_rounded
+                            : Icons.sms_rounded,
                         size: 36,
                         color: AppColors.accentCoral,
                       ),
