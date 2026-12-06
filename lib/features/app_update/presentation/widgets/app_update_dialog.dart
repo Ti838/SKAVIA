@@ -75,13 +75,14 @@ class AppUpdateDialog extends StatelessWidget {
               decoration: BoxDecoration(
                 color: (isMandatory ? AppColors.errorRed : tokens.brandAccent)
                     .withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(14),
               ),
               child: Icon(
                 isMandatory
                     ? Icons.security_update_warning_rounded
                     : Icons.system_update_rounded,
                 color: isMandatory ? AppColors.errorRed : tokens.brandAccent,
+                size: 26,
               ),
             ),
             const SizedBox(width: 12),
@@ -104,12 +105,23 @@ class AppUpdateDialog extends StatelessWidget {
                     ),
                   ),
                   if (release != null)
-                    Text(
-                      'v${evaluation.installedVersion} → v${release.versionName} · ${release.formattedSize}',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: colorScheme.onSurfaceVariant,
+                    Container(
+                      margin: const EdgeInsets.only(top: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: tokens.brandAccent.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        'v${evaluation.installedVersion} → v${release.versionName} · ${release.formattedSize}',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: tokens.brandAccent,
+                        ),
                       ),
                     ),
                 ],
