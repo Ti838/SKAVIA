@@ -357,7 +357,7 @@ class NotificationCenterController extends ChangeNotifier {
           dedupKey: dedupKey,
           title: '🎂 Happy Birthday from SKAVIA!',
           body:
-              'Wishing you a fantastic day! Enjoy a 20% discount on any SKAVIA Technical or Home repair this week. Promo code: BDAY${now.year}.',
+              'Wishing you a wonderful birthday, ${profile.fullName.trim().isEmpty ? 'SKAVIA Member' : profile.fullName.trim()}! Thank you for being a valued member of the SKAVIA community.',
           category: 'birthday',
           createdAt: now,
         ),

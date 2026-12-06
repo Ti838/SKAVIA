@@ -453,8 +453,10 @@ class AuthRemoteDataSource {
     }
 
     final userMap = data['user'] as Map<String, dynamic>?;
+    final customToken = data['customToken']?.toString().trim();
     final existingEmail = userMap?['existingEmail']?.toString();
-    if (existingEmail != null &&
+    if (!isEmailOnlyFlow &&
+        existingEmail != null &&
         existingEmail.isNotEmpty &&
         !existingEmail.endsWith('@skavia.internal')) {
       throw fb.FirebaseAuthException(
@@ -468,33 +470,37 @@ class AuthRemoteDataSource {
     final bridgePassword = userMap?['bridgePassword']?.toString();
     final resolvedName = userMap?['displayName']?.toString() ?? fullName;
 
-    if (bridgeEmail == null ||
-        bridgeEmail.isEmpty ||
-        bridgePassword == null ||
-        bridgePassword.isEmpty) {
-      throw fb.FirebaseAuthException(
-        code: 'invalid-credential',
-        message: 'Verification response incomplete. Please request a new OTP.',
-      );
-    }
-
     final auth = _requireFirebaseAuth();
     fb.UserCredential credential;
-    try {
-      credential = await auth.signInWithEmailAndPassword(
-        email: bridgeEmail,
-        password: bridgePassword,
-      );
-    } on fb.FirebaseAuthException catch (e) {
-      if (e.code == 'user-not-found' ||
-          e.code == 'invalid-credential' ||
-          e.code == 'wrong-password') {
-        credential = await auth.createUserWithEmailAndPassword(
+    if (customToken != null && customToken.isNotEmpty) {
+      credential = await auth.signInWithCustomToken(customToken);
+    } else {
+      if (bridgeEmail == null ||
+          bridgeEmail.isEmpty ||
+          bridgePassword == null ||
+          bridgePassword.isEmpty) {
+        throw fb.FirebaseAuthException(
+          code: 'invalid-credential',
+          message:
+              'Verification response incomplete. Please request a new OTP.',
+        );
+      }
+      try {
+        credential = await auth.signInWithEmailAndPassword(
           email: bridgeEmail,
           password: bridgePassword,
         );
-      } else {
-        rethrow;
+      } on fb.FirebaseAuthException catch (e) {
+        if (e.code == 'user-not-found' ||
+            e.code == 'invalid-credential' ||
+            e.code == 'wrong-password') {
+          credential = await auth.createUserWithEmailAndPassword(
+            email: bridgeEmail,
+            password: bridgePassword,
+          );
+        } else {
+          rethrow;
+        }
       }
     }
 

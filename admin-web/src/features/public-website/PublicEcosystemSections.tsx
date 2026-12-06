@@ -157,8 +157,8 @@ export function DownloadSection({
     distribution.android.armv7Url || '/downloads/skavia-armeabi-v7a.apk';
   const sha256 =
     distribution.android.sha256Checksum ||
-    '91c52f941f59addb12810ddbab181c389b56d6f22deebdb2428baf04053c8b08';
-  const version = distribution.android.version ?? '1.0.3';
+    '42c298d32b8137c135bbf30e50f989ce1303af2aebac52516ab7fe0a3547b3ca';
+  const version = distribution.android.version ?? '1.0.4';
 
   const publishedDateLabel = distribution.android.publishedAt
     ? new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' }).format(
@@ -370,7 +370,7 @@ export function DownloadSection({
                   {notesExpanded && (
                     <p className={`mt-2 whitespace-pre-wrap leading-relaxed text-xs p-3 rounded-lg border ${t.railBorder} ${t.surfaceBg} ${t.textSecondary}`}>
                       {distribution.android.releaseNotes ??
-                        'SKAVIA v1.0.0 official production release. Ultra-compact 22.6 MB optimized release APK with dual Client & Worker modes, live geolocation dispatch, 4-digit arrival OTP, and protected escrow settlement.'}
+                        `SKAVIA v${version} official production release (${apkSizeLabel}). Signed APK with dual Client & Worker modes, live geolocation dispatch, 4-digit arrival OTP, and protected escrow settlement.`}
                     </p>
                   )}
                 </div>
@@ -431,10 +431,14 @@ export function FaqAndContactSection({
   t,
   openFaq,
   onToggleFaq,
+  supportEmail = 'timonbiswas33@gmail.com',
+  supportHelplineConfigured = false,
 }: {
   t: PublicThemeTokens;
   openFaq: number | null;
   onToggleFaq: (idx: number) => void;
+  supportEmail?: string;
+  supportHelplineConfigured?: boolean;
 }) {
   const faqItems = getFaqItems(false);
 
@@ -515,7 +519,7 @@ export function FaqAndContactSection({
                 </div>
                 <span className="flex items-center gap-1.5 text-[11px] font-mono-code px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  <span>SLA &lt; 15m</span>
+                  <span>Operations Active</span>
                 </span>
               </div>
 
@@ -538,7 +542,7 @@ export function FaqAndContactSection({
                       Official Operations Desk
                     </p>
                     <p className="text-slate-500 dark:text-slate-400 font-mono-code text-[11px] mt-0.5">
-                      timonbiswas33@gmail.com
+                      {supportEmail}
                     </p>
                   </div>
                 </div>
@@ -552,7 +556,9 @@ export function FaqAndContactSection({
                       Support Escalation Channel
                     </p>
                     <p className="text-slate-500 dark:text-slate-400 font-mono-code text-[11px] mt-0.5">
-                      In-app ticket &amp; email desk (Phone hotline unconfigured)
+                      {supportHelplineConfigured
+                        ? 'Direct hotline & in-app support tickets'
+                        : 'In-app support ticket & email desk'}
                     </p>
                   </div>
                 </div>

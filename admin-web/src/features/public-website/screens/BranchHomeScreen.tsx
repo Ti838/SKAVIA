@@ -12,10 +12,14 @@ import {
 import { HeroAtmosphere } from '../components/HeroAtmosphere';
 import { PublicPageShell } from '../components/PublicPageShell';
 import { SakugaLink } from '@/components/sakuga';
-import { PUBLIC_SERVICES } from '../services-catalog-data';
+import { PUBLIC_SERVICES, type PublicServiceDetail } from '../services-catalog-data';
 
-export function BranchHomeScreen() {
-  const homeServices = PUBLIC_SERVICES.filter((s) => s.branchCode === 'HOME');
+export function BranchHomeScreen({
+  services = PUBLIC_SERVICES,
+}: {
+  services?: PublicServiceDetail[];
+}) {
+  const homeServices = services.filter((s) => s.branchCode === 'HOME');
 
   return (
     <PublicPageShell>

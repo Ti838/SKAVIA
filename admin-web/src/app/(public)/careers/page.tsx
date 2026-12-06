@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Briefcase, MapPin, Send } from 'lucide-react';
 import { EmptyPanel } from '@/components/ui/StatePanels';
+import { PublicPageShell } from '@/features/public-website/components/PublicPageShell';
 
 interface PublicJobPosting {
   posting_id: string;
@@ -80,6 +81,8 @@ export default function CareersPage() {
   }
 
   return (
+    <PublicPageShell>
+      {() => (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-12 space-y-8">
       <div className="space-y-2">
         <span className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-widest text-blue-600 dark:text-blue-400">
@@ -217,5 +220,7 @@ export default function CareersPage() {
         </div>
       )}
     </div>
+      )}
+    </PublicPageShell>
   );
 }

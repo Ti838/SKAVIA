@@ -224,7 +224,7 @@ class _AboutSkaviaScreenState extends State<AboutSkaviaScreen> {
             ),
             const SizedBox(height: 6),
             Text(
-              'SKAVIA operates as one managed service and workforce execution platform coordinating requirement capture, specialist matching, Team Leader project management, Job OTP escrow settlement, and verified reputation across 9 internal specialization branches.',
+              'SKAVIA operates as one managed service and workforce execution platform coordinating requirement capture, specialist matching, Team Leader project management, Job OTP escrow settlement, and verified reputation across 8 internal specialization branches.',
               style: TextStyle(
                 fontSize: 13,
                 color: colorScheme.onSurfaceVariant,
@@ -234,7 +234,7 @@ class _AboutSkaviaScreenState extends State<AboutSkaviaScreen> {
             const SizedBox(height: 16),
 
             Text(
-              '9 Specialization Branches',
+              '8 Specialization Branches',
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w800,

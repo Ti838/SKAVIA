@@ -252,7 +252,7 @@ void main() {
         (n) => n.category == 'birthday',
       );
       expect(birthdayNotif.title, contains('Happy Birthday'));
-      expect(birthdayNotif.body, contains('20% discount'));
+      expect(birthdayNotif.body, contains('wonderful birthday'));
     });
 
     test('NOTIF-03: Mark all as read and dismiss operate cleanly', () {

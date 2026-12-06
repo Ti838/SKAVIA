@@ -139,7 +139,7 @@ class SettingsSupportLegalSection extends StatelessWidget {
                 context,
                 icon: Icons.info_outline_rounded,
                 title: isBn ? 'SKAVIA সম্পর্কে' : 'About SKAVIA',
-                subtitle: 'App version, 9 specialization branches & mission',
+                subtitle: 'App version, 8 specialization branches & mission',
                 onTap: () =>
                     Navigator.pushNamed(context, AppRoutes.aboutSkavia),
               ),

@@ -152,6 +152,11 @@ export function PublicFooter() {
                 </Link>
               </li>
               <li>
+                <Link href="/careers" className="hover:text-neutral-950 dark:hover:text-white transition-colors">
+                  Careers &amp; Open Roles
+                </Link>
+              </li>
+              <li>
                 <Link href="/contact" className="hover:text-neutral-950 dark:hover:text-white transition-colors">
                   Operations Command Desk
                 </Link>
@@ -168,7 +173,7 @@ export function PublicFooter() {
               </li>
               <li>
                 <Link href="/terms" className="hover:text-neutral-950 dark:hover:text-white transition-colors">
-                  Terms of Service
+                  Terms &amp; Conditions
                 </Link>
               </li>
             </ul>

@@ -543,11 +543,11 @@ void main() {
           );
           expect(find.text('Unified Solution Platform'), findsOneWidget);
           await tester.scrollUntilVisible(
-            find.text('9 Specialization Branches'),
+            find.text('8 Specialization Branches'),
             160,
             scrollable: find.byType(Scrollable).first,
           );
-          expect(find.text('9 Specialization Branches'), findsOneWidget);
+          expect(find.text('8 Specialization Branches'), findsOneWidget);
           expect(tester.takeException(), isNull);
 
           await tester.pumpWidget(

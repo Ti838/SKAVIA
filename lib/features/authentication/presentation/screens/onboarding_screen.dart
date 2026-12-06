@@ -5,9 +5,11 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../core/constants/app_assets.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/storage/local_cache_service.dart';
 import '../../../../shared/widgets/skavia_brand_image.dart';
 import '../../../navigation/data/repositories/dashboard_repository.dart';
+import '../../../navigation/presentation/widgets/legal_policies_sheet.dart';
 import '../../../profile/presentation/controllers/profile_controller.dart';
 import '../controllers/auth_controller.dart';
 import '../widgets/animated_service_showcase.dart';
@@ -84,25 +86,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
   }
 
-  void _showLegalDialog(String title, String content) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-        content: SingleChildScrollView(
-          child: Text(
-            content,
-            style: const TextStyle(fontSize: 13, height: 1.5),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
-    );
+  void _openLegalPolicies() {
+    LegalPoliciesSheet.show(context);
   }
 
   @override
@@ -375,19 +360,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               Text(
-                                'By continuing, you agree to our ',
+                                context.isBengali
+                                    ? 'চালিয়ে যাওয়ার মাধ্যমে আপনি আমাদের '
+                                    : 'By continuing, you agree to our ',
                                 style: TextStyle(
                                   fontSize: 11.5,
                                   color: secondaryTextColor,
                                 ),
                               ),
                               GestureDetector(
-                                onTap: () => _showLegalDialog(
-                                  'Terms of Service',
-                                  'By accessing or using SKAVIA, you agree to be bound by our platform service terms, verified operational procedures, escrow rules, and workplace safety standards.',
-                                ),
+                                onTap: _openLegalPolicies,
                                 child: Text(
-                                  'Terms of Service',
+                                  context.isBengali
+                                      ? 'সেবার শর্তাবলী'
+                                      : 'Terms of Service',
                                   style: TextStyle(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w600,
@@ -399,19 +385,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                 ),
                               ),
                               Text(
-                                ' and ',
+                                context.isBengali ? ' এবং ' : ' and ',
                                 style: TextStyle(
                                   fontSize: 11.5,
                                   color: secondaryTextColor,
                                 ),
                               ),
                               GestureDetector(
-                                onTap: () => _showLegalDialog(
-                                  'Privacy Policy',
-                                  'SKAVIA collects and protects your personal data in accordance with our national data protection obligations and cryptographic access security rules.',
-                                ),
+                                onTap: _openLegalPolicies,
                                 child: Text(
-                                  'Privacy Policy',
+                                  context.isBengali
+                                      ? 'গোপনীয়তা নীতি'
+                                      : 'Privacy Policy',
                                   style: TextStyle(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w600,
@@ -423,7 +408,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                 ),
                               ),
                               Text(
-                                '.',
+                                context.isBengali ? ' মেনে নিচ্ছেন।' : '.',
                                 style: TextStyle(
                                   fontSize: 11.5,
                                   color: secondaryTextColor,

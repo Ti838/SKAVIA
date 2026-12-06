@@ -44,35 +44,18 @@ function base64UrlEncode(input: Uint8Array): string {
   return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-async function fetchGoogleAccessToken(
-  serviceAccountJson: string,
-  scope: string
-): Promise<{ token: string | null; projectId: string }> {
-  const sa = JSON.parse(serviceAccountJson);
-  const clientEmail = sa.client_email;
-  const privateKeyPem: string = sa.private_key;
-  const projectId = sa.project_id || FIREBASE_PROJECT_ID;
-  if (!clientEmail || !privateKeyPem) {
-    return { token: null, projectId };
-  }
-
-  const nowSec = Math.floor(Date.now() / 1000);
+async function signServiceAccountJwt(
+  sa: { client_email: string; private_key: string },
+  claimSetObj: Record<string, unknown>
+): Promise<string> {
   const header = base64UrlEncode(
     new TextEncoder().encode(JSON.stringify({ alg: "RS256", typ: "JWT" }))
   );
   const claimSet = base64UrlEncode(
-    new TextEncoder().encode(
-      JSON.stringify({
-        iss: clientEmail,
-        scope,
-        aud: "https://oauth2.googleapis.com/token",
-        iat: nowSec,
-        exp: nowSec + 3600,
-      })
-    )
+    new TextEncoder().encode(JSON.stringify(claimSetObj))
   );
   const unsigned = `${header}.${claimSet}`;
-  const pemBody = privateKeyPem
+  const pemBody = sa.private_key
     .replace(/-----BEGIN PRIVATE KEY-----/g, "")
     .replace(/-----END PRIVATE KEY-----/g, "")
     .replace(/\s+/g, "");
@@ -89,7 +72,43 @@ async function fetchGoogleAccessToken(
     cryptoKey,
     new TextEncoder().encode(unsigned)
   );
-  const assertion = `${unsigned}.${base64UrlEncode(new Uint8Array(signature))}`;
+  return `${unsigned}.${base64UrlEncode(new Uint8Array(signature))}`;
+}
+
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(value)
+  );
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+async function fetchGoogleAccessToken(
+  serviceAccountJson: string,
+  scope: string
+): Promise<{
+  token: string | null;
+  projectId: string;
+  sa: { client_email: string; private_key: string; project_id?: string };
+}> {
+  const sa = JSON.parse(serviceAccountJson);
+  const clientEmail = sa.client_email;
+  const privateKeyPem: string = sa.private_key;
+  const projectId = sa.project_id || FIREBASE_PROJECT_ID;
+  if (!clientEmail || !privateKeyPem) {
+    return { token: null, projectId, sa };
+  }
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  const assertion = await signServiceAccountJwt(sa, {
+    iss: clientEmail,
+    scope,
+    aud: "https://oauth2.googleapis.com/token",
+    iat: nowSec,
+    exp: nowSec + 3600,
+  });
 
   const res = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
@@ -100,13 +119,181 @@ async function fetchGoogleAccessToken(
     }),
   });
   if (!res.ok) {
-    return { token: null, projectId };
+    return { token: null, projectId, sa };
   }
   const body = await res.json();
   return {
     token: typeof body.access_token === "string" ? body.access_token : null,
     projectId,
+    sa,
   };
+}
+
+async function exchangeEmailOtpForCustomToken(params: {
+  exchangeToken: string;
+  email: string;
+  fullName?: string;
+}): Promise<{ ok: true; uid: string; customToken: string } | { ok: false; status: number; error: string }> {
+  const normalizedEmail = params.email.trim().toLowerCase();
+  const exchangeToken = params.exchangeToken.trim();
+  if (!normalizedEmail || !exchangeToken || exchangeToken.length < 32) {
+    return { ok: false, status: 400, error: "Invalid email OTP exchange payload." };
+  }
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const saJson = Deno.env.get("FIREBASE_SERVICE_ACCOUNT_JSON");
+  if (!supabaseUrl || !serviceRoleKey || !saJson) {
+    return { ok: false, status: 500, error: "Auth bridge secrets are not configured." };
+  }
+
+  const supabase = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { persistSession: false },
+  });
+
+  const exchangeHash = `sha256:${await sha256Hex(exchangeToken)}`;
+  const nowIso = new Date().toISOString();
+  const { data: consumed, error: consumeErr } = await supabase
+    .from("user_sessions")
+    .update({ is_revoked: true, revoked_at: nowIso })
+    .eq("user_id", `otp_exchange:${normalizedEmail}`)
+    .eq("app_scope", "email_otp_exchange")
+    .eq("device_id", exchangeHash)
+    .eq("is_revoked", false)
+    .gt("expires_at", nowIso)
+    .select("id")
+    .maybeSingle();
+
+  if (consumeErr || !consumed) {
+    return {
+      ok: false,
+      status: 401,
+      error: "OTP exchange token is invalid, expired, or already used.",
+    };
+  }
+
+  const { token, projectId, sa } = await fetchGoogleAccessToken(
+    saJson,
+    "https://www.googleapis.com/auth/identitytoolkit"
+  );
+  if (!token) {
+    return {
+      ok: false,
+      status: 500,
+      error: "Failed to obtain Google Identity Toolkit OAuth token.",
+    };
+  }
+
+  const baseUrl = `https://identitytoolkit.googleapis.com/v1/projects/${projectId}`;
+  const lookupRes = await fetch(`${baseUrl}/accounts:lookup`, {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ email: [normalizedEmail] }),
+  });
+
+  if (!lookupRes.ok) {
+    const errText = await lookupRes.text();
+    return {
+      ok: false,
+      status: 502,
+      error: `Firebase user lookup failed (${lookupRes.status}): ${errText}`,
+    };
+  }
+
+  const lookupJson = await lookupRes.json();
+  const existingRecord = Array.isArray(lookupJson?.users) ? lookupJson.users[0] : null;
+  let uid = typeof existingRecord?.localId === "string" ? existingRecord.localId : "";
+  let existingClaims: Record<string, unknown> = {};
+
+  if (uid) {
+    if (typeof existingRecord?.customAttributes === "string" && existingRecord.customAttributes.trim()) {
+      try {
+        const parsed = JSON.parse(existingRecord.customAttributes);
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          existingClaims = parsed as Record<string, unknown>;
+        }
+      } catch (_) {
+        existingClaims = {};
+      }
+    }
+    if (existingClaims.role !== "authenticated" || existingRecord.emailVerified !== true) {
+      const merged = { ...existingClaims, role: "authenticated" };
+      await fetch(`${baseUrl}/accounts:update`, {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          localId: uid,
+          emailVerified: true,
+          customAttributes: JSON.stringify(merged),
+        }),
+      });
+      existingClaims = merged;
+    }
+  } else {
+    const createRes = await fetch(`${baseUrl}/accounts:signUp`, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        email: normalizedEmail,
+        emailVerified: true,
+        ...(params.fullName && params.fullName.trim()
+          ? { displayName: params.fullName.trim() }
+          : {}),
+      }),
+    });
+    if (!createRes.ok) {
+      const errText = await createRes.text();
+      return {
+        ok: false,
+        status: 502,
+        error: `Firebase user creation failed (${createRes.status}): ${errText}`,
+      };
+    }
+    const createdJson = await createRes.json();
+    uid = typeof createdJson?.localId === "string" ? createdJson.localId : "";
+    if (!uid) {
+      return {
+        ok: false,
+        status: 502,
+        error: "Firebase accounts:signUp did not return localId.",
+      };
+    }
+    existingClaims = { role: "authenticated" };
+    await fetch(`${baseUrl}/accounts:update`, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        localId: uid,
+        emailVerified: true,
+        customAttributes: JSON.stringify(existingClaims),
+      }),
+    });
+  }
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  const customToken = await signServiceAccountJwt(sa, {
+    iss: sa.client_email,
+    sub: sa.client_email,
+    aud: "https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit",
+    iat: nowSec,
+    exp: nowSec + 3600,
+    uid,
+    claims: { ...existingClaims, role: "authenticated" },
+  });
+
+  return { ok: true, uid, customToken };
 }
 
 async function ensureFirebaseAuthenticatedRoleClaim(uid: string): Promise<boolean> {
@@ -196,6 +383,45 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
+    const rawText = await req.text();
+    let parsedBody: Record<string, unknown> = {};
+    if (rawText.trim()) {
+      try {
+        parsedBody = JSON.parse(rawText) as Record<string, unknown>;
+      } catch (_) {
+        parsedBody = {};
+      }
+    }
+
+    if (parsedBody.mode === "exchange_email_otp") {
+      const exchanged = await exchangeEmailOtpForCustomToken({
+        exchangeToken: String(parsedBody.exchangeToken || ""),
+        email: String(parsedBody.email || ""),
+        fullName:
+          typeof parsedBody.fullName === "string" ? parsedBody.fullName : undefined,
+      });
+      if (!exchanged.ok) {
+        return new Response(
+          JSON.stringify({ ok: false, error: exchanged.error }),
+          {
+            status: exchanged.status,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          }
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          ok: true,
+          uid: exchanged.uid,
+          customToken: exchanged.customToken,
+        }),
+        {
+          status: 200,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
     const authHeader = req.headers.get("authorization") || "";
     if (!authHeader.startsWith("Bearer ")) {
       return new Response(JSON.stringify({ error: "Missing Firebase ID token" }), {
@@ -234,12 +460,7 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    let body: Record<string, unknown> = {};
-    try {
-      body = (await req.json()) as Record<string, unknown>;
-    } catch (_) {
-      body = {};
-    }
+    const body = parsedBody;
 
     const syncProfile = body.syncProfile !== false;
     let claimsUpdated = false;

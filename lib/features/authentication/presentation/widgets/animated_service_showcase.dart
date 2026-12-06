@@ -4,10 +4,10 @@ import 'package:flutter/material.dart';
 
 /// Luxury, Apple/Stripe-grade Hero Showcase Widget for the SKAVIA Welcome screen.
 /// Automatically cycles through the 4 core trust and capability pillars of SKAVIA:
-/// 1. 500+ Background-Checked Specialists
+/// 1. NID & Skill Reviewed Trade Specialists
 /// 2. 4-Digit Handshake Arrival OTP
 /// 3. Atomic Escrow Payment Protection
-/// 4. Live Street Map & Radar Dispatch
+/// 4. Dhaka Zone Street Map & Radar Discovery
 class AnimatedServiceShowcase extends StatefulWidget {
   final double height;
 
@@ -25,10 +25,10 @@ class _AnimatedServiceShowcaseState extends State<AnimatedServiceShowcase> {
 
   static const List<_ShowcaseItem> _items = [
     _ShowcaseItem(
-      title: '500+ Verified Specialists',
+      title: 'Verified Trade Specialists',
       subtitle: 'Electrical, AC & HVAC, Civil, Plumbing & IT',
-      badge: '★ 4.9 Service Rating',
-      secondaryBadge: 'Background-Checked',
+      badge: 'NID & KYC Reviewed',
+      secondaryBadge: 'Skill-Checked',
       icon: Icons.verified_user_rounded,
       primaryColor: Color(0xFF003399),
       accentColor: Color(0xFF3898EC),
@@ -37,25 +37,25 @@ class _AnimatedServiceShowcaseState extends State<AnimatedServiceShowcase> {
       title: '4-Digit Handshake OTP',
       subtitle: 'Technicians enter only after on-site OTP verification',
       badge: 'Zero Unauthorized Entry',
-      secondaryBadge: 'Military-Grade',
+      secondaryBadge: 'Arrival-Verified',
       icon: Icons.pin_rounded,
       primaryColor: Color(0xFF4F46E5),
       accentColor: Color(0xFF818CF8),
     ),
     _ShowcaseItem(
       title: 'Atomic Escrow Protection',
-      subtitle: 'Payments held securely until 100% satisfied',
-      badge: '85/15 Escrow Gate',
-      secondaryBadge: 'Zero Risk',
+      subtitle: 'Payments held safely until OTP completion confirmed',
+      badge: '85 / 15 Escrow Split',
+      secondaryBadge: 'Escrow Guarded',
       icon: Icons.shield_rounded,
       primaryColor: Color(0xFF0D9488),
       accentColor: Color(0xFF14B8A6),
     ),
     _ShowcaseItem(
-      title: 'Live Street Map & Radar',
-      subtitle: 'Real-time GPS dispatch with under-30m arrival',
-      badge: 'Nationwide Tracking',
-      secondaryBadge: 'Instant Dispatch',
+      title: 'Dhaka Zone Map & Radar',
+      subtitle: 'Browse active local zones and request dispatch live',
+      badge: 'Live Zone Discovery',
+      secondaryBadge: 'GPS Dispatch',
       icon: Icons.radar_rounded,
       primaryColor: Color(0xFFD97706),
       accentColor: Color(0xFFFBBF24),

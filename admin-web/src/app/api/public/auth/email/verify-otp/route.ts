@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { NextResponse } from 'next/server';
 import { getServerEnvConfig } from '@/server/config/env';
 import { createClient } from '@supabase/supabase-js';
@@ -85,15 +86,71 @@ export async function POST(req: Request) {
       cfg.adminSessionSecret
     );
 
+    // Mint a real Firebase Custom Token via Supabase Edge Function so Email OTP
+    // seamlessly signs into both new and existing Firebase email/Google accounts.
+    let customToken: string | null = null;
+    let resolvedUid: string | null = existingUser?.user_id || null;
+
+    const exchangeSecret = crypto.randomBytes(32).toString('hex');
+    const exchangeHash = `sha256:${crypto.createHash('sha256').update(exchangeSecret).digest('hex')}`;
+    const exchangeExpires = new Date(Date.now() + 2 * 60 * 1000).toISOString();
+
+    const { error: exInsertErr } = await supabase.from('user_sessions').insert({
+      user_id: `otp_exchange:${normalizedEmail}`,
+      device_id: exchangeHash,
+      device_name: 'email_otp_exchange',
+      app_scope: 'email_otp_exchange',
+      expires_at: exchangeExpires,
+      is_revoked: false,
+    });
+
+    if (!exInsertErr) {
+      const fnKey =
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ||
+        cfg.supabaseServiceRoleKey;
+      const fnRes = await fetch(
+        `${cfg.supabaseUrl}/functions/v1/sync-firebase-auth`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            apikey: fnKey,
+            Authorization: `Bearer ${fnKey}`,
+          },
+          body: JSON.stringify({
+            mode: 'exchange_email_otp',
+            exchangeToken: exchangeSecret,
+            email: normalizedEmail,
+            fullName: displayName,
+          }),
+        }
+      ).catch(() => null);
+
+      if (fnRes?.ok) {
+        const fnJson = (await fnRes.json().catch(() => ({}))) as {
+          ok?: boolean;
+          uid?: string;
+          customToken?: string;
+        };
+        if (fnJson.ok && typeof fnJson.customToken === 'string') {
+          customToken = fnJson.customToken;
+          if (fnJson.uid) {
+            resolvedUid = fnJson.uid;
+          }
+        }
+      }
+    }
+
     return NextResponse.json({
       success: true,
+      customToken,
       user: {
-        uid: existingUser?.user_id || null,
+        uid: resolvedUid,
         email: normalizedEmail,
         phoneNumber: existingUser?.phone || null,
         displayName,
         activeMode,
-        existingEmail: existingUser?.email || null,
+        existingEmail: null,
         bridgeEmail,
         bridgePassword,
       },

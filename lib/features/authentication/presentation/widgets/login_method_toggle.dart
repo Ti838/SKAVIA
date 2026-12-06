@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../core/extensions/context_extensions.dart';
 
-/// Reusable pill switch toggle between Email and Phone OTP authentication modes.
+/// Reusable pill switch toggle across Email Password, Email OTP, and Phone OTP login modes.
 class LoginMethodToggle extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onMethodSelected;
@@ -21,6 +21,12 @@ class LoginMethodToggle extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     final isBn = context.isBengali;
 
+    final tabs = [
+      (0, isBn ? 'পাসওয়ার্ড' : 'Password'),
+      (1, isBn ? 'ইমেইল ওটিপি' : 'Email OTP'),
+      (2, isBn ? 'ফোন ওটিপি' : 'Phone OTP'),
+    ];
+
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
@@ -30,19 +36,20 @@ class LoginMethodToggle extends StatelessWidget {
         borderRadius: AppDimensions.roundedPill,
       ),
       child: Row(
-        children: [
-          Expanded(
+        children: tabs.map((tab) {
+          final isSelected = selectedIndex == tab.$1;
+          return Expanded(
             child: GestureDetector(
-              onTap: () => onMethodSelected(0),
+              onTap: () => onMethodSelected(tab.$1),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.symmetric(vertical: 8),
+                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
                 decoration: BoxDecoration(
-                  color: selectedIndex == 0
+                  color: isSelected
                       ? (isDark ? colorScheme.surface : Colors.white)
                       : Colors.transparent,
                   borderRadius: AppDimensions.roundedPill,
-                  boxShadow: selectedIndex == 0
+                  boxShadow: isSelected
                       ? [
                           BoxShadow(
                             color: Colors.black.withValues(
@@ -55,59 +62,25 @@ class LoginMethodToggle extends StatelessWidget {
                       : null,
                 ),
                 child: Center(
-                  child: Text(
-                    isBn ? 'ইমেইল' : 'Email',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: selectedIndex == 0
-                          ? colorScheme.primary
-                          : colorScheme.onSurfaceVariant,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      tab.$2,
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: isSelected
+                            ? colorScheme.primary
+                            : colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-          Expanded(
-            child: GestureDetector(
-              onTap: () => onMethodSelected(1),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                decoration: BoxDecoration(
-                  color: selectedIndex == 1
-                      ? (isDark ? colorScheme.surface : Colors.white)
-                      : Colors.transparent,
-                  borderRadius: AppDimensions.roundedPill,
-                  boxShadow: selectedIndex == 1
-                      ? [
-                          BoxShadow(
-                            color: Colors.black.withValues(
-                              alpha: isDark ? 0.25 : 0.06,
-                            ),
-                            blurRadius: 6,
-                            offset: const Offset(0, 2),
-                          ),
-                        ]
-                      : null,
-                ),
-                child: Center(
-                  child: Text(
-                    isBn ? 'ফোন ওটিপি' : 'Phone OTP',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: selectedIndex == 1
-                          ? colorScheme.primary
-                          : colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
+          );
+        }).toList(),
       ),
     );
   }

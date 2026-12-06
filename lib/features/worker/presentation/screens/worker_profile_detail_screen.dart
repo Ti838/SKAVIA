@@ -33,7 +33,7 @@ class WorkerProfileDetailScreen extends StatefulWidget {
     this.reviewsCount = 0,
     this.experience = '',
     this.location = 'Dhaka, Bangladesh',
-    this.hourlyRate = '৳ 0/hr',
+    this.hourlyRate = 'Rate on Request',
     this.skills = const [],
     this.avatarUrl = '',
     this.isVerified = false,

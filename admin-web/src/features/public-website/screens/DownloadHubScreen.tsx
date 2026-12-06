@@ -150,7 +150,10 @@ export function DownloadHubScreen({
                 {/* Live Device Hardware Telemetry Card */}
                 <DeviceCompatibilityCard
                   telemetry={detection}
-                  distribution={initialDistribution}
+                  distribution={{
+                    ...initialDistribution,
+                    android: activeDist,
+                  }}
                   t={t}
                 />
 

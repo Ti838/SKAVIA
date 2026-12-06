@@ -14,14 +14,18 @@ import {
 } from 'lucide-react';
 import { HeroAtmosphere } from '../components/HeroAtmosphere';
 import { PublicPageShell } from '../components/PublicPageShell';
-import { PUBLIC_SERVICES } from '../services-catalog-data';
+import { PUBLIC_SERVICES, type PublicServiceDetail } from '../services-catalog-data';
 import { SPECIALIZATION_BRANCHES } from '../public-site-data';
 
-export function ServicesCatalogScreen() {
+export function ServicesCatalogScreen({
+  services = PUBLIC_SERVICES,
+}: {
+  services?: PublicServiceDetail[];
+}) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedBranch, setSelectedBranch] = useState<string>('ALL');
 
-  const filteredServices = PUBLIC_SERVICES.filter((s) => {
+  const filteredServices = services.filter((s) => {
     const matchesBranch = selectedBranch === 'ALL' || s.branchCode === selectedBranch;
     const query = searchQuery.trim().toLowerCase();
     if (!query) return matchesBranch;

@@ -119,16 +119,16 @@ class _NotificationPreferencesScreenState
                       Divider(color: tokens.subtleBorder, height: 1),
                       _buildToggleTile(
                         context: context,
-                        title: 'Birthday Reminders & Rewards',
-                        subtitle: 'Special celebratory discounts and vouchers',
+                        title: 'Birthday Greetings & Milestones',
+                        subtitle: 'Receive a celebratory wish on your birthday',
                         keyName: 'birthday_reminders',
                         prefs: prefs,
                       ),
                       Divider(color: tokens.subtleBorder, height: 1),
                       _buildToggleTile(
                         context: context,
-                        title: 'Promotional Offers & Tips',
-                        subtitle: 'Occasional seasonal maintenance deals',
+                        title: 'Platform Announcements & Tips',
+                        subtitle: 'Occasional seasonal maintenance & feature updates',
                         keyName: 'promotional',
                         prefs: prefs,
                       ),
@@ -352,7 +352,7 @@ class _NotificationPreferencesScreenState
   }) {
     final colorScheme = Theme.of(context).colorScheme;
     final tokens = context.skavia;
-    final isEnabled = prefs[keyName] as bool? ?? true;
+    final isEnabled = prefs[keyName] as bool? ?? (keyName != 'promotional');
 
     return ListTile(
       contentPadding: EdgeInsets.zero,

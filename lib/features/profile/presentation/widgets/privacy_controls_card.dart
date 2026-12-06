@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../controllers/profile_controller.dart';
+import '../../../navigation/presentation/widgets/legal_policies_sheet.dart';
 
 /// Privacy controls card for Profile directory visibility and phone sharing consent.
 class PrivacyControlsCard extends StatelessWidget {
@@ -166,6 +167,35 @@ class PrivacyControlsCard extends StatelessWidget {
                   next['data_sharing_consent'] = val;
                   controller.updatePrivacySettings(next);
                 },
+              ),
+              Divider(color: tokens.subtleBorder, height: 12),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(
+                  Icons.gavel_rounded,
+                  size: 20,
+                  color: tokens.brandAccent,
+                ),
+                title: Text(
+                  'Privacy Policy & Terms of Service',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: colorScheme.onSurface,
+                  ),
+                ),
+                subtitle: Text(
+                  'Review NID data rights, 15% fee schedule & escrow rules',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                trailing: Icon(
+                  Icons.chevron_right_rounded,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+                onTap: () => LegalPoliciesSheet.show(context),
               ),
             ],
           ),
