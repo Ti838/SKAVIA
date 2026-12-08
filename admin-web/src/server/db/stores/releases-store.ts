@@ -318,13 +318,18 @@ export class SupabaseReleasesStore {
 
     const now = new Date().toISOString();
 
-    // Clear previous active current pointer on the same platform/channel without deleting history
+    // Archive all superseded published releases on this platform/channel so only one release stays Live/Published
     const { error: clearErr } = await this.db
       .from('app_releases')
-      .update({ is_current: false, updated_at: now })
+      .update({
+        is_current: false,
+        status: 'archived',
+        archived_at: now,
+        updated_at: now,
+      })
       .eq('platform', target.platform)
       .eq('channel', target.channel)
-      .eq('is_current', true)
+      .eq('status', 'published')
       .neq('release_id', target.release_id);
     if (clearErr) throw new Error(clearErr.message);
 

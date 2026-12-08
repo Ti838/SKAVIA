@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import type { AppReleaseChannel } from '@/lib/contracts';
 import { AdminApiError, apiFetch } from '@/lib/api-client';
-import { formatBytes, shortFingerprint } from '@/lib/formatters';
+import { compareSemver, formatBytes, shortFingerprint } from '@/lib/formatters';
 import { SakugaButton, SakugaProgress, useSakugaToast } from '@/components/sakuga';
 import { sakugaCelebrate } from '@/lib/sakuga/sakuga-core';
 import type { ApkInspectionSummaryDto, AppReleaseDto, ReleaseSigningPolicyDto } from '@/lib/types';
@@ -93,10 +93,12 @@ function uploadFileWithProgress(params: {
 
 export function PublishReleasePanel({
   signingPolicy,
+  currentStable,
   onCreated,
   onSigningPolicyUpdated,
 }: {
   signingPolicy: ReleaseSigningPolicyDto | null;
+  currentStable?: AppReleaseDto | null;
   onCreated: (result: { release: AppReleaseDto; notifiedUsersCount: number }) => void;
   onSigningPolicyUpdated?: (updated: ReleaseSigningPolicyDto) => void;
 }) {
@@ -145,15 +147,15 @@ export function PublishReleasePanel({
   const { showToast } = useSakugaToast();
 
   useEffect(() => {
-    function compareVersions(a: string, b: string): number {
-      const pa = a.split('.').map((n) => parseInt(n, 10) || 0);
-      const pb = b.split('.').map((n) => parseInt(n, 10) || 0);
-      const len = Math.max(pa.length, pb.length);
-      for (let i = 0; i < len; i++) {
-        const diff = (pa[i] ?? 0) - (pb[i] ?? 0);
-        if (diff !== 0) return diff;
+    function isNewerVersionOrBuild(
+      versionName: string | null | undefined,
+      buildNumber?: number | null
+    ): boolean {
+      if (!currentStable) return true;
+      if (typeof buildNumber === 'number' && buildNumber > currentStable.build_number) {
+        return true;
       }
-      return 0;
+      return compareSemver(versionName, currentStable.version_name) > 0;
     }
 
     async function loadAutoDetectedReleases() {
@@ -170,29 +172,32 @@ export function PublishReleasePanel({
           : null;
       const stagedData = stagedResult.status === 'fulfilled' && stagedResult.value ? stagedResult.value : null;
 
-      if (ghData) setGithubLatest(ghData);
-
       const stagedUrl = stagedData
         ? typeof window !== 'undefined'
           ? `${window.location.origin}/downloads/${stagedData.fileName || 'skavia-latest.apk'}`
           : stagedData.apkUrl
         : null;
 
-      const preferGithub =
-        Boolean(ghData?.apkUrl) &&
+      const stagedIsNewer = Boolean(
+        stagedData && isNewerVersionOrBuild(stagedData.versionName, stagedData.buildNumber)
+      );
+
+      const ghIsNewer = Boolean(
+        ghData?.apkUrl &&
+        isNewerVersionOrBuild(ghData.versionName) &&
         (!stagedData?.versionName ||
-          compareVersions(ghData.versionName || '0.0.0', stagedData.versionName) >= 0);
+          compareSemver(ghData.versionName || '0.0.0', stagedData.versionName) > 0)
+      );
 
-      if (stagedData && !preferGithub) {
-        setStagedManifest(stagedData);
-      }
+      setGithubLatest(ghIsNewer ? ghData : null);
+      setStagedManifest(stagedIsNewer && !ghIsNewer ? stagedData : null);
 
-      if (preferGithub && ghData?.apkUrl) {
+      if (ghIsNewer && ghData?.apkUrl) {
         setGithubUrl((prev) => prev || ghData.apkUrl);
         if (ghData.releaseNotes) {
           setReleaseNotes((prev) => prev || ghData.releaseNotes);
         }
-      } else if (stagedUrl) {
+      } else if (stagedIsNewer && stagedUrl) {
         setGithubUrl((prev) => prev || stagedUrl);
         if (stagedData?.releaseNotes) {
           setReleaseNotes((prev) => prev || stagedData.releaseNotes);
@@ -200,7 +205,7 @@ export function PublishReleasePanel({
       }
     }
     void loadAutoDetectedReleases();
-  }, []);
+  }, [currentStable]);
 
   async function handleInspectFromUrl(overrideUrl?: string | unknown) {
     const rawUrl = typeof overrideUrl === 'string' ? overrideUrl : githubUrl;
@@ -510,7 +515,7 @@ export function PublishReleasePanel({
             }`}
           >
             <Globe className="h-3.5 w-3.5" />
-            <span>GitHub Release / External URL (Zero Storage Limit)</span>
+            <span>Platform CDN / Release URL</span>
           </button>
 
           <button
@@ -535,6 +540,24 @@ export function PublishReleasePanel({
             className="rounded-xl border p-5 space-y-4"
             style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-subtle)' }}
           >
+            {!githubLatest && !stagedManifest && currentStable && (
+              <div
+                className="rounded-xl border p-4 flex flex-wrap items-center justify-between gap-3"
+                style={{
+                  backgroundColor: 'rgba(16, 185, 129, 0.06)',
+                  borderColor: 'rgba(16, 185, 129, 0.35)',
+                }}
+              >
+                <div className="space-y-0.5">
+                  <p className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                    Current Live Release Up to Date
+                  </p>
+                  <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+                    v{currentStable.version_name} (Build #{currentStable.build_number}) is already live on {currentStable.channel}. Paste a newer APK URL or switch to &ldquo;Upload Local File&rdquo; for your next version.
+                  </p>
+                </div>
+              </div>
+            )}
             {githubLatest?.available && githubLatest.apkUrl && (
               <div
                 className="rounded-xl border p-4 flex flex-wrap items-center justify-between gap-3 shadow-xs"

@@ -1965,6 +1965,11 @@ export class InMemoryAdminRepository implements AdminRepository {
         other.release_id !== rec.release_id
       ) {
         other.is_current = false;
+        if (other.status === 'published') {
+          other.status = 'archived';
+          other.archived_at = now;
+          other.updated_at = now;
+        }
       }
     }
     const shouldNotify = input.notifyUsers ?? rec.notify_users;
