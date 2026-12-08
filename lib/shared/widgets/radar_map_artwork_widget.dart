@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/services/app_language_service.dart';
 import '../../../core/services/location_service.dart';
+import 'skavia_map_tiles.dart';
 
 /// Live interactive-preview street map card powered by real OpenStreetMap / CartoDB
 /// Google-style Retina tiles and real device GPS coordinates.
@@ -31,11 +32,14 @@ class _RadarMapArtworkWidgetState extends State<RadarMapArtworkWidget>
   final MapController _mapController = MapController();
   late LatLng _centerCoords;
   bool _hasGpsLock = false;
+  bool _mapReady = false;
+  bool _useOsmFallback = false;
+  int _tileErrorCount = 0;
 
   @override
   void initState() {
     super.initState();
-    _centerCoords = _resolveZoneCoordinates(widget.locationZone);
+    _centerCoords = SkaviaMapTiles.resolveZoneCoordinates(widget.locationZone);
     _pulseController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 2200),
@@ -43,15 +47,25 @@ class _RadarMapArtworkWidgetState extends State<RadarMapArtworkWidget>
     _syncLiveGps();
   }
 
+  void _moveCamera(LatLng coords, double zoom) {
+    if (!mounted || !_mapReady) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_mapReady) return;
+      try {
+        _mapController.move(coords, zoom);
+      } catch (_) {}
+    });
+  }
+
   @override
   void didUpdateWidget(covariant RadarMapArtworkWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.locationZone != widget.locationZone && !_hasGpsLock) {
-      final updated = _resolveZoneCoordinates(widget.locationZone);
+      final updated = SkaviaMapTiles.resolveZoneCoordinates(
+        widget.locationZone,
+      );
       setState(() => _centerCoords = updated);
-      try {
-        _mapController.move(updated, 14.5);
-      } catch (_) {}
+      _moveCamera(updated, 14.5);
     }
   }
 
@@ -59,34 +73,17 @@ class _RadarMapArtworkWidgetState extends State<RadarMapArtworkWidget>
     try {
       final result = await LocationService.getRealTimeLocation();
       if (!mounted) return;
+      if (!result.isFromGps &&
+          widget.locationZone.trim().toLowerCase() != 'dhaka') {
+        return;
+      }
       final livePoint = LatLng(result.latitude, result.longitude);
       setState(() {
         _centerCoords = livePoint;
         _hasGpsLock = result.isFromGps;
       });
-      try {
-        _mapController.move(livePoint, 14.8);
-      } catch (_) {}
+      _moveCamera(livePoint, 14.8);
     } catch (_) {}
-  }
-
-  static LatLng _resolveZoneCoordinates(String zone) {
-    final lower = zone.toLowerCase();
-    if (lower.contains('gulshan')) return const LatLng(23.7925, 90.4078);
-    if (lower.contains('banani')) return const LatLng(23.7937, 90.4066);
-    if (lower.contains('uttara')) return const LatLng(23.8759, 90.3795);
-    if (lower.contains('mirpur')) return const LatLng(23.8069, 90.3687);
-    if (lower.contains('mohakhali')) return const LatLng(23.7778, 90.4057);
-    if (lower.contains('bashundhara')) return const LatLng(23.8191, 90.4526);
-    if (lower.contains('mohammadpur')) return const LatLng(23.7658, 90.3584);
-    if (lower.contains('badda')) return const LatLng(23.7805, 90.4267);
-    if (lower.contains('baridhara')) return const LatLng(23.8058, 90.4202);
-    if (lower.contains('tejgaon')) return const LatLng(23.7598, 90.3912);
-    if (lower.contains('motijheel')) return const LatLng(23.7330, 90.4172);
-    if (lower.contains('khilgaon')) return const LatLng(23.7566, 90.4263);
-    if (lower.contains('malibagh')) return const LatLng(23.7493, 90.4126);
-    if (lower.contains('lalbagh')) return const LatLng(23.7196, 90.3881);
-    return const LatLng(23.7461, 90.3742); // Dhanmondi, Dhaka
   }
 
   @override
@@ -103,12 +100,7 @@ class _RadarMapArtworkWidgetState extends State<RadarMapArtworkWidget>
     final isBn = AppLanguageService.isBengali;
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
     final mapHeight = textScale > 1.3 ? 196.0 : 172.0;
-
-    // Crisp CartoDB Voyager (Light) & DarkMatter (Dark) tiles — 100% free, no API key, no 401
-    final tileUrl = isDark
-        ? 'https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-        : 'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
-    final isRetina = RetinaMode.isHighDensity(context);
+    final mapStyle = isDark ? SkaviaMapStyle.dark : SkaviaMapStyle.street;
 
     return GestureDetector(
       onTap: widget.onExpand,
@@ -143,18 +135,26 @@ class _RadarMapArtworkWidgetState extends State<RadarMapArtworkWidget>
                   options: MapOptions(
                     initialCenter: _centerCoords,
                     initialZoom: 14.5,
+                    onMapReady: () {
+                      _mapReady = true;
+                      _moveCamera(_centerCoords, 14.5);
+                    },
                     interactionOptions: const InteractionOptions(
                       flags: InteractiveFlag.none,
                     ),
                   ),
                   children: [
-                    TileLayer(
-                      key: ValueKey(tileUrl),
-                      urlTemplate: tileUrl,
-                      fallbackUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                      retinaMode: isRetina,
-                      userAgentPackageName: 'com.example.skavia',
-                      maxZoom: 19,
+                    SkaviaMapTiles.buildTileLayer(
+                      context,
+                      style: mapStyle,
+                      useOsmFallback: _useOsmFallback,
+                      onTileError: (_, _, _) {
+                        if (!mounted || _useOsmFallback) return;
+                        _tileErrorCount += 1;
+                        if (_tileErrorCount >= 3) {
+                          setState(() => _useOsmFallback = true);
+                        }
+                      },
                     ),
                     MarkerLayer(
                       markers: [
