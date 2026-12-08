@@ -91,3 +91,23 @@ export function shortFingerprint(hex: string | null | undefined, head = 12, tail
   if (clean.length <= head + tail + 3) return clean;
   return `${clean.slice(0, head)}…${clean.slice(-tail)}`;
 }
+
+export function compareSemver(
+  a: string | null | undefined,
+  b: string | null | undefined
+): number {
+  const normalize = (v: string | null | undefined) =>
+    (v ?? '')
+      .trim()
+      .replace(/^v/i, '')
+      .split('.')
+      .map((part) => Number.parseInt(part, 10) || 0);
+  const pa = normalize(a);
+  const pb = normalize(b);
+  const len = Math.max(pa.length, pb.length);
+  for (let i = 0; i < len; i += 1) {
+    const diff = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+}

@@ -444,6 +444,11 @@ describe('SKAVIA App Release Management & APK Distribution', () => {
     expect(v2Res.status).toBe(201);
     const v2Id = ((await v2Res.json()) as { release: { release_id: string } }).release.release_id;
 
+    // Superseded v1 release is automatically archived when v2 goes live
+    const v1AfterV2 = await repo.getReleaseById(v1Id);
+    expect(v1AfterV2?.status).toBe('archived');
+    expect(v1AfterV2?.is_current).toBe(false);
+
     // Website /api/public/distribution serves v2.0.0+3 immediately
     const distV2 = await publicDistributionRoute(
       new Request('https://www.skavia.com/api/public/distribution')

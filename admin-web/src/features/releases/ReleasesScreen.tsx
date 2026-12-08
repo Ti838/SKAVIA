@@ -28,7 +28,7 @@ import {
   ReleaseDetailDrawer,
   type PendingReleaseConfirm,
 } from './ReleaseDetailDrawer';
-import { formatBytes, shortFingerprint } from '@/lib/formatters';
+import { compareSemver, formatBytes, shortFingerprint } from '@/lib/formatters';
 
 const PublishReleasePanel = dynamic(
   () => import('./PublishReleasePanel').then((m) => m.PublishReleasePanel),
@@ -45,6 +45,7 @@ type ReleaseTab = 'releases' | 'publish' | 'analytics';
 export default function ReleasesScreen() {
   const [tab, setTab] = useState<ReleaseTab>('releases');
   const [channelFilter, setChannelFilter] = useState<'all' | 'stable' | 'beta' | 'internal'>('all');
+  const [showArchivedHistory, setShowArchivedHistory] = useState(false);
   const [releases, setReleases] = useState<AppReleaseDto[]>([]);
   const [currentStable, setCurrentStable] = useState<AppReleaseDto | null>(null);
   const [signingPolicy, setSigningPolicy] = useState<ReleaseSigningPolicyDto | null>(null);
@@ -250,22 +251,39 @@ export default function ReleasesScreen() {
   }
 
   const latestOverall = releases[0] ?? null;
-  const filteredReleases =
-    channelFilter === 'all' ? releases : releases.filter((r) => r.channel === channelFilter);
-
-  const isGithubPending = Boolean(
-    githubRelease?.available &&
-    githubRelease.versionName &&
-    (!currentStable || githubRelease.versionName !== currentStable.version_name) &&
-    !releases.some((r) => r.version_name === githubRelease.versionName && r.status === 'published')
+  const activeReleases = releases.filter(
+    (r) =>
+      (r.is_current && r.status === 'published') ||
+      r.status === 'draft' ||
+      r.status === 'validated'
   );
+  const archivedOrOldCount = releases.length - activeReleases.length;
+  const scopedReleases = showArchivedHistory ? releases : activeReleases;
+  const filteredReleases =
+    channelFilter === 'all'
+      ? scopedReleases
+      : scopedReleases.filter((r) => r.channel === channelFilter);
 
-  const isStagedPending = Boolean(
-    !isGithubPending &&
+  const stagedIsNewerThanCurrent = Boolean(
     stagedRelease &&
-    (!currentStable || stagedRelease.buildNumber > currentStable.build_number) &&
+    (stagedRelease.buildNumber > (currentStable?.build_number ?? 0) ||
+      compareSemver(stagedRelease.versionName, currentStable?.version_name) > 0) &&
     !releases.some((r) => r.build_number === stagedRelease.buildNumber && r.status === 'published')
   );
+
+  const githubIsNewerThanCurrent = Boolean(
+    githubRelease?.available &&
+    githubRelease.versionName &&
+    compareSemver(githubRelease.versionName, currentStable?.version_name) > 0 &&
+    (!stagedRelease?.versionName ||
+      compareSemver(githubRelease.versionName, stagedRelease.versionName) > 0) &&
+    !releases.some(
+      (r) => r.version_name === githubRelease.versionName && r.status === 'published'
+    )
+  );
+
+  const isGithubPending = githubIsNewerThanCurrent;
+  const isStagedPending = Boolean(!isGithubPending && stagedIsNewerThanCurrent);
 
   const columns: TableColumn<AppReleaseDto>[] = [
     {
@@ -486,9 +504,9 @@ export default function ReleasesScreen() {
           tone="sky"
         />
         <KpiCard
-          label="Total Releases"
-          value={releases.length}
-          subtitle={`${releases.filter((r) => r.status === 'published').length} published · ${releases.filter((r) => r.status === 'suspended').length} suspended`}
+          label="Active & Archive Count"
+          value={activeReleases.length}
+          subtitle={`${releases.filter((r) => r.status === 'published' && r.is_current).length} live · ${archivedOrOldCount} archived`}
           icon={<KeyRound className="h-4 w-4" />}
           tone="neutral"
         />
@@ -602,7 +620,7 @@ export default function ReleasesScreen() {
         <div className="flex flex-wrap gap-2">
           {(
             [
-              ['releases', `Release History (${releases.length})`],
+              ['releases', `Active Release (${activeReleases.length})`],
               ['publish', 'Publish New APK'],
               ['analytics', 'Update Telemetry'],
             ] as const
@@ -622,7 +640,21 @@ export default function ReleasesScreen() {
         </div>
 
         {tab === 'releases' && (
-          <div className="flex items-center gap-1.5 text-xs">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            {archivedOrOldCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowArchivedHistory((prev) => !prev)}
+                className={`rounded-md px-2.5 py-1 border font-medium ${
+                  showArchivedHistory ? 'bg-slate-800 text-white border-slate-800 dark:bg-slate-200 dark:text-slate-900' : ''
+                }`}
+                style={!showArchivedHistory ? { borderColor: 'var(--border-subtle)' } : undefined}
+              >
+                {showArchivedHistory
+                  ? 'Active Only'
+                  : `Old Releases (${archivedOrOldCount})`}
+              </button>
+            )}
             {(['all', 'stable', 'beta', 'internal'] as const).map((ch) => (
               <button
                 key={ch}
@@ -645,6 +677,7 @@ export default function ReleasesScreen() {
       ) : tab === 'publish' ? (
         <PublishReleasePanel
           signingPolicy={signingPolicy}
+          currentStable={currentStable}
           onSigningPolicyUpdated={(updatedPolicy) => {
             setSigningPolicy(updatedPolicy);
             setPolicyPackage(updatedPolicy.expectedPackageName);
