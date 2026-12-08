@@ -64,6 +64,35 @@ abstract class CategoryResolver {
     return 'Simple';
   }
 
+  /// Resolves a canonical local category slug (`cat_*`) from a specialist trade title.
+  static String categorySlugFromTrade(String trade) {
+    final lower = trade.trim().toLowerCase();
+    if (lower.contains('ac') ||
+        lower.contains('hvac') ||
+        lower.contains('cool')) {
+      return 'cat_ac_hvac';
+    }
+    if (lower.contains('plumb') || lower.contains('water')) {
+      return 'cat_plumbing';
+    }
+    if (lower.contains('carpent') || lower.contains('wood')) {
+      return 'cat_civil_carpentry';
+    }
+    if (lower.contains('paint') || lower.contains('renov')) {
+      return 'cat_renovation';
+    }
+    if (lower.contains('it') ||
+        lower.contains('cctv') ||
+        lower.contains('network') ||
+        lower.contains('security')) {
+      return 'cat_it_creative';
+    }
+    if (lower.contains('appliance') || lower.contains('home')) {
+      return 'cat_appliance';
+    }
+    return 'cat_electrical';
+  }
+
   /// Returns a schema-valid `urgency` ('Low' | 'Medium' | 'High' | 'Emergency').
   static String normalizeUrgency(String? raw) {
     final lower = (raw ?? '').trim().toLowerCase();

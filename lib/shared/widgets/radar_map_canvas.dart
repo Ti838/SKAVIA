@@ -6,8 +6,9 @@ import '../../../app/theme/app_colors.dart';
 import '../../../core/extensions/context_extensions.dart';
 import '../models/radar_technician.dart';
 import 'radar_map_controls.dart';
+import 'skavia_map_tiles.dart';
 
-enum SkaviaMapStyle { street, satellite, dark }
+export 'skavia_map_tiles.dart' show SkaviaMapStyle;
 
 /// Interactive Google-style street, satellite, and dark map canvas widget
 /// powered by free Retina CartoDB & Esri World Imagery tiles.
@@ -51,6 +52,8 @@ class RadarMapCanvas extends StatefulWidget {
 
 class _RadarMapCanvasState extends State<RadarMapCanvas> {
   SkaviaMapStyle? _selectedStyle;
+  bool _useOsmFallback = false;
+  int _tileErrorCount = 0;
 
   SkaviaMapStyle _effectiveStyle(BuildContext context) {
     if (_selectedStyle != null) return _selectedStyle!;
@@ -66,7 +69,11 @@ class _RadarMapCanvasState extends State<RadarMapCanvas> {
       SkaviaMapStyle.satellite => SkaviaMapStyle.dark,
       SkaviaMapStyle.dark => SkaviaMapStyle.street,
     };
-    setState(() => _selectedStyle = next);
+    setState(() {
+      _selectedStyle = next;
+      _useOsmFallback = false;
+      _tileErrorCount = 0;
+    });
   }
 
   String _styleLabel(SkaviaMapStyle style) {
@@ -100,37 +107,18 @@ class _RadarMapCanvasState extends State<RadarMapCanvas> {
           children: [
             // Base Tile Layer — 100% free, no API key required
             // Street: CartoDB Voyager | Dark: CartoDB DarkMatter | Satellite: Esri World Imagery
-            if (activeStyle == SkaviaMapStyle.satellite) ...[
-              TileLayer(
-                key: const ValueKey(SkaviaMapStyle.satellite),
-                urlTemplate:
-                    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-                fallbackUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.example.skavia',
-                maxZoom: 20,
-              ),
-            ] else if (activeStyle == SkaviaMapStyle.dark)
-              TileLayer(
-                key: const ValueKey(SkaviaMapStyle.dark),
-                // CartoDB DarkMatter — 100% free, no API key, crisp dark street tiles
-                urlTemplate:
-                    'https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-                fallbackUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                retinaMode: RetinaMode.isHighDensity(context),
-                userAgentPackageName: 'com.example.skavia',
-                maxZoom: 19,
-              )
-            else
-              TileLayer(
-                key: const ValueKey(SkaviaMapStyle.street),
-                // CartoDB Voyager / OSM fallback — clean street map with zero watermark
-                urlTemplate:
-                    'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-                fallbackUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                retinaMode: RetinaMode.isHighDensity(context),
-                userAgentPackageName: 'com.example.skavia',
-                maxZoom: 19,
-              ),
+            SkaviaMapTiles.buildTileLayer(
+              context,
+              style: activeStyle,
+              useOsmFallback: _useOsmFallback,
+              onTileError: (_, _, _) {
+                if (!mounted || _useOsmFallback) return;
+                _tileErrorCount += 1;
+                if (_tileErrorCount >= 3) {
+                  setState(() => _useOsmFallback = true);
+                }
+              },
+            ),
 
             // Live Markers (Custom Pin, Google-Style Blue GPS Dot, Real Technicians)
             MarkerLayer(
@@ -365,9 +353,10 @@ class _RadarMapCanvasState extends State<RadarMapCanvas> {
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text(
-                activeStyle == SkaviaMapStyle.satellite
-                    ? '© Esri · © OpenStreetMap'
-                    : '© CARTO · © OpenStreetMap',
+                SkaviaMapTiles.attributionText(
+                  activeStyle,
+                  useOsmFallback: _useOsmFallback,
+                ),
                 style: const TextStyle(
                   fontSize: 9,
                   color: Colors.white,

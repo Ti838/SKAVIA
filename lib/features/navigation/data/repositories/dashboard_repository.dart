@@ -439,4 +439,21 @@ class DashboardRepository {
       return false;
     }
   }
+
+  /// Counts available verified/active marketplace specialists for the live map preview.
+  Future<int> getAvailableSpecialistCount() async {
+    final client = _client;
+    if (client == null) return 0;
+    try {
+      final rows = await client
+          .from('marketplace_public_profiles')
+          .select('worker_profile_id')
+          .eq('is_available', true)
+          .limit(100);
+      return (rows as List).length;
+    } catch (e) {
+      debugPrint('[DashboardRepository] getAvailableSpecialistCount error: $e');
+      return 0;
+    }
+  }
 }

@@ -86,6 +86,7 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
 
   // Notifications State
   bool _hasUnreadNotifications = false;
+  int _activeTechCount = 0;
   bool _initializedFromArgs = false;
   bool _updatePromptScheduled = false;
   bool _mandatoryScreenPushed = false;
@@ -319,6 +320,7 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
         _dashboardRepository.hasUnreadNotifications(uid),
         _dashboardRepository.getAuthorizedRoles(uid),
         _dashboardRepository.getBusinessStats(uid),
+        _dashboardRepository.getAvailableSpecialistCount(),
       ]);
 
       final activeBookingRes = results[0] as Map<String, dynamic>?;
@@ -328,12 +330,14 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
       final hasUnread = results[4] as bool;
       final authRoles = results[5] as AuthorizedRoleSummary;
       final bizStats = results[6] as DashboardBusinessStats;
+      final activeTechCount = results[7] as int;
 
       if (mounted) {
         setState(() {
           _activeClientBooking = activeBookingRes;
           _authorizedRoles = authRoles;
           _businessStats = bizStats;
+          _activeTechCount = activeTechCount;
           if (userRecord != null) {
             if (userRecord['full_name'] != null &&
                 (userRecord['full_name'] as String).trim().isNotEmpty) {
@@ -660,6 +664,18 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
                         onCallHelpline: _callHelpline,
                         onQuickBookService: (name, catId, rate) =>
                             _showQuickBookingSheet(name, catId, rate),
+                        activeTechCount: _activeTechCount,
+                        onLocationSelected: (selectedAddress) {
+                          final trimmed = selectedAddress.trim();
+                          if (trimmed.isEmpty) return;
+                          final shortZone = trimmed.split(',').first.trim();
+                          setState(() {
+                            _currentLocationZone =
+                                shortZone.isNotEmpty ? shortZone : trimmed;
+                            _currentFormattedLocation = trimmed;
+                            _isGpsVerified = false;
+                          });
+                        },
                         liveRequirements: _liveRequirements,
                       ),
               ],

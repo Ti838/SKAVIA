@@ -10,6 +10,8 @@ import 'package:skavia/core/services/app_theme_service.dart';
 import 'package:skavia/core/services/sound_haptic_preferences.dart';
 import 'package:skavia/core/storage/local_cache_service.dart';
 import 'package:skavia/core/storage/secure_storage_service.dart';
+import 'package:skavia/core/utils/category_resolver.dart';
+import 'package:skavia/shared/widgets/skavia_map_tiles.dart';
 import 'package:skavia/shared/dialogs/confirmation_dialog.dart';
 import 'package:skavia/shared/dialogs/error_dialog.dart';
 import 'package:skavia/shared/empty_states/empty_data_view.dart';
@@ -231,5 +233,59 @@ void main() {
         },
       );
     }
+
+    testWidgets(
+      'SkaviaMapTiles builds keyless CartoDB/OSM/Esri tile layers and resolves zones',
+      (tester) async {
+        await tester.pumpWidget(
+          wrapForTest(
+            mode: ThemeMode.light,
+            child: Builder(
+              builder: (ctx) {
+                final street = SkaviaMapTiles.buildTileLayer(
+                  ctx,
+                  style: SkaviaMapStyle.street,
+                );
+                final dark = SkaviaMapTiles.buildTileLayer(
+                  ctx,
+                  style: SkaviaMapStyle.dark,
+                );
+                final sat = SkaviaMapTiles.buildTileLayer(
+                  ctx,
+                  style: SkaviaMapStyle.satellite,
+                );
+                final osm = SkaviaMapTiles.buildTileLayer(
+                  ctx,
+                  style: SkaviaMapStyle.street,
+                  useOsmFallback: true,
+                );
+
+                expect(street.urlTemplate, contains('basemaps.cartocdn.com'));
+                expect(street.urlTemplate, isNot(contains('stadiamaps')));
+                expect(dark.urlTemplate, contains('basemaps.cartocdn.com/dark_all'));
+                expect(sat.urlTemplate, contains('server.arcgisonline.com'));
+                expect(sat.maxNativeZoom, 18);
+                expect(osm.urlTemplate, contains('tile.openstreetmap.org'));
+                expect(street.fallbackUrl, isNull);
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+        );
+
+        expect(
+          SkaviaMapTiles.resolveZoneCoordinates('Gulshan 2, Dhaka').latitude,
+          closeTo(23.7925, 0.001),
+        );
+        expect(
+          SkaviaMapTiles.resolveZoneCoordinates('Unknown Area'),
+          SkaviaMapTiles.dhakaCenter,
+        );
+        expect(CategoryResolver.categorySlugFromTrade('AC & HVAC Tech'), 'cat_ac_hvac');
+        expect(CategoryResolver.categorySlugFromTrade('Senior Plumber'), 'cat_plumbing');
+        expect(CategoryResolver.categorySlugFromTrade('CCTV & IT Pro'), 'cat_it_creative');
+        expect(CategoryResolver.categorySlugFromTrade('Master Carpenter'), 'cat_civil_carpentry');
+      },
+    );
   });
 }

@@ -67,22 +67,55 @@ class RadarMapFilterBar extends StatelessWidget {
                   size: 16,
                   color: tokens.brandAccent,
                 ),
-                items: const [
+                items: [
                   DropdownMenuItem(
                     value: 'All',
-                    child: Text('All Trades', overflow: TextOverflow.ellipsis),
+                    child: Text(
+                      isBn ? 'সব সার্ভিস' : 'All Trades',
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                   DropdownMenuItem(
                     value: 'Electrical',
-                    child: Text('Electrician', overflow: TextOverflow.ellipsis),
+                    child: Text(
+                      isBn ? 'ইলেকট্রিশিয়ান' : 'Electrician',
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                   DropdownMenuItem(
                     value: 'HVAC',
-                    child: Text('AC / HVAC', overflow: TextOverflow.ellipsis),
+                    child: Text(
+                      isBn ? 'এসি / কুলিং' : 'AC / HVAC',
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                   DropdownMenuItem(
                     value: 'Plumbing',
-                    child: Text('Plumber', overflow: TextOverflow.ellipsis),
+                    child: Text(
+                      isBn ? 'প্লাম্বার' : 'Plumber',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  DropdownMenuItem(
+                    value: 'Carpentry',
+                    child: Text(
+                      isBn ? 'কার্পেন্ট্রি' : 'Carpentry',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  DropdownMenuItem(
+                    value: 'Renovation',
+                    child: Text(
+                      isBn ? 'রিনোভেশন / পেইন্ট' : 'Renovation',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  DropdownMenuItem(
+                    value: 'IT',
+                    child: Text(
+                      isBn ? 'আইটি ও সিসিটিভি' : 'IT & CCTV',
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ],
                 onChanged: (val) {

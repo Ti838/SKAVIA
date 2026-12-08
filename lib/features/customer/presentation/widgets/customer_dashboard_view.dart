@@ -4,6 +4,7 @@ import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/services/app_language_service.dart';
+import '../../../../core/utils/category_resolver.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/radar_map_artwork_widget.dart';
 import '../../../../shared/widgets/radar_map_sheet.dart';
@@ -42,6 +43,8 @@ class CustomerDashboardView extends StatelessWidget {
     double startingRate,
   )
   onQuickBookService;
+  final int activeTechCount;
+  final ValueChanged<String>? onLocationSelected;
   final List<JobRequirementItem> liveRequirements;
 
   const CustomerDashboardView({
@@ -60,6 +63,8 @@ class CustomerDashboardView extends StatelessWidget {
     required this.onViewOtp,
     required this.onCallHelpline,
     required this.onQuickBookService,
+    this.activeTechCount = 0,
+    this.onLocationSelected,
     this.liveRequirements = const [],
   });
 
@@ -273,14 +278,15 @@ class CustomerDashboardView extends StatelessWidget {
         // 6. Live Dhaka Service Area Map Card
         RadarMapArtworkWidget(
           locationZone: currentLocationZone,
-          activeTechCount: 0,
+          activeTechCount: activeTechCount,
           onExpand: () => RadarMapSheet.show(
             context,
             locationZone: currentLocationZone,
+            onLocationSelected: onLocationSelected,
             onSelectTechnician: (tech) {
               onQuickBookService(
                 tech.trade,
-                'cat_electrical',
+                CategoryResolver.categorySlugFromTrade(tech.trade),
                 tech.startingRate,
               );
             },

@@ -157,8 +157,8 @@ export function DownloadSection({
     distribution.android.armv7Url || '/downloads/skavia-armeabi-v7a.apk';
   const sha256 =
     distribution.android.sha256Checksum ||
-    'e1ef373c9cf6810899166558af34460f5b29e39a3e48aa47acea1c6bff428fa2';
-  const version = distribution.android.version ?? '1.0.5';
+    '8d3f6c0ebea9d6d4e6667b2142b3811827482cb350001de3c07df3579a2e99fe';
+  const version = distribution.android.version ?? '1.0.6';
 
   const publishedDateLabel = distribution.android.publishedAt
     ? new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' }).format(

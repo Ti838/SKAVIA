@@ -14,6 +14,7 @@ import 'radar_map_canvas.dart';
 import 'radar_map_filter_bar.dart';
 import 'radar_map_header.dart';
 import 'radar_technician_card.dart';
+import 'skavia_map_tiles.dart';
 
 export '../models/radar_technician.dart';
 export 'radar_location_banner.dart';
@@ -87,9 +88,53 @@ class _RadarMapSheetState extends State<RadarMapSheet> {
   void initState() {
     super.initState();
     _mapController = MapController();
+    _userPosition = SkaviaMapTiles.resolveZoneCoordinates(widget.locationZone);
     _selectedTech = null;
     _fetchRealUserLocation();
     _fetchRemoteTechnicians();
+  }
+
+  static (IconData, Color) _tradeVisuals(String title) {
+    final lower = title.toLowerCase();
+    if (lower.contains('electr') || lower.contains('wiring')) {
+      return (Icons.electric_bolt_rounded, AppColors.accentPeach);
+    }
+    if (lower.contains('ac') ||
+        lower.contains('hvac') ||
+        lower.contains('cool')) {
+      return (Icons.ac_unit_rounded, AppColors.primarySky);
+    }
+    if (lower.contains('plumb') || lower.contains('water')) {
+      return (Icons.plumbing_rounded, AppColors.accentAqua);
+    }
+    if (lower.contains('carpent') || lower.contains('wood')) {
+      return (Icons.carpenter_rounded, AppColors.warning);
+    }
+    if (lower.contains('paint') || lower.contains('renov')) {
+      return (Icons.format_paint_rounded, AppColors.accentCoral);
+    }
+    if (lower.contains('it') ||
+        lower.contains('cctv') ||
+        lower.contains('network') ||
+        lower.contains('security')) {
+      return (Icons.router_rounded, AppColors.primaryRoyal);
+    }
+    return (Icons.build_rounded, AppColors.primarySky);
+  }
+
+  static LatLng _spreadZoneMarker(
+    LatLng anchor,
+    int zoneOrdinal,
+  ) {
+    if (zoneOrdinal == 0) return anchor;
+    // Small deterministic radial offset (~120m step) so multiple specialists
+    // in the same Dhaka zone stay individually visible and tappable.
+    final angle = (zoneOrdinal * 2.3999632297); // golden angle in radians
+    final ringRadius = 0.0011 * (1 + (zoneOrdinal ~/ 6) * 0.65);
+    return LatLng(
+      anchor.latitude + math.sin(angle) * ringRadius,
+      anchor.longitude + math.cos(angle) * ringRadius,
+    );
   }
 
   Future<void> _fetchRemoteTechnicians() async {
@@ -108,10 +153,11 @@ class _RadarMapSheetState extends State<RadarMapSheet> {
             'worker_profile_id, display_name, title, expected_rate, rating_average, completed_jobs, location, verification_status',
           )
           .eq('is_available', true)
-          .limit(20);
+          .limit(30);
 
       if (mounted) {
         final List<RadarTechnician> remote = [];
+        final Map<String, int> zoneCounts = {};
         for (final row in res) {
           final id = row['worker_profile_id']?.toString() ?? '';
           final title = row['title']?.toString() ?? 'Specialist';
@@ -124,8 +170,13 @@ class _RadarMapSheetState extends State<RadarMapSheet> {
               row['verification_status']?.toString().toLowerCase() ==
               'verified';
 
-          // Map text zone to canonical Dhaka operating coordinates cleanly
-          final anchor = _resolveDhakaZoneCoords(loc);
+          final baseAnchor = SkaviaMapTiles.resolveZoneCoordinates(loc);
+          final zoneKey =
+              '${baseAnchor.latitude.toStringAsFixed(4)},${baseAnchor.longitude.toStringAsFixed(4)}';
+          final ordinal = zoneCounts[zoneKey] ?? 0;
+          zoneCounts[zoneKey] = ordinal + 1;
+          final anchor = _spreadZoneMarker(baseAnchor, ordinal);
+
           final realDist = LocationService.calculateDistanceKm(
             _userPosition.latitude,
             _userPosition.longitude,
@@ -133,19 +184,7 @@ class _RadarMapSheetState extends State<RadarMapSheet> {
             anchor.longitude,
           );
 
-          IconData icon = Icons.build_rounded;
-          Color color = AppColors.primarySky;
-          if (title.toLowerCase().contains('electr')) {
-            icon = Icons.electric_bolt_rounded;
-            color = AppColors.accentPeach;
-          } else if (title.toLowerCase().contains('ac') ||
-              title.toLowerCase().contains('hvac')) {
-            icon = Icons.ac_unit_rounded;
-            color = AppColors.primarySky;
-          } else if (title.toLowerCase().contains('plumb')) {
-            icon = Icons.plumbing_rounded;
-            color = AppColors.accentAqua;
-          }
+          final (icon, color) = _tradeVisuals(title);
 
           remote.add(
             RadarTechnician(
@@ -168,8 +207,11 @@ class _RadarMapSheetState extends State<RadarMapSheet> {
 
         setState(() {
           _allTechnicians = remote;
-          _selectedTech = remote.isNotEmpty ? remote.first : null;
           _isLoadingTechnicians = false;
+          final filtered = _filteredTechnicians;
+          _selectedTech = filtered.isNotEmpty
+              ? filtered.first
+              : (remote.isNotEmpty ? remote.first : null);
         });
       }
     } catch (e) {
@@ -183,46 +225,26 @@ class _RadarMapSheetState extends State<RadarMapSheet> {
     }
   }
 
-  static const LatLng _dhakaCenter = LatLng(23.7808, 90.4071);
-
-  static const Map<String, LatLng> _dhakaZoneCoordinates = {
-    'dhanmondi': LatLng(23.7465, 90.3760),
-    'gulshan': LatLng(23.7925, 90.4078),
-    'banani': LatLng(23.7937, 90.4043),
-    'mirpur': LatLng(23.8071, 90.3686),
-    'uttara': LatLng(23.8759, 90.3795),
-    'mohakhali': LatLng(23.7782, 90.4050),
-    'bashundhara': LatLng(23.8191, 90.4526),
-    'mohammadpur': LatLng(23.7658, 90.3586),
-    'badda': LatLng(23.7806, 90.4267),
-    'baridhara': LatLng(23.8012, 90.4222),
-    'tejgaon': LatLng(23.7598, 90.3929),
-    'motijheel': LatLng(23.7330, 90.4172),
-    'khilgaon': LatLng(23.7567, 90.4316),
-    'malibagh': LatLng(23.7509, 90.4150),
-    'lalbagh': LatLng(23.7196, 90.3881),
-  };
-
-  LatLng _resolveDhakaZoneCoords(String locationText) {
-    final lower = locationText.toLowerCase();
-    for (final entry in _dhakaZoneCoordinates.entries) {
-      if (lower.contains(entry.key)) {
-        return entry.value;
-      }
-    }
-    return _dhakaCenter;
-  }
-
-  Future<void> _fetchRealUserLocation() async {
+  Future<void> _fetchRealUserLocation({bool forceMove = false}) async {
     setState(() => _isLocatingUser = true);
     try {
       final loc = await LocationService.getRealTimeLocation();
-      if (mounted) {
+      if (!mounted) return;
+      final shouldApply =
+          loc.isFromGps ||
+          widget.locationZone.trim().toLowerCase() == 'dhaka';
+      if (shouldApply) {
+        final nextPos = LatLng(loc.latitude, loc.longitude);
         setState(() {
-          _userPosition = LatLng(loc.latitude, loc.longitude);
+          _userPosition = nextPos;
           _isLocatingUser = false;
         });
-        _mapController.move(_userPosition, _currentZoom);
+        _mapController.move(nextPos, _currentZoom);
+      } else {
+        setState(() => _isLocatingUser = false);
+        if (forceMove) {
+          _mapController.move(_userPosition, _currentZoom);
+        }
       }
     } catch (_) {
       if (mounted) setState(() => _isLocatingUser = false);
@@ -232,6 +254,7 @@ class _RadarMapSheetState extends State<RadarMapSheet> {
   void _recenterToUser() {
     setState(() => _currentZoom = 14.5);
     _mapController.move(_userPosition, _currentZoom);
+    _fetchRealUserLocation(forceMove: true);
   }
 
   void _zoomIn() {
@@ -244,37 +267,84 @@ class _RadarMapSheetState extends State<RadarMapSheet> {
     _mapController.move(_mapController.camera.center, _currentZoom);
   }
 
+  RadarTechnician _withLiveDistance(RadarTechnician tech) {
+    final liveDist = LocationService.calculateDistanceKm(
+      _userPosition.latitude,
+      _userPosition.longitude,
+      tech.latitude,
+      tech.longitude,
+    );
+    return RadarTechnician(
+      id: tech.id,
+      name: tech.name,
+      trade: tech.trade,
+      icon: tech.icon,
+      color: tech.color,
+      rating: tech.rating,
+      jobs: tech.jobs,
+      distanceKm: liveDist,
+      startingRate: tech.startingRate,
+      latitude: tech.latitude,
+      longitude: tech.longitude,
+      zone: tech.zone,
+      isVerified: tech.isVerified,
+    );
+  }
+
   List<RadarTechnician> get _filteredTechnicians {
-    return _allTechnicians.where((tech) {
-      final realDist = LocationService.calculateDistanceKm(
-        _userPosition.latitude,
-        _userPosition.longitude,
-        tech.latitude,
-        tech.longitude,
-      );
-      if (_selectedRadiusKm < 10 && realDist > _selectedRadiusKm) {
-        return false;
-      }
-      if (_selectedTradeFilter == 'Electrical' &&
-          !tech.trade.toLowerCase().contains('electric') &&
-          !tech.trade.toLowerCase().contains('wiring')) {
-        return false;
-      }
-      if (_selectedTradeFilter == 'HVAC' &&
-          !tech.trade.toLowerCase().contains('ac') &&
-          !tech.trade.toLowerCase().contains('hvac')) {
-        return false;
-      }
-      if (_selectedTradeFilter == 'Plumbing' &&
-          !tech.trade.toLowerCase().contains('plumb')) {
-        return false;
-      }
-      return true;
-    }).toList();
+    final matching = _allTechnicians
+        .map(_withLiveDistance)
+        .where((tech) {
+          if (_selectedRadiusKm < 10 && tech.distanceKm > _selectedRadiusKm) {
+            return false;
+          }
+          final lowerTrade = tech.trade.toLowerCase();
+          if (_selectedTradeFilter == 'Electrical' &&
+              !lowerTrade.contains('electric') &&
+              !lowerTrade.contains('wiring')) {
+            return false;
+          }
+          if (_selectedTradeFilter == 'HVAC' &&
+              !lowerTrade.contains('ac') &&
+              !lowerTrade.contains('hvac') &&
+              !lowerTrade.contains('cool')) {
+            return false;
+          }
+          if (_selectedTradeFilter == 'Plumbing' &&
+              !lowerTrade.contains('plumb') &&
+              !lowerTrade.contains('water')) {
+            return false;
+          }
+          if (_selectedTradeFilter == 'Carpentry' &&
+              !lowerTrade.contains('carpent') &&
+              !lowerTrade.contains('wood')) {
+            return false;
+          }
+          if (_selectedTradeFilter == 'Renovation' &&
+              !lowerTrade.contains('paint') &&
+              !lowerTrade.contains('renov')) {
+            return false;
+          }
+          if (_selectedTradeFilter == 'IT' &&
+              !lowerTrade.contains('it') &&
+              !lowerTrade.contains('cctv') &&
+              !lowerTrade.contains('network') &&
+              !lowerTrade.contains('security')) {
+            return false;
+          }
+          return true;
+        })
+        .toList();
+    matching.sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
+    return matching;
   }
 
   @override
   Widget build(BuildContext context) {
+    final visibleTechs = _filteredTechnicians;
+    final activeSelectedTech = _selectedTech != null
+        ? _withLiveDistance(_selectedTech!)
+        : null;
     final isBn = AppLanguageService.isBengali;
     final colorScheme = Theme.of(context).colorScheme;
     final screenHeight = MediaQuery.of(context).size.height;
@@ -310,8 +380,8 @@ class _RadarMapSheetState extends State<RadarMapSheet> {
               userPosition: _userPosition,
               currentZoom: _currentZoom,
               selectedCustomPoint: _selectedCustomPoint,
-              filteredTechnicians: _filteredTechnicians,
-              selectedTech: _selectedTech,
+              filteredTechnicians: visibleTechs,
+              selectedTech: activeSelectedTech,
               locationZone: widget.locationZone,
               isBn: isBn,
               isLocatingUser: _isLocatingUser,
@@ -353,15 +423,20 @@ class _RadarMapSheetState extends State<RadarMapSheet> {
               selectedPoint: _selectedCustomPoint!,
               selectedAddress: _selectedPointAddress,
               isReverseGeocoding: _isReverseGeocoding,
-              onLocationSelected: widget.onLocationSelected,
+              onLocationSelected: (chosen) {
+                widget.onLocationSelected?.call(chosen);
+                if (Navigator.canPop(context)) {
+                  Navigator.pop(context);
+                }
+              },
             ),
 
           // 5. Selected Technician Bottom Preview & Action Card (or honest status strip)
-          if (_selectedTech != null)
+          if (activeSelectedTech != null)
             RadarTechnicianCard(
-              technician: _selectedTech!,
+              technician: activeSelectedTech,
               onBook: () {
-                final tech = _selectedTech!;
+                final tech = activeSelectedTech;
                 Navigator.pop(context);
                 if (widget.onSelectTechnician != null) {
                   widget.onSelectTechnician!(tech);
