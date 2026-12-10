@@ -42,12 +42,6 @@ export async function getPublicDistributionSnapshot(
         published: true,
         releaseId: androidRelease.release_id,
         apkUrl: downloadPath,
-        arm64Url: '/downloads/skavia-arm64-v8a.apk',
-        arm64SizeBytes: 27007644,
-        arm64Sha256Checksum: 'e26ba47931c22d385c9a27fbf56f063728bdc896e00b4ed301c050343d8d61e8',
-        armv7Url: '/downloads/skavia-armeabi-v7a.apk',
-        armv7SizeBytes: 24973412,
-        armv7Sha256Checksum: '773ee17abecdbe02ea2027916d6e09591562ef08a1c567624f236e26e5022fc',
         version: androidRelease.version_name,
         buildNumber: androidRelease.build_number,
         minSupportedBuild: androidRelease.min_supported_build,
@@ -66,8 +60,8 @@ export async function getPublicDistributionSnapshot(
         published: Boolean(iosUrl),
         storeUrl: iosUrl,
         distributionMethod: iosUrl
-          ? 'Official Apple App Store'
-          : 'Planned / Pending App Store Release',
+          ? 'Configured App Store URL'
+          : 'No App Store URL configured',
       },
     };
   }
@@ -88,31 +82,25 @@ export async function getPublicDistributionSnapshot(
         releaseId: 'configured-android-apk',
         apkUrl: configuredApkUrl,
         version: configuredVersion,
-        buildNumber: 1,
-        minSupportedBuild: 1,
-        minSdkVersion: 24,
+        buildNumber: null,
+        minSupportedBuild: null,
+        minSdkVersion: null,
         fileName: 'skavia-latest.apk',
-        fileSizeBytes: 48002233,
-        sha256Checksum: '8d3f6c0ebea9d6d4e6667b2142b3811827482cb350001de3c07df3579a2e99fe',
-        signingCertSha256: 'a6c6ad658e258775d27e56e280f75c61f707aa8c27de62274e3ebd0a6f0c02c1',
-        releaseNotes: 'Configured official Android distribution release.',
+        fileSizeBytes: null,
+        sha256Checksum: null,
+        signingCertSha256: null,
+        releaseNotes: 'A download URL is configured, but its release metadata is not present in the SKAVIA release registry.',
         isMandatory: false,
         publishedAt: new Date().toISOString(),
         channel: 'stable',
-        distributionMethod: 'Configured Signed Android Distribution URL',
-        arm64Url: '/downloads/skavia-arm64-v8a.apk',
-        arm64SizeBytes: 27007644,
-        arm64Sha256Checksum: 'e26ba47931c22d385c9a27fbf56f063728bdc896e00b4ed301c050343d8d61e8',
-        armv7Url: '/downloads/skavia-armeabi-v7a.apk',
-        armv7SizeBytes: 24973412,
-        armv7Sha256Checksum: '773ee17abecdbe02ea2027916d6e09591562ef08a1c567624f236e26e5022fc',
+        distributionMethod: 'Configured Android URL; metadata not verified',
       },
       ios: {
         published: Boolean(iosUrl),
         storeUrl: iosUrl,
         distributionMethod: iosUrl
-          ? 'Official Apple App Store'
-          : 'Planned / Pending App Store Release',
+          ? 'Configured App Store URL'
+          : 'No App Store URL configured',
       },
     };
   }
@@ -136,16 +124,13 @@ export async function getPublicDistributionSnapshot(
       publishedAt: null,
       channel: 'stable',
       distributionMethod: 'Pending Official Release Publication',
-      armv7Url: null,
-      armv7SizeBytes: null,
-      armv7Sha256Checksum: null,
     },
     ios: {
       published: Boolean(iosUrl),
       storeUrl: iosUrl,
       distributionMethod: iosUrl
-        ? 'Official Apple App Store'
-        : 'Planned / Pending App Store Release',
+        ? 'Configured App Store URL'
+        : 'No App Store URL configured',
     },
   };
 }

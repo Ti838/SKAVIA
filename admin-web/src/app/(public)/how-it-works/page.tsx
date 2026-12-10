@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import { HowItWorksScreen } from '@/features/public-website/screens/HowItWorksScreen';
 
 export const metadata: Metadata = {
-  title: 'How SKAVIA Works — 4-Step Accountable Service Lifecycle | SKAVIA',
+  title: 'How SKAVIA Works — Service Request and Booking Flow | SKAVIA',
   description:
-    'From natural language requirement scoping to verified dispatch, 4-digit physical arrival handshake OTP, and verified completion settlement.',
+    'Learn how service requests, assignment status, in-app confirmations, and payment records appear in the SKAVIA workflow.',
 };
 
 export default function HowItWorksPage() {

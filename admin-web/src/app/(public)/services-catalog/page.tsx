@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   title: 'Services Directory — Transparent Trade Solutions & Pricing | SKAVIA',
   description:
-    'Browse SKAVIA’s live catalog of accountable trade services across residential maintenance, HVAC, electrical, plumbing, IT security, and commercial renovations with transparent BDT pricing and 4-digit arrival OTP.',
+    'Browse the current SKAVIA service catalog and review available service descriptions, prices, and booking details.',
 };
 
 export default async function ServicesCatalogPage() {

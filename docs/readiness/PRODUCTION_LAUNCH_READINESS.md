@@ -49,4 +49,19 @@ Flutter resolved `local_auth` and built the Android release after running with t
 
 Five Edge Functions, migrations 22–25, and web commit `8b84a29` are live. GitHub release `v1.0.7+8` is built and verified, but the public app-update API still serves `1.0.6+7` until Super Admin publication. No production database backup was created; restore capability remains unverified.
 
+## Additional operating evidence still needed
+
+- `/api/health` checks the deployed web route's Supabase connection and returns 503 on a failed check. Configure a monitor and verify alert delivery using [the monitoring runbook](../operations/UPTIME_MONITORING.md); monitoring is not a keep-alive guarantee for Vercel Functions.
+- Google sign-in code exists for Flutter and the administrator web app. Firebase/Google Console provider state, authorized domains, Android signing fingerprints, and a real production login plus Supabase sync still require verification. See [authentication production checks](../features/authentication.md#google-sign-in-production-checks).
+- The public support line is `01779976858`. No unverifiable office address, response-time SLA, or support email should be advertised unless the operating owner confirms it and configures it.
+- Repository evidence does not show an ISO certificate, SOC 2 report, PCI validation evidence, independent security attestation, or WCAG conformance report. Keep those claims off product screens until the relevant independent issuer or assessor provides in-scope evidence.
+- Database domain organization is documented in the [schema catalog](../database/SCHEMA_ARCHITECTURE.md); it is a logical catalog over the existing `public` schema, not a live database reorganization. Do not apply a production schema change without an authorized migration and recovery path.
+
+## Follow-up findings
+
+- Local release artifacts were inspected with Android's APK analyzer and signer. The checked-in `1.0.6` universal, ARMv7, and ARM64 APKs are signed with the same certificate; their version codes are `7`, `1007`, and `2007`. The GitHub `1.0.7+8` artifact is signed, but build number `8` cannot update the checked-in ARM64 build `2007`.
+- `pubspec.yaml` is prepared for the next compatible universal build, `1.0.8+2008`. This is source metadata only; it has not been built or published. Do not publish `1.0.7+8` over the current split APK population. Use the [mobile release workflow](../operations/MOBILE_RELEASE_PIPELINE.md), then Super Admin must publish the compatible artifact.
+- The public download UI now uses the published release record and no longer recommends the old architecture-specific binaries as current. The archived files remain in the repository but are not presented as the new release.
+- Web verification for this follow-up passed TypeScript, ESLint, 20 Vitest files / 96 tests, and the optimized Next.js build. Flutter analysis and all 230 Flutter tests also passed after the SDK completed on this Windows checkout. No Flutter source changed in this follow-up beyond the version metadata; a `1.0.8+2008` APK still needs a GitHub Actions build before publication.
+
 See the [evidence register](PRODUCTION_EVIDENCE_REGISTER.md), [security and compliance matrix](SECURITY_AND_COMPLIANCE_MATRIX.md), [release checklist](../deployment/PRODUCTION_CHECKLIST.md), and [deployment workflow diagram](../diagrams/production-release-and-control-evidence.mmd).

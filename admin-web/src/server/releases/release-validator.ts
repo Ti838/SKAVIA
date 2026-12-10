@@ -7,6 +7,7 @@ import type {
   ReleaseSigningPolicyDto,
 } from '@/lib/types';
 import type { InspectedApkMetadata } from './apk-inspector';
+import { SKAVIA_SUPPORT_PHONE_DISPLAY } from '@/lib/public-contact';
 
 export class ReleaseValidationError extends Error {
   public readonly statusCode: number;
@@ -258,9 +259,8 @@ export function evaluatePublicUpdateState(params: {
       latestRelease: null,
       supportInfo: {
         websiteDownloadUrl,
-        helpline: process.env.SKAVIA_SUPPORT_HELPLINE?.trim() || '',
-        supportEmail:
-          process.env.SKAVIA_SUPPORT_EMAIL?.trim() || 'timonbiswas33@gmail.com',
+        helpline: SKAVIA_SUPPORT_PHONE_DISPLAY,
+        supportEmail: process.env.SKAVIA_SUPPORT_EMAIL?.trim() || '',
       },
       checkedAt: new Date().toISOString(),
     };
@@ -319,8 +319,8 @@ export function evaluatePublicUpdateState(params: {
     },
     supportInfo: {
       websiteDownloadUrl,
-      helpline: process.env.SKAVIA_SUPPORT_HELPLINE?.trim() || '',
-      supportEmail: process.env.SKAVIA_SUPPORT_EMAIL?.trim() || 'timonbiswas33@gmail.com',
+      helpline: SKAVIA_SUPPORT_PHONE_DISPLAY,
+      supportEmail: process.env.SKAVIA_SUPPORT_EMAIL?.trim() || '',
     },
     checkedAt: new Date().toISOString(),
   };

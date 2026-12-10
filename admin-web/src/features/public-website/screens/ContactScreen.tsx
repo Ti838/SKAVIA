@@ -4,13 +4,12 @@ import { useState } from 'react';
 import Link from 'next/link';
 import {
   CheckCircle2,
-  Mail,
-  MapPin,
   Phone,
   Send,
   Smartphone,
 } from 'lucide-react';
 import { useSakugaToast } from '@/components/sakuga';
+import { SKAVIA_SUPPORT_PHONE_DISPLAY, SKAVIA_SUPPORT_PHONE_TEL } from '@/lib/public-contact';
 import { HeroAtmosphere } from '../components/HeroAtmosphere';
 import { PublicPageShell } from '../components/PublicPageShell';
 
@@ -81,14 +80,14 @@ export function ContactScreen() {
 
             <div className="max-w-4xl mx-auto text-center space-y-4 relative z-10">
               <h1 className="font-heading font-extrabold text-3xl sm:text-5xl lg:text-6xl tracking-tight text-neutral-900 dark:text-white">
-                Direct Escalation &amp;
+                Support &amp;
                 <span className="block mt-1 sm:mt-2 bg-gradient-to-r from-[#003399] via-[#3898EC] to-[#15E7CA] bg-clip-text text-transparent">
-                  Operations Contact.
+                  Contact SKAVIA.
                 </span>
               </h1>
 
               <p className="mt-4 text-base sm:text-lg leading-relaxed max-w-2xl mx-auto text-neutral-600 dark:text-neutral-400">
-                Reach the SKAVIA Operations Command Center for commercial facility SLAs, emergency dispatches, and customer care.
+                Call the SKAVIA support line or send a message using this form. Response times depend on operating capacity.
               </p>
             </div>
           </section>
@@ -96,64 +95,29 @@ export function ContactScreen() {
           {/* Contact Details & Inquiry Form Grid */}
           <section className="px-4 sm:px-6 lg:px-8">
             <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              {/* Left Column: Verified HQ & Hotlines (5 cols) */}
+              {/* Left Column: Published support channel (5 cols) */}
               <div className="lg:col-span-5 space-y-6">
                 <div className={`rounded-3xl border p-6 sm:p-8 space-y-6 ${t.railBorder} ${t.cardBg} shadow-xl`}>
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-mono-code uppercase tracking-wider text-[#15E7CA] font-bold">
-                      Verified Headquarters
-                    </span>
-                    <span className="flex items-center gap-1.5 text-[11px] font-mono-code px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                      <span>SLA &lt; 15m</span>
+                      Support contact
                     </span>
                   </div>
 
                   <div className="space-y-4 pt-1 text-xs sm:text-sm">
-                    {/* Address */}
-                    <div className={`flex items-start gap-3.5 rounded-2xl border p-4 ${t.railBorder} ${t.surfaceBg}`}>
-                      <div className="p-2 rounded-xl bg-amber-500/10 text-amber-400 shrink-0 mt-0.5">
-                        <MapPin className="h-5 w-5" />
-                      </div>
-                      <div>
-                        <p className={`font-bold ${t.textPrimary}`}>
-                          Dhaka Headquarters &amp; Dispatch Center
-                        </p>
-                        <p className={`text-xs mt-1 leading-relaxed ${t.textSecondary}`}>
-                          Dhaka, Bangladesh (Operations Hub)
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Phone */}
                     <div className={`flex items-start gap-3.5 rounded-2xl border p-4 ${t.railBorder} ${t.surfaceBg}`}>
                       <div className="p-2 rounded-xl bg-teal-500/10 text-teal-400 shrink-0 mt-0.5">
                         <Phone className="h-5 w-5" />
                       </div>
                       <div>
                         <p className={`font-bold ${t.textPrimary}`}>
-                          Dispatch &amp; Support Policy
+                          SKAVIA support line
                         </p>
-                        <p className="text-xs font-mono-code text-[#3898EC] mt-1 font-semibold">
-                          Phone hotline: Unconfigured
-                        </p>
+                        <a href={`tel:${SKAVIA_SUPPORT_PHONE_TEL}`} className="text-xs font-mono-code text-[#3898EC] mt-1 font-semibold hover:underline">
+                          {SKAVIA_SUPPORT_PHONE_DISPLAY}
+                        </a>
                         <p className="text-[11px] text-slate-400 mt-0.5">
-                          Use email or in-app complaint escalation
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Email */}
-                    <div className={`flex items-start gap-3.5 rounded-2xl border p-4 ${t.railBorder} ${t.surfaceBg}`}>
-                      <div className="p-2 rounded-xl bg-blue-500/10 text-[#3898EC] shrink-0 mt-0.5">
-                        <Mail className="h-5 w-5" />
-                      </div>
-                      <div>
-                        <p className={`font-bold ${t.textPrimary}`}>
-                          Official Operations Inquiries
-                        </p>
-                        <p className="text-xs font-mono-code text-slate-400 mt-1">
-                          timonbiswas33@gmail.com
+                          You can also send an inquiry using the form.
                         </p>
                       </div>
                     </div>
@@ -166,7 +130,7 @@ export function ContactScreen() {
                       className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[var(--brand-primary)] hover:brightness-110 text-[var(--on-brand-primary)] text-xs sm:text-sm font-semibold shadow-md transition"
                     >
                       <Smartphone className="h-4 w-4" />
-                      <span>Instant Booking in Mobile App</span>
+                      <span>Get the SKAVIA app</span>
                     </Link>
                   </div>
                 </div>
@@ -180,7 +144,7 @@ export function ContactScreen() {
                       Submit an Operational Inquiry
                     </h2>
                     <p className={`text-xs sm:text-sm leading-relaxed ${t.textSecondary}`}>
-                      Our central dispatch coordination team reviews every inquiry and follows up promptly.
+                      Submit your details and a message. The site will confirm whether the inquiry was accepted.
                     </p>
                   </div>
 

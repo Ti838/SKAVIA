@@ -17,12 +17,12 @@ const sceneDurations = [5, 6, 6, 6, 12, 5];
 const durationSeconds = sceneDurations.reduce((total, seconds) => total + seconds, 0);
 const frameCount = frameRate * durationSeconds;
 const voiceoverLines = [
-  'Welcome to SKAVIA, the accountable platform for skilled services.',
-  'Choose a service, describe the work, and review your request before sending.',
-  'Review a specialist profile and follow availability through the dispatch handoff.',
-  'At arrival, both sides confirm the visit with a private four-digit code.',
-  'Verified records show settlement. This sample payment of two thousand five hundred taka gives the specialist eighty-five percent, SKAVIA fifteen percent, and brokers zero.',
-  'Every service step stays clear and traceable with SKAVIA.',
+  'Welcome to SKAVIA. This is an illustrative walkthrough of the service workflow.',
+  'Choose a catalog service, describe the work, and review your request before sending.',
+  'Review profile information and follow assignment status for your booking.',
+  'Use the private arrival code when the app asks you to confirm the handoff.',
+  'Example only. The default split is eighty-five percent specialist, fifteen percent platform, zero broker. Approved rates can differ.',
+  'Check the booking, payment, and completion records in SKAVIA.',
 ];
 
 if (voiceoverLines.length !== sceneDurations.length) {
@@ -97,8 +97,8 @@ try {
       '-t', String(durationSeconds),
       '-an',
       '-c:v', 'libx264',
-      '-preset', 'medium',
-      '-crf', '19',
+      '-preset', 'slow',
+      '-crf', '18',
       '-pix_fmt', 'yuv420p',
       '-movflags', '+faststart',
       silentVideoPath,
@@ -117,7 +117,7 @@ try {
       '-y', '-i', silentVideoPath, ...audioInputs,
       '-filter_complex', audioFilter,
       '-map', '0:v:0', '-map', '[voice]',
-      '-c:v', 'copy', '-c:a', 'aac', '-b:a', '128k',
+      '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k',
       '-t', String(durationSeconds), '-movflags', '+faststart', videoPath,
     ],
     'Narrated MP4 mux',

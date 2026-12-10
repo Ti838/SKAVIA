@@ -5,19 +5,21 @@ import Link from 'next/link';
 import {
   ArrowRight,
   BadgeCheck,
+  Building2,
   ExternalLink,
   KeyRound,
   Lock,
-  MapPin,
+  Phone,
   ShieldCheck,
   Smartphone,
 } from 'lucide-react';
 import { HeroAtmosphere } from '../components/HeroAtmosphere';
 import { PublicPageShell } from '../components/PublicPageShell';
 import { SakugaLink } from '@/components/sakuga';
-import { SPECIALIZATION_BRANCHES } from '../public-site-data';
+import { SKAVIA_SUPPORT_PHONE_DISPLAY, SKAVIA_SUPPORT_PHONE_TEL } from '@/lib/public-contact';
+import type { DbBranchRow } from '../services-catalog-data';
 
-export function AboutScreen() {
+export function AboutScreen({ liveBranches = [] }: { liveBranches?: DbBranchRow[] }) {
   return (
     <PublicPageShell>
       {(t) => (
@@ -30,7 +32,7 @@ export function AboutScreen() {
               <h1 className="font-heading font-extrabold text-3xl sm:text-5xl lg:text-6xl tracking-tight text-neutral-900 dark:text-white">
                 Explain Your Requirement.
                 <span className="block mt-1 sm:mt-2 bg-gradient-to-r from-[#003399] via-[#3898EC] to-[#15E7CA] bg-clip-text text-transparent">
-                  SKAVIA Delivers the Solution.
+                  SKAVIA helps coordinate service requests.
                 </span>
               </h1>
 
@@ -93,19 +95,19 @@ export function AboutScreen() {
                     <ul className={`space-y-2.5 text-xs sm:text-sm leading-relaxed ${t.textSecondary}`}>
                       <li className="flex items-start gap-2">
                         <span className="text-rose-500 shrink-0">•</span>
-                        <span>Unverified freelance contractors arriving at your family home.</span>
+                        <span>Service details and provider availability may be difficult to compare.</span>
                       </li>
                       <li className="flex items-start gap-2">
                         <span className="text-rose-500 shrink-0">•</span>
-                        <span>Surprise hidden surcharges and uncalibrated pricing after work starts.</span>
+                        <span>Scope and final pricing should be confirmed before work starts.</span>
                       </li>
                       <li className="flex items-start gap-2">
                         <span className="text-rose-500 shrink-0">•</span>
-                        <span>Complete denial of liability if household equipment or pipes burst.</span>
+                        <span>Support and responsibility depend on the applicable service terms.</span>
                       </li>
                       <li className="flex items-start gap-2">
                         <span className="text-rose-500 shrink-0">•</span>
-                        <span>High 30–40% broker commissions exploiting skilled technicians.</span>
+                        <span>Commission rates should be disclosed for each booking.</span>
                       </li>
                     </ul>
                   </div>
@@ -122,19 +124,19 @@ export function AboutScreen() {
                     <ul className={`space-y-2.5 text-xs sm:text-sm leading-relaxed ${t.textSecondary}`}>
                       <li className="flex items-start gap-2">
                         <span className="text-emerald-500 shrink-0">•</span>
-                        <span>Mandatory Government NID, background review &amp; trade assessment.</span>
+                        <span>Specialist profiles and submitted documents are reviewed through the admin workflow.</span>
                       </li>
                       <li className="flex items-start gap-2">
                         <span className="text-emerald-500 shrink-0">•</span>
-                        <span>Cryptographic 4-digit arrival OTP handshake required before work starts.</span>
+                        <span>An in-app confirmation flow records the supported arrival or completion step.</span>
                       </li>
                       <li className="flex items-start gap-2">
                         <span className="text-emerald-500 shrink-0">•</span>
-                        <span>Online payments verified via SSLCommerz and tracked in ledger until job completion.</span>
+                        <span>Online payment status is verified server-side through the configured payment gateway.</span>
                       </li>
                       <li className="flex items-start gap-2">
                         <span className="text-emerald-500 shrink-0">•</span>
-                        <span>85% direct payout to verified technicians with transparent 15% platform fee.</span>
+                        <span>The current default split is 85% specialist / 15% platform / 0% broker; an approved rule can change it for new bookings.</span>
                       </li>
                     </ul>
                   </div>
@@ -161,10 +163,10 @@ export function AboutScreen() {
                     <ShieldCheck className="h-6 w-6" />
                   </div>
                   <h3 className={`font-bold text-base ${t.textPrimary}`}>
-                    Verified Identity &amp; Skills
+                    Profile and document review
                   </h3>
                   <p className={`text-xs leading-relaxed ${t.textSecondary}`}>
-                    Biometric NID verification, permanent address validation, and rigorous hands-on technical skill assessment.
+                    Review status reflects information submitted to SKAVIA. The platform does not claim government biometric identity verification here.
                   </p>
                 </div>
 
@@ -173,10 +175,10 @@ export function AboutScreen() {
                     <KeyRound className="h-6 w-6" />
                   </div>
                   <h3 className={`font-bold text-base ${t.textPrimary}`}>
-                    4-Digit Arrival OTP
+                    Booking confirmation code
                   </h3>
                   <p className={`text-xs leading-relaxed ${t.textSecondary}`}>
-                    Physical presence handshake code. Prevents phantom bookings and verifies actual technician arrival at your premises.
+                    The code records the supported arrival or completion step in a booking. It is not a guarantee of service quality or physical presence.
                   </p>
                 </div>
 
@@ -185,10 +187,10 @@ export function AboutScreen() {
                     <Lock className="h-6 w-6" />
                   </div>
                   <h3 className={`font-bold text-base ${t.textPrimary}`}>
-                    85/15 Ledger Settlement
+                    Commission and settlement records
                   </h3>
                   <p className={`text-xs leading-relaxed ${t.textSecondary}`}>
-                    Online payments are server-verified via SSLCommerz and released to the worker’s ledger balance after completion verification.
+                    The approved commission rate is saved for a booking. Payout requests use Finance review and the configured settlement process.
                   </p>
                 </div>
 
@@ -197,10 +199,10 @@ export function AboutScreen() {
                     <BadgeCheck className="h-6 w-6" />
                   </div>
                   <h3 className={`font-bold text-base ${t.textPrimary}`}>
-                    Damage Protection Guarantee
+                    Support and disputes
                   </h3>
                   <p className={`text-xs leading-relaxed ${t.textSecondary}`}>
-                    SKAVIA stands behind every job with comprehensive property protection and dedicated dispute arbitration.
+                    Use the in-app support flow or call SKAVIA at 01779976858. The team reviews reports under the applicable service terms.
                   </p>
                 </div>
               </div>
@@ -213,7 +215,7 @@ export function AboutScreen() {
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                 <div className="space-y-2">
                   <span className="text-xs font-mono-code uppercase tracking-wider text-[#3898EC] font-semibold">
-                    8 SPECIALIZATION BRANCHES
+                    {liveBranches.length} ACTIVE SERVICE BRANCHES
                   </span>
                   <h2 className={`text-2xl sm:text-3xl font-extrabold ${t.textPrimary}`}>
                     Tailored Specialization Across Bangladesh
@@ -230,29 +232,25 @@ export function AboutScreen() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {SPECIALIZATION_BRANCHES.map((b) => {
-                  const Icon = b.icon;
-                  return (
+                {liveBranches.length === 0 ? (
+                  <p className="col-span-full text-sm text-slate-500">No active service branches are currently published.</p>
+                ) : liveBranches.map((branch) => (
                     <div
-                      key={b.code}
+                      key={branch.branch_id}
                       className={`rounded-2xl border p-5 space-y-3 transition-all hover:border-[#15E7CA]/40 ${t.railBorder} ${t.cardBg}`}
                     >
-                      <div
-                        className="h-10 w-10 rounded-xl flex items-center justify-center"
-                        style={{ backgroundColor: `${b.accent}15`, color: b.accent }}
-                      >
-                        <Icon className="h-5 w-5" />
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-300">
+                        <Building2 className="h-5 w-5" />
                       </div>
                       <div>
                         <span className="text-[10px] font-mono-code font-bold uppercase tracking-wider text-slate-400">
-                          {b.code}
+                          {branch.code}
                         </span>
-                        <h3 className={`font-bold text-sm ${t.textPrimary}`}>{b.name}</h3>
+                        <h3 className={`font-bold text-sm ${t.textPrimary}`}>{branch.name}</h3>
                       </div>
-                      <p className={`text-xs leading-relaxed ${t.textSecondary}`}>{b.tagline}</p>
+                      <p className={`text-xs leading-relaxed ${t.textSecondary}`}>{branch.description || 'No description has been added for this branch.'}</p>
                     </div>
-                  );
-                })}
+                  ))}
               </div>
             </div>
           </section>
@@ -265,18 +263,25 @@ export function AboutScreen() {
               >
                 <div className="space-y-3 max-w-xl">
                   <div className="inline-flex items-center gap-2 text-xs font-mono-code text-teal-400">
-                    <MapPin className="h-4 w-4" />
-                    <span>CENTRAL COMMAND &amp; HQ</span>
+                    <Phone className="h-4 w-4" />
+                    <span>SKAVIA SUPPORT</span>
                   </div>
                   <h3 className={`text-xl sm:text-2xl font-bold ${t.textPrimary}`}>
-                    Dhaka, Bangladesh (Operations Hub)
+                    {SKAVIA_SUPPORT_PHONE_DISPLAY}
                   </h3>
                   <p className={`text-xs sm:text-sm leading-relaxed ${t.textSecondary}`}>
-                    Operating the central dispatch coordination center, dispute resolution desk, and technical engineering supervision across all Dhaka zones.
+                    Call the published support line or submit an inquiry through the website. Response times depend on operating capacity.
                   </p>
                 </div>
 
                 <div className="flex flex-col sm:flex-row items-center gap-3 shrink-0 w-full sm:w-auto">
+                  <a
+                    href={`tel:${SKAVIA_SUPPORT_PHONE_TEL}`}
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--brand-primary)] text-[var(--on-brand-primary)] text-xs font-semibold shadow-md transition hover:brightness-110"
+                  >
+                    <Phone className="h-4 w-4" />
+                    <span>Call SKAVIA</span>
+                  </a>
                   <Link
                     href="/contact"
                     className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold transition"

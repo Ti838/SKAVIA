@@ -11,7 +11,7 @@ import { HeroAtmosphere } from '../components/HeroAtmosphere';
 import { PublicPageShell } from '../components/PublicPageShell';
 
 interface CategorizedFaq {
-  category: 'general' | 'otp' | 'escrow' | 'workers' | 'corporate';
+  category: 'general' | 'otp' | 'payments' | 'workers' | 'corporate';
   categoryLabelEn: string;
   qEn: string;
   aEn: string;
@@ -22,37 +22,37 @@ const EXTENDED_FAQS: CategorizedFaq[] = [
     category: 'general',
     categoryLabelEn: 'General & Safety',
     qEn: 'What makes SKAVIA different from other listing platforms?',
-    aEn: 'Unlike unmonitored freelancer directories, SKAVIA operates as a coordinated platform across 8 specialization branches. We review technician NID and skills, mandate 4-digit arrival OTP handshakes, verify online payments via SSLCommerz, and track every booking with audit logs.',
+    aEn: 'SKAVIA offers a live service catalog and an app workflow for requests, assignment status, support, and payment records. Check the current catalog and terms before booking.',
   },
   {
     category: 'otp',
-    categoryLabelEn: '4-Digit Arrival OTP',
-    qEn: 'Why is the 4-digit arrival handshake OTP required?',
-    aEn: 'The 4-digit OTP is generated exclusively on your mobile app and confirms physical technician arrival at your premises. The specialist must enter this OTP into their terminal before the job clock or billable timer begins. This completely prevents phantom bookings, unverified charges, and billing disputes.',
+    categoryLabelEn: 'Booking confirmation',
+    qEn: 'How do in-app booking confirmation codes work?',
+    aEn: 'Some booking flows use an in-app code to record an arrival or completion step. Follow the instructions shown for your booking. A code is a record of that step and does not guarantee the service outcome.',
   },
   {
-    category: 'escrow',
-    categoryLabelEn: 'Escrow & Billing',
-    qEn: 'How does the 85/15 payment split and OTP protection work?',
-    aEn: 'When you confirm a booking, your online checkout is verified server-side via SSLCommerz with 0% extra surcharge. Only after completion and Job OTP verification is 85% allocated to the specialist’s ledger balance, while 15% funds platform operations, verification, and dispute review.',
+    category: 'payments',
+    categoryLabelEn: 'Payment & settlement',
+    qEn: 'How are commission and settlement amounts calculated?',
+    aEn: 'The current default is 15% platform / 85% specialist / 0% broker. An approved commission rule is saved for each new booking, and backend records calculate amounts from that booking rate. Refunds and payouts follow their approval and payment-provider workflows.',
   },
   {
     category: 'general',
     categoryLabelEn: 'General & Safety',
     qEn: 'How are disputes or property damage incidents handled?',
-    aEn: 'If any operational issue or accidental damage occurs during a service, submit a structured dispute or complaint with photos directly through the mobile app or support desk (timonbiswas33@gmail.com). Branch moderators review evidence under Maker-Checker oversight and escrow settlement can be held or refunded accordingly.',
+    aEn: 'For a service issue, submit a support ticket in the app or call SKAVIA at 01779976858. The operations team reviews the submitted information; any refund is subject to eligibility and the required finance approval.',
   },
   {
     category: 'workers',
     categoryLabelEn: 'Specialists & Payouts',
-    qEn: 'How much do skilled technicians earn and when are they paid?',
-    aEn: 'SKAVIA field specialists earn 85% of the gross order value—the fair transparent standard across all bookings. Payout requests are currently processed manually under Finance Maker-Checker review to bank accounts or bKash/Nagad wallets while automated disbursement APIs remain unconfigured.',
+    qEn: 'How much do specialists earn and when are they paid?',
+    aEn: 'The specialist share is calculated from the approved commission rate recorded for that booking. Payout requests are reviewed through the Finance maker-checker workflow; disbursement timing depends on the settlement process.',
   },
   {
     category: 'corporate',
     categoryLabelEn: 'Corporate Contracts',
     qEn: 'Can corporate clients book multi-trade teams for commercial facilities?',
-    aEn: 'Yes. Through SKAVIA Business and SKAVIA Construction, enterprise clients commission turnkey teams (carpenters, electricians, HVAC engineers, masons) overseen by a designated on-site Team Leader, with milestone-based escrow contracts and downloadable digital invoices.',
+    aEn: 'Use the contact form to describe a commercial project. Team structure, milestones, service availability, and payment terms need to be confirmed for each project before work starts.',
   },
 ];
 
@@ -89,7 +89,7 @@ export function FaqScreen() {
               </h1>
 
               <p className="mt-4 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed text-neutral-600 dark:text-neutral-400">
-                Everything you need to know about arrival OTP handshakes, escrow financial security, and technician verification.
+                Answers about booking confirmations, payments, specialist requests, and support.
               </p>
             </div>
           </section>
@@ -145,16 +145,16 @@ export function FaqScreen() {
 
                 <button
                   type="button"
-                  onClick={() => setSelectedCategory('escrow')}
+                  onClick={() => setSelectedCategory('payments')}
                   className={`px-3 py-1.5 rounded-full text-xs font-medium transition ${
-                    selectedCategory === 'escrow'
+                    selectedCategory === 'payments'
                       ? 'bg-[var(--brand-primary)] text-[var(--on-brand-primary)] shadow-md'
                       : t.dark
                       ? 'bg-slate-900/60 border border-slate-800 text-slate-300 hover:bg-slate-800'
                       : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
                   }`}
                 >
-                  Escrow Protection
+                  Payment &amp; Settlement
                 </button>
 
                 <button

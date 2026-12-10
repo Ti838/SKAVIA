@@ -15,7 +15,6 @@ import {
 import { HeroAtmosphere } from '../components/HeroAtmosphere';
 import { PublicPageShell } from '../components/PublicPageShell';
 import { PUBLIC_SERVICES, type PublicServiceDetail } from '../services-catalog-data';
-import { SPECIALIZATION_BRANCHES } from '../public-site-data';
 
 export function ServicesCatalogScreen({
   services = PUBLIC_SERVICES,
@@ -24,6 +23,9 @@ export function ServicesCatalogScreen({
 }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedBranch, setSelectedBranch] = useState<string>('ALL');
+  const activeBranches = Array.from(
+    new Map(services.map((service) => [service.branchCode, service.branchNameEn])).entries(),
+  );
 
   const filteredServices = services.filter((s) => {
     const matchesBranch = selectedBranch === 'ALL' || s.branchCode === selectedBranch;
@@ -54,7 +56,7 @@ export function ServicesCatalogScreen({
               </h1>
 
               <p className="mt-4 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed text-neutral-600 dark:text-neutral-400">
-                Zero hidden surcharges. All services executed by verified specialists under 4-digit arrival OTP handshakes and SSLCommerz verified billing.
+                Review the service scope and price before confirming. Assignment, arrival confirmation, and payment status are recorded in the app where supported.
               </p>
             </div>
           </section>
@@ -94,20 +96,20 @@ export function ServicesCatalogScreen({
                   All Trades
                 </button>
 
-                {SPECIALIZATION_BRANCHES.map((b) => (
+                {activeBranches.map(([code, name]) => (
                   <button
-                    key={b.code}
+                    key={code}
                     type="button"
-                    onClick={() => setSelectedBranch(b.code)}
+                    onClick={() => setSelectedBranch(code)}
                     className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
-                      selectedBranch === b.code
+                      selectedBranch === code
                         ? 'bg-[var(--brand-primary)] text-[var(--on-brand-primary)] shadow-md'
                         : t.dark
                         ? 'bg-slate-900/60 border border-slate-800 text-slate-300 hover:bg-slate-800'
                         : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
                     }`}
                   >
-                    <span>{b.name}</span>
+                    <span>{name}</span>
                   </button>
                 ))}
               </div>
@@ -123,7 +125,7 @@ export function ServicesCatalogScreen({
                     No services published yet
                   </p>
                   <p className={`text-sm mt-1 max-w-md mx-auto ${t.textSecondary}`}>
-                    Standardized trade services and transparent rates will appear here once officially published by the SKAVIA team.
+                    No matching service is currently published. Check the catalog again later or contact SKAVIA to ask about availability.
                   </p>
                 </div>
               ) : (
@@ -134,7 +136,7 @@ export function ServicesCatalogScreen({
                       className={`rounded-3xl border p-6 flex flex-col justify-between transition-all hover:border-[#15E7CA]/40 hover:shadow-xl ${t.railBorder} ${t.cardBg}`}
                     >
                       <div className="space-y-4">
-                        {/* Branch badge & SLA */}
+                        {/* Branch and availability */}
                         <div className="flex items-center justify-between gap-2">
                           <span
                             className="inline-flex items-center gap-1 text-[11px] font-mono-code font-semibold px-2.5 py-0.5 rounded-full"
@@ -149,7 +151,7 @@ export function ServicesCatalogScreen({
 
                           <span className="flex items-center gap-1 text-[11px] font-mono-code text-slate-400">
                             <Clock className="h-3 w-3" />
-                            <span>{service.slaEn}</span>
+                            <span>Availability: {service.slaEn}</span>
                           </span>
                         </div>
 
@@ -171,7 +173,7 @@ export function ServicesCatalogScreen({
                         >
                           <div className="flex items-center justify-between">
                             <span className="text-[11px] font-mono-code uppercase tracking-wider text-slate-400">
-                              Transparent Rate
+                              Starting price
                             </span>
                             <span className="text-sm font-bold font-mono-code text-[var(--brand-primary)] dark:text-[#15E7CA]">
                               {service.priceRangeEn}
@@ -221,7 +223,7 @@ export function ServicesCatalogScreen({
               <div className="inline-flex items-center gap-4 text-xs font-mono-code text-slate-400 flex-wrap justify-center">
                 <span className="flex items-center gap-1">
                   <ShieldCheck className="h-4 w-4 text-teal-500" />
-                  <span>100% NID Verified</span>
+                  <span>Profile review status</span>
                 </span>
                 <span>&bull;</span>
                 <span className="flex items-center gap-1">
@@ -231,7 +233,7 @@ export function ServicesCatalogScreen({
                 <span>&bull;</span>
                 <span className="flex items-center gap-1">
                   <BadgeCheck className="h-4 w-4 text-amber-500" />
-                  <span>SSLCommerz Verified Payment</span>
+                  <span>Payment status shown per booking</span>
                 </span>
               </div>
             </div>

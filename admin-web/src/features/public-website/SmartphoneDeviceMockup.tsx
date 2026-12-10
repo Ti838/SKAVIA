@@ -70,6 +70,10 @@ export function SmartphoneDeviceMockup({
         </button>
       </div>
 
+      <p className="mb-3 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-[10px] font-semibold text-amber-800 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
+        Illustrative UI · sample content, not live account data
+      </p>
+
       {/* Realistic Flagship Smartphone Chassis */}
       <div className={`relative w-full ${isCompact ? 'max-w-[270px] sm:max-w-[285px]' : 'max-w-[340px] sm:max-w-[360px]'} aspect-[9/18.8] group`}>
         {/* Ambient Back Glow */}
@@ -166,7 +170,7 @@ export function SmartphoneDeviceMockup({
               {activeScreen === 'client' ? (
                 /* CLIENT MODE SCREEN */
                 <>
-                  {/* Live Dispatch Tracker Card */}
+                  {/* Illustrative booking preview */}
                   <div
                     className={`rounded-2xl border p-3 shadow-xs space-y-2 transition-colors ${
                       phoneDark ? 'bg-[#0E1424] border-white/[0.08]' : 'bg-white border-slate-200'
@@ -179,7 +183,7 @@ export function SmartphoneDeviceMockup({
                       </span>
                       <span className="text-[10px] font-mono-code text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                        Technician Dispatched
+                        Sample booking status
                       </span>
                     </div>
 
@@ -190,12 +194,12 @@ export function SmartphoneDeviceMockup({
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
                           <p className="font-semibold text-xs truncate">
-                            Assigned HVAC Specialist
+                            Example specialist profile
                           </p>
                           <ShieldCheck className="h-3 w-3 text-emerald-500 shrink-0" />
                         </div>
                         <p className="text-[10px] text-slate-500 dark:text-slate-400">
-                          Interactive Sample &middot; NID Verified
+                          Preview only · verification status not shown
                         </p>
                       </div>
                     </div>
@@ -207,7 +211,7 @@ export function SmartphoneDeviceMockup({
                     >
                       <div className="flex items-center gap-1 text-slate-600 dark:text-slate-300">
                         <MapPin className="h-3 w-3 text-blue-500 shrink-0" />
-                        <span className="truncate">Dhaka Zone Dispatch</span>
+                        <span className="truncate">Example service area</span>
                       </div>
                       <div className="flex items-center gap-1 text-slate-600 dark:text-slate-300">
                         <Clock className="h-3 w-3 text-blue-500 shrink-0" />
@@ -226,15 +230,15 @@ export function SmartphoneDeviceMockup({
                   >
                     <div className="flex items-center justify-center gap-1 text-[10.5px] font-semibold text-[var(--brand-primary)] dark:text-[var(--brand-primary)]">
                       <KeyRound className="h-3.5 w-3.5" />
-                      <span>4-Digit Arrival Handshake OTP</span>
+                      <span>Arrival confirmation code</span>
                     </div>
 
                     <p className="text-[9.5px] text-slate-500 dark:text-slate-400">
-                      Provide this code in person when the technician arrives:
+                      Illustrative example only · no valid code
                     </p>
 
                     <div className="flex items-center justify-center gap-2 pt-0.5">
-                      {['4', '7', '2', '9'].map((digit, idx) => (
+                      {['•', '•', '•', '•'].map((digit, idx) => (
                         <span
                           key={idx}
                           className="w-8 h-9 rounded-lg bg-[var(--brand-primary)] text-[var(--on-brand-primary)] font-mono-code font-extrabold text-base flex items-center justify-center shadow-xs border border-blue-400/40"
@@ -245,11 +249,11 @@ export function SmartphoneDeviceMockup({
                     </div>
 
                     <p className="text-[9px] text-emerald-600 dark:text-emerald-400 font-medium">
-                      ✓ Billing does not start until OTP verified
+                      Booking and pricing terms appear in the actual app
                     </p>
                   </div>
 
-                  {/* Escrow Milestone Settlement */}
+                  {/* Illustrative payment summary */}
                   <div
                     className={`rounded-xl border p-2.5 flex items-center justify-between text-[10.5px] ${
                       phoneDark ? 'bg-[#0E1424] border-white/[0.08]' : 'bg-white border-slate-200'
@@ -257,14 +261,14 @@ export function SmartphoneDeviceMockup({
                   >
                     <div>
                       <p className="font-semibold text-slate-700 dark:text-slate-200">
-                        Escrow Protected Deposit
+                        Example payment summary
                       </p>
                       <p className="text-[9px] text-slate-500 dark:text-slate-400">
-                        Funds held securely until completion
+                        Actual handling depends on the configured provider
                       </p>
                     </div>
                     <span className="font-bold text-[var(--brand-primary)] dark:text-[var(--brand-primary)] font-mono-code">
-                      ৳ 1,200
+                      Example amount
                     </span>
                   </div>
                 </>
@@ -283,15 +287,15 @@ export function SmartphoneDeviceMockup({
                         Sample Worker View
                       </span>
                       <span className="text-[9px] font-mono-code text-slate-400">
-                        NID Verified Flow
+                        Preview only
                       </span>
                     </div>
 
                     <div className="grid grid-cols-2 gap-2 text-center pt-1 border-t border-slate-100 dark:border-white/[0.05]">
                       <div>
-                        <p className="text-[9px] text-slate-500">Escrow Share</p>
+                        <p className="text-[9px] text-slate-500">Example share</p>
                         <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400 font-mono-code">
-                          85% Payout
+                          85% worker
                         </p>
                       </div>
                       <div>
@@ -316,7 +320,7 @@ export function SmartphoneDeviceMockup({
                         Sample Job Request
                       </span>
                       <span className="text-[10px] font-mono-code text-slate-500">
-                        Local Zone
+                        Example area
                       </span>
                     </div>
 
@@ -326,25 +330,29 @@ export function SmartphoneDeviceMockup({
                       </h4>
                       <p className="text-[10px] text-slate-500 dark:text-slate-400 flex items-center gap-1 mt-0.5">
                         <MapPin className="h-3 w-3 text-red-500 shrink-0" />
-                        <span className="truncate">Dhaka Service Zone</span>
+                        <span className="truncate">Example location</span>
                       </p>
                     </div>
 
                     <div className="flex items-center justify-between text-[10px] font-semibold pt-1 border-t border-slate-100 dark:border-white/[0.05]">
                       <span className="text-slate-600 dark:text-slate-300">Example Split:</span>
-                      <span className="text-emerald-600 dark:text-emerald-400 font-mono-code">85% Worker / 15% Fee</span>
+                      <span className="text-emerald-600 dark:text-emerald-400 font-mono-code">85% / 15% / 0% example</span>
                     </div>
 
                     <div className="grid grid-cols-2 gap-1.5 pt-1">
                       <button
                         type="button"
-                        className="rounded-lg bg-[var(--brand-primary)] text-[var(--on-brand-primary)] py-1.5 text-[10px] font-semibold text-center hover:brightness-110 transition shadow-xs"
+                        disabled
+                        title="Illustrative preview only"
+                        className="rounded-lg bg-[var(--brand-primary)] text-[var(--on-brand-primary)] py-1.5 text-[10px] font-semibold text-center opacity-60 cursor-not-allowed shadow-xs"
                       >
                         Accept Job
                       </button>
                       <button
                         type="button"
-                        className="rounded-lg border border-slate-300 dark:border-slate-700 py-1.5 text-[10px] font-semibold text-center hover:bg-slate-500/10 transition"
+                        disabled
+                        title="Illustrative preview only"
+                        className="rounded-lg border border-slate-300 dark:border-slate-700 py-1.5 text-[10px] font-semibold text-center opacity-60 cursor-not-allowed"
                       >
                         View Route
                       </button>
@@ -359,7 +367,7 @@ export function SmartphoneDeviceMockup({
                   >
                     <Users className="h-3.5 w-3.5 text-blue-500 shrink-0" />
                     <span className="text-slate-600 dark:text-slate-300 leading-tight">
-                      Team Leader Mode enabled: coordinate multi-skill crews
+                      Team coordination may be available for eligible accounts
                     </span>
                   </div>
                 </>
@@ -374,7 +382,7 @@ export function SmartphoneDeviceMockup({
         </div>
       </div>
 
-      {/* Verified App Hardware Tag */}
+      {/* Preview version tag */}
       <div
         className="mt-3.5 px-4 py-2 rounded-2xl border flex items-center justify-between gap-3 text-xs w-full max-w-[340px] sm:max-w-[360px]"
         style={{
@@ -384,10 +392,10 @@ export function SmartphoneDeviceMockup({
       >
         <span className="inline-flex items-center gap-1.5 font-medium text-slate-600 dark:text-slate-300 text-[11px]">
           <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-          <span>Official Android Release</span>
+          <span>Illustrative app preview</span>
         </span>
         <span className="font-mono-code text-[10.5px] text-slate-500 font-semibold">
-          ARM64 &middot; v{version}
+          v{version}
         </span>
       </div>
     </div>

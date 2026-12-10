@@ -3,12 +3,13 @@
 import { useEffect, useState } from 'react';
 
 export type DeviceCategory = 'Mobile' | 'Tablet' | 'Desktop' | 'Unknown';
-export type ApkRecommendation = 'arm64' | 'armv7' | 'none';
 export type CompatibilityStatus =
-  | 'fully_compatible'
-  | 'legacy_compatible'
+  | 'android_version_supported'
+  | 'android_version_below_minimum'
+  | 'android_version_unknown'
   | 'incompatible_ios'
-  | 'desktop_transfer';
+  | 'desktop_transfer'
+  | 'device_unknown';
 
 export interface DeviceTelemetry {
   isLoaded: boolean;
@@ -46,7 +47,6 @@ export interface DeviceTelemetry {
     notifications: boolean;
     storageEstimate: boolean;
   };
-  recommendedApk: ApkRecommendation;
   compatibilityStatus: CompatibilityStatus;
   estimatedAndroidVersion: number | null;
   isAndroidVersionSupported: boolean | null; // minSdk is 24 (Android 7.0+)
@@ -88,13 +88,28 @@ const INITIAL_TELEMETRY: DeviceTelemetry = {
     notifications: false,
     storageEstimate: false,
   },
-  recommendedApk: 'arm64',
-  compatibilityStatus: 'fully_compatible',
+  compatibilityStatus: 'device_unknown',
   estimatedAndroidVersion: null,
   isAndroidVersionSupported: null,
 };
 
-export function useDeviceDetection(): DeviceTelemetry {
+const MIN_API_ANDROID_MAJOR: Record<number, number> = {
+  24: 7,
+  25: 7,
+  26: 8,
+  27: 8,
+  28: 9,
+  29: 10,
+  30: 11,
+  31: 12,
+  32: 12,
+  33: 13,
+  34: 14,
+  35: 15,
+  36: 16,
+};
+
+export function useDeviceDetection(minSdkVersion: number | null = 24): DeviceTelemetry {
   const [telemetry, setTelemetry] = useState<DeviceTelemetry>(INITIAL_TELEMETRY);
 
   useEffect(() => {
@@ -103,8 +118,6 @@ export function useDeviceDetection(): DeviceTelemetry {
     }
 
     const ua = navigator.userAgent || '';
-    const uaLower = ua.toLowerCase();
-
     // 1. Operating System Detection
     let os: DeviceTelemetry['os'] = 'Unknown';
     let osVersion: string | null = null;
@@ -144,11 +157,13 @@ export function useDeviceDetection(): DeviceTelemetry {
     const isIOS = os === 'iOS';
     const isDesktop = os === 'Windows' || os === 'macOS' || os === 'Linux';
 
-    // Check minSdk compatibility: Android 7.0+ (API 24+)
-    const isAndroidVersionSupported =
-      isAndroid && estimatedAndroidVersion !== null
-        ? estimatedAndroidVersion >= 7
-        : isAndroid ? true : null;
+    const minAndroidMajor = minSdkVersion === null
+      ? null
+      : MIN_API_ANDROID_MAJOR[minSdkVersion] ?? null;
+    const isAndroidVersionSupported = isAndroid &&
+      estimatedAndroidVersion !== null && minAndroidMajor !== null
+      ? estimatedAndroidVersion >= minAndroidMajor
+      : null;
 
     // 2. Browser & Browser Version Detection
     let browser = 'Unknown';
@@ -242,27 +257,18 @@ export function useDeviceDetection(): DeviceTelemetry {
       storageEstimate: 'storage' in navigator && typeof navigator.storage?.estimate === 'function',
     };
 
-    // 8. Architecture & APK Recommendation
-    let recommendedApk: ApkRecommendation = 'arm64';
-    let compatibilityStatus: CompatibilityStatus = 'fully_compatible';
-
-    if (isIOS) {
-      recommendedApk = 'none';
-      compatibilityStatus = 'incompatible_ios';
-    } else if (isAndroid) {
-      // Check for explicit 32-bit architecture hints
-      const is32Bit = /armv7l|armeabi/i.test(uaLower) && !/arm64|aarch64|x86_64/i.test(uaLower);
-      if (is32Bit) {
-        recommendedApk = 'armv7';
-        compatibilityStatus = 'legacy_compatible';
-      } else {
-        recommendedApk = 'arm64';
-        compatibilityStatus = 'fully_compatible';
-      }
-    } else if (isDesktop) {
-      recommendedApk = 'arm64';
-      compatibilityStatus = 'desktop_transfer';
-    }
+    // Browser UA reveals an OS estimate, not APK ABI or installability.
+    const compatibilityStatus: CompatibilityStatus = isIOS
+      ? 'incompatible_ios'
+      : isDesktop
+        ? 'desktop_transfer'
+        : !isAndroid
+          ? 'device_unknown'
+          : isAndroidVersionSupported === true
+            ? 'android_version_supported'
+            : isAndroidVersionSupported === false
+              ? 'android_version_below_minimum'
+              : 'android_version_unknown';
 
     setTelemetry({
       isLoaded: true,
@@ -282,12 +288,11 @@ export function useDeviceDetection(): DeviceTelemetry {
       },
       network: networkInfo,
       pwaFeatures,
-      recommendedApk,
       compatibilityStatus,
       estimatedAndroidVersion,
       isAndroidVersionSupported,
     });
-  }, []);
+  }, [minSdkVersion]);
 
   return telemetry;
 }

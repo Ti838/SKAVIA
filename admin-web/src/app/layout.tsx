@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     template: '%s | SKAVIA BD',
   },
   description:
-    'Official SKAVIA BD Platform — On-demand technical, residential, and corporate workforce operations in Bangladesh with Haversine dispatch, cryptographic 4-digit OTP, 85/15 payment split, and zero-trust governance.',
+    'SKAVIA service platform for browsing currently available services, submitting booking requests, and reviewing assignment, payment, and support information.',
   keywords: [
     'SKAVIA',
     'SKAVIA BD',
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
     'on-demand services bd',
     'technician app dhaka',
     'home repair services bd',
-    'verified skilled workers',
+    'skilled service professionals',
   ],
   authors: [{ name: 'SKAVIA' }],
   creator: 'SKAVIA',
@@ -59,7 +59,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'SKAVIA BD | Official Skilled Workforce Platform & Services',
     description:
-      'Official SKAVIA BD Platform — On-demand technical, residential, and corporate workforce operations in Bangladesh. Download the official Android APK.',
+      'Browse available services, review booking information, and download the currently published SKAVIA Android release.',
     url: 'https://skavia-bd.vercel.app',
     siteName: 'SKAVIA BD',
     images: [

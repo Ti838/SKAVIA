@@ -77,7 +77,7 @@ export function BranchHomeScreen({
                     Peace of Mind for Your Family Home
                   </h2>
                   <p className={`text-sm sm:text-base leading-relaxed ${t.textSecondary}`}>
-                    Inviting a technician into your home requires complete trust. Every SKAVIA Home technician undergoes biometric verification, uniform identification, and mandatory arrival OTP protocols.
+                    Review the assigned specialist’s profile and booking details before confirming. Available checks and arrival steps can vary by service and branch.
                   </p>
                 </div>
 
@@ -85,10 +85,10 @@ export function BranchHomeScreen({
                   <div className={`rounded-2xl border p-5 space-y-2.5 ${t.railBorder} ${t.surfaceBg}`}>
                     <ShieldCheck className="h-6 w-6 text-teal-500" />
                     <h3 className={`font-bold text-sm ${t.textPrimary}`}>
-                      Biometric Background Check
+                      Specialist details
                     </h3>
                     <p className={`text-xs leading-relaxed ${t.textSecondary}`}>
-                      Government NID verified, background cleared, and permanent address documented.
+                      Review the information shown in the assigned specialist’s profile and contact support if you need more details.
                     </p>
                   </div>
 
@@ -98,17 +98,17 @@ export function BranchHomeScreen({
                       Arrival Handshake Code
                     </h3>
                     <p className={`text-xs leading-relaxed ${t.textSecondary}`}>
-                      Confidential 4-digit OTP ensures the technician is physically present before timer starts.
+                      If arrival confirmation is enabled for your booking, use the in-app step to record the handoff.
                     </p>
                   </div>
 
                   <div className={`rounded-2xl border p-5 space-y-2.5 ${t.railBorder} ${t.surfaceBg}`}>
                     <Sparkles className="h-6 w-6 text-amber-500" />
                     <h3 className={`font-bold text-sm ${t.textPrimary}`}>
-                      Clean Worksite Guarantee
+                      Agree on the work area
                     </h3>
                     <p className={`text-xs leading-relaxed ${t.textSecondary}`}>
-                      Furniture protection sheets laid before work begins; worksite left spotless.
+                      Discuss access, furniture protection, and cleanup with the specialist before work begins.
                     </p>
                   </div>
                 </div>

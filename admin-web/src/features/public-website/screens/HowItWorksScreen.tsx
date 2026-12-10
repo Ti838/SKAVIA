@@ -31,44 +31,44 @@ export function HowItWorksScreen() {
     },
     {
       num: '02',
-      titleEn: 'Verified Specialist Matching & Dispatch',
+      titleEn: 'Profile Review & Specialist Assignment',
       descEn:
-        'SKAVIA assigns your task to a background-checked specialist from the specific trade branch. Track their real-time transit on the in-app map with verified photo, NID badge, and ratings.',
+        'Specialist profiles and submitted information are reviewed through the admin workflow. Assignment and availability depend on the service and branch.',
       icon: UserCheck,
       accent: '#15E7CA',
-      badgeEn: '100% NID Verified',
+      badgeEn: 'Profile review',
       pointsEn: [
-        'Government biometric NID verified & permanent address checked',
-        'Level-3 technical skill testing by SKAVIA master engineers',
-        'Live GPS arrival countdown right in your mobile app',
+        'Review status is recorded on the specialist profile',
+        'Assignment status is shown in the service workflow',
+        'Arrival information is available when provided by the app',
       ],
     },
     {
       num: '03',
-      titleEn: 'Physical Arrival Handshake OTP',
+      titleEn: 'Arrival Confirmation (when enabled)',
       descEn:
-        'A secure, confidential 4-digit OTP is generated exclusively on your phone. You share this code ONLY when the technician physically arrives at your door. The timer cannot start without this handshake.',
+        'Some booking flows may ask you to enter a private code to record an arrival or handoff confirmation. Follow the instructions shown in your booking. A code records an app event; it does not independently prove physical presence or service quality.',
       icon: KeyRound,
       accent: '#06B6D4',
-      badgeEn: 'Zero Phantom Bookings',
+      badgeEn: 'Arrival confirmation',
       pointsEn: [
-        'Guarantees physical technician presence before work begins',
-        'Completely eliminates fake arrivals and billing disputes',
-        'Activates official SKAVIA comprehensive property damage protection',
+        'Records a confirmation event in the service workflow',
+        'Provides a reference point for support questions',
+        'Does not replace applicable service terms or dispute review',
       ],
     },
     {
       num: '04',
-      titleEn: 'Server-Verified Payment & Digital Sign-off',
+      titleEn: 'Payment Status & Completion Record',
       descEn:
-        'Online payments are verified server-side via SSLCommerz. The technician completes the work under standard SOPs, you confirm completion with OTP, and worker ledger balance updates upon verification.',
+        'Payment status depends on the configured payment provider and the booking record. Review the amount and status shown in your account, and use the available support flow if a payment or completion record looks wrong.',
       icon: Wallet,
       accent: '#10B981',
-      badgeEn: '85/15 Fair Settlement',
+      badgeEn: 'Booking-specific rate',
       pointsEn: [
-        '85% of order value allocates to the technician balance with zero broker cuts',
-        '15% platform fee funds operations, verification, and dispute support',
-        'Digital receipt and completion record saved to your account',
+        'The configured default split is 85% specialist / 15% platform / 0% broker',
+        'An approved rate may apply to new bookings; review the shown amount before confirming',
+        'Receipts and completion records depend on the payment and booking flow used',
       ],
     },
   ];
@@ -83,14 +83,14 @@ export function HowItWorksScreen() {
 
             <div className="max-w-4xl mx-auto text-center space-y-4 relative z-10">
               <h1 className="font-heading font-extrabold text-3xl sm:text-5xl lg:text-6xl tracking-tight text-neutral-900 dark:text-white">
-                How SKAVIA Delivers
+                How the SKAVIA service flow works
                 <span className="block mt-1 sm:mt-2 bg-gradient-to-r from-[#003399] via-[#3898EC] to-[#15E7CA] bg-clip-text text-transparent">
-                  Guaranteed Quality.
+                  From request to completion.
                 </span>
               </h1>
 
               <p className="mt-4 text-base sm:text-lg leading-relaxed max-w-2xl mx-auto text-neutral-600 dark:text-neutral-400">
-                From natural requirement scoping to physical OTP arrival and verified settlement: a transparent four-stage process.
+                Follow the request, assignment, confirmation, and settlement records available in the app.
               </p>
             </div>
           </section>

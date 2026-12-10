@@ -31,7 +31,7 @@ export function SpecialistsScreen() {
               </h1>
 
               <p className="mt-4 text-base sm:text-lg leading-relaxed max-w-2xl mx-auto text-neutral-600 dark:text-neutral-400">
-                Say goodbye to arbitrary broker cuts. On SKAVIA, 85% of every customer booking is credited directly to the verified technician’s wallet with weekly bank and MFS settlements.
+                The specialist share follows the approved commission rule recorded for each booking. Payout requests go through Finance review; settlement timing depends on the configured process.
               </p>
 
               <div className="pt-2 flex flex-wrap items-center justify-center gap-4">
@@ -64,15 +64,15 @@ export function SpecialistsScreen() {
               <div className={`rounded-3xl border p-8 space-y-3 ${t.railBorder} ${t.cardBg} shadow-lg`}>
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-mono-code uppercase tracking-wider text-[#15E7CA] font-bold">
-                    Revenue Share
+                    Booking commission
                   </span>
                   <Wallet className="h-5 w-5 text-[#15E7CA]" />
                 </div>
                 <div className={`text-3xl sm:text-4xl font-extrabold ${t.textPrimary}`}>
-                  85% <span className="text-sm font-normal text-slate-400">Direct</span>
+                  15% <span className="text-sm font-normal text-slate-400">default platform fee</span>
                 </div>
                 <p className={`text-xs sm:text-sm leading-relaxed ${t.textSecondary}`}>
-                  85% of order value goes directly to you. The 15% platform fee funds 24/7 client dispatch, escrow protection, and dispute support.
+                  The current default split is 15% platform / 85% specialist / 0% broker. An approved rule may set another rate for new bookings.
                 </p>
               </div>
 
@@ -87,22 +87,22 @@ export function SpecialistsScreen() {
                   Manual <span className="text-sm font-normal text-slate-400">Maker-Checker</span>
                 </div>
                 <p className={`text-xs sm:text-sm leading-relaxed ${t.textSecondary}`}>
-                  Payout batches are currently reviewed and settled manually by Finance Admins to your bank or bKash/Nagad account after completion.
+                  Payout requests are reviewed through the Finance maker-checker workflow. Follow the status shown for each payout request.
                 </p>
               </div>
 
               <div className={`rounded-3xl border p-8 space-y-3 ${t.railBorder} ${t.cardBg} shadow-lg`}>
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-mono-code uppercase tracking-wider text-teal-400 font-bold">
-                    Tooling &amp; Safety Gear
+                    Job requirements
                   </span>
                   <Hammer className="h-5 w-5 text-teal-400" />
                 </div>
                 <div className={`text-3xl sm:text-4xl font-extrabold ${t.textPrimary}`}>
-                  Grade-A <span className="text-sm font-normal text-slate-400">Equipped</span>
+                  Confirm per job
                 </div>
                 <p className={`text-xs sm:text-sm leading-relaxed ${t.textSecondary}`}>
-                  Equipped with official SKAVIA uniforms, insulated safety kits, and subsidized diagnostic equipment.
+                  Review the requested scope, required materials, and safety precautions with the customer before accepting work.
                 </p>
               </div>
             </div>
@@ -116,7 +116,7 @@ export function SpecialistsScreen() {
                   VERIFICATION ROADMAP
                 </span>
                 <h2 className={`text-2xl sm:text-3xl font-extrabold ${t.textPrimary}`}>
-                  From Application to Verified Specialist
+                  From Application to Profile Review
                 </h2>
               </div>
 
@@ -144,7 +144,7 @@ export function SpecialistsScreen() {
                     The SKAVIA Dignity of Labor Charter
                   </h2>
                   <p className={`text-xs sm:text-sm leading-relaxed ${t.textSecondary}`}>
-                    Skilled technicians build Bangladesh’s physical infrastructure. SKAVIA guarantees professional respect, safe working conditions, and upward career mobility for every verified technician.
+                    Specialist access and assignments depend on profile review, account permissions, and current service availability. Review the job scope and terms before accepting work.
                   </p>
                 </div>
 
