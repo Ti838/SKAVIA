@@ -5,7 +5,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
-import 'package:flutter/services.dart';
 
 import '../../app/theme/app_colors.dart';
 import 'sakuga_physics.dart';
@@ -80,7 +79,7 @@ class _SakugaCheckboxState extends State<SakugaCheckbox>
   void _handleTap() {
     final cb = widget.onChanged;
     if (cb == null) return;
-    HapticFeedback.selectionClick();
+    SakugaMotion.hapticSelection();
     final next = !widget.value;
     if (next && !SakugaMotion.isReduced(context)) {
       SakugaFx.ticks(

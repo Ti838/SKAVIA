@@ -15,6 +15,7 @@ import {
 import { getCurrentFirebaseIdToken } from '@/lib/firebase-client';
 import { formatBdt } from '@/lib/formatters';
 import { useTranslation } from '@/lib/l10n/LanguageContext';
+import { useActivePortalRefresh } from '@/lib/use-active-portal-refresh';
 import { EmptyPanel } from '@/components/ui/StatePanels';
 import { SupportTicketPanel } from './SupportTicketPanel';
 
@@ -42,6 +43,7 @@ export function WorkerConsoleScreen() {
     totalEarned: 0,
     inEscrow: 0,
     availablePayout: 0,
+    refundRecoveryDueBalance: 0,
   });
 
   const loadConsole = useCallback(async () => {
@@ -65,7 +67,12 @@ export function WorkerConsoleScreen() {
       const data = (await res.json()) as {
         workerProfile?: { is_available?: boolean } | null;
         workerDispatches?: Array<Record<string, unknown>>;
-        workerWallet?: { totalEarned?: number; inEscrow?: number; availablePayout?: number };
+        workerWallet?: {
+          totalEarned?: number;
+          inEscrow?: number;
+          availablePayout?: number;
+          refundRecoveryDueBalance?: number;
+        };
       };
       if (data.workerProfile && typeof data.workerProfile.is_available === 'boolean') {
         setIsOnline(data.workerProfile.is_available);
@@ -75,6 +82,7 @@ export function WorkerConsoleScreen() {
           totalEarned: Number(data.workerWallet.totalEarned ?? 0),
           inEscrow: Number(data.workerWallet.inEscrow ?? 0),
           availablePayout: Number(data.workerWallet.availablePayout ?? 0),
+          refundRecoveryDueBalance: Number(data.workerWallet.refundRecoveryDueBalance ?? 0),
         });
       }
       const mapped: DispatchItem[] = (data.workerDispatches ?? []).map((d) => {
@@ -105,6 +113,7 @@ export function WorkerConsoleScreen() {
   useEffect(() => {
     void loadConsole();
   }, [loadConsole]);
+  useActivePortalRefresh(loadConsole);
 
   const handleToggleAvailability = async () => {
     setConsoleError(null);
@@ -292,6 +301,12 @@ export function WorkerConsoleScreen() {
         </div>
       </div>
 
+      {wallet.refundRecoveryDueBalance > 0 && (
+        <p className="-mt-5 text-xs" style={{ color: 'var(--text-muted)' }}>
+          Refund recovery due: {formatBdt(wallet.refundRecoveryDueBalance)}. This is offset only from future verified earnings; no wallet balance is debited.
+        </p>
+      )}
+
       <div className="rounded-2xl border p-5 sm:p-6" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-base sm:text-lg font-bold" style={{ color: 'var(--text-primary)' }}>
@@ -369,7 +384,7 @@ export function WorkerConsoleScreen() {
                           type="button"
                           onClick={() => void handleVerifyOtp(item.id)}
                           className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white transition hover:opacity-95"
-                          style={{ backgroundColor: '#003399' }}
+                          style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
                         >
                           {t.verifyOtpAction}
                         </button>

@@ -8,7 +8,10 @@ import type { HrOverviewDto } from '@/lib/types';
 import { EmptyPanel, ErrorPanel, LoadingPanel } from '@/components/ui/StatePanels';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 
-export default function HrPortalScreen({ actorLabel }: { actorLabel: string }) {
+export default function HrPortalScreen({ actorLabel, canInviteStaff }: {
+  actorLabel: string;
+  canInviteStaff: boolean;
+}) {
   const [data, setData] = useState<HrOverviewDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -87,7 +90,7 @@ export default function HrPortalScreen({ actorLabel }: { actorLabel: string }) {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="rounded-2xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface)] p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
           <span className="text-[11px] font-mono uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400">
             {actorLabel}
@@ -102,14 +105,14 @@ export default function HrPortalScreen({ actorLabel }: { actorLabel: string }) {
         <div className="flex items-center gap-2">
           <Link
             href="/careers"
-            className="rounded-xl border border-neutral-200 dark:border-neutral-800 px-3 py-1.5 text-xs font-semibold"
+            className="rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold"
           >
             Public Careers Board
           </Link>
           <button
             type="button"
             onClick={() => void loadOverview()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 dark:border-neutral-800 px-3 py-1.5 text-xs font-semibold"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             Refresh
@@ -120,7 +123,7 @@ export default function HrPortalScreen({ actorLabel }: { actorLabel: string }) {
               await fetch('/api/staff/auth/logout', { method: 'POST' });
               window.location.href = '/staff-login';
             }}
-            className="inline-flex items-center gap-1 rounded-xl border border-neutral-200 dark:border-neutral-800 px-3 py-1.5 text-xs font-semibold"
+            className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold"
           >
             <LogOut className="h-3.5 w-3.5" />
             Sign Out
@@ -151,7 +154,7 @@ export default function HrPortalScreen({ actorLabel }: { actorLabel: string }) {
                   setDeptName('');
                 });
               }}
-              className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-4 space-y-3 text-xs"
+              className="rounded-2xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface)] p-4 space-y-3 text-xs"
             >
               <div className="flex items-center gap-2 font-bold text-sm">
                 <Building className="h-4 w-4 text-blue-600" />
@@ -162,14 +165,14 @@ export default function HrPortalScreen({ actorLabel }: { actorLabel: string }) {
                 value={deptCode}
                 onChange={(e) => setDeptCode(e.target.value)}
                 placeholder="Code (e.g. SUPP, FIN, OPS)"
-                className="w-full rounded-xl border border-neutral-200 dark:border-neutral-800 bg-transparent px-3 py-2"
+                className="w-full rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-transparent px-3 py-2"
               />
               <input
                 required
                 value={deptName}
                 onChange={(e) => setDeptName(e.target.value)}
                 placeholder="Department Name"
-                className="w-full rounded-xl border border-neutral-200 dark:border-neutral-800 bg-transparent px-3 py-2"
+                className="w-full rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-transparent px-3 py-2"
               />
               <button
                 type="submit"
@@ -197,7 +200,7 @@ export default function HrPortalScreen({ actorLabel }: { actorLabel: string }) {
                   setJobDesc('');
                 });
               }}
-              className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-4 space-y-3 text-xs"
+              className="rounded-2xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface)] p-4 space-y-3 text-xs"
             >
               <div className="flex items-center gap-2 font-bold text-sm">
                 <Briefcase className="h-4 w-4 text-blue-600" />
@@ -208,12 +211,12 @@ export default function HrPortalScreen({ actorLabel }: { actorLabel: string }) {
                 value={jobTitle}
                 onChange={(e) => setJobTitle(e.target.value)}
                 placeholder="Job Title (e.g. Support Executive)"
-                className="w-full rounded-xl border border-neutral-200 dark:border-neutral-800 bg-transparent px-3 py-2"
+                className="w-full rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-transparent px-3 py-2"
               />
               <select
                 value={jobDeptId}
                 onChange={(e) => setJobDeptId(e.target.value)}
-                className="w-full rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 px-3 py-2"
+                className="w-full rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface)] px-3 py-2"
               >
                 <option value="">Select Department (Optional)</option>
                 {data.departments.map((d) => (
@@ -229,7 +232,7 @@ export default function HrPortalScreen({ actorLabel }: { actorLabel: string }) {
                 value={jobDesc}
                 onChange={(e) => setJobDesc(e.target.value)}
                 placeholder="Role responsibilities and expectations..."
-                className="w-full rounded-xl border border-neutral-200 dark:border-neutral-800 bg-transparent px-3 py-2"
+                className="w-full rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-transparent px-3 py-2"
               />
               <button
                 type="submit"
@@ -240,27 +243,28 @@ export default function HrPortalScreen({ actorLabel }: { actorLabel: string }) {
               </button>
             </form>
 
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void postHrAction(
-                  {
-                    action: 'invite_staff',
-                    fullName: inviteName,
-                    email: inviteEmail,
-                    departmentId: inviteDeptId || null,
-                    designation: inviteDesignation,
-                    staffRole: inviteRole,
-                  },
-                  `Staff onboarding invitation issued to ${inviteEmail}.`
-                ).then(() => {
-                  setInviteName('');
-                  setInviteEmail('');
-                  setInviteDesignation('');
-                });
-              }}
-              className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-4 space-y-3 text-xs"
-            >
+            {canInviteStaff && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void postHrAction(
+                    {
+                      action: 'invite_staff',
+                      fullName: inviteName,
+                      email: inviteEmail,
+                      departmentId: inviteDeptId || null,
+                      designation: inviteDesignation,
+                      staffRole: inviteRole,
+                    },
+                    `Staff onboarding invitation issued to ${inviteEmail}.`
+                  ).then(() => {
+                    setInviteName('');
+                    setInviteEmail('');
+                    setInviteDesignation('');
+                  });
+                }}
+                className="rounded-2xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface)] p-4 space-y-3 text-xs"
+              >
               <div className="flex items-center gap-2 font-bold text-sm">
                 <UserPlus className="h-4 w-4 text-blue-600" />
                 Invite Internal Staff by Email
@@ -270,7 +274,7 @@ export default function HrPortalScreen({ actorLabel }: { actorLabel: string }) {
                 value={inviteName}
                 onChange={(e) => setInviteName(e.target.value)}
                 placeholder="Full Name"
-                className="w-full rounded-xl border border-neutral-200 dark:border-neutral-800 bg-transparent px-3 py-2"
+                className="w-full rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-transparent px-3 py-2"
               />
               <input
                 required
@@ -278,7 +282,7 @@ export default function HrPortalScreen({ actorLabel }: { actorLabel: string }) {
                 value={inviteEmail}
                 onChange={(e) => setInviteEmail(e.target.value)}
                 placeholder="Employee Email"
-                className="w-full rounded-xl border border-neutral-200 dark:border-neutral-800 bg-transparent px-3 py-2"
+                className="w-full rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-transparent px-3 py-2"
               />
               <div className="grid grid-cols-2 gap-2">
                 <input
@@ -286,12 +290,12 @@ export default function HrPortalScreen({ actorLabel }: { actorLabel: string }) {
                   value={inviteDesignation}
                   onChange={(e) => setInviteDesignation(e.target.value)}
                   placeholder="Designation"
-                  className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-transparent px-3 py-2"
+                  className="rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-transparent px-3 py-2"
                 />
                 <select
                   value={inviteRole}
                   onChange={(e) => setInviteRole(e.target.value as typeof inviteRole)}
-                  className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 px-2 py-2"
+                  className="rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface)] px-2 py-2"
                 >
                   <option value="Staff">Staff</option>
                   <option value="HR Manager">HR Manager</option>
@@ -303,7 +307,7 @@ export default function HrPortalScreen({ actorLabel }: { actorLabel: string }) {
               <select
                 value={inviteDeptId}
                 onChange={(e) => setInviteDeptId(e.target.value)}
-                className="w-full rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 px-3 py-2"
+                className="w-full rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface)] px-3 py-2"
               >
                 <option value="">Department (Optional)</option>
                 {data.departments.map((d) => (
@@ -319,7 +323,8 @@ export default function HrPortalScreen({ actorLabel }: { actorLabel: string }) {
               >
                 Send Onboarding Invite
               </button>
-            </form>
+              </form>
+            )}
           </div>
 
           <section className="space-y-3">
@@ -336,7 +341,7 @@ export default function HrPortalScreen({ actorLabel }: { actorLabel: string }) {
                 {data.staff.map((s) => (
                   <div
                     key={s.staff_id}
-                    className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-4 flex items-center justify-between gap-3 text-xs"
+                    className="rounded-2xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface)] p-4 flex items-center justify-between gap-3 text-xs"
                   >
                     <div>
                       <p className="font-bold">
@@ -393,7 +398,7 @@ export default function HrPortalScreen({ actorLabel }: { actorLabel: string }) {
                   {data.applications.map((app) => (
                     <div
                       key={app.application_id}
-                      className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-3.5 text-xs space-y-2"
+                      className="rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface)] p-3.5 text-xs space-y-2"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div>
@@ -419,7 +424,7 @@ export default function HrPortalScreen({ actorLabel }: { actorLabel: string }) {
                             `Candidate stage updated to ${e.target.value}.`
                           )
                         }
-                        className="rounded-lg border border-neutral-200 dark:border-neutral-800 bg-transparent px-2.5 py-1"
+                        className="rounded-lg border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-transparent px-2.5 py-1"
                       >
                         {(['Applied', 'Shortlisted', 'Interview', 'Offered', 'Hired', 'Rejected'] as const).map(
                           (st) => (
@@ -449,7 +454,7 @@ export default function HrPortalScreen({ actorLabel }: { actorLabel: string }) {
                   {data.leaveRequests.map((lv) => (
                     <div
                       key={lv.leave_id}
-                      className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-3.5 text-xs flex items-center justify-between gap-2"
+                      className="rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface)] p-3.5 text-xs flex items-center justify-between gap-2"
                     >
                       <div>
                         <p className="font-bold">

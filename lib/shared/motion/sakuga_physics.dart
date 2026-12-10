@@ -4,8 +4,10 @@
 // Copyright (c) 2026 Justin Finkelman.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../../core/services/sound_haptic_preferences.dart';
 
 /// Semantic motion intensity levels enforced across SKAVIA.
 enum SakugaIntensity {
@@ -112,5 +114,17 @@ abstract class SakugaMotion {
     const c3 = c1 + 1.0;
     final x = c - 1.0;
     return 1.0 + c3 * x * x * x + c1 * x * x;
+  }
+
+  static void hapticSelection() {
+    if (SoundHapticPreferences.instance.hapticFeedbackEnabled) {
+      HapticFeedback.selectionClick();
+    }
+  }
+
+  static void hapticLight() {
+    if (SoundHapticPreferences.instance.hapticFeedbackEnabled) {
+      HapticFeedback.lightImpact();
+    }
   }
 }

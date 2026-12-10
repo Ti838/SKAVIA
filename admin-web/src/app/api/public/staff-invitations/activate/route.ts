@@ -15,7 +15,7 @@ export async function POST(req: Request) {
   try {
     const input = ActivateStaffSchema.parse(await req.json());
     const verified = await verifyFirebaseIdToken(input.idToken);
-    if (!verified.email) {
+    if (!verified.email || !verified.emailVerified) {
       return NextResponse.json({ error: 'Verified email required for staff onboarding.' }, { status: 401 });
     }
 

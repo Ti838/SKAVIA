@@ -23,7 +23,7 @@ class IncomingRequestCard extends StatelessWidget {
     final tokens = context.skavia;
     final colorScheme = context.colorScheme;
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
-    final price = (request['agreed_price'] as num?)?.toDouble() ?? 1000.0;
+    final price = (request['agreed_price'] as num?)?.toDouble();
 
     return Container(
       margin: const EdgeInsets.only(bottom: AppDimensions.paddingMedium),
@@ -60,7 +60,9 @@ class IncomingRequestCard extends StatelessWidget {
                 ),
               ),
               Text(
-                '৳ ${price.toStringAsFixed(0)}',
+                price == null || price <= 0
+                    ? 'Quote pending'
+                    : '৳ ${price.toStringAsFixed(0)}',
                 style: AppTypography.titleLarge.copyWith(
                   fontWeight: FontWeight.w900,
                   color: tokens.brandAccent,
@@ -71,7 +73,7 @@ class IncomingRequestCard extends StatelessWidget {
           const SizedBox(height: AppDimensions.paddingMedium),
 
           Text(
-            request['job_title']?.toString() ?? 'Job Title',
+            request['job_title']?.toString() ?? 'Service request',
             style: AppTypography.titleMedium.copyWith(
               fontWeight: FontWeight.w800,
               color: colorScheme.onSurface,
@@ -79,7 +81,7 @@ class IncomingRequestCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Client: ${request['client_name'] ?? "Verified Customer"}',
+            'Client: ${request['client_name'] ?? "Customer"}',
             style: AppTypography.bodySmall.copyWith(
               color: tokens.secondaryText,
               fontWeight: FontWeight.w600,
@@ -97,7 +99,7 @@ class IncomingRequestCard extends StatelessWidget {
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
-                  request['location']?.toString() ?? 'Dhaka',
+                  request['location']?.toString() ?? 'Location not provided',
                   style: AppTypography.caption.copyWith(
                     color: colorScheme.onSurface,
                   ),
@@ -114,7 +116,7 @@ class IncomingRequestCard extends StatelessWidget {
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
-                  request['scheduled_at']?.toString() ?? 'Immediate',
+                  request['scheduled_at']?.toString() ?? 'Schedule not set',
                   style: AppTypography.caption.copyWith(
                     color: colorScheme.onSurface,
                   ),

@@ -214,6 +214,12 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
+  if (req.method !== "POST") {
+    return new Response(
+      JSON.stringify({ error: "Method not allowed" }),
+      { status: 405, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  }
 
   try {
     // 1. Resolve Server-Side Environment Secrets
@@ -237,9 +243,13 @@ Deno.serve(async (req: Request) => {
       );
     }
 
+    const xffParts = (req.headers.get("x-forwarded-for") || "")
+      .split(",")
+      .map((s: string) => s.trim())
+      .filter(Boolean);
     const clientIp =
-      (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() ||
       req.headers.get("cf-connecting-ip") ||
+      (xffParts.length > 0 ? xffParts[xffParts.length - 1] : "") ||
       "unknown";
     if (!checkIpnRateLimit(clientIp)) {
       return new Response(
@@ -402,7 +412,7 @@ Deno.serve(async (req: Request) => {
         eventKey: `${ipnStatus}:${paymentId}:${tranId}`,
         eventType: `ipn_${ipnStatus.toLowerCase()}`,
         payload: { payment_id: paymentId, tran_id: tranId, status: ipnStatus },
-        signatureVerified: true,
+        signatureVerified: ipnSignatureValid || hasServiceBearer,
         processingStatus: "Processed",
       });
 
@@ -571,7 +581,7 @@ Deno.serve(async (req: Request) => {
         eventKey: valId,
         eventType: "ipn_validation",
         payload: { payment_id: targetPaymentId, val_id: valId, tran_id: gatewayData.tran_id || tranId },
-        signatureVerified: true,
+        signatureVerified: ipnSignatureValid || hasServiceBearer,
         processingStatus: "Failed",
         errorMessage: settlementError.message,
       });
@@ -588,7 +598,7 @@ Deno.serve(async (req: Request) => {
         eventKey: valId,
         eventType: "ipn_validation",
         payload: { payment_id: targetPaymentId, val_id: valId, tran_id: gatewayData.tran_id || tranId, error_code: errorCode },
-        signatureVerified: true,
+        signatureVerified: ipnSignatureValid || hasServiceBearer,
         processingStatus: "Failed",
         errorMessage: settlementResult?.message || errorCode,
       });
@@ -613,7 +623,7 @@ Deno.serve(async (req: Request) => {
         amount: verifiedAmount,
         currency: gatewayData.currency,
       },
-      signatureVerified: true,
+      signatureVerified: ipnSignatureValid || hasServiceBearer,
       processingStatus: "Processed",
     });
 

@@ -242,7 +242,7 @@ export default function NotificationsScreen() {
               type="submit"
               disabled={submitting}
               className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-50"
-              style={{ backgroundColor: '#003399' }}
+              style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
             >
               <Send className="h-3.5 w-3.5" />
               {submitting ? 'Dispatching...' : 'Dispatch Broadcast'}

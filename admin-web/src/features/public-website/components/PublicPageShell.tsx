@@ -11,14 +11,13 @@ interface PublicPageShellProps {
 }
 
 export function PublicPageShell({ children }: PublicPageShellProps) {
-  const { themeMode, isDark, cycleTheme, setThemeMode, tokens } = usePublicTheme();
+  const { themeMode, cycleTheme, setThemeMode, tokens } = usePublicTheme();
 
   return (
     <div
       suppressHydrationWarning
-      className={`min-h-screen transition-colors duration-200 overflow-x-clip ${
-        isDark ? 'bg-black text-neutral-100' : 'bg-white text-neutral-900'
-      }`}
+      className="min-h-screen transition-colors duration-200 overflow-x-clip"
+      style={{ backgroundColor: 'var(--bg-canvas)', color: 'var(--text-primary)' }}
     >
       <PublicHeader
         themeMode={themeMode}

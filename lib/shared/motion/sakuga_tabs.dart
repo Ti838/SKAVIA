@@ -2,7 +2,6 @@
 // Inspired by Sakuga VFX Tabs (MIT License, Copyright (c) 2026 Justin Finkelman).
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../app/theme/app_colors.dart';
 import 'sakuga_physics.dart';
@@ -77,7 +76,7 @@ class SakugaTabs extends StatelessWidget {
                         behavior: HitTestBehavior.opaque,
                         onTap: () {
                           if (i != clampedIndex) {
-                            HapticFeedback.selectionClick();
+                            SakugaMotion.hapticSelection();
                             onChanged(i);
                           }
                         },

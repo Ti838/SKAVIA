@@ -383,7 +383,7 @@ export default function ReleasesScreen() {
             type="button"
             onClick={() => setTab('publish')}
             className="inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold text-white"
-            style={{ backgroundColor: '#003399' }}
+            style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
           >
             <UploadCloud className="h-3.5 w-3.5" />
             <span>Publish New Release</span>
@@ -424,7 +424,7 @@ export default function ReleasesScreen() {
             type="button"
             onClick={() => setTab('publish')}
             className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold text-white transition shadow-sm hover:opacity-95"
-            style={{ backgroundColor: '#003399' }}
+            style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
           >
             <CheckCircle2 className="h-4 w-4" />
             <span>1-Click Review &amp; Approve</span>
@@ -463,7 +463,7 @@ export default function ReleasesScreen() {
             type="button"
             onClick={() => setTab('publish')}
             className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold text-white transition shadow-sm hover:opacity-95"
-            style={{ backgroundColor: '#003399' }}
+            style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
           >
             <CheckCircle2 className="h-4 w-4" />
             <span>1-Click Review &amp; Approve</span>
@@ -594,7 +594,7 @@ export default function ReleasesScreen() {
               type="submit"
               disabled={policySaving}
               className="rounded-lg px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
-              style={{ backgroundColor: '#003399' }}
+              style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
             >
               {policySaving ? 'Saving…' : 'Save Signing Policy'}
             </button>

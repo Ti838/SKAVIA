@@ -51,7 +51,8 @@ android {
         // without invalidating Android app data or user sessions.
         applicationId = "com.example.skavia"
         minSdk = 24
-        targetSdk = 35
+        // Google Play submissions in 2026 require Android 16 / API 36.
+        targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
@@ -95,6 +96,7 @@ android {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    implementation("androidx.appcompat:appcompat:1.8.0")
 }
 
 kotlin {

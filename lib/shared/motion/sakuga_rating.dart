@@ -2,7 +2,6 @@
 // Inspired by Sakuga VFX Rating (MIT License, Copyright (c) 2026 Justin Finkelman).
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import 'sakuga_physics.dart';
 import 'sakuga_vfx_overlay.dart';
@@ -58,7 +57,7 @@ class _SakugaRatingState extends State<SakugaRating> {
     final cb = widget.onChanged;
     if (cb == null) return;
     final selected = starIndex + 1;
-    HapticFeedback.lightImpact();
+    SakugaMotion.hapticLight();
 
     if (!SakugaMotion.isReduced(context)) {
       final starCtx = _starKeys[starIndex].currentContext;

@@ -50,7 +50,7 @@ export function LegalDocumentScreen({
               </h1>
 
               {lang === 'bilingual' && titleBn && (
-                <p className="font-bengali text-lg sm:text-xl font-bold text-[#003399] dark:text-[#3898EC]">
+                <p className="font-bengali text-lg sm:text-xl font-bold text-[var(--brand-primary)] dark:text-[var(--brand-primary)]">
                   {titleBn}
                 </p>
               )}
@@ -64,17 +64,17 @@ export function LegalDocumentScreen({
           {/* Document Content */}
           <section className="px-4 sm:px-6 lg:px-8">
             <div className="max-w-3xl mx-auto space-y-8">
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-neutral-200 dark:border-neutral-800">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-[var(--border-subtle)] dark:border-[var(--border-subtle)]">
                 <Link
                   href="/"
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#003399] dark:text-[#3898EC] hover:underline"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brand-primary)] dark:text-[var(--brand-primary)] hover:underline"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
                   <span>Return to Home</span>
                 </Link>
 
                 <div className="flex items-center gap-3">
-                  <div className="inline-flex items-center rounded-full border border-neutral-200 dark:border-neutral-700 p-0.5 text-[11px] font-semibold">
+                  <div className="inline-flex items-center rounded-full border border-[var(--border-subtle)] dark:border-neutral-700 p-0.5 text-[11px] font-semibold">
                     <Globe2 className="h-3.5 w-3.5 mx-1.5 text-neutral-400" />
                     {(['bilingual', 'en', 'bn'] as const).map((mode) => (
                       <button
@@ -83,7 +83,7 @@ export function LegalDocumentScreen({
                         onClick={() => setLang(mode)}
                         className={`px-2.5 py-1 rounded-full transition ${
                           lang === mode
-                            ? 'bg-[#003399] text-white'
+                            ? 'bg-[var(--brand-primary)] text-[var(--on-brand-primary)]'
                             : 'text-neutral-500 hover:text-neutral-900 dark:hover:text-white'
                         }`}
                       >
@@ -104,7 +104,7 @@ export function LegalDocumentScreen({
                       {lang === 'bn' && sec.headingBn ? sec.headingBn : sec.heading}
                     </h2>
                     {lang === 'bilingual' && sec.headingBn && (
-                      <p className="text-xs font-bengali font-semibold text-[#003399] dark:text-[#3898EC]">
+                      <p className="text-xs font-bengali font-semibold text-[var(--brand-primary)] dark:text-[var(--brand-primary)]">
                         {sec.headingBn}
                       </p>
                     )}

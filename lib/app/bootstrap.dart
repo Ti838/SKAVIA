@@ -15,6 +15,7 @@ import '../core/services/fcm_push_service.dart';
 import '../core/services/notification_service.dart';
 import '../core/services/sound_haptic_preferences.dart';
 import '../core/storage/local_cache_service.dart';
+import '../core/storage/remote_storage_datasource.dart';
 import '../core/storage/secure_storage_service.dart';
 import '../features/app_update/providers/app_update_provider.dart';
 import '../features/authentication/data/datasources/auth_remote_datasource.dart';
@@ -29,6 +30,24 @@ import 'router/app_routes.dart';
 /// concurrently to minimize cold-start time, then wires auth-scoped notifications
 /// and offline sync replay.
 abstract class AppBootstrap {
+  static void _handleNotificationPayload(String? payload) {
+    final target = payload?.trim();
+    if (target == null || target.isEmpty) return;
+    final nav = SkaviaApp.rootNavigatorKey.currentState;
+    if (nav == null) return;
+    if (target.startsWith('/')) {
+      nav.pushNamed(target);
+      return;
+    }
+    if (target.contains('chat')) {
+      nav.pushNamed(AppRoutes.chatList);
+    } else if (target.contains('update') || target.contains('release')) {
+      nav.pushNamed(AppRoutes.appUpdate);
+    } else {
+      nav.pushNamed(AppRoutes.notificationCenter);
+    }
+  }
+
   static Future<void> _guard(String label, Future<void> Function() task) async {
     try {
       await task();
@@ -76,11 +95,19 @@ abstract class AppBootstrap {
     await _guard('NotificationService Init', () async {
       await NotificationService.instance.initialize();
       await FcmPushService.instance.initialize();
-      NotificationService.instance.onNotificationTapped.listen((payload) {
-        if (payload == AppRoutes.appUpdate) {
-          SkaviaApp.rootNavigatorKey.currentState?.pushNamed(
-            AppRoutes.appUpdate,
-          );
+      NotificationService.instance.onNotificationTapped.listen(
+        _handleNotificationPayload,
+      );
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final launchPayload =
+            NotificationService.instance.consumeInitialLaunchPayload();
+        if (launchPayload != null && launchPayload.isNotEmpty) {
+          _handleNotificationPayload(launchPayload);
+          return;
+        }
+        final fcmRoute = FcmPushService.instance.consumePendingRoute();
+        if (fcmRoute != null && fcmRoute.isNotEmpty) {
+          _handleNotificationPayload(fcmRoute);
         }
       });
 
@@ -103,6 +130,7 @@ abstract class AppBootstrap {
           );
         } else {
           unawaited(FcmPushService.instance.deactivateCurrentSession());
+          RemoteStorageDataSource.clearSignedUrlCache();
           NotificationCenterController.instance.clearSession();
           LocalCacheService.instance.remove(AppConstants.userModeStorageKey);
           if (hadAuthenticatedUser) {

@@ -168,14 +168,21 @@ class ProfileSessionDataSource {
   Future<bool> revokeSession(String sessionId, String userId) async {
     try {
       final client = supabase;
-      if (client != null) {
+      if (client == null) return false;
+      try {
+        await client.rpc(
+          'revoke_own_session',
+          params: {'p_session_id': sessionId},
+        );
+        return true;
+      } catch (_) {
         await client
             .from(DatabaseTables.userSessions)
             .update({'is_revoked': true})
             .eq('id', sessionId)
             .eq('user_id', userId);
+        return true;
       }
-      return true;
     } catch (_) {
       return false;
     }
@@ -187,13 +194,12 @@ class ProfileSessionDataSource {
   ) async {
     try {
       final client = supabase;
-      if (client != null) {
-        await client
-            .from(DatabaseTables.userSessions)
-            .update({'is_revoked': true})
-            .eq('user_id', userId)
-            .neq('device_id', currentDeviceId);
-      }
+      if (client == null) return false;
+      await client
+          .from(DatabaseTables.userSessions)
+          .update({'is_revoked': true})
+          .eq('user_id', userId)
+          .neq('device_id', currentDeviceId);
       return true;
     } catch (_) {
       return false;

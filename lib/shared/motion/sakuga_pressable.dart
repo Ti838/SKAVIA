@@ -5,7 +5,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
-import 'package:flutter/services.dart';
 
 import 'sakuga_physics.dart';
 import 'sakuga_vfx_overlay.dart';
@@ -96,7 +95,7 @@ class _SakugaPressableState extends State<SakugaPressable>
     _animateTo(1.0, velocity: impulse);
 
     if (widget.enableHaptics) {
-      HapticFeedback.lightImpact();
+      SakugaMotion.hapticLight();
     }
 
     if (widget.emitVfx && !SakugaMotion.isReduced(context)) {

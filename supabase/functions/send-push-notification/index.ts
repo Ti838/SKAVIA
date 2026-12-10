@@ -211,20 +211,34 @@ Deno.serve(async (req: Request) => {
       );
     }
 
+    if (!/^[A-Za-z0-9_-]{4,128}$/.test(targetUserId)) {
+      return new Response(
+        JSON.stringify({ error: "Invalid recipient user identifier." }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     const supabase = createClient(supabaseUrl, serviceRoleKey);
 
     if (!auth.isService && auth.callerUid !== targetUserId) {
       // Allow authenticated callers to ping a conversation counterparty only when linked
-      const { data: sharedConv } = await supabase
+      const { data: convDirect } = await supabase
         .from("conversations")
         .select("conversation_id")
-        .or(
-          `and(participant_one.eq.${auth.callerUid},participant_two.eq.${targetUserId}),` +
-          `and(participant_one.eq.${targetUserId},participant_two.eq.${auth.callerUid})`
-        )
+        .eq("participant_one", auth.callerUid!)
+        .eq("participant_two", targetUserId)
         .limit(1)
         .maybeSingle();
-      if (!sharedConv) {
+      const { data: convReverse } = convDirect
+        ? { data: convDirect }
+        : await supabase
+            .from("conversations")
+            .select("conversation_id")
+            .eq("participant_one", targetUserId)
+            .eq("participant_two", auth.callerUid!)
+            .limit(1)
+            .maybeSingle();
+      if (!convDirect && !convReverse) {
         return new Response(
           JSON.stringify({ error: "Forbidden: no active engagement with recipient." }),
           { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -282,6 +296,16 @@ Deno.serve(async (req: Request) => {
       );
     }
 
+    const lowerCat = category.toLowerCase();
+    const androidChannelId =
+      lowerCat.includes("urgent") || lowerCat.includes("dispatch") || lowerCat.includes("job_request")
+        ? "skavia_urgent_channel"
+        : lowerCat.includes("chat") || lowerCat.includes("message")
+          ? "skavia_message_channel"
+          : lowerCat.includes("completed")
+            ? "skavia_completed_channel"
+            : "skavia_general_channel";
+
     let delivered = 0;
     const staleTokenIds: string[] = [];
     for (const row of tokens) {
@@ -297,7 +321,14 @@ Deno.serve(async (req: Request) => {
             message: {
               token: row.device_token,
               notification: { title, body: messageBody },
+              android: {
+                priority: androidChannelId === "skavia_urgent_channel" ? "HIGH" : "NORMAL",
+                notification: {
+                  channel_id: androidChannelId,
+                },
+              },
               data: {
+                type: category,
                 category,
                 ...(actionRoute ? { action_route: actionRoute } : {}),
               },
@@ -309,7 +340,14 @@ Deno.serve(async (req: Request) => {
       if (fcmRes.ok) {
         delivered += 1;
       } else if (fcmRes.status === 404 || fcmRes.status === 400) {
-        staleTokenIds.push(row.token_id);
+        const errBody = await fcmRes.text().catch(() => "");
+        if (
+          fcmRes.status === 404 ||
+          errBody.includes("UNREGISTERED") ||
+          errBody.includes("registration token is not a valid FCM")
+        ) {
+          staleTokenIds.push(row.token_id);
+        }
       }
     }
 

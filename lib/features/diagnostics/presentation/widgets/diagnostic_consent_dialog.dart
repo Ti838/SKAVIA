@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../../app/theme/app_colors.dart';
+import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/services/app_language_service.dart';
 import '../../../../core/utils/ui_feedback_helper.dart';
 import '../../domain/entities/diagnostic_report.dart';
@@ -35,13 +35,14 @@ class DiagnosticConsentDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isBn = AppLanguageService.isBengali;
+    final tokens = context.skavia;
 
     return AlertDialog(
       title: Row(
         children: [
-          const Icon(
+          Icon(
             Icons.shield_outlined,
-            color: AppColors.primaryBlue,
+            color: tokens.brandAccent,
             size: 22,
           ),
           const SizedBox(width: 8),
@@ -60,7 +61,8 @@ class DiagnosticConsentDialog extends StatelessWidget {
           children: [
             _buildItem(
               icon: Icons.check_circle_outline_rounded,
-              color: AppColors.successGreen,
+              color: tokens.success,
+              descColor: tokens.secondaryText,
               title: isBn ? 'লোকাল প্রসেসিং' : 'Strictly Local Processing',
               desc: isBn
                   ? 'সমস্ত ডায়াগনস্টিক তথ্য সম্পূর্ণভাবে আপনার ফোনেই যাচাই হয়। আপনার সম্মতি ছাড়া কোনো রিপোর্ট কোথাও পাঠানো হয় না।'
@@ -69,7 +71,8 @@ class DiagnosticConsentDialog extends StatelessWidget {
             const SizedBox(height: 12),
             _buildItem(
               icon: Icons.block_rounded,
-              color: AppColors.errorRed,
+              color: tokens.error,
+              descColor: tokens.secondaryText,
               title: isBn
                   ? 'জিরো ট্র্যাকিং আইডেন্টিফায়ার'
                   : 'Zero Persistent Trackers',
@@ -80,7 +83,8 @@ class DiagnosticConsentDialog extends StatelessWidget {
             const SizedBox(height: 12),
             _buildItem(
               icon: Icons.location_off_outlined,
-              color: AppColors.warningAmber,
+              color: tokens.warning,
+              descColor: tokens.secondaryText,
               title: isBn ? 'জিরো লোকেশন লগিং' : 'Zero Coordinate Logging',
               desc: isBn
                   ? 'ডায়াগনস্টিকে কেবল জিপিএস সেন্সর সচল আছে কি না পরীক্ষা হয়; আপনার বর্তমান অবস্থান সংরক্ষণ করা হয় না।'
@@ -97,8 +101,8 @@ class DiagnosticConsentDialog extends StatelessWidget {
         if (report != null)
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryBlue,
-              foregroundColor: Colors.white,
+              backgroundColor: tokens.brandAccent,
+              foregroundColor: tokens.onBrandAccent,
             ),
             icon: const Icon(Icons.copy_rounded, size: 16),
             label: Text(isBn ? 'রিপোর্ট কপি করুন' : 'Copy Report JSON'),
@@ -111,6 +115,7 @@ class DiagnosticConsentDialog extends StatelessWidget {
   Widget _buildItem({
     required IconData icon,
     required Color color,
+    required Color descColor,
     required String title,
     required String desc,
   }) {
@@ -133,7 +138,7 @@ class DiagnosticConsentDialog extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 desc,
-                style: const TextStyle(fontSize: 11, color: Colors.grey),
+                style: TextStyle(fontSize: 11, color: descColor),
               ),
             ],
           ),

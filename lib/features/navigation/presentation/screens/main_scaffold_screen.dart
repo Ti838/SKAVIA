@@ -2,14 +2,18 @@ import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/router/app_routes.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/services/app_language_service.dart';
 import '../../../../core/services/location_service.dart';
+import '../../../../core/services/notification_service.dart';
 import '../../../../core/utils/job_otp_util.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/utils/uuid_util.dart';
+import '../../../../shared/dialogs/notification_permission_sheet.dart';
 import '../../../../shared/widgets/offline_sync_banner.dart';
 import '../../../app_update/presentation/widgets/app_update_banner.dart';
 import '../../../app_update/presentation/widgets/app_update_dialog.dart';
@@ -91,6 +95,29 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
   bool _updatePromptScheduled = false;
   bool _mandatoryScreenPushed = false;
   String? _dashboardLoadError;
+  Timer? _permissionTimer;
+  final Set<int> _visitedTabs = {0};
+
+  void _selectTab(int index) {
+    setState(() {
+      _visitedTabs.add(index);
+      _navIndex = index;
+    });
+  }
+
+  void _scheduleNotificationPermissionCheck() {
+    _permissionTimer?.cancel();
+    _permissionTimer = Timer(const Duration(milliseconds: 1600), () async {
+      if (!mounted) return;
+      try {
+        final status = await NotificationService.instance
+            .checkPermissionStatus();
+        if (!status.isGranted && mounted) {
+          await NotificationPermissionSheet.show(context);
+        }
+      } catch (_) {}
+    });
+  }
 
   @override
   void initState() {
@@ -101,6 +128,7 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
     NotificationCenterController.instance.addListener(_onNotificationsChanged);
     _initRealTimeLocation();
     _loadDashboardData();
+    _scheduleNotificationPermissionCheck();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _evaluateAndPresentAppUpdate();
       unawaited(
@@ -211,6 +239,7 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
 
   @override
   void dispose() {
+    _permissionTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     AppUpdateProvider.instance.removeListener(_onUpdateStateChanged);
     ProfileController.shared.removeListener(_onProfileChanged);
@@ -398,6 +427,7 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
     _modeRevision++;
     setState(() {
       _currentMode = mode;
+      _visitedTabs.add(0);
       if (_navIndex == 1 || _navIndex == 3) {
         _navIndex = 0;
       }
@@ -457,9 +487,15 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
       _navIndex = 0;
     });
     await _authController.logout();
-    if (mounted) {
-      Navigator.of(context).pushReplacementNamed(AppRoutes.login);
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (ModalRoute.of(context)?.isCurrent == true) {
+        Navigator.of(context).pushNamedAndRemoveUntil(
+          AppRoutes.login,
+          (_) => false,
+        );
+      }
+    });
   }
 
   void _showAvatarPickerModal() {
@@ -531,31 +567,30 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
 
   /// Launch Support Contact
   Future<void> _callHelpline() async {
-    final Uri supportUri = Uri(
-      scheme: 'mailto',
-      path: 'timonbiswas33@gmail.com',
-      queryParameters: {'subject': 'SKAVIA Support Request'},
-    );
+    final hasPhone = AppConstants.supportHelpline.trim().isNotEmpty;
+    final Uri supportUri = hasPhone
+        ? Uri(scheme: 'tel', path: AppConstants.supportHelpline.trim())
+        : Uri(
+            scheme: 'mailto',
+            path: AppConstants.supportEmail,
+            queryParameters: {'subject': 'SKAVIA Support Request'},
+          );
     try {
       if (await canLaunchUrl(supportUri)) {
         await launchUrl(supportUri);
-      } else {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Support Email: timonbiswas33@gmail.com (Phone hotline unconfigured)'),
-            ),
-          );
-        }
+        return;
       }
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Support Email: timonbiswas33@gmail.com (Phone hotline unconfigured)'),
+    } catch (_) {}
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            hasPhone
+                ? 'Helpline: ${AppConstants.supportHelpline}'
+                : 'Support Email: ${AppConstants.supportEmail}',
           ),
-        );
-      }
+        ),
+      );
     }
   }
 
@@ -583,12 +618,17 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
     _showJobOtpDialog(id, otp);
   }
 
-  /// Current Tab Content Router
+  /// Current Tab Content Router using lazy-mounted IndexedStack for 0ms smooth tab switches.
   Widget _buildCurrentTabContent() {
     final currentUser = _safeCurrentUser();
-    switch (_navIndex) {
-      case 0:
-        return RefreshIndicator(
+    final isWorker = _currentMode == AppRoleMode.worker;
+    final isCustomer = _currentMode == AppRoleMode.customer;
+
+    return IndexedStack(
+      index: _navIndex,
+      children: [
+        // Tab 0: Role-scoped Home Dashboard
+        RefreshIndicator(
           onRefresh: () => _loadDashboardData(respectLocalMode: true),
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -631,7 +671,7 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
                       ],
                     ),
                   ),
-                _currentMode == AppRoleMode.worker
+                isWorker
                     ? WorkerDashboardView(
                         workerEarnings: _workerEarnings,
                         workerCompletedJobs: _workerCompletedJobs,
@@ -656,10 +696,9 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
                             _currentMode == AppRoleMode.enterprise,
                         businessStats: _businessStats,
                         activeClientBooking: _activeClientBooking,
-                        onSelectServicesTab: () =>
-                            setState(() => _navIndex = 1),
-                        onOpenChat: () => setState(() => _navIndex = 2),
-                        onOpenProjectsTab: () => setState(() => _navIndex = 3),
+                        onSelectServicesTab: () => _selectTab(1),
+                        onOpenChat: () => _selectTab(2),
+                        onOpenProjectsTab: () => _selectTab(3),
                         onViewOtp: _handleViewActiveBookingOtp,
                         onCallHelpline: _callHelpline,
                         onQuickBookService: (name, catId, rate) =>
@@ -681,47 +720,66 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
               ],
             ),
           ),
-        );
-      case 1:
-        if (_currentMode == AppRoleMode.worker) {
-          return const IncomingRequestsScreen(isTab: true);
-        } else {
-          return const CategoryCatalogScreen(isTab: true);
-        }
-      case 2:
-        return const ChatListScreen(isTab: true);
-      case 3:
-        if (_currentMode == AppRoleMode.customer) {
-          return const LiveJobFeedScreen(isTab: true);
-        } else {
-          return const ProjectDashboardScreen(isTab: true);
-        }
-      case 4:
-        return UnifiedProfileView(
-          authController: _authController,
-          customAvatarUrl: _effectiveAvatarUrl,
-          customCoverUrl: _customCoverUrl,
-          currentMode: _currentMode,
-          onAvatarPick: _showAvatarPickerModal,
-          onCoverPick: _showCoverPickerModal,
-          onOpenSettings: _openSettings,
-          onOpenServices: () => setState(() => _navIndex = 1),
-          onOpenProjects: () => setState(() => _navIndex = 3),
-          onCallHelpline: _callHelpline,
-          onSwitchRole: () {
-            RoleSwitchBottomSheet.show(
-              context,
-              currentMode: _currentMode,
-              authorizedModes: _authorizedModeSet,
-              onRoleSelected: (newMode) => _switchMode(newMode),
-              onSetupRole: _handleSetupRole,
-            );
-          },
-          onLogout: _handleLogout,
-        );
-      default:
-        return const SizedBox.shrink();
-    }
+        ),
+
+        // Tab 1: Incoming Requests (Worker) or Category Catalog (Customer/Business)
+        _visitedTabs.contains(1)
+            ? (isWorker
+                  ? const IncomingRequestsScreen(
+                      key: ValueKey('tab1_worker'),
+                      isTab: true,
+                    )
+                  : const CategoryCatalogScreen(
+                      key: ValueKey('tab1_catalog'),
+                      isTab: true,
+                    ))
+            : const SizedBox.shrink(),
+
+        // Tab 2: Live Chat Inbox
+        _visitedTabs.contains(2)
+            ? const ChatListScreen(isTab: true)
+            : const SizedBox.shrink(),
+
+        // Tab 3: Live Feed (Customer) or Projects (Worker/Business)
+        _visitedTabs.contains(3)
+            ? (isCustomer
+                  ? const LiveJobFeedScreen(
+                      key: ValueKey('tab3_feed'),
+                      isTab: true,
+                    )
+                  : const ProjectDashboardScreen(
+                      key: ValueKey('tab3_projects'),
+                      isTab: true,
+                    ))
+            : const SizedBox.shrink(),
+
+        // Tab 4: Unified Profile & Settings
+        _visitedTabs.contains(4)
+            ? UnifiedProfileView(
+                authController: _authController,
+                customAvatarUrl: _effectiveAvatarUrl,
+                customCoverUrl: _customCoverUrl,
+                currentMode: _currentMode,
+                onAvatarPick: _showAvatarPickerModal,
+                onCoverPick: _showCoverPickerModal,
+                onOpenSettings: _openSettings,
+                onOpenServices: () => _selectTab(1),
+                onOpenProjects: () => _selectTab(3),
+                onCallHelpline: _callHelpline,
+                onSwitchRole: () {
+                  RoleSwitchBottomSheet.show(
+                    context,
+                    currentMode: _currentMode,
+                    authorizedModes: _authorizedModeSet,
+                    onRoleSelected: (newMode) => _switchMode(newMode),
+                    onSetupRole: _handleSetupRole,
+                  );
+                },
+                onLogout: _handleLogout,
+              )
+            : const SizedBox.shrink(),
+      ],
+    );
   }
 
   @override
@@ -748,7 +806,7 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
                   currentMode: _currentMode,
                   customerTypeLabel: _authorizedRoles.customerType,
                   authorizedModes: _authorizedModeSet,
-                  onAvatarTap: () => setState(() => _navIndex = 4),
+                  onAvatarTap: () => _selectTab(4),
                   onNotificationsTap: () async {
                     await Navigator.pushNamed(
                       context,
@@ -780,7 +838,7 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
           bottomNavigationBar: DashboardBottomNavBar(
             currentIndex: _navIndex,
             currentMode: _currentMode,
-            onTabSelected: (index) => setState(() => _navIndex = index),
+            onTabSelected: _selectTab,
           ),
         );
       },

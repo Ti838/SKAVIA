@@ -2,7 +2,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../app/config/app_config.dart';
-import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
@@ -12,6 +11,7 @@ import '../../../../core/utils/ui_feedback_helper.dart';
 import '../../../../core/utils/uuid_util.dart';
 import '../../../../shared/widgets/app_app_bar.dart';
 import '../../../../shared/widgets/app_button.dart';
+import '../../../profile/presentation/controllers/profile_controller.dart';
 import '../controllers/payment_controller.dart';
 import '../widgets/order_summary_card.dart';
 import '../widgets/payment_disclaimer_card.dart';
@@ -48,8 +48,7 @@ class CheckoutEscrowScreen extends StatefulWidget {
   });
 
   @override
-  State<CheckoutEscrowScreen> createState() =>
-      _CheckoutEscrowScreenState();
+  State<CheckoutEscrowScreen> createState() => _CheckoutEscrowScreenState();
 }
 
 class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
@@ -132,7 +131,7 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
 
   // Option A pricing: Client pays the agreed price (0% surcharge);
   // 15% SKAVIA commission is included and deducted from specialist payout.
-  double get _agreedTotal => widget.amount > 0 ? widget.amount : 1000.0;
+  double get _agreedTotal => widget.amount > 0 ? widget.amount : 0.0;
   double get _platformFee =>
       _agreedTotal * _paymentController.platformFeePercentage;
   double get _workerAmount => _agreedTotal - _platformFee;
@@ -159,8 +158,19 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
     final customerName =
         (user.displayName != null && user.displayName!.isNotEmpty)
         ? user.displayName!
-        : 'Client';
-    final customerPhone = user.phoneNumber ?? '';
+        : (ProfileController.shared.profile?.fullName ?? 'Client');
+    final profilePhone = ProfileController.shared.profile?.phone?.trim() ?? '';
+    final customerPhone = (user.phoneNumber?.trim().isNotEmpty == true)
+        ? user.phoneNumber!.trim()
+        : profilePhone;
+
+    if (_agreedTotal <= 0) {
+      UiFeedbackHelper.showError(
+        context,
+        'A valid payable amount greater than zero is required before checkout.',
+      );
+      return;
+    }
 
     if (_selectedMethod == 'Cash') {
       await _confirmCashOnDelivery(clientId, customerName, customerPhone);
@@ -169,11 +179,11 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
 
     final hasBookingTarget =
         UuidUtil.isValidUuid(widget.serviceRequestId) ||
-        UuidUtil.isValidUuid(widget.projectId);
+        UuidUtil.isValidUuid(widget.milestoneId);
     if (!hasBookingTarget) {
       UiFeedbackHelper.showError(
         context,
-        'Booking reference missing. Please create your booking before initiating online payment.',
+        'A booking reference or project milestone is required before initiating online payment.',
       );
       return;
     }
@@ -199,6 +209,11 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
 
       if (!mounted) return;
       if (session == null || !session.isSuccess) {
+        if (session?.paymentId != null) {
+          setState(() => _pendingPaymentId = session!.paymentId);
+        }
+        _idempotencyKey =
+            'chk-${widget.serviceRequestId ?? widget.projectId ?? 'adhoc'}-${DateTime.now().millisecondsSinceEpoch}';
         UiFeedbackHelper.showError(
           context,
           _paymentController.errorMessage ??
@@ -282,10 +297,7 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
       }
     } catch (e) {
       if (mounted) {
-        UiFeedbackHelper.showError(
-          context,
-          'Unable to complete payment: $e',
-        );
+        UiFeedbackHelper.showError(context, 'Unable to complete payment: $e');
       }
     } finally {
       if (mounted) setState(() => _isProcessing = false);
@@ -316,8 +328,7 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
       } else {
         UiFeedbackHelper.showError(
           context,
-          _paymentController.errorMessage ??
-              'Payment has not settled yet.',
+          _paymentController.errorMessage ?? 'Payment has not settled yet.',
         );
       }
     } finally {
@@ -443,7 +454,8 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
                   totalAmount: invoice?.totalAmount ?? verifiedTotal,
                   paymentMethod: tx?.gatewayName ?? _selectedMethod,
                   transactionId: txRef,
-                  paidAt: invoice?.issuedAt ?? payment?.paidAt ?? DateTime.now(),
+                  paidAt:
+                      invoice?.issuedAt ?? payment?.paidAt ?? DateTime.now(),
                   status: 'Paid & Escrowed',
                 ),
               ),
@@ -463,7 +475,9 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
 
     return Scaffold(
       backgroundColor: tokens.sheetBg,
-      appBar: AppAppBar(title: isBn ? 'চেকআউট ও পেমেন্ট' : 'Checkout & Payment'),
+      appBar: AppAppBar(
+        title: isBn ? 'চেকআউট ও পেমেন্ট' : 'Checkout & Payment',
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(AppDimensions.paddingLarge),
         child: Column(
@@ -484,14 +498,14 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
                 color: tokens.softMintBg,
                 borderRadius: BorderRadius.circular(AppDimensions.radiusMedium),
                 border: Border.all(
-                  color: AppColors.successGreen.withValues(alpha: 0.35),
+                  color: tokens.success.withValues(alpha: 0.35),
                 ),
               ),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.verified_user_rounded,
-                    color: AppColors.successGreen,
+                    color: tokens.success,
                     size: 22,
                   ),
                   const SizedBox(width: 10),
@@ -527,8 +541,11 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
             PaymentMethodSelector(
               methods: _availableMethods,
               selectedMethod: _selectedMethod,
-              onMethodSelected: (methodId) =>
-                  setState(() => _selectedMethod = methodId),
+              onMethodSelected: (methodId) => setState(() {
+                _selectedMethod = methodId;
+                _idempotencyKey =
+                    'chk-${widget.serviceRequestId ?? widget.projectId ?? 'adhoc'}-$methodId-${DateTime.now().millisecondsSinceEpoch}';
+              }),
             ),
 
             PaymentDisclaimerCard(selectedMethod: _selectedMethod),
@@ -552,7 +569,9 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
                               ? 'Pay via $_selectedMethod (Sandbox • ${Formatters.formatCurrency(_agreedTotal)})'
                               : 'Pay Securely (${Formatters.formatCurrency(_agreedTotal)})')),
               isLoading: _isProcessing,
-              onPressed: _isProcessing ? null : _processPayment,
+              onPressed: (_isProcessing || _agreedTotal <= 0)
+                  ? null
+                  : _processPayment,
             ),
 
             if (_pendingPaymentId != null && !_isProcessing) ...[
@@ -561,7 +580,9 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
                 onPressed: _recheckPendingSettlement,
                 icon: const Icon(Icons.refresh_rounded, size: 18),
                 label: Text(
-                  isBn ? 'পেমেন্ট স্ট্যাটাস পুনরায় যাচাই করুন' : 'Re-check Payment Status',
+                  isBn
+                      ? 'পেমেন্ট স্ট্যাটাস পুনরায় যাচাই করুন'
+                      : 'Re-check Payment Status',
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 style: OutlinedButton.styleFrom(

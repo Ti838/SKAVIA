@@ -154,6 +154,7 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
   void _showSuccessCelebration() {
     final tokens = context.skavia;
     final colorScheme = context.colorScheme;
+    final successMarkColor = context.isDarkMode ? tokens.canvasBg : Colors.white;
 
     showDialog(
       context: context,
@@ -168,12 +169,12 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: AppColors.success.withValues(alpha: 0.15),
+                color: tokens.success.withValues(alpha: 0.15),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.check_circle_rounded,
-                color: AppColors.success,
+                color: successMarkColor,
                 size: 48,
               ),
             ),

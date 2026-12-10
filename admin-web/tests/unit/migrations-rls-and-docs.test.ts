@@ -6,14 +6,14 @@ const REPO_ROOT = path.resolve(__dirname, '..', '..', '..');
 const MIGRATIONS_DIR = path.join(REPO_ROOT, 'supabase', 'migrations');
 
 describe('SKAVIA Phase 10 Stage 2 - Migrations, Seed, RLS & Backend Docs Verification', () => {
-  it('organizes supabase/migrations cleanly with strict 01..20 dependency numbering', () => {
+  it('organizes supabase/migrations cleanly with strict 01..25 dependency numbering', () => {
     const files = fs
       .readdirSync(MIGRATIONS_DIR)
       .filter((name) => name.endsWith('.sql'))
       .sort();
 
-    expect(files.length).toBe(20);
-    for (let i = 1; i <= 20; i += 1) {
+    expect(files.length).toBe(25);
+    for (let i = 1; i <= 25; i += 1) {
       const expectedSeq = `${String(i).padStart(6, '0')}_`;
       expect(files[i - 1]?.slice(8).startsWith(expectedSeq)).toBe(true);
     }
@@ -40,6 +40,112 @@ describe('SKAVIA Phase 10 Stage 2 - Migrations, Seed, RLS & Backend Docs Verific
     expect(mig20).toContain('CREATE TABLE IF NOT EXISTS public.departments');
     expect(mig20).toContain('CREATE TABLE IF NOT EXISTS public.staff_profiles');
     expect(mig20).toContain('CREATE TABLE IF NOT EXISTS public.staff_invitations');
+
+    const mig21 = fs.readFileSync(
+      path.join(MIGRATIONS_DIR, '20261205000021_comprehensive_security_and_settlement_fixes.sql'),
+      'utf8'
+    );
+    expect(mig21).toContain("'PROJECT_MILESTONE_REQUIRED'");
+    expect(mig21).toContain("'MILESTONE_NOT_PAYABLE'");
+    expect(mig21).toContain('FROM public.project_milestones');
+    expect(mig21).toContain('FOR UPDATE;');
+    expect(mig21).toContain('idx_payments_one_pending_service_request');
+    expect(mig21).toContain('idx_payments_one_pending_project_milestone');
+    expect(mig21).toContain('Resolve duplicate pending payment rows before applying checkout uniqueness indexes.');
+    expect(mig21).toContain('CREATE OR REPLACE FUNCTION public.verify_job_otp_for_worker(');
+    expect(mig21).toContain('TO service_role;');
+    expect(mig21).toContain('CREATE TRIGGER trg_require_verified_job_otp_for_completion');
+    expect(mig21).toContain("OLD.status NOT IN ('Accepted', 'In Progress')");
+    expect(mig21).toContain('CREATE OR REPLACE FUNCTION public.complete_user_onboarding_for_app(');
+    expect(mig21).toContain("v_customer_type := CASE WHEN v_mode = 'organization'");
+
+    const mig22 = fs.readFileSync(
+      path.join(MIGRATIONS_DIR, '20261205000022_internal_workspace_assignments.sql'),
+      'utf8'
+    );
+    expect(mig22.indexOf('CREATE TABLE IF NOT EXISTS public.admin_workspace_assignments')).toBeLessThan(
+      mig22.indexOf('INSERT INTO public.admin_workspace_assignments')
+    );
+
+    const mig23 = fs.readFileSync(
+      path.join(MIGRATIONS_DIR, '20261205000023_review_submission_integrity.sql'),
+      'utf8'
+    );
+    expect(mig23).toContain('idx_reviews_one_per_service_request');
+    expect(mig23).toContain('idx_reviews_one_per_project');
+    expect(mig23).toContain('REVOKE INSERT ON public.reviews FROM anon, authenticated');
+    expect(mig23).toContain('FOR UPDATE OF tm');
+    expect(mig23).toContain("v_service_request.status IS DISTINCT FROM 'Completed'");
+
+    const mig24 = fs.readFileSync(
+      path.join(MIGRATIONS_DIR, '20261205000024_proportional_refund_recovery.sql'),
+      'utf8'
+    );
+    expect(mig24).toContain('CREATE TABLE IF NOT EXISTS public.refund_financial_allocations');
+    expect(mig24).toContain('CREATE TABLE IF NOT EXISTS public.worker_refund_recovery_ledger');
+    expect(mig24).toContain('CREATE OR REPLACE FUNCTION public.prepare_approved_refund');
+    expect(mig24).toContain('CREATE OR REPLACE FUNCTION public.settle_approved_refund');
+    expect(mig24).toContain('CREATE TRIGGER trg_apply_worker_refund_recovery');
+    expect(mig24).toContain("'PartiallyRefunded'");
+    expect(mig24).toContain('append-only');
+    expect(mig24).toContain('future verified earnings');
+
+    const mig25 = fs.readFileSync(
+      path.join(MIGRATIONS_DIR, '20261205000025_versioned_legal_policy_consent.sql'),
+      'utf8'
+    );
+    expect(mig25).toContain('CREATE TABLE IF NOT EXISTS public.legal_policy_documents');
+    expect(mig25).toContain('CREATE TABLE IF NOT EXISTS public.policy_consent_events');
+    expect(mig25).toContain('CREATE OR REPLACE FUNCTION public.record_policy_consent');
+    expect(mig25).toContain('CREATE OR REPLACE FUNCTION public.get_my_policy_consent_history');
+    expect(mig25).toContain('content_sha256');
+    expect(mig25).toContain('append-only');
+    expect(mig25).toContain('owner and qualified counsel approval');
+  });
+
+  it('requires an idempotency key and a milestone for project checkout', () => {
+    const checkout = fs.readFileSync(
+      path.join(REPO_ROOT, 'supabase', 'functions', 'create-sslcommerz-session', 'index.ts'),
+      'utf8'
+    );
+
+    expect(checkout).toContain('A valid idempotencyKey');
+    expect(checkout).toContain('Project checkout requires a milestoneId');
+    expect(checkout).not.toContain('total_budget');
+  });
+
+  it('uses atomic backend OTP completion from the web worker portal', () => {
+    const portal = fs.readFileSync(
+      path.join(REPO_ROOT, 'admin-web', 'src', 'app', 'api', 'public', 'portal', 'route.ts'),
+      'utf8'
+    );
+
+    expect(portal).toContain("db.rpc('verify_job_otp_for_worker'");
+    expect(portal).not.toContain(".from('service_request_otps')");
+    expect(portal).toContain("roleNames.includes('Worker') || Boolean(workerProfile?.worker_profile_id)");
+  });
+
+  it('submits mobile reviews only through the verified atomic backend RPC', () => {
+    const datasource = fs.readFileSync(
+      path.join(REPO_ROOT, 'lib', 'features', 'reviews', 'data', 'datasources', 'review_remote_datasource.dart'),
+      'utf8'
+    );
+
+    expect(datasource).toContain("'submit_worker_review'");
+    expect(datasource).not.toContain(".from(DatabaseTables.reviews).insert");
+    expect(datasource).not.toContain('reputations).upsert');
+    expect(datasource).toContain('invalid response');
+  });
+
+  it('does not represent an unconfigured SMS gateway as a demo delivery channel', () => {
+    const smsOtp = fs.readFileSync(
+      path.join(REPO_ROOT, 'admin-web', 'src', 'server', 'services', 'sms-otp.ts'),
+      'utf8'
+    );
+
+    expect(smsOtp).toContain("channel: 'unconfigured'");
+    expect(smsOtp).not.toContain('in_app_demo');
+    expect(smsOtp).toContain('No SMS provider is configured.');
   });
 
   it('enables RLS on every single table defined across migrations 02..18', () => {

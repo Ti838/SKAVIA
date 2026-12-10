@@ -80,7 +80,7 @@ export function WorkerAndFeaturesSection({ t }: { t: PublicThemeTokens }) {
               key={idx}
               className={`p-6 rounded-2xl border ${t.railBorder} ${t.cardBg} space-y-3 shadow-sm`}
             >
-              <span className="text-xl font-bold font-mono-code text-[#003399] dark:text-[#15E7CA]">
+              <span className="text-xl font-bold font-mono-code text-[var(--brand-primary)] dark:text-[#15E7CA]">
                 {item.step}
               </span>
               <p className={`text-xs leading-relaxed ${t.textSecondary}`}>{item.detail}</p>
@@ -110,7 +110,7 @@ export function WorkerAndFeaturesSection({ t }: { t: PublicThemeTokens }) {
                   key={feat.title}
                   className={`p-5 rounded-2xl border transition-all ${t.railBorder} ${t.surfaceBg} hover:border-[#3898EC]/50 hover:shadow-lg hover:shadow-blue-500/5 group`}
                 >
-                  <div className="h-9 w-9 rounded-xl bg-blue-500/10 dark:bg-cyan-500/10 border border-blue-500/20 dark:border-cyan-500/20 flex items-center justify-center mb-3 text-[#003399] dark:text-[#15E7CA] group-hover:scale-105 transition-transform">
+                  <div className="h-9 w-9 rounded-xl bg-blue-500/10 dark:bg-cyan-500/10 border border-blue-500/20 dark:border-cyan-500/20 flex items-center justify-center mb-3 text-[var(--brand-primary)] dark:text-[#15E7CA] group-hover:scale-105 transition-transform">
                     <Icon className="h-4 w-4" />
                   </div>
                   <h4 className={`text-sm font-semibold ${t.textPrimary}`}>
@@ -477,7 +477,7 @@ export function FaqAndContactSection({
                   key={item.q}
                   className={`rounded-2xl border transition-all overflow-hidden ${
                     open
-                      ? `${t.cardBg} border-[#003399]/40 dark:border-[#15E7CA]/40 shadow-lg shadow-blue-500/5`
+                      ? `${t.cardBg} border-[var(--brand-primary)]/40 dark:border-[#15E7CA]/40 shadow-lg shadow-blue-500/5`
                       : `${t.surfaceBg} ${t.railBorder} hover:border-slate-400/40 dark:hover:border-slate-700/60`
                   }`}
                 >
@@ -485,17 +485,17 @@ export function FaqAndContactSection({
                     type="button"
                     onClick={() => onToggleFaq(idx)}
                     className={`w-full px-6 py-5 text-left flex items-center justify-between gap-4 text-sm sm:text-base font-semibold transition-colors ${
-                      open ? (t.dark ? 'text-[#15E7CA]' : 'text-[#003399]') : t.textPrimary
+                      open ? (t.dark ? 'text-[#15E7CA]' : 'text-[var(--brand-primary)]') : t.textPrimary
                     }`}
                   >
                     <span>{item.q}</span>
                     <div
                       className={`h-7 w-7 rounded-full flex items-center justify-center shrink-0 transition-transform duration-200 ${
-                        open ? 'bg-[#003399]/10 dark:bg-[#15E7CA]/15 rotate-180' : 'bg-slate-100 dark:bg-slate-800'
+                        open ? 'bg-[var(--brand-primary)]/10 dark:bg-[#15E7CA]/15 rotate-180' : 'bg-slate-100 dark:bg-slate-800'
                       }`}
                     >
                       <ChevronDown
-                        className={`h-4 w-4 ${open ? (t.dark ? 'text-[#15E7CA]' : 'text-[#003399]') : 'text-slate-500'}`}
+                        className={`h-4 w-4 ${open ? (t.dark ? 'text-[#15E7CA]' : 'text-[var(--brand-primary)]') : 'text-slate-500'}`}
                       />
                     </div>
                   </button>

@@ -1,23 +1,33 @@
-# SKAVIA Production Deployment Guide
+# Production Deployment and Launch Control
 
-## 1. Database & Edge Functions (Supabase)
-- Linked project: `mfsrvtvgjrwrwapkmlxg` (`PostgreSQL 17.11`).
-- Migration chain: `supabase/migrations/01..17` + reference seed `supabase/seed.sql`.
-- Edge Functions:
-  ```powershell
-  npx supabase functions deploy --no-verify-jwt --use-api
-  ```
-- Required Supabase Secrets:
-  - `FIREBASE_PROJECT_ID=skavia-113a3`
-  - `FIREBASE_SERVICE_ACCOUNT_JSON` (required for `send-push-notification` live FCM v1 dispatch)
-  - `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWD`, `SSLCOMMERZ_IS_SANDBOX`
-  - `OPENROUTER_API_KEY` / `GROQ_API_KEY` (optional; falls back cleanly to SRS rule engine)
-  - `SKAVIA_WEB_ORIGIN=https://skavia-bd.vercel.app`
+**Current status:** Production deployment is not verified from this checkout.
 
-## 2. Web Portal & Admin Console (`admin-web` on Vercel)
-- Deployed target: `https://skavia-bd.vercel.app`.
-- Configure `ADMIN_SESSION_SECRET`, `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `PRIMARY_SUPER_ADMIN_UID`, and optional multi-host subdomain vars (`NEXT_PUBLIC_PUBLIC_HOST`, `NEXT_PUBLIC_ADMIN_HOST`, `NEXT_PUBLIC_SUPERADMIN_HOST`) + `SMTP_*` / `RESEND_API_KEY`.
-- Re-deploy Vercel cleanly only after owner approval and post-test `npm run build` verification.
+Use the evidence register and checklist. A successful local development run does not prove that the live service runs this revision.
 
-## 3. Android Release APK (`deploy-release.ps1`)
-- Build split APKs (`flutter build apk --release --split-per-abi`), compute SHA-256 & signing cert fingerprint, and publish via `/api/admin/releases` into private `app-releases` storage bucket.
+## Current repository evidence
+
+- The repository contains the Next.js portal, Flutter app, Supabase config, 25 local migrations and Edge Function source.
+- The only checked-in release workflow builds a signed Android APK and publishes a GitHub Release on manual dispatch or a matching version tag.
+- No checked-in workflow deploys the web portal, applies Supabase migrations, deploys Edge Functions, publishes to Play or releases iOS.
+- A Vercel Git integration, if configured outside the repository, is unknown.
+- Production provider credentials, remote schema state, backups, merchant activation, store submission and independent assessment were not inspected.
+- The current workspace has uncommitted changes; no specific commit SHA is approved for release.
+
+## Before a production change
+
+1. Name the target environment and accountable release owner.
+2. Select and review an exact source commit.
+3. Confirm provider-side secrets by variable name and access policy; never place values in source or docs.
+4. Back up production data and record the recovery point before schema changes.
+5. Review migrations, RLS, payment idempotency and rollback/forward-fix plan.
+6. Deploy through the intended provider, verify health and critical journeys, and retain deployment IDs/logs.
+7. Monitor and record rollback criteria.
+
+## Web, backend and mobile
+
+- **Web:** verify production host/domain, build, environment variables, health checks and rollback. Repository evidence does not establish web auto-deployment.
+- **Supabase:** compare local/remote migration history, review pending changes, back up and apply through an approved process; verify policies, functions, storage and logs.
+- **Android:** use the documented GitHub Actions workflow for signed APK creation. Play Console submission is separate.
+- **iOS:** use the Apple signing/archive/TestFlight/App Store process. No iOS release automation is checked in.
+
+Do not call SKAVIA production-ready until the gates in [Production launch readiness](../readiness/PRODUCTION_LAUNCH_READINESS.md) are closed and recorded in the [Production evidence register](../readiness/PRODUCTION_EVIDENCE_REGISTER.md).

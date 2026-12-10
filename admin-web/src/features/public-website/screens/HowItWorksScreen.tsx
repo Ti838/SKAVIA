@@ -108,7 +108,7 @@ export function HowItWorksScreen() {
                     <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
                       {/* Left: Step number and Icon (3 cols) */}
                       <div className="md:col-span-3 space-y-3">
-                        <span className="text-3xl sm:text-4xl font-extrabold font-mono-code text-[#003399] dark:text-[#3898EC]">
+                        <span className="text-3xl sm:text-4xl font-extrabold font-mono-code text-[var(--brand-primary)] dark:text-[var(--brand-primary)]">
                           {step.num}
                         </span>
                         <div
@@ -169,7 +169,7 @@ export function HowItWorksScreen() {
                 <div className="flex flex-wrap items-center justify-center gap-4">
                   <SakugaLink
                     href="/download"
-                    className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-xs sm:text-sm font-semibold text-white bg-[#003399] hover:bg-[#002266] shadow-lg shadow-blue-900/25 transition-all active:scale-[0.98]"
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-xs sm:text-sm font-semibold text-[var(--on-brand-primary)] bg-[var(--brand-primary)] hover:brightness-110 shadow-lg shadow-blue-900/25 transition-all active:scale-[0.98]"
                   >
                     <Smartphone className="h-4 w-4" />
                     <span>Download SKAVIA App</span>

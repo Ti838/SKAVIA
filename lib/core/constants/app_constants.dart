@@ -5,7 +5,7 @@ abstract class AppConstants {
   static const String appName = 'SKAVIA';
   static const String appTagline = 'Every Skill. Every Opportunity.';
   static const String supportHelpline = '';
-  static const String supportEmail = 'timonbiswas33@gmail.com';
+  static const String supportEmail = 'support@skaviabd.com';
 
   // Financial & Platform Rules
   static const double defaultPlatformFeePercent =

@@ -36,6 +36,17 @@ import type { AdminSessionContext } from '@/lib/types';
 
 type SurfaceView = 'superadmin' | 'admin';
 
+function workspaceRoute(session: AdminSessionContext): string {
+  const routes: Record<string, string> = {
+    dashboard: '/dashboard', companies: '/customers', branches: '/branches',
+    admins: '/admins', hr: '/hr', finance: '/finance', payments: '/finance',
+    support: '/support', verifications: '/verifications', services: '/services',
+    projects: '/bookings', emails: '/notifications', security: '/security',
+    reports: '/reports', settings: '/settings',
+  };
+  return routes[session.defaultWorkspace ?? 'dashboard'] ?? '/dashboard';
+}
+
 function LoginPortalContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -139,7 +150,7 @@ function LoginPortalContent() {
         }
       );
       if (res.session) {
-        router.replace('/dashboard');
+        router.replace(workspaceRoute(res.session));
         router.refresh();
       }
     } catch (err) {
@@ -158,7 +169,7 @@ function LoginPortalContent() {
           }
         );
         if (retryRes.session) {
-          router.replace('/dashboard');
+          router.replace(workspaceRoute(retryRes.session));
           router.refresh();
           return;
         }
@@ -177,7 +188,7 @@ function LoginPortalContent() {
           }
         );
         if (retryRes.session) {
-          router.replace('/dashboard');
+          router.replace(workspaceRoute(retryRes.session));
           router.refresh();
           return;
         }
@@ -241,7 +252,7 @@ function LoginPortalContent() {
         }
       );
       if (res.session) {
-        router.replace('/dashboard');
+        router.replace(workspaceRoute(res.session));
         router.refresh();
       }
       return;
@@ -318,7 +329,7 @@ function LoginPortalContent() {
       );
 
       if (verifyRes.session) {
-        router.replace('/dashboard');
+        router.replace(workspaceRoute(verifyRes.session));
         router.refresh();
       }
     } catch (err: unknown) {
@@ -447,7 +458,7 @@ function LoginPortalContent() {
                 style={{
                   borderColor: 'rgba(0, 51, 153, 0.25)',
                   backgroundColor: 'var(--bg-surface-subtle)',
-                  color: '#003399',
+                  color: 'var(--brand-primary)',
                 }}
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
@@ -513,7 +524,7 @@ function LoginPortalContent() {
                     backgroundColor: 'var(--bg-surface-subtle)',
                   }}
                 >
-                  <Fingerprint className="h-4 w-4 text-[#003399] dark:text-[#15E7CA]" />
+                  <Fingerprint className="h-4 w-4 text-[var(--brand-primary)] dark:text-[#15E7CA]" />
                   <span>{isBengali ? 'পাসকি / বায়োমেট্রিক' : 'Passkey / Biometric'}</span>
                 </button>
 
@@ -570,7 +581,7 @@ function LoginPortalContent() {
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
                     placeholder="timonbiswas33@gmail.com or admin username"
-                    className="w-full rounded-xl border px-4 py-2.5 text-sm outline-none transition focus:ring-2 focus:ring-[#003399]/40"
+                    className="w-full rounded-xl border px-4 py-2.5 text-sm outline-none transition focus:ring-2 focus:ring-[var(--brand-primary)]/40"
                     style={{
                       backgroundColor: 'var(--bg-canvas)',
                       borderColor: 'var(--border-subtle)',
@@ -613,7 +624,7 @@ function LoginPortalContent() {
                           ? 'এডমিনিস্ট্রেটর পাসওয়ার্ড লিখুন'
                           : 'Enter administrator password'
                       }
-                      className="w-full rounded-xl border px-4 py-2.5 text-sm outline-none transition focus:ring-2 focus:ring-[#003399]/40 pr-10"
+                      className="w-full rounded-xl border px-4 py-2.5 text-sm outline-none transition focus:ring-2 focus:ring-[var(--brand-primary)]/40 pr-10"
                       style={{
                         backgroundColor: 'var(--bg-canvas)',
                         borderColor: 'var(--border-subtle)',
@@ -661,7 +672,8 @@ function LoginPortalContent() {
                   disabled={loading || !firebaseConfigured}
                   className="sakuga-spring-tap w-full flex items-center justify-center gap-2 rounded-xl py-3 px-4 text-sm font-bold text-white shadow-lg transition-all disabled:opacity-50 hover:opacity-95"
                   style={{
-                    backgroundColor: '#003399',
+                    backgroundColor: 'var(--brand-primary)',
+                    color: 'var(--on-brand-primary)',
                   }}
                 >
                   <Lock className="h-4 w-4" />

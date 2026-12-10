@@ -107,6 +107,8 @@ describe('Enterprise Operations, Portal Isolation, Email & Receipts', () => {
         fullName: 'Invited Operations Lead',
         roleName: 'Branch Manager',
         branchNames: ['Tech Division'],
+        workspaceNames: ['branches', 'projects'],
+        defaultWorkspace: 'projects',
         activationUrl: 'https://admin.skavia.local/activate?token=abc123456',
         expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
         invitedByName: 'Primary Super Admin',
@@ -116,6 +118,13 @@ describe('Enterprise Operations, Portal Isolation, Email & Receipts', () => {
       expect(res.provider).toBe('brevo');
       expect(res.messageId).toBe('<msg-brevo-1>');
       expect(fetchMock).toHaveBeenCalledTimes(1);
+      const emailPayload = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body)) as {
+        htmlContent: string;
+        textContent: string;
+      };
+      expect(emailPayload.htmlContent).toContain('Assigned Workspaces');
+      expect(emailPayload.htmlContent).toContain('Default Workspace');
+      expect(emailPayload.textContent).toContain('Default Workspace: projects');
 
       delete process.env.BREVO_API_KEY;
       await expect(
@@ -211,6 +220,8 @@ describe('Enterprise Operations, Portal Isolation, Email & Receipts', () => {
       email: 'lead@example.com',
       roleName: 'Branch Manager',
       branchIds: [TEST_IDS.branches.TECH],
+      workspaceKeys: ['dashboard', 'branches'],
+      defaultWorkspace: 'dashboard',
       permissionProfile: [],
       tokenHash: 'hash-claim-test',
       requireApproval: true,

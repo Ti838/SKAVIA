@@ -10,6 +10,7 @@ const FIREBASE_JWKS = createRemoteJWKSet(
 export interface VerifiedFirebaseToken {
   uid: string;
   email: string | null;
+  emailVerified: boolean;
   mfaVerified: boolean;
   mfaMethod: string | null;
 }
@@ -34,6 +35,7 @@ export async function verifyFirebaseIdToken(
     return {
       uid,
       email: typeof payload.email === 'string' ? payload.email : null,
+      emailVerified: payload.email_verified !== false,
       mfaVerified: Boolean(secondFactor),
       mfaMethod: secondFactor,
     };
@@ -61,6 +63,7 @@ export async function verifyFirebaseIdToken(
   return {
     uid,
     email: typeof payload.email === 'string' ? payload.email : null,
+    emailVerified: payload.email_verified === true,
     mfaVerified: Boolean(secondFactor),
     mfaMethod: secondFactor,
   };

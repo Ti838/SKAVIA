@@ -1,52 +1,61 @@
-# SKAVIA Engineering & Operations Documentation Hub
+# SKAVIA Engineering and Operations Documentation
 
-Welcome to the authoritative documentation index for **SKAVIA — Every Skill. Every Opportunity.**
+This index separates current operating guidance from historical audits and drafts. Production claims must be supported by dated evidence in the production register.
 
-## Governance, Organization & Legal Drafts
-- [Organization Profile](organization/ORGANIZATION_PROFILE.md)
-- [Ownership & Contributors](organization/OWNERSHIP_AND_CONTRIBUTORS.md)
-- [Proprietary Governance Note](organization/PROPRIETARY_GOVERNANCE_NOTE.md)
-- [License Review Draft (Requires Owner Sign-Off)](legal/LICENSE_REVIEW_DRAFT.md)
-- [Terms & Privacy Alignment Draft](legal/TERMS_AND_PRIVACY_ALIGNMENT.md)
+## Current launch controls
 
-## Architecture, Backend & Operations
-- [Brand & Design Guidelines](branding/BRAND_GUIDELINES.md)
-- [Database Schema Architecture (72 Tables, 17 Migrations)](database/SCHEMA_ARCHITECTURE.md)
-- [API & Edge Functions Reference](api/API_REFERENCE.md)
-- [Security & Access Control](security/SECURITY_ARCHITECTURE.md)
-- [Storage & File Metadata](storage/STORAGE_ARCHITECTURE.md)
-- [Business Workflows](workflows/BUSINESS_WORKFLOWS.md)
-- [External Integrations Matrix](integrations/EXTERNAL_INTEGRATIONS.md)
-- [Verification & Testing Report](testing/VERIFICATION_REPORT.md)
-- [Production Deployment Guide](DEPLOYMENT/PRODUCTION_DEPLOYMENT.md)
-- [Operations Runbook](operations/OPERATIONS_RUNBOOK.md)
-- Legacy & Detailed Backend Guides: [backend/DATABASE.md](backend/DATABASE.md), [backend/MIGRATIONS.md](backend/MIGRATIONS.md), [backend/API.md](backend/API.md), [backend/SECURITY.md](backend/SECURITY.md), [backend/STORAGE.md](backend/STORAGE.md), [backend/WORKFLOWS.md](backend/WORKFLOWS.md)
+- [Production launch readiness](readiness/PRODUCTION_LAUNCH_READINESS.md) — current repository-backed assessment and release gates.
+- [Production evidence register](readiness/PRODUCTION_EVIDENCE_REGISTER.md) — what is present, unknown, or still needs proof.
+- [Security and compliance matrix](readiness/SECURITY_AND_COMPLIANCE_MATRIX.md) — applicable law to confirm, standards, and certification/attestation status.
+- [Production launch checklist](deployment/PRODUCTION_CHECKLIST.md) — accountable pre-launch gates.
+- [Production deployment control](deployment/PRODUCTION_DEPLOYMENT.md) — controlled deploy and rollback practices.
+- [Android release procedure](deployment/android-release.md) — GitHub Actions APK workflow and separate Play submission.
+- [iOS release procedure](deployment/ios-release.md) — Apple signing, TestFlight and App Store evidence.
+- [Production release/evidence diagram](diagrams/production-release-and-control-evidence.mmd) — configured workflow vs. unverified external steps.
 
-## Audit, Structure & Maintenance Records
-- [Codebase Structure & Naming Standard](maintenance/CODEBASE_STRUCTURE.md) | [File Rename Plan](maintenance/FILE_RENAME_PLAN.md) | [Executed Rename Mapping](maintenance/FILE_RENAME_MAPPING.md)
-- [File Naming Audit](maintenance/FILE_NAMING_AUDIT.md) | [Folder Structure Audit](maintenance/FOLDER_STRUCTURE_AUDIT.md)
-- [Project Audit](audit/PROJECT_AUDIT.md) | [File Inventory](audit/FILE_INVENTORY.md) | [Dependency Audit](audit/DEPENDENCY_AUDIT.md) | [Feature Matrix](audit/FEATURE_COMPLETION_MATRIX.md)
-- [Database Audit](audit/DATABASE_AUDIT.md) | [Security Audit](audit/SECURITY_AUDIT.md) | [Integration Audit](audit/INTEGRATION_AUDIT.md) | [Technical Debt](audit/TECHNICAL_DEBT.md)
-- [Cleanup Report](maintenance/CLEANUP_REPORT.md) | [Removed Files](maintenance/REMOVED_FILES.md) | [Dependency Decisions](maintenance/DEPENDENCY_DECISIONS.md)
+## Architecture, backend and operations
 
-## Verified Mermaid Diagrams (20 Files — `docs/diagrams/`)
-1. [system-context.mmd](diagrams/system-context.mmd)
-2. [component-diagram.mmd](diagrams/component-diagram.mmd)
-3. [authentication-flow.mmd](diagrams/authentication-flow.mmd)
-4. [user-journey.mmd](diagrams/user-journey.mmd)
-5. [database-er-diagram.mmd](diagrams/database-er-diagram.mmd)
-6. [database-identity-org-er.mmd](diagrams/database-identity-org-er.mmd)
-7. [database-matching-project-er.mmd](diagrams/database-matching-project-er.mmd)
-8. [database-financial-governance-er.mmd](diagrams/database-financial-governance-er.mmd)
-9. [class-diagram.mmd](diagrams/class-diagram.mmd)
-10. [deployment-diagram.mmd](diagrams/deployment-diagram.mmd)
-11. [sequence-requirement-ai-matching.mmd](diagrams/sequence-requirement-ai-matching.mmd)
-12. [sequence-booking-otp-escrow.mmd](diagrams/sequence-booking-otp-escrow.mmd)
-13. [sequence-turnkey-milestone-team.mmd](diagrams/sequence-turnkey-milestone-team.mmd)
-14. [sequence-payout-maker-checker.mmd](diagrams/sequence-payout-maker-checker.mmd)
-15. [sequence-realtime-chat-fcm.mmd](diagrams/sequence-realtime-chat-fcm.mmd)
-16. [workflow-branch-scoping-rbac.mmd](diagrams/workflow-branch-scoping-rbac.mmd)
-17. [workflow-dispute-refund-reconciliation.mmd](diagrams/workflow-dispute-refund-reconciliation.mmd)
-18. [workflow-kyc-verification-storage.mmd](diagrams/workflow-kyc-verification-storage.mmd)
-19. [workflow-ota-app-update.mmd](diagrams/workflow-ota-app-update.mmd)
-20. [workflow-production-ci-pipeline.mmd](diagrams/workflow-production-ci-pipeline.mmd)
+- [Brand and design guidelines](branding/BRAND_GUIDELINES.md)
+- [Database schema architecture](database/SCHEMA_ARCHITECTURE.md) — check its migration/table counts against the current schema before relying on them.
+- [API and Edge Functions reference](api/API_REFERENCE.md)
+- [Security and access control](security/SECURITY_ARCHITECTURE.md)
+- [Storage architecture](storage/STORAGE_ARCHITECTURE.md)
+- [Business workflows](workflows/BUSINESS_WORKFLOWS.md)
+- [External integrations](integrations/EXTERNAL_INTEGRATIONS.md)
+- [Operations runbook](operations/OPERATIONS_RUNBOOK.md)
+
+## Legal and governance drafts
+
+- [Terms and privacy alignment draft](legal/TERMS_AND_PRIVACY_ALIGNMENT.md)
+- [License review draft](legal/LICENSE_REVIEW_DRAFT.md)
+- [Organization profile](organization/ORGANIZATION_PROFILE.md)
+- [Ownership and contributors](organization/OWNERSHIP_AND_CONTRIBUTORS.md)
+
+Draft legal documents are not signed counsel advice or final user-facing policy.
+
+## Audits and verification records
+
+The files under audit/ include point-in-time reviews. Read their date and evidence scope; historical statements about live deployment, tests, remote migrations or production readiness are superseded by the current readiness documents unless supported by newer evidence.
+
+- [Current evidence register](readiness/PRODUCTION_EVIDENCE_REGISTER.md)
+- [Security and compliance matrix](readiness/SECURITY_AND_COMPLIANCE_MATRIX.md)
+- [Feature completion matrix](audit/FEATURE_COMPLETION_MATRIX.md)
+- [Security audit](audit/SECURITY_AUDIT.md)
+- [Database audit](audit/DATABASE_AUDIT.md)
+- [Integration audit](audit/INTEGRATION_AUDIT.md)
+- [Historical readiness report](audit/FINAL_PRODUCTION_READINESS_REPORT.md)
+
+## Diagrams
+
+Editable Mermaid diagrams are stored in diagrams/. They are source documents and should be checked against the current implementation before use as evidence.
+
+- [System context](diagrams/system-context.mmd)
+- [Component diagram](diagrams/component-diagram.mmd)
+- [Authentication flow](diagrams/authentication-flow.mmd)
+- [Database ER diagram](diagrams/database-er-diagram.mmd)
+- [Deployment diagram](diagrams/deployment-diagram.mmd)
+- [Production release and evidence](diagrams/production-release-and-control-evidence.mmd)
+- [Production workflow](diagrams/workflow-production-ci-pipeline.mmd)
+- [Refund and reconciliation workflow](diagrams/workflow-dispute-refund-reconciliation.mmd)
+- [Worker payout maker-checker](diagrams/sequence-payout-maker-checker.mmd)
+- [Realtime chat and push](diagrams/sequence-realtime-chat-fcm.mmd)

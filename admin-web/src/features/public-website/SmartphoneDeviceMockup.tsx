@@ -48,7 +48,7 @@ export function SmartphoneDeviceMockup({
           onClick={() => setActiveScreen('client')}
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl transition-all ${
             activeScreen === 'client'
-              ? 'bg-[#003399] text-white shadow-xs font-semibold'
+              ? 'bg-[var(--brand-primary)] text-[var(--on-brand-primary)] shadow-xs font-semibold'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
@@ -61,7 +61,7 @@ export function SmartphoneDeviceMockup({
           onClick={() => setActiveScreen('worker')}
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl transition-all ${
             activeScreen === 'worker'
-              ? 'bg-[#003399] text-white shadow-xs font-semibold'
+              ? 'bg-[var(--brand-primary)] text-[var(--on-brand-primary)] shadow-xs font-semibold'
               : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
@@ -91,7 +91,7 @@ export function SmartphoneDeviceMockup({
           {/* Inner Display Surface */}
           <div
             className={`relative h-full w-full rounded-[38px] sm:rounded-[42px] overflow-hidden flex flex-col justify-between transition-colors duration-300 ${
-              phoneDark ? 'bg-[#070A11] text-[#EDEFEF]' : 'bg-[#FAFAFA] text-[#0F172A]'
+              phoneDark ? 'bg-[#070A11] text-[#EDEFEF]' : 'bg-[#F8FAFC] text-[#0F172A]'
             }`}
           >
             {/* Gloss Reflection Sheen */}
@@ -124,7 +124,7 @@ export function SmartphoneDeviceMockup({
               }`}
             >
               <div className="flex items-center gap-2">
-                <div className="h-7 w-7 rounded-lg bg-[#003399] flex items-center justify-center p-1 shadow-xs">
+                <div className="h-7 w-7 rounded-lg bg-[var(--brand-primary)] flex items-center justify-center p-1 shadow-xs">
                   <Image
                     src="/images/skavia-emblem.png"
                     alt="SKAVIA"
@@ -135,7 +135,7 @@ export function SmartphoneDeviceMockup({
                 </div>
                 <div>
                   <div className="flex items-center gap-1">
-                    <span className="font-heading font-extrabold text-xs tracking-tight text-[#003399] dark:text-[#3898EC]">
+                    <span className="font-heading font-extrabold text-xs tracking-tight text-[var(--brand-primary)] dark:text-[var(--brand-primary)]">
                       SKAVIA
                     </span>
                     <span className="text-[9px] font-mono-code px-1 py-0.2 rounded bg-blue-500/10 text-blue-600 dark:text-blue-300 font-semibold">
@@ -173,7 +173,7 @@ export function SmartphoneDeviceMockup({
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#003399] dark:text-[#3898EC] bg-blue-500/10 px-2 py-0.5 rounded-md">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[var(--brand-primary)] dark:text-[var(--brand-primary)] bg-blue-500/10 px-2 py-0.5 rounded-md">
                         <Zap className="h-2.5 w-2.5" />
                         <span>SKAVIA Technical</span>
                       </span>
@@ -224,7 +224,7 @@ export function SmartphoneDeviceMockup({
                         : 'bg-gradient-to-br from-blue-50 to-white border-blue-200'
                     }`}
                   >
-                    <div className="flex items-center justify-center gap-1 text-[10.5px] font-semibold text-[#003399] dark:text-[#3898EC]">
+                    <div className="flex items-center justify-center gap-1 text-[10.5px] font-semibold text-[var(--brand-primary)] dark:text-[var(--brand-primary)]">
                       <KeyRound className="h-3.5 w-3.5" />
                       <span>4-Digit Arrival Handshake OTP</span>
                     </div>
@@ -237,7 +237,7 @@ export function SmartphoneDeviceMockup({
                       {['4', '7', '2', '9'].map((digit, idx) => (
                         <span
                           key={idx}
-                          className="w-8 h-9 rounded-lg bg-[#003399] text-white font-mono-code font-extrabold text-base flex items-center justify-center shadow-xs border border-blue-400/40"
+                          className="w-8 h-9 rounded-lg bg-[var(--brand-primary)] text-[var(--on-brand-primary)] font-mono-code font-extrabold text-base flex items-center justify-center shadow-xs border border-blue-400/40"
                         >
                           {digit}
                         </span>
@@ -263,7 +263,7 @@ export function SmartphoneDeviceMockup({
                         Funds held securely until completion
                       </p>
                     </div>
-                    <span className="font-bold text-[#003399] dark:text-[#3898EC] font-mono-code">
+                    <span className="font-bold text-[var(--brand-primary)] dark:text-[var(--brand-primary)] font-mono-code">
                       ৳ 1,200
                     </span>
                   </div>
@@ -296,7 +296,7 @@ export function SmartphoneDeviceMockup({
                       </div>
                       <div>
                         <p className="text-[9px] text-slate-500">Arrival Gate</p>
-                        <p className="text-xs font-bold text-[#003399] dark:text-[#3898EC] font-mono-code">
+                        <p className="text-xs font-bold text-[var(--brand-primary)] dark:text-[var(--brand-primary)] font-mono-code">
                           4-Digit OTP
                         </p>
                       </div>
@@ -338,7 +338,7 @@ export function SmartphoneDeviceMockup({
                     <div className="grid grid-cols-2 gap-1.5 pt-1">
                       <button
                         type="button"
-                        className="rounded-lg bg-[#003399] text-white py-1.5 text-[10px] font-semibold text-center hover:bg-[#00287a] transition shadow-xs"
+                        className="rounded-lg bg-[var(--brand-primary)] text-[var(--on-brand-primary)] py-1.5 text-[10px] font-semibold text-center hover:brightness-110 transition shadow-xs"
                       >
                         Accept Job
                       </button>

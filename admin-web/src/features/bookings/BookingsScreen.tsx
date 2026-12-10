@@ -251,7 +251,7 @@ export default function BookingsPage() {
                   type="submit"
                   disabled={submitting}
                   className="rounded-lg px-4 py-2 text-xs font-semibold text-white"
-                  style={{ backgroundColor: '#003399' }}
+                  style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
                 >
                   {submitting ? 'Applying...' : 'Apply Booking Action'}
                 </button>

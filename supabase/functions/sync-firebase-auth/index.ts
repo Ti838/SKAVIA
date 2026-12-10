@@ -195,11 +195,11 @@ async function exchangeEmailOtpForCustomToken(params: {
   });
 
   if (!lookupRes.ok) {
-    const errText = await lookupRes.text();
+    console.error(`[sync-firebase-auth] Firebase user lookup failed (${lookupRes.status})`);
     return {
       ok: false,
       status: 502,
-      error: `Firebase user lookup failed (${lookupRes.status}): ${errText}`,
+      error: "Authentication directory lookup failed.",
     };
   }
 
@@ -221,7 +221,7 @@ async function exchangeEmailOtpForCustomToken(params: {
     }
     if (existingClaims.role !== "authenticated" || existingRecord.emailVerified !== true) {
       const merged = { ...existingClaims, role: "authenticated" };
-      await fetch(`${baseUrl}/accounts:update`, {
+      const updateFbRes = await fetch(`${baseUrl}/accounts:update`, {
         method: "POST",
         headers: {
           "Authorization": `Bearer ${token}`,
@@ -233,6 +233,14 @@ async function exchangeEmailOtpForCustomToken(params: {
           customAttributes: JSON.stringify(merged),
         }),
       });
+      if (!updateFbRes.ok) {
+        console.error(`[sync-firebase-auth] Firebase claims update failed (${updateFbRes.status})`);
+        return {
+          ok: false,
+          status: 502,
+          error: "Failed updating Firebase user verification state.",
+        };
+      }
       existingClaims = merged;
     }
   } else {
@@ -251,11 +259,11 @@ async function exchangeEmailOtpForCustomToken(params: {
       }),
     });
     if (!createRes.ok) {
-      const errText = await createRes.text();
+      console.error(`[sync-firebase-auth] Firebase user creation failed (${createRes.status})`);
       return {
         ok: false,
         status: 502,
-        error: `Firebase user creation failed (${createRes.status}): ${errText}`,
+        error: "Failed creating Firebase user account.",
       };
     }
     const createdJson = await createRes.json();
@@ -264,11 +272,11 @@ async function exchangeEmailOtpForCustomToken(params: {
       return {
         ok: false,
         status: 502,
-        error: "Firebase accounts:signUp did not return localId.",
+        error: "Authentication account creation returned incomplete identity.",
       };
     }
     existingClaims = { role: "authenticated" };
-    await fetch(`${baseUrl}/accounts:update`, {
+    const initFbRes = await fetch(`${baseUrl}/accounts:update`, {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${token}`,
@@ -479,25 +487,15 @@ Deno.serve(async (req: Request) => {
         auth: { persistSession: false },
       });
 
-      const tokenEmail =
+      const resolvedEmail =
         typeof payload.email === "string" && payload.email.trim()
           ? payload.email.trim()
           : null;
-      const bodyEmail =
-        typeof body.email === "string" && body.email.trim()
-          ? body.email.trim()
-          : null;
-      const resolvedEmail = tokenEmail || bodyEmail;
 
-      const tokenPhone =
+      const resolvedPhone =
         typeof payload.phone_number === "string" && payload.phone_number.trim()
           ? payload.phone_number.trim()
           : null;
-      const bodyPhone =
-        typeof body.phone === "string" && body.phone.trim()
-          ? body.phone.trim()
-          : null;
-      const resolvedPhone = tokenPhone || bodyPhone;
 
       const tokenName =
         typeof payload.name === "string" && payload.name.trim()
@@ -540,7 +538,8 @@ Deno.serve(async (req: Request) => {
         .maybeSingle();
 
       if (existingErr) {
-        throw new Error(`users lookup failed: ${existingErr.message}`);
+        console.error("[sync-firebase-auth] users lookup failed:", existingErr.message);
+        throw new Error("Profile synchronization lookup failed.");
       }
 
       let emailAvailable = false;
@@ -587,7 +586,8 @@ Deno.serve(async (req: Request) => {
           .update(updateMap)
           .eq("user_id", uid);
         if (updateErr) {
-          throw new Error(`users update failed: ${updateErr.message}`);
+          console.error("[sync-firebase-auth] users update failed:", updateErr.message);
+          throw new Error("Failed updating synchronized user profile.");
         }
       } else {
         const insertMap: Record<string, unknown> = {
@@ -615,7 +615,8 @@ Deno.serve(async (req: Request) => {
           .from("users")
           .insert(insertMap);
         if (insertErr) {
-          throw new Error(`users insert failed: ${insertErr.message}`);
+          console.error("[sync-firebase-auth] users insert failed:", insertErr.message);
+          throw new Error("Failed creating synchronized user profile.");
         }
       }
 
@@ -626,10 +627,11 @@ Deno.serve(async (req: Request) => {
             user_id: uid,
             customer_type: customerType,
           },
-          { onConflict: "user_id" }
+          { onConflict: "user_id", ignoreDuplicates: true }
         );
       if (cpErr) {
-        throw new Error(`customer_profiles upsert failed: ${cpErr.message}`);
+        console.error("[sync-firebase-auth] customer_profiles upsert failed:", cpErr.message);
+        throw new Error("Failed synchronizing customer profile.");
       }
 
       if (isWorker) {
@@ -648,10 +650,11 @@ Deno.serve(async (req: Request) => {
               completed_jobs: 0,
               is_available: false,
             },
-            { onConflict: "user_id" }
+            { onConflict: "user_id", ignoreDuplicates: true }
           );
         if (wpErr) {
-          throw new Error(`worker_profiles upsert failed: ${wpErr.message}`);
+          console.error("[sync-firebase-auth] worker_profiles upsert failed:", wpErr.message);
+          throw new Error("Failed synchronizing specialist profile.");
         }
       }
     }
@@ -669,11 +672,11 @@ Deno.serve(async (req: Request) => {
       }
     );
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
+    console.error("[sync-firebase-auth] unhandled error:", err);
     return new Response(
       JSON.stringify({
         ok: false,
-        error: message,
+        error: "Unable to synchronize authentication session.",
       }),
       {
         status: 500,

@@ -94,7 +94,7 @@ export function DeviceCompatibilityCard({
         <div className="flex items-center gap-2.5">
           <div
             className={`p-2 rounded-xl ${
-              t.dark ? 'bg-blue-500/10 text-cyan-400' : 'bg-blue-50 text-[#003399]'
+              t.dark ? 'bg-blue-500/10 text-cyan-400' : 'bg-blue-50 text-[var(--brand-primary)]'
             }`}
           >
             <CategoryIcon className="h-5 w-5" />

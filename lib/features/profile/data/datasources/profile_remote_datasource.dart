@@ -296,70 +296,65 @@ class ProfileRemoteDataSource {
     try {
       final client = _supabase;
       if (client == null) return false;
-      final mergedPrivacy = Map<String, dynamic>.from(
-        profile.privacySettings,
-        );
-        final trimmedCover = profile.coverUrl?.trim();
-        if (trimmedCover == null || trimmedCover.isEmpty) {
-          mergedPrivacy.remove('cover_url');
-        } else {
-          mergedPrivacy['cover_url'] = trimmedCover;
-        }
+      final mergedPrivacy = Map<String, dynamic>.from(profile.privacySettings);
+      final trimmedCover = profile.coverUrl?.trim();
+      if (trimmedCover == null || trimmedCover.isEmpty) {
+        mergedPrivacy.remove('cover_url');
+      } else {
+        mergedPrivacy['cover_url'] = trimmedCover;
+      }
 
-        final updatePayload = {
-          'full_name': profile.fullName,
-          'phone': profile.phone,
-          'avatar_url': profile.avatarUrl,
-          'cover_url': trimmedCover == null || trimmedCover.isEmpty
-              ? null
-              : trimmedCover,
-          'date_of_birth': profile.dateOfBirth
-              ?.toIso8601String()
-              .split('T')
-              .first,
-          'birthday_notifications_enabled':
-              profile.birthdayNotificationsEnabled,
-          'gender': profile.gender,
-          'emergency_contact_name': profile.emergencyContactName,
-          'emergency_contact_phone': profile.emergencyContactPhone,
-          'preferred_language': profile.preferredLanguage,
-          'timezone': profile.timezone,
-          'privacy_settings': mergedPrivacy,
-          'notification_preferences': profile.notificationPreferences,
-          'profile_completion_percentage': profile.profileCompletionPercentage,
-          'updated_at': DateTime.now().toIso8601String(),
-        };
+      final updatePayload = {
+        'full_name': profile.fullName,
+        'phone': profile.phone,
+        'avatar_url': profile.avatarUrl,
+        'cover_url': trimmedCover == null || trimmedCover.isEmpty
+            ? null
+            : trimmedCover,
+        'date_of_birth': profile.dateOfBirth
+            ?.toIso8601String()
+            .split('T')
+            .first,
+        'birthday_notifications_enabled': profile.birthdayNotificationsEnabled,
+        'gender': profile.gender,
+        'emergency_contact_name': profile.emergencyContactName,
+        'emergency_contact_phone': profile.emergencyContactPhone,
+        'preferred_language': profile.preferredLanguage,
+        'timezone': profile.timezone,
+        'privacy_settings': mergedPrivacy,
+        'notification_preferences': profile.notificationPreferences,
+        'profile_completion_percentage': profile.profileCompletionPercentage,
+        'updated_at': DateTime.now().toIso8601String(),
+      };
 
-        try {
-          await client
-              .from(DatabaseTables.users)
-              .update(updatePayload)
-              .eq('user_id', profile.id);
-        } catch (_) {
-          // Graceful fallback if cover_url SQL migration has not yet been applied
-          final fallbackPayload = Map<String, dynamic>.from(updatePayload)
-            ..remove('cover_url');
-          await client
-              .from(DatabaseTables.users)
-              .update(fallbackPayload)
-              .eq('user_id', profile.id);
-        }
+      try {
+        await client
+            .from(DatabaseTables.users)
+            .update(updatePayload)
+            .eq('user_id', profile.id);
+      } catch (_) {
+        // Graceful fallback if cover_url SQL migration has not yet been applied
+        final fallbackPayload = Map<String, dynamic>.from(updatePayload)
+          ..remove('cover_url');
+        await client
+            .from(DatabaseTables.users)
+            .update(fallbackPayload)
+            .eq('user_id', profile.id);
+      }
 
-        try {
-          await client.from(DatabaseTables.customerProfiles).upsert({
-            'user_id': profile.id,
-            'customer_type': profile.customerType,
-            'company_name': profile.companyName,
-            'trade_license': profile.tradeLicense,
-            'billing_address': profile.billingAddress,
-          }, onConflict: 'user_id');
-        } catch (custErr) {
-          debugPrint(
-            '[ProfileRemoteDataSource] Customer profile sync: $custErr',
-          );
-        }
+      try {
+        await client.from(DatabaseTables.customerProfiles).upsert({
+          'user_id': profile.id,
+          'customer_type': profile.customerType,
+          'company_name': profile.companyName,
+          'trade_license': profile.tradeLicense,
+          'billing_address': profile.billingAddress,
+        }, onConflict: 'user_id');
+      } catch (custErr) {
+        debugPrint('[ProfileRemoteDataSource] Customer profile sync: $custErr');
+      }
 
-        return true;
+      return true;
     } catch (e) {
       debugPrint('[ProfileRemoteDataSource] updateProfile error: $e');
       return false;
@@ -447,7 +442,7 @@ class ProfileRemoteDataSource {
     }
   }
 
-  /// Request account deletion with 30-day grace period.
+  /// Requests account deletion; the current backend disables access without erasing personal data.
   Future<bool> requestAccountDeletion(String userId, String reason) async {
     try {
       final client = _supabase;

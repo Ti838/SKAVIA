@@ -9,6 +9,7 @@ import '../l10n/generated/app_localizations.dart';
 import 'router/app_router.dart';
 import 'router/app_routes.dart';
 import 'theme/app_theme.dart';
+import '../shared/widgets/app_lock_gate.dart';
 
 class SkaviaApp extends StatelessWidget {
   static final GlobalKey<NavigatorState> rootNavigatorKey =
@@ -70,6 +71,9 @@ class SkaviaApp extends StatelessWidget {
                 ),
                 themeMode: themeMode,
                 themeAnimationDuration: Duration.zero,
+                builder: (context, child) => AppLockGate(
+                  child: child ?? const SizedBox.shrink(),
+                ),
                 initialRoute: AppRoutes.splash,
                 onGenerateRoute: AppRouter.onGenerateRoute,
               ),

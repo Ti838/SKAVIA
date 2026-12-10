@@ -67,6 +67,14 @@ class _GatewayWebViewScreenState extends State<GatewayWebViewScreen> {
       _isLoading = false;
       return;
     }
+    final initialUri = Uri.tryParse(widget.gatewayUrl.trim());
+    if (initialUri == null ||
+        initialUri.scheme.toLowerCase() != 'https' ||
+        initialUri.host.isEmpty) {
+      _isLoading = false;
+      _loadError = 'Invalid or insecure payment gateway URL.';
+      return;
+    }
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(Colors.white)
@@ -110,7 +118,7 @@ class _GatewayWebViewScreenState extends State<GatewayWebViewScreen> {
           },
         ),
       )
-      ..loadRequest(Uri.parse(widget.gatewayUrl));
+      ..loadRequest(initialUri);
   }
 
   bool _isCallbackUrl(String url) {
@@ -145,7 +153,8 @@ class _GatewayWebViewScreenState extends State<GatewayWebViewScreen> {
         final domVerified = parsed['verified']?.toString().trim() ?? '';
         if (domStatus.isNotEmpty) status = domStatus;
         if (domPaymentId.isNotEmpty) paymentId = domPaymentId;
-        verifiedByServer = domVerified.toLowerCase() == 'true';
+        verifiedByServer =
+            domVerified == '1' || domVerified.toLowerCase() == 'true';
       }
     } catch (_) {
       // Fall back to query params parsed from callback URL.

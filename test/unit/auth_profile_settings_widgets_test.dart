@@ -663,7 +663,7 @@ void main() {
         AppRoutes.privacySecurity,
       ]) {
         final route = AppRouter.onGenerateRoute(RouteSettings(name: routeName));
-        expect(route, isA<MaterialPageRoute<dynamic>>());
+        expect(route, isA<PageRoute<dynamic>>());
       }
     });
 

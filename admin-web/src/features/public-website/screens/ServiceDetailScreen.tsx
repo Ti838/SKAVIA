@@ -23,11 +23,11 @@ export function ServiceDetailScreen({ service }: { service: PublicServiceDetail 
           {/* Breadcrumbs & Navigation */}
           <section className="px-4 sm:px-6 lg:px-8 pt-6">
             <div className="max-w-5xl mx-auto flex items-center gap-2 text-xs font-mono-code text-slate-500">
-              <Link href="/" className="hover:text-[#003399] dark:hover:text-[#3898EC]">
+              <Link href="/" className="hover:text-[var(--brand-primary)] dark:hover:text-[#3898EC]">
                 Home
               </Link>
               <span>/</span>
-              <Link href="/services-catalog" className="hover:text-[#003399] dark:hover:text-[#3898EC]">
+              <Link href="/services-catalog" className="hover:text-[var(--brand-primary)] dark:hover:text-[#3898EC]">
                 Services Catalog
               </Link>
               <span>/</span>
@@ -103,7 +103,7 @@ export function ServiceDetailScreen({ service }: { service: PublicServiceDetail 
                   <div className="space-y-4">
                     {service.processStepsEn.map((step, idx) => (
                       <div key={idx} className="flex items-start gap-4">
-                        <span className="flex items-center justify-center h-7 w-7 rounded-full bg-[#003399]/10 text-[#003399] dark:text-[#3898EC] font-mono-code font-bold text-xs shrink-0 mt-0.5">
+                        <span className="flex items-center justify-center h-7 w-7 rounded-full bg-[var(--brand-primary)]/10 text-[var(--brand-primary)] dark:text-[var(--brand-primary)] font-mono-code font-bold text-xs shrink-0 mt-0.5">
                           0{idx + 1}
                         </span>
                         <div className="space-y-1">
@@ -167,7 +167,7 @@ export function ServiceDetailScreen({ service }: { service: PublicServiceDetail 
                     <span className="text-[11px] font-mono-code uppercase tracking-wider text-slate-400">
                       Transparent Rate Card
                     </span>
-                    <div className="text-2xl sm:text-3xl font-extrabold font-mono-code text-[#003399] dark:text-[#15E7CA] mt-1">
+                    <div className="text-2xl sm:text-3xl font-extrabold font-mono-code text-[var(--brand-primary)] dark:text-[#15E7CA] mt-1">
                       {service.priceRangeEn}
                     </div>
                     <p className="text-xs text-slate-400 mt-1">
@@ -193,7 +193,7 @@ export function ServiceDetailScreen({ service }: { service: PublicServiceDetail 
                   <div className="space-y-3">
                     <Link
                       href="/download"
-                      className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#003399] hover:bg-[#002266] text-white text-xs sm:text-sm font-semibold shadow-lg shadow-blue-900/25 transition-all hover:scale-[1.01]"
+                      className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[var(--brand-primary)] hover:brightness-110 text-[var(--on-brand-primary)] text-xs sm:text-sm font-semibold shadow-lg shadow-blue-900/25 transition-all hover:scale-[1.01]"
                     >
                       <Smartphone className="h-4 w-4" />
                       <span>Book in Mobile App</span>
@@ -208,7 +208,7 @@ export function ServiceDetailScreen({ service }: { service: PublicServiceDetail 
                   <div className="pt-2 text-center">
                     <Link
                       href="/services-catalog"
-                      className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-[#003399] dark:hover:text-[#3898EC] transition"
+                      className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-[var(--brand-primary)] dark:hover:text-[#3898EC] transition"
                     >
                       <ArrowLeft className="h-3.5 w-3.5" />
                       <span>Back to Services Catalog</span>

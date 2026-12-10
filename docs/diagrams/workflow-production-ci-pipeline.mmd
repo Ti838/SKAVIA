@@ -1,8 +1,37 @@
-flowchart LR
-    Code["Source Changes (lib/, admin-web/, supabase/)"] --> Mig["Validate SQL Chain (supabase/migrations 01..17 + seed.sql)"]
-    Mig --> PushDB["supabase db push --remote (on explicit approval)"]
-    PushDB --> EdgeDeploy["supabase functions deploy (4 Edge Functions)"]
-    Code --> WebGate["admin-web: tsc --noEmit + eslint --max-warnings=0 + vitest run + next build"]
-    Code --> AppGate["Flutter: flutter analyze lib test + flutter test --no-pub"]
-    WebGate --> Vercel["Deploy Next.js Web Console (skavia-bd.vercel.app)"]
-    AppGate --> ApkBuild["Build Signed Android Release APK + Publish to /api/admin/releases"]
+flowchart TD
+  Change["Reviewed source change"]
+  Commit["Select release commit"]
+  AndroidTrigger{"Manual dispatch or version tag?"}
+  AndroidBuild["GitHub workflow: resolve, sign and build Android APK"]
+  GitHubRelease["GitHub Release and artifact"]
+  PlaySubmit["Separate action: upload and submit in Play Console"]
+  WebHost["Web hosting deployment\nno repository workflow verified"]
+  DBReview["Review migrations and back up production"]
+  DBApply["Apply to intended Supabase project"]
+  DBVerify["Verify schema, RLS, function versions and health"]
+  IOS["macOS/Xcode signing and App Store submission\nno release workflow verified"]
+  Evidence["Attach commit, build, deployment, test, security and approval evidence"]
+  GoNoGo{"Release gates complete?"}
+  Limited["Limited beta / staged rollout"]
+  Observe["Monitor, reconcile, support, rollback if needed"]
+
+  Change --> Commit
+  Commit --> AndroidTrigger
+  AndroidTrigger -->|yes| AndroidBuild --> GitHubRelease --> PlaySubmit
+  Commit --> WebHost
+  Commit --> DBReview --> DBApply --> DBVerify
+  Commit --> IOS
+  PlaySubmit --> Evidence
+  WebHost --> Evidence
+  DBVerify --> Evidence
+  IOS --> Evidence
+  Evidence --> GoNoGo
+  GoNoGo -->|yes| Limited --> Observe
+  GoNoGo -->|no| Change
+
+  classDef configured fill:#EAF2FF,stroke:#2457C5,color:#10223F;
+  classDef approval fill:#FFF4D6,stroke:#9B6B00,color:#342600;
+  classDef control fill:#E8F7EE,stroke:#16814A,color:#10381F;
+  class AndroidTrigger,AndroidBuild,GitHubRelease configured;
+  class WebHost,DBReview,DBApply,IOS,PlaySubmit approval;
+  class Evidence,GoNoGo,Limited,Observe control;

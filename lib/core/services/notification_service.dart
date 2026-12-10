@@ -27,6 +27,9 @@ class NotificationService {
   final FlutterLocalNotificationsPlugin _notificationsPlugin =
       FlutterLocalNotificationsPlugin();
   AudioPlayer? _audioPlayer;
+  Future<AudioPlayer>? _audioPlayerInitFuture;
+  Future<void> _audioQueue = Future.value();
+  String? _initialLaunchPayload;
 
   final StreamController<String?> _notificationSelectController =
       StreamController<String?>.broadcast();
@@ -52,6 +55,16 @@ class NotificationService {
   static const String generalChannelName = 'General Updates';
   static const String generalChannelDescription =
       'Notifications for status updates, chat messages, and account notices.';
+
+  static const String completedChannelId = 'skavia_completed_channel';
+  static const String completedChannelName = 'Job Completions & Payments';
+  static const String completedChannelDescription =
+      'Celebration alerts for completed jobs, escrow releases, and receipts.';
+
+  static const String ongoingChannelId = 'skavia_ongoing_channel';
+  static const String ongoingChannelName = 'Active Job Progress';
+  static const String ongoingChannelDescription =
+      'Silent persistent progress updates while a technician or job is active.';
 
   /// Custom notification sound assets in res/raw (Android)
   static const String customSoundResource = 'notification_sound';
@@ -86,9 +99,17 @@ class NotificationService {
           debugPrint(
             '[NotificationService] Notification clicked with payload: ${response.payload}',
           );
-          _notificationSelectController.add(response.payload);
+          if (!_notificationSelectController.isClosed) {
+            _notificationSelectController.add(response.payload);
+          }
         },
       );
+
+      final launchDetails = await _notificationsPlugin
+          .getNotificationAppLaunchDetails();
+      if (launchDetails?.didNotificationLaunchApp == true) {
+        _initialLaunchPayload = launchDetails?.notificationResponse?.payload;
+      }
 
       // 3. Register Explicit Android Notification Channels
       if (!kIsWeb && Platform.isAndroid) {
@@ -135,9 +156,32 @@ class NotificationService {
             enableVibration: true,
           );
 
+          // Completed Channel: Celebration alerts for completed jobs & payments
+          const completedChannel = AndroidNotificationChannel(
+            completedChannelId,
+            completedChannelName,
+            description: completedChannelDescription,
+            importance: Importance.high,
+            playSound: true,
+            sound: RawResourceAndroidNotificationSound(customSoundCompleted),
+            enableVibration: true,
+          );
+
+          // Ongoing Channel: Silent low-priority persistent job status
+          const ongoingChannel = AndroidNotificationChannel(
+            ongoingChannelId,
+            ongoingChannelName,
+            description: ongoingChannelDescription,
+            importance: Importance.low,
+            playSound: false,
+            enableVibration: false,
+          );
+
           await androidImpl.createNotificationChannel(urgentChannel);
           await androidImpl.createNotificationChannel(messageChannel);
           await androidImpl.createNotificationChannel(generalChannel);
+          await androidImpl.createNotificationChannel(completedChannel);
+          await androidImpl.createNotificationChannel(ongoingChannel);
         }
       }
 
@@ -148,31 +192,47 @@ class NotificationService {
     }
   }
 
-  Future<AudioPlayer> _ensureAudioPlayer() async {
+  /// Returns and clears any local notification payload that cold-started the app.
+  String? consumeInitialLaunchPayload() {
+    final payload = _initialLaunchPayload;
+    _initialLaunchPayload = null;
+    return payload;
+  }
+
+  Future<AudioPlayer> _ensureAudioPlayer() {
     final existing = _audioPlayer;
-    if (existing != null) return existing;
-    final created = AudioPlayer();
-    _audioPlayer = created;
-    try {
-      await created.setAudioContext(
-        AudioContext(
-          android: const AudioContextAndroid(
-            isSpeakerphoneOn: true,
-            stayAwake: false,
-            contentType: AndroidContentType.sonification,
-            usageType: AndroidUsageType.notification,
-            audioFocus: AndroidAudioFocus.gainTransientMayDuck,
+    if (existing != null) return Future.value(existing);
+    final inflight = _audioPlayerInitFuture;
+    if (inflight != null) return inflight;
+
+    final future = () async {
+      final created = AudioPlayer();
+      _audioPlayer = created;
+      try {
+        await created.setAudioContext(
+          AudioContext(
+            android: const AudioContextAndroid(
+              isSpeakerphoneOn: false,
+              stayAwake: false,
+              contentType: AndroidContentType.sonification,
+              usageType: AndroidUsageType.notification,
+              audioFocus: AndroidAudioFocus.gainTransientMayDuck,
+            ),
+            iOS: AudioContextIOS(
+              category: AVAudioSessionCategory.ambient,
+              options: const {AVAudioSessionOptions.mixWithOthers},
+            ),
           ),
-          iOS: AudioContextIOS(
-            category: AVAudioSessionCategory.ambient,
-            options: const {AVAudioSessionOptions.mixWithOthers},
-          ),
-        ),
-      );
-    } catch (audioErr) {
-      debugPrint('[NotificationService] AudioContext notice: $audioErr');
-    }
-    return created;
+        );
+      } catch (audioErr) {
+        debugPrint('[NotificationService] AudioContext notice: $audioErr');
+      } finally {
+        _audioPlayerInitFuture = null;
+      }
+      return created;
+    }();
+    _audioPlayerInitFuture = future;
+    return future;
   }
 
   /// Checks the current system notification permission status.
@@ -258,26 +318,20 @@ class NotificationService {
         }
       }
       if (!allowSound) return;
-      final player = await _ensureAudioPlayer();
-      await player.stop();
-
-      final String assetName;
-      switch (effectiveType) {
-        case NotificationSoundType.urgent:
-          assetName = 'sounds/urgent_dispatch.wav';
-          break;
-        case NotificationSoundType.message:
-          assetName = 'sounds/message_chime.wav';
-          break;
-        case NotificationSoundType.completed:
-          assetName = 'sounds/job_completed.wav';
-          break;
-        case NotificationSoundType.general:
-          assetName = 'sounds/notification_sound.wav';
-          break;
-      }
-
-      await player.play(AssetSource(assetName), volume: 1.0);
+      final assetName = switch (effectiveType) {
+        NotificationSoundType.urgent => 'sounds/urgent_dispatch.wav',
+        NotificationSoundType.message => 'sounds/message_chime.wav',
+        NotificationSoundType.completed => 'sounds/job_completed.wav',
+        NotificationSoundType.general => 'sounds/notification_sound.wav',
+      };
+      await _audioQueue;
+      final playTask = () async {
+        final player = await _ensureAudioPlayer();
+        await player.stop();
+        await player.play(AssetSource(assetName), volume: 1.0);
+      }();
+      _audioQueue = playTask.catchError((_) {});
+      await playTask;
     } catch (e) {
       // Audio playback fallback to pure system haptic
       if (allowHaptic) {
@@ -322,8 +376,14 @@ class NotificationService {
               : NotificationSoundType.general);
       final prefs = SoundHapticPreferences.instance;
 
-      // Play in-app chime if enabled
-      if (triggerInAppChime && prefs.notificationSoundEnabled) {
+      final allowSound = effectiveType == NotificationSoundType.message
+          ? prefs.messageSoundEnabled
+          : prefs.notificationSoundEnabled;
+      final allowHaptic = prefs.hapticFeedbackEnabled;
+
+      // Play in-app chime if foreground sound is enabled; avoid double OS sound when chime plays.
+      final playInApp = triggerInAppChime && allowSound;
+      if (playInApp) {
         unawaited(playInAppNotificationSound(soundType: effectiveType));
       }
 
@@ -352,6 +412,13 @@ class NotificationService {
           priority = Priority.high;
           break;
         case NotificationSoundType.completed:
+          channelId = completedChannelId;
+          channelName = completedChannelName;
+          channelDesc = completedChannelDescription;
+          soundResource = customSoundCompleted;
+          importance = Importance.high;
+          priority = Priority.high;
+          break;
         case NotificationSoundType.general:
           channelId = generalChannelId;
           channelName = generalChannelName;
@@ -362,18 +429,20 @@ class NotificationService {
           break;
       }
 
+      final playOsSound = allowSound && !playInApp;
       final androidDetails = AndroidNotificationDetails(
         channelId,
         channelName,
         channelDescription: channelDesc,
         importance: importance,
         priority: priority,
-        playSound: prefs.notificationSoundEnabled,
-        sound: prefs.notificationSoundEnabled
+        playSound: playOsSound,
+        sound: playOsSound
             ? RawResourceAndroidNotificationSound(soundResource)
             : null,
-        enableVibration: prefs.vibrationEnabled,
-        vibrationPattern: (isUrgent && prefs.vibrationEnabled)
+        enableVibration: allowHaptic && prefs.vibrationEnabled && !playInApp,
+        vibrationPattern:
+            (isUrgent && allowHaptic && prefs.vibrationEnabled && !playInApp)
             ? Int64List.fromList([0, 500, 200, 500])
             : null,
         visibility: visibility,
@@ -389,8 +458,8 @@ class NotificationService {
       final darwinDetails = DarwinNotificationDetails(
         presentAlert: true,
         presentBadge: true,
-        presentSound: true,
-        sound: '$soundResource.wav',
+        presentSound: playOsSound,
+        sound: playOsSound ? '$soundResource.wav' : null,
       );
 
       final platformDetails = NotificationDetails(
@@ -424,11 +493,13 @@ class NotificationService {
 
     try {
       final androidDetails = AndroidNotificationDetails(
-        generalChannelId,
-        generalChannelName,
-        channelDescription: generalChannelDescription,
+        ongoingChannelId,
+        ongoingChannelName,
+        channelDescription: ongoingChannelDescription,
         importance: Importance.low,
         priority: Priority.low,
+        playSound: false,
+        enableVibration: false,
         ongoing: true,
         autoCancel: false,
         showProgress: progress != null,
@@ -469,5 +540,6 @@ class NotificationService {
   void dispose() {
     _notificationSelectController.close();
     _audioPlayer?.dispose();
+    _audioPlayer = null;
   }
 }

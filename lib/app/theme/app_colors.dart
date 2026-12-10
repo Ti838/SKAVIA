@@ -3,11 +3,11 @@ import 'package:flutter/material.dart';
 /// Centralized Human-Psychology & WCAG 2.1 Verified Design Tokens for SKAVIA.
 ///
 /// Palette Identity:
-/// - Trust Cobalt Blue (#1D4ED8 light / #60A5FA dark) for primary actions (6.70:1 / 7.41:1)
+/// - Trust Cobalt Blue (#1D4ED8 light / #4C86F0 dark) for primary actions
 /// - Brand Anchor Royal (#003399) honoring the official SKAVIA emblem
-/// - Subtle Violet (#6D28D9 light / #A78BFA dark) for SKAVIA AI, Business & Organization
-/// - Operational Teal (#0F766E light / #2DD4BF dark) for KYC verification & active availability
-/// - Clean White & Cool Slate Neutrals (#FFFFFF / #F8FAFC light, #0B1120 / #162032 dark)
+/// - Subtle Violet (#6D28D9 light / #9D7BF2 dark) for SKAVIA AI, Business & Organization
+/// - Operational Teal (#0F766E light / #25C9B3 dark) for KYC verification & active availability
+/// - Clean White & Cool Slate Neutrals (#FFFFFF / #F8FAFC light, #070A11 / #0E1424 dark)
 abstract class AppColors {
   // Primary Trust Blue Hierarchy
   static const Color primaryBlue = Color(0xFF1D4ED8);

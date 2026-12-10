@@ -45,7 +45,7 @@ export function AccessDeniedScreen() {
         <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
           <Link
             href="/login"
-            className="sakuga-spring-tap w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#003399] px-5 py-2.5 text-xs font-semibold text-white shadow-md hover:bg-[#00287a] transition"
+            className="sakuga-spring-tap w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--brand-primary)] px-5 py-2.5 text-xs font-semibold text-[var(--on-brand-primary)] shadow-md hover:brightness-110 transition"
           >
             <LogIn className="h-4 w-4" />
             <span>{isBengali ? 'অনুমোদিত একাউন্টে লগইন করুন' : 'Authenticate with Authorized Account'}</span>

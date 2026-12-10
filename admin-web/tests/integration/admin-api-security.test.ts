@@ -195,6 +195,47 @@ describe('Admin Portal API Security, RBAC/ABAC & End-to-End Workflows', () => {
     expect(homeDecide.status).toBe(403);
   });
 
+  it('denies an otherwise permitted admin API when its workspace is unassigned', async () => {
+    const companyAdmin = repo.users.get(TEST_IDS.users.companyAdmin);
+    if (!companyAdmin) throw new Error('Company Admin test identity missing');
+    companyAdmin.workspaceKeys = ['dashboard'];
+
+    const { cookie } = await loginAs(
+      TEST_IDS.users.companyAdmin,
+      'ops@skavia.com',
+      'totp'
+    );
+    const response = await financeRoute(
+      new Request('http://localhost:3001/api/admin/finance', { headers: { cookie } })
+    );
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({
+      error: expect.objectContaining({ code: 'WORKSPACE_ACCESS_DENIED' }),
+    });
+  });
+
+  it('lets only the Super Admin assignment flow set an account workspace and default', async () => {
+    const { cookie } = await loginAs(
+      TEST_IDS.users.superAdmin,
+      'superadmin@skavia.com',
+      'totp'
+    );
+    const response = await updateAdminRoute(
+      new Request(`http://localhost:3001/api/admin/admins/${TEST_IDS.users.branchManagerTech}`, {
+        method: 'PATCH',
+        headers: { cookie, 'content-type': 'application/json' },
+        body: JSON.stringify({ workspaceKeys: ['support'], defaultWorkspace: 'support' }),
+      }),
+      { params: Promise.resolve({ id: TEST_IDS.users.branchManagerTech }) }
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      admin: { assignedWorkspaces: ['support'], defaultWorkspace: 'support' },
+    });
+  });
+
   it('enforces Maker != Checker financial separation & Step-Up verification', async () => {
     const company = await loginAs(
       TEST_IDS.users.companyAdmin,

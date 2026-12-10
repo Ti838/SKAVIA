@@ -11,7 +11,10 @@ export function LoadingPanel({ label = 'Loading live SKAVIA data...' }: { label?
         borderColor: 'var(--border-subtle)',
       }}
     >
-      <Loader2 className="h-7 w-7 animate-spin text-blue-600 mb-3" />
+      <Loader2
+        className="h-7 w-7 animate-spin mb-3"
+        style={{ color: 'var(--brand-primary)' }}
+      />
       <p className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>
         {label}
       </p>
@@ -93,7 +96,11 @@ export function EmptyPanel({
         <button
           type="button"
           onClick={onAction}
-          className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#003399] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#00287a] transition shadow-xs"
+          className="mt-4 inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold hover:brightness-110 transition shadow-xs"
+          style={{
+            backgroundColor: 'var(--brand-primary)',
+            color: 'var(--on-brand-primary)',
+          }}
         >
           {actionLabel}
         </button>

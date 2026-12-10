@@ -38,14 +38,11 @@ class OtpPinInputRow extends StatelessWidget {
                 focusNode: focusNodes[index],
                 keyboardType: TextInputType.number,
                 textAlign: TextAlign.center,
-                maxLength: 1,
-                style: TextStyle(
-                  fontFamily: AppTypography.headingFont,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: skavia.brandAccent,
-                ),
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                autofillHints: index == 0 ? const [AutofillHints.oneTimeCode] : null,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(index == 0 ? pinLength : 1),
+                ],
                 decoration: InputDecoration(
                   counterText: '',
                   contentPadding: const EdgeInsets.symmetric(vertical: 10),
@@ -69,6 +66,12 @@ class OtpPinInputRow extends StatelessWidget {
                       width: 2.5,
                     ),
                   ),
+                ),
+                style: TextStyle(
+                  fontFamily: AppTypography.headingFont,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: skavia.brandAccent,
                 ),
                 onChanged: (val) => onDigitChanged(index),
               ),

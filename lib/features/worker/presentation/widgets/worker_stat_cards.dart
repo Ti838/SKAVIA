@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/router/app_routes.dart';
-import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/services/app_language_service.dart';
@@ -39,7 +38,7 @@ class WorkerStatCards extends StatelessWidget {
               border: Border.all(
                 color: context.isDarkMode
                     ? tokens.border
-                    : AppColors.accentPeach.withValues(alpha: 0.4),
+                    : tokens.warning.withValues(alpha: 0.4),
               ),
             ),
             child: Column(
@@ -60,9 +59,9 @@ class WorkerStatCards extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 6),
-                    const Icon(
+                    Icon(
                       Icons.account_balance_wallet_outlined,
-                      color: AppColors.accentCoral,
+                      color: tokens.warning,
                       size: 18,
                     ),
                   ],
@@ -85,7 +84,7 @@ class WorkerStatCards extends StatelessWidget {
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                     color: workerEarnings > 0
-                        ? AppColors.successGreen
+                        ? tokens.success
                         : tokens.secondaryText,
                   ),
                 ),
@@ -102,7 +101,7 @@ class WorkerStatCards extends StatelessWidget {
             border: Border.all(
               color: context.isDarkMode
                   ? tokens.border
-                  : AppColors.primarySky.withValues(alpha: 0.3),
+                  : tokens.brandAccent.withValues(alpha: 0.3),
             ),
           ),
           child: Column(
@@ -147,7 +146,7 @@ class WorkerStatCards extends StatelessWidget {
                         ? Icons.star_rounded
                         : Icons.star_outline_rounded,
                     size: 14,
-                    color: AppColors.accentPeach,
+                    color: tokens.warning,
                   ),
                   const SizedBox(width: 3),
                   Flexible(

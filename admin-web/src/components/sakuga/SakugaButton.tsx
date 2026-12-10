@@ -33,6 +33,7 @@ export const SakugaButton = forwardRef<HTMLButtonElement, SakugaButtonProps>(
       done = false,
       intensity,
       className = '',
+      style,
       onClick,
       disabled,
       children,
@@ -52,11 +53,11 @@ export const SakugaButton = forwardRef<HTMLButtonElement, SakugaButtonProps>(
 
     const variantStyles =
       variant === 'primary'
-        ? 'bg-[#003399] hover:bg-[#00297A] text-white border border-transparent shadow-sm'
+        ? 'border border-transparent shadow-sm hover:brightness-110'
         : variant === 'danger'
           ? 'bg-red-600 hover:bg-red-700 text-white border border-transparent shadow-sm'
           : variant === 'secondary'
-            ? 'bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700'
+            ? 'bg-white dark:bg-[var(--bg-surface-subtle)] hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700'
             : 'bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800/70 text-slate-700 dark:text-slate-200 border border-transparent';
 
     return (
@@ -66,6 +67,15 @@ export const SakugaButton = forwardRef<HTMLButtonElement, SakugaButtonProps>(
         disabled={disabled}
         onClick={handleClick}
         className={`inline-flex items-center justify-center font-medium rounded-xl transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed ${variantStyles} ${className}`}
+        style={
+          variant === 'primary'
+            ? {
+                backgroundColor: 'var(--brand-primary)',
+                color: 'var(--on-brand-primary)',
+                ...style,
+              }
+            : style
+        }
         {...rest}
       >
         {done ? (

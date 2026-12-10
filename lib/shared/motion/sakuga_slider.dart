@@ -4,7 +4,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../app/theme/app_colors.dart';
 import 'sakuga_physics.dart';
@@ -51,7 +50,7 @@ class _SakugaSliderState extends State<SakugaSlider> {
     final cb = widget.onChanged;
     if (cb == null) return;
     if (widget.divisions != null && next != _lastValue) {
-      HapticFeedback.selectionClick();
+      SakugaMotion.hapticSelection();
     }
     _lastValue = next;
     cb(next);
@@ -63,7 +62,7 @@ class _SakugaSliderState extends State<SakugaSlider> {
           (finalVal - widget.min).abs() < 0.001 ||
           (finalVal - widget.max).abs() < 0.001;
       if (isEdge) {
-        HapticFeedback.lightImpact();
+        SakugaMotion.hapticLight();
         SakugaFx.ticks(
           context,
           count: 3,

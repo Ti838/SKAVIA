@@ -32,6 +32,7 @@ class MyRequirementsSheet extends StatefulWidget {
 class _MyRequirementsSheetState extends State<MyRequirementsSheet> {
   final _dataSource = CustomerRemoteDataSource();
   bool _loading = true;
+  bool _loadFailed = false;
   List<RequirementEntity> _items = const [];
 
   @override
@@ -42,28 +43,61 @@ class _MyRequirementsSheetState extends State<MyRequirementsSheet> {
 
   Future<void> _load() async {
     setState(() => _loading = true);
-    final rows = await _dataSource.getCustomerRequirements(widget.clientId);
-    if (!mounted) return;
-    setState(() {
-      _items = rows;
-      _loading = false;
-    });
+    try {
+      final rows = await _dataSource.getCustomerRequirements(widget.clientId);
+      if (!mounted) return;
+      setState(() {
+        _items = rows;
+        _loadFailed = false;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loadFailed = true;
+        _loading = false;
+      });
+    }
   }
 
   Future<void> _cancelRequirement(RequirementEntity req) async {
-    await _dataSource.cancelRequirement(
-      requirementId: req.requirementId,
-      clientId: widget.clientId,
-    );
+    try {
+      await _dataSource.cancelRequirement(
+        requirementId: req.requirementId,
+        clientId: widget.clientId,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Could not cancel this requirement. Refresh and try again.',
+          ),
+        ),
+      );
+      await _load();
+      return;
+    }
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Requirement cancelled.')));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Requirement cancelled.')));
     await _load();
   }
 
   Future<void> _openIncomingBids(RequirementEntity req) async {
-    final bids = await _dataSource.fetchRequirementBids(req.requirementId);
+    late final List<Map<String, dynamic>> bids;
+    try {
+      bids = await _dataSource.fetchRequirementBids(req.requirementId);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not load proposals. Please try again.'),
+          ),
+        );
+      }
+      return;
+    }
     if (!mounted) return;
 
     await showModalBottomSheet<void>(
@@ -118,11 +152,15 @@ class _MyRequirementsSheetState extends State<MyRequirementsSheet> {
                       separatorBuilder: (_, _) => const SizedBox(height: 10),
                       itemBuilder: (ctx, i) {
                         final bid = bids[i];
-                        final wp = bid['worker_profiles'] as Map<String, dynamic>?;
+                        final wp =
+                            bid['worker_profiles'] as Map<String, dynamic>?;
                         final usr = wp?['users'] as Map<String, dynamic>?;
-                        final name = usr?['full_name']?.toString() ?? 'Verified Specialist';
+                        final name =
+                            usr?['full_name']?.toString() ??
+                            'Verified Specialist';
                         final title = wp?['title']?.toString() ?? 'Specialist';
-                        final price = (bid['proposed_price'] as num?)?.toDouble() ?? 0.0;
+                        final price =
+                            (bid['proposed_price'] as num?)?.toDouble() ?? 0.0;
                         final eta = bid['estimated_arrival']?.toString() ?? '';
                         final note = bid['message']?.toString() ?? '';
                         final status = bid['status']?.toString() ?? 'Submitted';
@@ -196,23 +234,26 @@ class _MyRequirementsSheetState extends State<MyRequirementsSheet> {
                                               if (mounted) {
                                                 ScaffoldMessenger.of(context)
                                                     .showSnackBar(
-                                                  const SnackBar(
-                                                    content: Text(
-                                                      'Specialist hired! Booking dispatch created.',
-                                                    ),
-                                                  ),
-                                                );
+                                                      const SnackBar(
+                                                        content: Text(
+                                                          'Specialist hired! Booking dispatch created.',
+                                                        ),
+                                                      ),
+                                                    );
                                                 await _load();
                                               }
                                             } else {
                                               setSheetState(
-                                                  () => hiring = false);
+                                                () => hiring = false,
+                                              );
                                               if (mounted) {
-                                                ScaffoldMessenger.of(context)
-                                                    .showSnackBar(
+                                                ScaffoldMessenger.of(
+                                                  context,
+                                                ).showSnackBar(
                                                   SnackBar(
                                                     content: Text(
-                                                      res['error']?.toString() ??
+                                                      res['error']
+                                                              ?.toString() ??
                                                           'Could not accept proposal.',
                                                     ),
                                                   ),
@@ -312,16 +353,36 @@ class _MyRequirementsSheetState extends State<MyRequirementsSheet> {
             Expanded(
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
-                  : _items.isEmpty
-                  ? const Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(24),
-                        child: EmptyDataView(
-                          title: 'No Requirements Posted',
-                          message:
-                              'Post a service requirement to track status, upload photos, or launch specialist matching.',
-                          icon: Icons.assignment_outlined,
+                  : _loadFailed
+                  ? SingleChildScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.all(24),
+                      child: Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Text(
+                              'Could not load your requirements. Check your connection and try again.',
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 12),
+                            OutlinedButton.icon(
+                              onPressed: _load,
+                              icon: const Icon(Icons.refresh_rounded),
+                              label: const Text('Retry'),
+                            ),
+                          ],
                         ),
+                      ),
+                    )
+                  : _items.isEmpty
+                  ? const SingleChildScrollView(
+                      physics: AlwaysScrollableScrollPhysics(),
+                      child: EmptyDataView(
+                        title: 'No Requirements Posted',
+                        message: 'Post a service requirement to track status, upload photos, or launch specialist matching.',
+                        icon: Icons.assignment_outlined,
+                        scrollable: false,
                       ),
                     )
                   : ListView.separated(
@@ -331,6 +392,9 @@ class _MyRequirementsSheetState extends State<MyRequirementsSheet> {
                       itemBuilder: (context, index) {
                         final req = _items[index];
                         final isOpen = req.status.toLowerCase() == 'open';
+                        final budgetLabel = req.budget > 0
+                            ? '৳${req.budget.toStringAsFixed(0)}'
+                            : 'Budget not set';
                         return Container(
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
@@ -367,7 +431,7 @@ class _MyRequirementsSheetState extends State<MyRequirementsSheet> {
                               ),
                               const SizedBox(height: 6),
                               Text(
-                                '${CategoryResolver.displayName(req.categoryId)} · ${req.location} · ৳${req.budget.toStringAsFixed(0)}',
+                                '${CategoryResolver.displayName(req.categoryId)} · ${req.location} · $budgetLabel',
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: theme.textTheme.bodySmall?.copyWith(

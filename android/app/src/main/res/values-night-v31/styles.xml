@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Android 12+ (API 31+) Dark Mode Splash Theme -->
-    <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
+    <style name="LaunchTheme" parent="Theme.AppCompat.DayNight">
         <item name="android:windowSplashScreenBackground">@color/splash_bg_dark</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_emblem_v31</item>
         <item name="android:windowBackground">@drawable/launch_background</item>

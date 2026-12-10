@@ -26,7 +26,12 @@ class CustomerRemoteDataSource {
     String clientId,
   ) async {
     final client = _client;
-    if (client == null || clientId.isEmpty) return [];
+    if (client == null) {
+      throw StateError('Requirements require an active backend connection.');
+    }
+    if (clientId.isEmpty) {
+      throw ArgumentError.value(clientId, 'clientId', 'must not be empty');
+    }
     try {
       final res = await client
           .from(DatabaseTables.requirements)
@@ -48,8 +53,8 @@ class CustomerRemoteDataSource {
           title: row['title']?.toString() ?? 'Requirement',
           description: row['description']?.toString() ?? '',
           categoryId: row['category_id']?.toString() ?? '',
-          location: row['location']?.toString() ?? 'Dhaka',
-          budget: (row['budget'] as num?)?.toDouble() ?? 1000.0,
+          location: row['location']?.toString() ?? 'Location not provided',
+          budget: (row['budget'] as num?)?.toDouble() ?? 0.0,
           status: row['status']?.toString() ?? 'Open',
           urgency: row['urgency']?.toString() ?? 'Medium',
           requiredDate: row['required_date'] != null
@@ -65,9 +70,9 @@ class CustomerRemoteDataSource {
       }).toList();
     } catch (e) {
       debugPrint(
-        '[CustomerRemoteDataSource] getCustomerRequirements notice: $e',
+        '[CustomerRemoteDataSource] getCustomerRequirements error: $e',
       );
-      return [];
+      rethrow;
     }
   }
 
@@ -171,17 +176,19 @@ class CustomerRemoteDataSource {
           if (matched) matchedSkillIds.add(sid);
         }
         if (matchedSkillIds.isNotEmpty) {
-          await client.from(DatabaseTables.requirementSkills).upsert(
-            matchedSkillIds
-                .map(
-                  (sid) => {
-                    'requirement_id': requirementId,
-                    'skill_id': sid,
-                  },
-                )
-                .toList(),
-            onConflict: 'requirement_id,skill_id',
-          );
+          await client
+              .from(DatabaseTables.requirementSkills)
+              .upsert(
+                matchedSkillIds
+                    .map(
+                      (sid) => {
+                        'requirement_id': requirementId,
+                        'skill_id': sid,
+                      },
+                    )
+                    .toList(),
+                onConflict: 'requirement_id,skill_id',
+              );
         }
       } catch (e) {
         debugPrint('[CustomerRemoteDataSource] requirement_skills notice: $e');
@@ -195,8 +202,7 @@ class CustomerRemoteDataSource {
           'user_id': req.clientId,
           'category_name': analysisData['category_name']?.toString(),
           'candidate_skills': skillNames,
-          'clarifying_questions':
-              analysisData['clarifying_questions'] is List
+          'clarifying_questions': analysisData['clarifying_questions'] is List
               ? analysisData['clarifying_questions']
               : const <dynamic>[],
           'requirement_type': CategoryResolver.normalizeRequirementType(
@@ -232,7 +238,7 @@ class CustomerRemoteDataSource {
       client,
       req.categoryId,
     );
-    await client
+    final updated = await client
         .from(DatabaseTables.requirements)
         .update({
           'title': req.title,
@@ -250,7 +256,14 @@ class CustomerRemoteDataSource {
         })
         .eq('requirement_id', req.requirementId)
         .eq('submitted_by', req.clientId)
-        .eq('status', 'Open');
+        .eq('status', 'Open')
+        .select('requirement_id')
+        .maybeSingle();
+    if (updated == null) {
+      throw StateError(
+        'This requirement is no longer open or cannot be edited.',
+      );
+    }
   }
 
   /// Cancels an 'Open' requirement owned by `clientId`.
@@ -259,15 +272,28 @@ class CustomerRemoteDataSource {
     required String clientId,
   }) async {
     final client = _client;
-    if (client == null || requirementId.isEmpty) return;
-    await client
+    if (client == null) {
+      throw StateError('Active backend connection required to cancel.');
+    }
+    if (requirementId.isEmpty || clientId.isEmpty) {
+      throw ArgumentError('Requirement and client identifiers are required.');
+    }
+    final updated = await client
         .from(DatabaseTables.requirements)
         .update({
           'status': 'Cancelled',
           'updated_at': DateTime.now().toIso8601String(),
         })
         .eq('requirement_id', requirementId)
-        .eq('submitted_by', clientId);
+        .eq('submitted_by', clientId)
+        .eq('status', 'Open')
+        .select('requirement_id')
+        .maybeSingle();
+    if (updated == null) {
+      throw StateError(
+        'This requirement is no longer open or cannot be cancelled.',
+      );
+    }
   }
 
   Future<List<Map<String, dynamic>>> getActiveBookings(String clientId) async {
@@ -429,9 +455,8 @@ class CustomerRemoteDataSource {
       );
     }
 
-    final projectId = (rpcResult is Map ? rpcResult['project_id'] : null)
-            ?.toString() ??
-        '';
+    final projectId =
+        (rpcResult is Map ? rpcResult['project_id'] : null)?.toString() ?? '';
     if (projectId.isEmpty) {
       throw StateError('Database did not return a project_id.');
     }
@@ -444,7 +469,16 @@ class CustomerRemoteDataSource {
     String requirementId,
   ) async {
     final client = _client;
-    if (client == null || !UuidUtil.isValidUuid(requirementId)) return [];
+    if (client == null) {
+      throw StateError('Proposals require an active backend connection.');
+    }
+    if (!UuidUtil.isValidUuid(requirementId)) {
+      throw ArgumentError.value(
+        requirementId,
+        'requirementId',
+        'must be a UUID',
+      );
+    }
     try {
       final res = await client
           .from('post_bids')
@@ -457,8 +491,8 @@ class CustomerRemoteDataSource {
           .order('created_at', ascending: false);
       return List<Map<String, dynamic>>.from(res as List);
     } catch (e) {
-      debugPrint('[CustomerRemoteDataSource] fetchRequirementBids notice: $e');
-      return [];
+      debugPrint('[CustomerRemoteDataSource] fetchRequirementBids error: $e');
+      rethrow;
     }
   }
 

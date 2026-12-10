@@ -79,6 +79,21 @@ class _SubmitReviewScreenState extends State<SubmitReviewScreen> {
       return;
     }
 
+    final hasServiceRequest =
+        widget.serviceRequestId != null && widget.serviceRequestId!.isNotEmpty;
+    final hasProject = widget.projectId != null && widget.projectId!.isNotEmpty;
+    if (hasServiceRequest == hasProject) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'This review must be linked to one completed booking or project.',
+          ),
+          backgroundColor: AppColors.errorRed,
+        ),
+      );
+      return;
+    }
+
     setState(() => _isSubmitting = true);
 
     String finalComment = _commentController.text.trim();
@@ -92,7 +107,6 @@ class _SubmitReviewScreenState extends State<SubmitReviewScreen> {
     try {
       await _reviewDataSource.submitReview(
         workerProfileId: widget.workerProfileId,
-        clientId: user.uid,
         rating: _rating,
         comment: finalComment,
         serviceRequestId: widget.serviceRequestId,

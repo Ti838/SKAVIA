@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Briefcase, CheckSquare, RefreshCw, Users } from 'lucide-react';
 import { getCurrentFirebaseIdToken } from '@/lib/firebase-client';
 import { formatBdt } from '@/lib/formatters';
+import { useActivePortalRefresh } from '@/lib/use-active-portal-refresh';
 import { EmptyPanel } from '@/components/ui/StatePanels';
 
 interface TeamLeaderProject {
@@ -43,8 +44,8 @@ export function TeamLeaderPortalScreen() {
   const [error, setError] = useState<string | null>(null);
   const [updatingTaskId, setUpdatingTaskId] = useState<string | null>(null);
 
-  const loadProjects = useCallback(async () => {
-    setLoading(true);
+  const loadProjects = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     setError(null);
     try {
       const token = await getCurrentFirebaseIdToken();
@@ -72,13 +73,14 @@ export function TeamLeaderPortalScreen() {
     } catch {
       setError('Network error while loading Team Leader projects.');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     void loadProjects();
   }, [loadProjects]);
+  useActivePortalRefresh(loadProjects);
 
   async function updateTask(taskId: string, status: 'Pending' | 'InProgress' | 'SubmittedForReview') {
     setUpdatingTaskId(taskId);

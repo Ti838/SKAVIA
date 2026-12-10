@@ -26,6 +26,13 @@ class FcmPushService {
   StreamSubscription<RemoteMessage>? _onMessageSub;
   StreamSubscription<RemoteMessage>? _onOpenedSub;
   String? _activeUserId;
+  String? _pendingRoute;
+
+  String? consumePendingRoute() {
+    final route = _pendingRoute;
+    _pendingRoute = null;
+    return route;
+  }
 
   String get _platformName {
     if (kIsWeb) return 'web';
@@ -47,17 +54,18 @@ class FcmPushService {
             notif?.title ?? message.data['title']?.toString() ?? 'SKAVIA Update';
         final body = notif?.body ?? message.data['body']?.toString() ?? '';
         if (body.isEmpty && title.isEmpty) return;
-        final typeStr = message.data['type']?.toString() ?? '';
-        final soundType = typeStr == 'chat_message'
-            ? NotificationSoundType.message
-            : NotificationSoundType.general;
+        final typeStr = (message.data['type'] ?? message.data['category'] ?? '')
+            .toString()
+            .toLowerCase();
+        final soundType = _resolveSoundType(typeStr);
         unawaited(
           NotificationService.instance.showNotification(
             id: DateTime.now().millisecondsSinceEpoch.remainder(100000),
             title: title,
             body: body,
+            isUrgent: soundType == NotificationSoundType.urgent,
             soundType: soundType,
-            payload: message.data['action_route']?.toString(),
+            payload: _resolveTargetRoute(message),
           ),
         );
       });
@@ -82,16 +90,50 @@ class FcmPushService {
     }
   }
 
+  NotificationSoundType _resolveSoundType(String typeStr) {
+    if (typeStr.contains('chat') || typeStr.contains('message')) {
+      return NotificationSoundType.message;
+    }
+    if (typeStr.contains('urgent') ||
+        typeStr.contains('booking') ||
+        typeStr.contains('bid') ||
+        typeStr.contains('otp')) {
+      return NotificationSoundType.urgent;
+    }
+    if (typeStr.contains('complet') ||
+        typeStr.contains('payment') ||
+        typeStr.contains('receipt')) {
+      return NotificationSoundType.completed;
+    }
+    return NotificationSoundType.general;
+  }
+
+  String _resolveTargetRoute(RemoteMessage message) {
+    final route = message.data['action_route']?.toString().trim() ?? '';
+    if (route.isNotEmpty) return route;
+    final typeStr = (message.data['type'] ?? message.data['category'] ?? '')
+        .toString()
+        .toLowerCase();
+    if (typeStr.contains('chat') || typeStr.contains('message')) {
+      return AppRoutes.chatList;
+    }
+    if (typeStr.contains('update') || typeStr.contains('release')) {
+      return AppRoutes.appUpdate;
+    }
+    if (typeStr.contains('booking') || typeStr.contains('job')) {
+      return AppRoutes.notificationCenter;
+    }
+    return AppRoutes.notificationCenter;
+  }
+
   void _handleMessageTap(RemoteMessage message) {
-    final route = message.data['action_route']?.toString();
-    if (route != null && route.isNotEmpty) {
-      SkaviaApp.rootNavigatorKey.currentState?.pushNamed(route);
+    final route = _resolveTargetRoute(message);
+    final nav = SkaviaApp.rootNavigatorKey.currentState;
+    if (nav == null) {
+      _pendingRoute = route;
       return;
     }
-    final typeStr = message.data['type']?.toString();
-    if (typeStr == 'chat_message') {
-      SkaviaApp.rootNavigatorKey.currentState?.pushNamed(AppRoutes.chatList);
-    }
+    nav.pushNamed(route);
   }
 
   Future<void> syncUserToken(String userId) async {
@@ -100,8 +142,9 @@ class FcmPushService {
     try {
       final messaging = FirebaseMessaging.instance;
       final settings = await messaging.getNotificationSettings();
-      if (settings.authorizationStatus == AuthorizationStatus.notDetermined) {
-        await messaging.requestPermission();
+      if (settings.authorizationStatus != AuthorizationStatus.authorized &&
+          settings.authorizationStatus != AuthorizationStatus.provisional) {
+        return;
       }
       final token = await messaging.getToken();
       if (token != null && token.trim().isNotEmpty) {
@@ -116,15 +159,22 @@ class FcmPushService {
     final client = tryGetSupabaseClient();
     if (client == null || userId.isEmpty || token.isEmpty) return;
     try {
-      await client.from(DatabaseTables.fcmTokens).upsert({
-        'user_id': userId,
-        'device_token': token,
-        'platform': _platformName,
-        'is_active': true,
-        'last_used_at': DateTime.now().toIso8601String(),
-      }, onConflict: 'device_token');
+      await client.rpc(
+        'register_fcm_token',
+        params: {'p_token': token, 'p_platform': _platformName},
+      );
     } catch (e) {
-      debugPrint('[FcmPushService _upsertToken notice]: $e');
+      try {
+        await client.from(DatabaseTables.fcmTokens).upsert({
+          'user_id': userId,
+          'device_token': token,
+          'platform': _platformName,
+          'is_active': true,
+          'last_used_at': DateTime.now().toIso8601String(),
+        }, onConflict: 'device_token');
+      } catch (fallbackErr) {
+        debugPrint('[FcmPushService _upsertToken notice]: $e / $fallbackErr');
+      }
     }
   }
 

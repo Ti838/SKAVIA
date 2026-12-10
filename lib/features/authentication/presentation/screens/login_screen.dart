@@ -212,6 +212,23 @@ class _LoginScreenState extends State<LoginScreen> {
       final profile = await DashboardRepository().getUserProfileRecord(
         user.uid,
       );
+      final accountStatus = profile?['status']?.toString().toLowerCase() ?? '';
+      if (accountStatus == 'suspended' ||
+          accountStatus == 'banned' ||
+          accountStatus == 'deactivated') {
+        await _authController.logout();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Your account is suspended. Please contact ${AppConstants.supportEmail}.',
+              ),
+              backgroundColor: AppColors.error,
+            ),
+          );
+        }
+        return;
+      }
       final activeMode =
           profile?['active_mode']?.toString() ??
           LocalCacheService.instance

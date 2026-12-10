@@ -96,7 +96,7 @@ export function SakugaProvider({ children }: { children: ReactNode }) {
               ? 'bg-emerald-600 text-white border-emerald-500/40'
               : toast.tone === 'error'
                 ? 'bg-red-600 text-white border-red-500/40'
-                : 'bg-[#003399] text-white border-blue-400/40';
+                : 'bg-[var(--brand-primary)] text-[var(--on-brand-primary)] border-blue-400/40';
           const Icon =
             toast.tone === 'success'
               ? CheckCircle2

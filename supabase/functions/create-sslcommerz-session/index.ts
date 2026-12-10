@@ -91,6 +91,7 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: "Method not allowed" }, 405, corsHeaders);
   }
 
+  let activePaymentId: string | null = null;
   try {
     const callerUid = await verifyCaller(req);
     if (!callerUid) {
@@ -150,9 +151,21 @@ Deno.serve(async (req: Request) => {
         ? body.serviceTitle.trim().slice(0, 120)
         : "SKAVIA Certified Service";
 
-    if (!serviceRequestId && !milestoneId && !rawProjectId) {
+    if (!serviceRequestId && !milestoneId) {
       return jsonResponse(
-        { error: "One of serviceRequestId, milestoneId, or projectId is required." },
+        {
+          error: rawProjectId
+            ? "Project checkout requires a milestoneId; project-wide budget payments are disabled."
+            : "A serviceRequestId or milestoneId is required for checkout.",
+        },
+        400,
+        corsHeaders
+      );
+    }
+    if (!idempotencyKey || idempotencyKey.length < 8 || idempotencyKey.length > 120 ||
+      !/^[A-Za-z0-9._:-]+$/.test(idempotencyKey)) {
+      return jsonResponse(
+        { error: "A valid idempotencyKey (8-120 letters, digits, or . _ : -) is required." },
         400,
         corsHeaders
       );
@@ -197,6 +210,13 @@ Deno.serve(async (req: Request) => {
           corsHeaders
         );
       }
+      if (["Cancelled", "Rejected", "Completed"].includes(sr.status || "")) {
+        return jsonResponse(
+          { error: "Payments are disabled for closed or cancelled bookings." },
+          409,
+          corsHeaders
+        );
+      }
       totalAmount = Number(sr.agreed_price || 0);
       branchId = sr.branch_id || null;
       if (sr.requirement_id) {
@@ -210,7 +230,7 @@ Deno.serve(async (req: Request) => {
     } else if (milestoneId) {
       const { data: ms, error: msErr } = await supabase
         .from("project_milestones")
-        .select("milestone_id, project_id, amount_bdt, status, projects!inner(project_id, requirement_id, client_id, branch_id)")
+        .select("milestone_id, project_id, amount_bdt, status, projects!inner(project_id, requirement_id, client_id, branch_id, status)")
         .eq("milestone_id", milestoneId)
         .maybeSingle();
 
@@ -232,7 +252,14 @@ Deno.serve(async (req: Request) => {
           corsHeaders
         );
       }
-      if (ms.status === "EscrowHeld" || ms.status === "Released" || ms.status === "Paid") {
+      if (["Cancelled", "Completed"].includes(parentProj.status || "")) {
+        return jsonResponse(
+          { error: "Payments are disabled for closed or cancelled projects." },
+          409,
+          corsHeaders
+        );
+      }
+      if (["EscrowHeld", "Submitted", "ClientApproved", "Released", "Refunded", "Paid"].includes(ms.status || "")) {
         return jsonResponse(
           { error: "This milestone is already paid or settled." },
           409,
@@ -250,33 +277,6 @@ Deno.serve(async (req: Request) => {
           .maybeSingle();
         categoryId = reqRow?.category_id || null;
       }
-    } else if (resolvedProjectId) {
-      const { data: proj, error: projErr } = await supabase
-        .from("projects")
-        .select("project_id, requirement_id, client_id, branch_id, total_budget")
-        .eq("project_id", resolvedProjectId)
-        .maybeSingle();
-
-      if (projErr || !proj) {
-        return jsonResponse({ error: "Project not found." }, 404, corsHeaders);
-      }
-      if (proj.client_id !== callerUid) {
-        return jsonResponse(
-          { error: "Forbidden: you do not own this project." },
-          403,
-          corsHeaders
-        );
-      }
-      totalAmount = Number(proj.total_budget || 0);
-      branchId = proj.branch_id || null;
-      if (proj.requirement_id) {
-        const { data: reqRow } = await supabase
-          .from("requirements")
-          .select("category_id")
-          .eq("requirement_id", proj.requirement_id)
-          .maybeSingle();
-        categoryId = reqRow?.category_id || null;
-      }
     }
 
     if (!Number.isFinite(totalAmount) || totalAmount <= 0) {
@@ -287,12 +287,23 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    // 2. Resolve caller profile details for gateway customer metadata
+    // 2. Resolve & verify caller contact metadata BEFORE writing payment rows
     const { data: userRow } = await supabase
       .from("users")
       .select("full_name, email, phone, location")
       .eq("user_id", callerUid)
       .maybeSingle();
+
+    const safeName = (userRow?.full_name || "").trim() || "SKAVIA Customer";
+    const safeEmail = (userRow?.email || "").trim();
+    const safePhone = (userRow?.phone || "").trim();
+    if (!safeEmail && !safePhone) {
+      return jsonResponse(
+        { error: "Please add an email address or verified phone number to your profile before online payment." },
+        400,
+        corsHeaders
+      );
+    }
 
     // 3. Resolve commission rate from active commission_rules (0% client surcharge, 15% default worker deduction)
     let feePercent = 0.15;
@@ -324,16 +335,23 @@ Deno.serve(async (req: Request) => {
     const skaviaFee = round2(totalAmount * feePercent);
     const workerAmount = round2(totalAmount - skaviaFee);
 
-    // 4. Idempotent payment creation or reuse
+    // 4. Idempotent payment creation or reuse scoped to caller & payment target
     let paymentRow: any = null;
     if (idempotencyKey) {
       const { data: existingByKey } = await supabase
         .from("payments")
         .select("*")
         .eq("idempotency_key", idempotencyKey)
+        .eq("client_id", callerUid)
         .maybeSingle();
       if (existingByKey) {
-        paymentRow = existingByKey;
+        const sameTarget =
+          (existingByKey.service_request_id ?? null) === (serviceRequestId ?? null) &&
+          (existingByKey.project_id ?? null) === (resolvedProjectId ?? null) &&
+          (existingByKey.project_milestone_id ?? null) === (milestoneId ?? null);
+        if (sameTarget) {
+          paymentRow = existingByKey;
+        }
       }
     }
 
@@ -351,8 +369,32 @@ Deno.serve(async (req: Request) => {
         corsHeaders
       );
     }
+    if (paymentRow && paymentRow.status !== "Pending") {
+      return jsonResponse(
+        { error: "This payment attempt is no longer pending. Start a new checkout attempt." },
+        409,
+        corsHeaders
+      );
+    }
 
-    const tranId = `SKV-${Date.now()}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+    if (paymentRow && (
+      Math.abs(Number(paymentRow.total_amount) - totalAmount) > 0.005 ||
+      Math.abs(Number(paymentRow.commission_percent_snapshot) - feePercent) > 0.0001 ||
+      paymentRow.payment_channel !== preferredChannel
+    )) {
+      return jsonResponse(
+        {
+          error: "The pending payment terms changed. Re-check payment status before starting another attempt.",
+          code: "PAYMENT_TERMS_CHANGED",
+          paymentId: paymentRow.payment_id,
+        },
+        409,
+        corsHeaders
+      );
+    }
+
+    const tranId = paymentRow?.tran_id ||
+      `SKV-${Date.now()}-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
 
     if (!paymentRow) {
       const { data: insertedPayment, error: insertErr } = await supabase
@@ -376,33 +418,40 @@ Deno.serve(async (req: Request) => {
         .single();
 
       if (insertErr || !insertedPayment) {
+        console.error("[create-sslcommerz-session] payment insert error:", insertErr?.message);
+        if (insertErr?.code === "23505") {
+          let pendingQuery = supabase
+            .from("payments")
+            .select("payment_id")
+            .eq("client_id", callerUid)
+            .eq("status", "Pending");
+          if (serviceRequestId) {
+            pendingQuery = pendingQuery.eq("service_request_id", serviceRequestId);
+          } else if (milestoneId) {
+            pendingQuery = pendingQuery.eq("project_milestone_id", milestoneId);
+          }
+          const { data: activePending } = await pendingQuery.maybeSingle();
+          return jsonResponse(
+            {
+              error: activePending
+                ? "A checkout is already pending for this target. Re-check its payment status."
+                : "This idempotency key already belongs to another payment attempt.",
+              code: activePending ? "PAYMENT_IN_PROGRESS" : "IDEMPOTENCY_KEY_CONFLICT",
+              paymentId: activePending?.payment_id ?? null,
+            },
+            409,
+            corsHeaders
+          );
+        }
         return jsonResponse(
-          { error: insertErr?.message || "Failed creating pending payment record." },
+          { error: "Failed creating pending payment record." },
           500,
           corsHeaders
         );
       }
       paymentRow = insertedPayment;
-    } else {
-      const { error: refreshErr } = await supabase
-        .from("payments")
-        .update({
-          tran_id: tranId,
-          payment_channel: preferredChannel,
-          total_amount: totalAmount,
-          skavia_fee: skaviaFee,
-          worker_amount: workerAmount,
-          commission_percent_snapshot: feePercent,
-        })
-        .eq("payment_id", paymentRow.payment_id);
-      if (refreshErr) {
-        return jsonResponse(
-          { error: `Failed refreshing payment session: ${refreshErr.message}` },
-          500,
-          corsHeaders
-        );
-      }
     }
+    activePaymentId = paymentRow.payment_id;
 
     // 5. Initiate SSLCommerz v4 Session server-side
     const sslBase = isSandbox
@@ -412,18 +461,7 @@ Deno.serve(async (req: Request) => {
     const ipnUrl = `${supabaseUrl.replace(/\/+$/, "")}/functions/v1/verify-sslcommerz-ipn`;
     const callbackBase = `${webOrigin}/api/public/payments/callback`;
 
-      const safeName = (userRow?.full_name || "").trim() || "SKAVIA Customer";
-      const safeEmail = (userRow?.email || "").trim();
-      const safePhone = (userRow?.phone || "").trim();
-      if (!safeEmail && !safePhone) {
-        return jsonResponse(
-          { error: "Please add an email address or verified phone number to your profile before online payment." },
-          400,
-          corsHeaders
-        );
-      }
-
-      const form = new URLSearchParams({
+    const form = new URLSearchParams({
       store_id: storeId,
       store_passwd: storePasswd,
       total_amount: totalAmount.toFixed(2),
@@ -457,7 +495,10 @@ Deno.serve(async (req: Request) => {
 
     if (!gatewayRes.ok) {
       return jsonResponse(
-        { error: `SSLCommerz session HTTP ${gatewayRes.status}` },
+        {
+          error: `SSLCommerz session HTTP ${gatewayRes.status}`,
+          paymentId: paymentRow.payment_id,
+        },
         502,
         corsHeaders
       );
@@ -470,6 +511,7 @@ Deno.serve(async (req: Request) => {
           error:
             gatewayJson.failedreason ||
             "SSLCommerz failed to create checkout session.",
+          paymentId: paymentRow.payment_id,
         },
         502,
         corsHeaders
@@ -483,7 +525,7 @@ Deno.serve(async (req: Request) => {
         .eq("payment_id", paymentRow.payment_id);
       if (keyErr) {
         return jsonResponse(
-          { error: "Failed persisting gateway session key." },
+          { error: "Failed persisting gateway session key.", paymentId: paymentRow.payment_id },
           500,
           corsHeaders
         );
@@ -509,7 +551,10 @@ Deno.serve(async (req: Request) => {
     );
   } catch (_err: any) {
     return jsonResponse(
-      { error: "Internal error initializing checkout session." },
+      {
+        error: "Internal error initializing checkout session.",
+        paymentId: activePaymentId,
+      },
       500,
       corsHeaders
     );

@@ -102,7 +102,7 @@ export default function StaffPortalScreen() {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="rounded-2xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface)] p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
           <span className="font-mono-code text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400">
             {data?.profile.employeeCode || 'SKV-STF'}
@@ -121,7 +121,7 @@ export default function StaffPortalScreen() {
           <button
             type="button"
             onClick={() => void loadStaff()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 dark:border-neutral-800 px-3 py-1.5 text-xs font-semibold"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             Refresh
@@ -132,7 +132,7 @@ export default function StaffPortalScreen() {
               await fetch('/api/staff/auth/logout', { method: 'POST' });
               window.location.href = '/staff-login';
             }}
-            className="inline-flex items-center gap-1 rounded-xl border border-neutral-200 dark:border-neutral-800 px-3 py-1.5 text-xs font-semibold"
+            className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold"
           >
             <LogOut className="h-3.5 w-3.5" />
             Sign Out
@@ -152,7 +152,7 @@ export default function StaffPortalScreen() {
       ) : (
         <div className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-5 space-y-4">
+            <div className="rounded-2xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface)] p-5 space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 font-bold text-sm">
                   <Clock className="h-4 w-4 text-blue-600" />
@@ -178,7 +178,7 @@ export default function StaffPortalScreen() {
                     onClick={() =>
                       void postStaffAction({ action: 'check_out' }, 'Checked out for today.')
                     }
-                    className="rounded-lg border border-neutral-200 dark:border-neutral-800 px-3 py-1.5 text-xs font-semibold"
+                    className="rounded-lg border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold"
                   >
                     Check Out
                   </button>
@@ -194,7 +194,7 @@ export default function StaffPortalScreen() {
                   {data.attendance.slice(0, 7).map((a) => (
                     <div
                       key={a.attendance_id}
-                      className="flex items-center justify-between rounded-xl border border-neutral-200 dark:border-neutral-800 px-3 py-2"
+                      className="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] px-3 py-2"
                     >
                       <span>
                         <strong>{a.work_date}</strong> &middot; In: {a.check_in_at.slice(11, 16)}
@@ -219,7 +219,7 @@ export default function StaffPortalScreen() {
                   setLeaveReason('');
                 });
               }}
-              className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-5 space-y-3 text-xs"
+              className="rounded-2xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface)] p-5 space-y-3 text-xs"
             >
               <div className="flex items-center gap-2 font-bold text-sm">
                 <Calendar className="h-4 w-4 text-blue-600" />
@@ -229,7 +229,7 @@ export default function StaffPortalScreen() {
                 <select
                   value={leaveType}
                   onChange={(e) => setLeaveType(e.target.value as typeof leaveType)}
-                  className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 px-2.5 py-2"
+                  className="rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface)] px-2.5 py-2"
                 >
                   <option value="Casual">Casual</option>
                   <option value="Sick">Sick</option>
@@ -241,14 +241,14 @@ export default function StaffPortalScreen() {
                   type="date"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-transparent px-2.5 py-2"
+                  className="rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-transparent px-2.5 py-2"
                 />
                 <input
                   required
                   type="date"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
-                  className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-transparent px-2.5 py-2"
+                  className="rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-transparent px-2.5 py-2"
                 />
               </div>
               <textarea
@@ -258,7 +258,7 @@ export default function StaffPortalScreen() {
                 value={leaveReason}
                 onChange={(e) => setLeaveReason(e.target.value)}
                 placeholder="Reason for leave request..."
-                className="w-full rounded-xl border border-neutral-200 dark:border-neutral-800 bg-transparent px-3 py-2"
+                className="w-full rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-transparent px-3 py-2"
               />
               <button
                 type="submit"
@@ -272,7 +272,7 @@ export default function StaffPortalScreen() {
                   {data.leaveRequests.slice(0, 4).map((l) => (
                     <div
                       key={l.leave_id}
-                      className="flex items-center justify-between rounded-lg border border-neutral-200 dark:border-neutral-800 px-2.5 py-1.5"
+                      className="flex items-center justify-between rounded-lg border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] px-2.5 py-1.5"
                     >
                       <span>
                         {l.leave_type}: {l.start_date} – {l.end_date}
@@ -286,7 +286,7 @@ export default function StaffPortalScreen() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-5 space-y-3">
+            <div className="rounded-2xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface)] p-5 space-y-3">
               <div className="flex items-center gap-2 font-bold text-sm">
                 <CheckCircle2 className="h-4 w-4 text-blue-600" />
                 Assigned Tasks
@@ -301,7 +301,7 @@ export default function StaffPortalScreen() {
                   {data.tasks.map((tk) => (
                     <div
                       key={tk.staff_task_id}
-                      className="flex items-center justify-between rounded-xl border border-neutral-200 dark:border-neutral-800 px-3 py-2.5"
+                      className="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] px-3 py-2.5"
                     >
                       <div>
                         <p className="font-bold">{tk.title}</p>
@@ -318,7 +318,7 @@ export default function StaffPortalScreen() {
                             'Task updated.'
                           )
                         }
-                        className="rounded-lg border border-neutral-200 dark:border-neutral-800 bg-transparent px-2 py-1"
+                        className="rounded-lg border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-transparent px-2 py-1"
                       >
                         <option value="Pending">Pending</option>
                         <option value="InProgress">InProgress</option>
@@ -330,7 +330,7 @@ export default function StaffPortalScreen() {
               )}
             </div>
 
-            <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-5 space-y-3">
+            <div className="rounded-2xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface)] p-5 space-y-3">
               <div className="flex items-center gap-2 font-bold text-sm">
                 <Megaphone className="h-4 w-4 text-blue-600" />
                 Internal Announcements
@@ -345,7 +345,7 @@ export default function StaffPortalScreen() {
                   {data.announcements.map((ann) => (
                     <div
                       key={ann.announcement_id}
-                      className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-3 space-y-1"
+                      className="rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] p-3 space-y-1"
                     >
                       <div className="flex items-center justify-between">
                         <strong>{ann.title}</strong>

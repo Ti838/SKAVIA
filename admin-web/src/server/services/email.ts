@@ -354,6 +354,8 @@ export async function sendAdminInvitationEmail(params: {
   fullName: string;
   roleName: string;
   branchNames: string[];
+  workspaceNames?: string[];
+  defaultWorkspace?: string;
   activationUrl: string;
   expiresAt: string;
   invitedByName: string;
@@ -374,6 +376,8 @@ export async function sendAdminInvitationEmail(params: {
         <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 16px; margin: 18px 0; font-size: 13px;">
           <div><strong>Assigned Role:</strong> ${escapeHtml(params.roleName)}</div>
           <div><strong>Operational Branch Scope:</strong> ${escapeHtml(scopeText)}</div>
+          ${params.workspaceNames?.length ? `<div><strong>Assigned Workspaces:</strong> ${escapeHtml(params.workspaceNames.join(', '))}</div>` : ''}
+          ${params.defaultWorkspace ? `<div><strong>Default Workspace:</strong> ${escapeHtml(params.defaultWorkspace)}</div>` : ''}
           <div><strong>Expires At:</strong> ${escapeHtml(new Date(params.expiresAt).toUTCString())}</div>
         </div>
         <p>Complete your secure activation using your official invite link below. This link is single-use and bound to your email address:</p>
@@ -389,6 +393,8 @@ export async function sendAdminInvitationEmail(params: {
     '',
     `You have been invited by SKAVIA Super Admin (${params.invitedByName}) as ${params.roleName}.`,
     `Branch Scope: ${scopeText}`,
+    ...(params.workspaceNames?.length ? [`Assigned Workspaces: ${params.workspaceNames.join(', ')}`] : []),
+    ...(params.defaultWorkspace ? [`Default Workspace: ${params.defaultWorkspace}`] : []),
     `Expires At: ${new Date(params.expiresAt).toUTCString()}`,
     '',
     `Activate your account using this single-use link:`,

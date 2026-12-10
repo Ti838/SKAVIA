@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../app/theme/app_colors.dart';
 import '../../../../core/services/app_language_service.dart';
 import '../../../../core/services/app_theme_service.dart';
 
@@ -42,16 +41,16 @@ class ThemePickerSheet extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             ListTile(
-              leading: const Icon(
+              leading: Icon(
                 Icons.brightness_auto_rounded,
-                color: AppColors.primarySky,
+                color: colorScheme.primary,
               ),
               title: Text(
                 isBn ? 'সিস্টেম অটো (স্বয়ংক্রিয়)' : 'System Default (Auto)',
                 style: TextStyle(color: colorScheme.onSurface),
               ),
               trailing: AppThemeService.isSystem
-                  ? const Icon(Icons.check_rounded, color: AppColors.primarySky)
+                  ? Icon(Icons.check_rounded, color: colorScheme.primary)
                   : null,
               onTap: () {
                 AppThemeService.setThemeMode(ThemeMode.system);
@@ -68,7 +67,7 @@ class ThemePickerSheet extends StatelessWidget {
                 style: TextStyle(color: colorScheme.onSurface),
               ),
               trailing: AppThemeService.isLight
-                  ? const Icon(Icons.check_rounded, color: AppColors.primarySky)
+                  ? Icon(Icons.check_rounded, color: colorScheme.primary)
                   : null,
               onTap: () {
                 AppThemeService.setThemeMode(ThemeMode.light);
@@ -85,7 +84,7 @@ class ThemePickerSheet extends StatelessWidget {
                 style: TextStyle(color: colorScheme.onSurface),
               ),
               trailing: AppThemeService.isDark
-                  ? const Icon(Icons.check_rounded, color: AppColors.primarySky)
+                  ? Icon(Icons.check_rounded, color: colorScheme.primary)
                   : null,
               onTap: () {
                 AppThemeService.setThemeMode(ThemeMode.dark);

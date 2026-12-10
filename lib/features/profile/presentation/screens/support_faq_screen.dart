@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_dimensions.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/utils/ui_feedback_helper.dart';
 import '../../../../shared/empty_states/empty_data_view.dart';
@@ -57,7 +58,7 @@ class _SupportFaqScreenState extends State<SupportFaqScreen> {
     {
       'category': 'Safety',
       'q': 'What happens if I request account deletion?',
-      'a': 'Account deletion initiates a 30-day grace period with audit logging before personal data and addresses are anonymized in accordance with local data retention laws.',
+      'a': 'The request disables account access and records an account status change. The current flow does not confirm permanent erasure of personal data; contact support for data-retention questions.',
     },
   ];
 
@@ -201,10 +202,10 @@ class _SupportFaqScreenState extends State<SupportFaqScreen> {
                   onPressed: () => _launchContact(
                     Uri(
                       scheme: 'mailto',
-                      path: 'timonbiswas33@gmail.com',
+                      path: AppConstants.supportEmail,
                       queryParameters: {'subject': 'SKAVIA Support Request'},
                     ),
-                    'Email support: timonbiswas33@gmail.com',
+                    'Email support: ${AppConstants.supportEmail}',
                   ),
                   icon: const Icon(Icons.email_outlined, size: 18),
                   label: const Text('Email Support'),

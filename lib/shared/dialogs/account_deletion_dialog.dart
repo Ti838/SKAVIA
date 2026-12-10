@@ -7,7 +7,7 @@ import '../../core/services/app_language_service.dart';
 import '../../features/authentication/presentation/controllers/auth_controller.dart';
 import '../../features/profile/data/datasources/profile_remote_datasource.dart';
 
-/// Shared compliance account deletion modal dialog supporting 30-day grace period.
+/// Shared account deletion request dialog.
 class AccountDeletionDialog extends StatefulWidget {
   final AuthController authController;
   final ProfileRemoteDataSource? profileDataSource;
@@ -72,8 +72,14 @@ class _AccountDeletionDialogState extends State<AccountDeletionDialog> {
       if (widget.onConfirmedDeletion != null) {
         await widget.onConfirmedDeletion!(reason);
       } else if (user != null) {
-        await (widget.profileDataSource ?? ProfileRemoteDataSource())
-            .requestAccountDeletion(user.uid, reason);
+        final recorded =
+            await (widget.profileDataSource ?? ProfileRemoteDataSource())
+                .requestAccountDeletion(user.uid, reason);
+        if (!recorded) {
+          throw StateError(
+            'The account deletion request could not be recorded.',
+          );
+        }
       }
 
       await widget.authController.logout();
@@ -83,8 +89,8 @@ class _AccountDeletionDialogState extends State<AccountDeletionDialog> {
             backgroundColor: AppColors.primaryRoyal,
             content: Text(
               AppLanguageService.isBengali
-                  ? 'আপনার অ্যাকাউন্ট ৩০ দিনের গ্রেস পিরিয়ডসহ নিষ্ক্রিয় করা হয়েছে।'
-                  : 'Your account has been deactivated with a 30-day grace period.',
+                  ? 'আপনার অনুরোধ নথিভুক্ত হয়েছে। অ্যাকাউন্টে প্রবেশ বন্ধ করা হয়েছে; ডেটা মুছে ফেলা নিশ্চিত হয়নি।'
+                  : 'Your account deletion request was recorded and account access was disabled. This does not confirm that personal data has been erased.',
             ),
           ),
         );
@@ -144,8 +150,8 @@ class _AccountDeletionDialogState extends State<AccountDeletionDialog> {
           children: [
             Text(
               isBn
-                  ? 'অ্যাকাউন্ট মুছে ফেললে আপনার প্রোফাইল, ভেরিফায়েড এনআইডি রেকর্ড ও রেটিং ৩০ দিনের গ্রেস পিরিয়ডের পর নিষ্ক্রিয় হয়ে যাবে।'
-                  : 'Deleting your account enters a 30-day grace period before permanently deactivating your profile, verified NID KYC records, and reputation score.',
+                  ? 'এই অনুরোধ অ্যাকাউন্টে প্রবেশ বন্ধ করবে। বর্তমানে ডেটা মুছে ফেলা বা ৩০ দিনের বাতিলের সময়সীমা নিশ্চিত করা হয় না।'
+                  : 'This request disables account access. The current flow does not confirm personal data erasure or provide a 30-day cancellation period.',
               style: TextStyle(
                 fontSize: 13,
                 color: colorScheme.onSurfaceVariant,

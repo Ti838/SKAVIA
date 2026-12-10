@@ -7,6 +7,7 @@ import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/storage/local_cache_service.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../navigation/data/repositories/dashboard_repository.dart';
+import '../../../legal/data/legal_consent_service.dart';
 import '../../../profile/presentation/controllers/profile_controller.dart';
 import '../controllers/auth_controller.dart';
 import '../widgets/auth_header_widget.dart';
@@ -32,6 +33,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
   final _authController = AuthController();
+  final _legalConsentService = LegalConsentService();
 
   bool _agreeToTerms = false;
   String? _termsError;
@@ -59,6 +61,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     if (!_formKey.currentState!.validate() || !_agreeToTerms) return;
 
+    final policies = await _loadPoliciesForConsent();
+    if (policies == null || !mounted) return;
+
     final formattedPhone = Validators.normalizeBdPhone(
       _phoneController.text.trim(),
     );
@@ -72,6 +77,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
 
     if (success && mounted) {
+      try {
+        await _legalConsentService.recordAcceptance(policies);
+      } catch (error) {
+        await _authController.logout();
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(error.toString().replaceFirst('Bad state: ', '')),
+            backgroundColor: AppColors.error,
+          ),
+        );
+        return;
+      }
       final user = _authController.user;
       if (user != null) {
         await ProfileController.shared.loadProfile(
@@ -110,19 +128,32 @@ class _RegisterScreenState extends State<RegisterScreen> {
             : 'Please accept the Terms of Service & Privacy Policy before continuing with Google';
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(_termsError!),
-          backgroundColor: AppColors.error,
-        ),
+        SnackBar(content: Text(_termsError!), backgroundColor: AppColors.error),
       );
       return;
     }
     setState(() => _termsError = null);
 
+    final policies = await _loadPoliciesForConsent();
+    if (policies == null || !mounted) return;
+
     final success = await _authController.signInWithGoogle();
     if (!mounted) return;
 
     if (success) {
+      try {
+        await _legalConsentService.recordAcceptance(policies);
+      } catch (error) {
+        await _authController.logout();
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(error.toString().replaceFirst('Bad state: ', '')),
+            backgroundColor: AppColors.error,
+          ),
+        );
+        return;
+      }
       final user = _authController.user;
       if (user != null) {
         await ProfileController.shared.loadProfile(
@@ -181,6 +212,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
           backgroundColor: AppColors.error,
         ),
       );
+    }
+  }
+
+  Future<List<Map<String, dynamic>>?> _loadPoliciesForConsent() async {
+    try {
+      return await _legalConsentService.getCurrentRequiredPolicies(
+        languageCode: context.isBengali ? 'bn' : 'en',
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(error.toString().replaceFirst('Bad state: ', '')),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+      return null;
     }
   }
 

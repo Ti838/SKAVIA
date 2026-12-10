@@ -31,7 +31,8 @@ export function VercelThemeToggle({
     <div
       role="radiogroup"
       aria-label="Select display theme"
-      className={`inline-flex items-center p-0.5 rounded-full border border-neutral-200 dark:border-neutral-800 bg-neutral-100/80 dark:bg-neutral-900/80 backdrop-blur-md transition-colors ${className}`.trim()}
+      className={`inline-flex items-center p-0.5 rounded-full border backdrop-blur-md transition-colors ${className}`.trim()}
+      style={{ backgroundColor: 'var(--bg-surface-subtle)', borderColor: 'var(--border-subtle)' }}
     >
       {options.map(({ mode, label, icon: Icon }) => {
         const isSelected = themeMode === mode;
@@ -44,10 +45,13 @@ export function VercelThemeToggle({
             onClick={() => onSelectTheme(mode)}
             title={`Select ${label} theme`}
             className={`relative flex items-center justify-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-full transition-all duration-150 select-none ${
-              isSelected
-                ? 'bg-white text-neutral-950 shadow-xs dark:bg-neutral-800 dark:text-neutral-100'
-                : 'text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-200'
+              isSelected ? 'shadow-xs' : 'hover:opacity-80'
             }`}
+            style={
+              isSelected
+                ? { backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)' }
+                : { color: 'var(--text-muted)' }
+            }
           >
             <Icon className="h-3.5 w-3.5 shrink-0" />
             {!compact && (

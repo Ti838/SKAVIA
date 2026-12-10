@@ -11,6 +11,10 @@ export const SKAVIA_COLORS = {
   brandSky: '#3898EC',        // Interactive accent, focus, secondary button (4.8:1 vs dark)
   brandAqua: '#15E7CA',       // Verified badge, active availability, high-contrast cyan
   brandPeach: '#FDBA74',      // Subtle accent
+  actionPrimaryLight: '#1D4ED8', // Primary actions; shared with the Flutter app
+  actionPrimaryDark: '#4C86F0',  // Dark theme primary actions; paired with #070A11 foreground
+  onActionPrimaryLight: '#FFFFFF',
+  onActionPrimaryDark: '#070A11',
   
   // Neutral Surfaces (Light)
   canvasLight: '#F8FAFC',     // Clean slate-50 background

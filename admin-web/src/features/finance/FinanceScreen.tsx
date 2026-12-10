@@ -36,6 +36,8 @@ export default function FinancePage() {
     session.effectivePermissions.includes('payout.approve') ||
     session.effectivePermissions.includes('payment.refund.approve') ||
     session.effectivePermissions.includes('commission.manage');
+  const canRequestRefund = session.effectivePermissions.includes('payment.refund.request');
+  const canApproveRefund = session.effectivePermissions.includes('payment.refund.approve');
 
   const loadFinance = useCallback(async () => {
     setLoading(true);
@@ -161,6 +163,24 @@ export default function FinancePage() {
     }
   }
 
+  async function handleReconcileRefund(refundId: string) {
+    setSubmitting(true);
+    setError(null);
+    setStatusMessage(null);
+    try {
+      const result = await apiFetch<{ refund: { detail: string } }>(
+        `/api/admin/finance/refunds/${encodeURIComponent(refundId)}/reconcile`,
+        { method: 'POST', body: JSON.stringify({}) }
+      );
+      setStatusMessage(result.refund.detail);
+      await loadFinance();
+    } catch (err) {
+      setError(err instanceof AdminApiError ? err.message : 'Could not check SSLCommerz refund status.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   async function handleCheckerDecision(approvalId: string, decision: 'Approved' | 'Rejected') {
     setSubmitting(true);
     setError(null);
@@ -273,7 +293,7 @@ export default function FinancePage() {
               disabled={submitting}
               onClick={() => void handleRunReconciliation()}
               className="inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold text-white"
-            style={{ backgroundColor: '#003399' }}
+            style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
           >
             <RefreshCw className="h-3.5 w-3.5" />
             Run Ledger Reconciliation
@@ -409,7 +429,7 @@ export default function FinancePage() {
                   type="submit"
                   disabled={submitting}
                   className="w-full rounded-lg px-4 py-2 text-xs font-semibold text-white"
-                  style={{ backgroundColor: '#003399' }}
+                  style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
                 >
                   Submit For Second-Admin Approval
                 </button>
@@ -525,7 +545,7 @@ export default function FinancePage() {
                     style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
                   >
                     <div>
-                      <p className="text-sm font-semibold">
+                        <p className="text-sm font-semibold">
                         {p.worker_name} &middot; {formatBdt(p.amount)} ({p.channel})
                       </p>
                       <p className="text-xs font-mono-code" style={{ color: 'var(--text-muted)' }}>
@@ -541,7 +561,7 @@ export default function FinancePage() {
                           disabled={submitting}
                           onClick={() => void handleQueuePayoutApproval(p)}
                           className="rounded-lg px-3 py-1.5 text-xs font-semibold text-white"
-                          style={{ backgroundColor: '#003399' }}
+                          style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
                         >
                           Queue Maker Approval
                         </button>
@@ -597,22 +617,44 @@ export default function FinancePage() {
                   >
                     <div>
                       <p className="text-sm font-semibold">
-                        Refund {r.refund_id.slice(0, 8)} &middot; {formatBdt(r.refund_amount)}
+                        Refund {r.refund_id.slice(0, 8)} &middot; {formatBdt(r.approved_refund_amount ?? r.refund_amount)}
                       </p>
                       <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
                         Payment {r.payment_id.slice(0, 8)}
                         {r.dispute_id ? ` · Dispute ${r.dispute_id.slice(0, 8)}` : ''} &middot; {r.reason}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <StatusBadge status={r.status} />
-                      {r.status === 'Requested' && !r.approval_id && canRequest && (
+                      {(r.gateway_refund_id || r.refund_trans_id) && (
+                        <span className="text-[11px] font-mono-code" style={{ color: 'var(--text-muted)' }}>
+                          Ref {r.gateway_refund_id ?? r.refund_trans_id}
+                        </span>
+                      )}
+                      {(
+                        r.status === 'Processing' ||
+                        (r.status === 'Requested' &&
+                          finance.approvals.some(
+                            (approval) => approval.approval_id === r.approval_id && approval.status === 'Approved'
+                          ))
+                      ) && canApproveRefund && (
+                        <button
+                          type="button"
+                          disabled={submitting}
+                          onClick={() => void handleReconcileRefund(r.refund_id)}
+                          className="rounded-lg border px-3 py-1.5 text-xs font-semibold"
+                          style={{ borderColor: 'var(--border-subtle)' }}
+                        >
+                          Check gateway status
+                        </button>
+                      )}
+                      {r.status === 'Requested' && !r.approval_id && canRequestRefund && (
                         <button
                           type="button"
                           disabled={submitting}
                           onClick={() => void handleQueueRefundApproval(r)}
                           className="rounded-lg px-3 py-1.5 text-xs font-semibold text-white"
-                          style={{ backgroundColor: '#003399' }}
+                          style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
                         >
                           Queue Maker Approval
                         </button>
