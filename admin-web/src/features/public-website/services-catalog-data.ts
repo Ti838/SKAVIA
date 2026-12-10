@@ -2,7 +2,7 @@ export interface PublicServiceDetail {
   slug: string;
   nameEn: string;
   nameBn: string;
-  branchCode: 'HOME' | 'TECH' | 'AGRI' | 'LOGI' | 'DIGI' | 'BIZ' | 'CONS' | 'EVNT';
+  branchCode: string;
   branchNameEn: string;
   branchNameBn: string;
   categoryNameEn: string;
@@ -20,8 +20,8 @@ export interface PublicServiceDetail {
   toolsBn: string[];
   processStepsEn: Array<{ title: string; desc: string }>;
   processStepsBn: Array<{ title: string; desc: string }>;
-  safetyGuaranteeEn: string;
-  safetyGuaranteeBn: string;
+  serviceNotesEn: string;
+  serviceNotesBn: string;
 }
 
 export interface DbBranchRow {
@@ -50,17 +50,6 @@ export interface DbServiceRow {
   base_price?: number | string | null;
 }
 
-const VALID_BRANCH_CODES = new Set([
-  'HOME',
-  'TECH',
-  'AGRI',
-  'LOGI',
-  'DIGI',
-  'BIZ',
-  'CONS',
-  'EVNT',
-]);
-
 export function slugifyServiceName(name: string): string {
   return name
     .toLowerCase()
@@ -69,12 +58,8 @@ export function slugifyServiceName(name: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
-function normalizeBranchCode(rawCode?: string | null): PublicServiceDetail['branchCode'] {
-  const upper = String(rawCode || '').trim().toUpperCase();
-  if (VALID_BRANCH_CODES.has(upper)) {
-    return upper as PublicServiceDetail['branchCode'];
-  }
-  return 'TECH';
+function normalizeBranchCode(rawCode?: string | null): string {
+  return String(rawCode || '').trim().toUpperCase();
 }
 
 export function mapDbCatalogToPublicServices(
@@ -85,12 +70,14 @@ export function mapDbCatalogToPublicServices(
   const branchById = new Map(branches.map((b) => [b.branch_id, b]));
   const categoryById = new Map(categories.map((c) => [c.category_id, c]));
 
-  return services.map((svc) => {
+  return services.flatMap((svc) => {
     const category = categoryById.get(svc.category_id);
     const branch = category?.branch_id ? branchById.get(category.branch_id) : undefined;
+    if (!category || !branch) return [];
     const branchCode = normalizeBranchCode(branch?.code);
-    const branchNameEn = branch?.name || `SKAVIA ${branchCode}`;
-    const categoryNameEn = category?.name || 'Verified Trade Service';
+    if (!branchCode) return [];
+    const branchNameEn = branch.name;
+    const categoryNameEn = category.name;
     const numericPrice = Number(svc.base_price ?? 0);
     const basePriceBdt = Number.isFinite(numericPrice) && numericPrice > 0 ? numericPrice : 0;
     const formattedPrice = basePriceBdt > 0
@@ -102,9 +89,9 @@ export function mapDbCatalogToPublicServices(
     const summaryEn =
       svc.description?.trim() ||
       category?.description?.trim() ||
-      `${svc.name} executed by NID-verified SKAVIA technicians with arrival OTP protection.`;
+      `${svc.name} is listed in the SKAVIA service catalog. Confirm the booking scope and final terms before work begins.`;
 
-    return {
+    return [{
       slug: slugifyServiceName(svc.name) || svc.service_id,
       nameEn: svc.name,
       nameBn: svc.name,
@@ -116,46 +103,46 @@ export function mapDbCatalogToPublicServices(
       priceRangeEn,
       priceRangeBn,
       basePriceBdt,
-      slaEn: 'Scheduled / Dispatch',
-      slaBn: 'নির্ধারিত / ডিসপ্যাচ',
+      slaEn: 'Confirm availability',
+      slaBn: 'প্রাপ্যতা নিশ্চিত করুন',
       summaryEn,
       summaryBn: summaryEn,
       featuresEn: [
-        '4-digit physical arrival OTP verification before work starts',
-        'Protected escrow payment held until completion sign-off',
-        `Managed directly under ${branchNameEn} quality oversight`,
+        'Service request and assignment status where supported',
+        'Arrival or completion confirmation flow where supported',
+        'Payment and refund status recorded according to the selected method',
       ],
       featuresBn: [
-        'কাজ শুরুর আগে ৪-ডিজিট আগমন ওটিপি যাচাই',
-        'কাজ সম্পন্ন নিশ্চিত হওয়া পর্যন্ত নিরাপদ এস্ক্রো পেমেন্ট',
-        `${branchNameEn}-এর তত্ত্বাবধানে মানসম্মত সেবা`,
+        'সমর্থিত ক্ষেত্রে সার্ভিস রিকোয়েস্ট ও অ্যাসাইনমেন্ট স্ট্যাটাস',
+        'সমর্থিত ক্ষেত্রে আগমন বা কাজ সম্পন্নের কনফার্মেশন',
+        'নির্বাচিত পদ্ধতি অনুযায়ী পেমেন্ট ও রিফান্ড স্ট্যাটাস',
       ],
       toolsEn: [
-        'NID-verified specialist kit',
-        'Digital job completion log & OTP',
-        'SSLCommerz / SKAVIA Escrow Receipt',
+        'Booking status records',
+        'Arrival/completion confirmation where supported',
+        'Payment receipt where issued',
       ],
       toolsBn: [
-        'এনআইডি যাচাইকৃত টেকনিশিয়ান টুলকিট',
-        'ডিজিটাল জব কমপ্লিশন ওটিপি লগ',
-        'SSLCommerz / SKAVIA এস্ক্রো রসিদ',
+        'বুকিং স্ট্যাটাস রেকর্ড',
+        'সমর্থিত ক্ষেত্রে আগমন/সমাপ্তির কনফার্মেশন',
+        'ইস্যু হলে পেমেন্ট রসিদ',
       ],
       processStepsEn: [
         {
           title: 'Submit Request in SKAVIA App',
-          desc: 'Describe your scope or let SKAVIA AI diagnose requirements & transparent base rate.',
+          desc: 'Describe the service need and review the catalog information and available price.',
         },
         {
-          title: 'Verified Specialist Assignment',
-          desc: 'An NID-verified specialist from the assigned branch accepts your request.',
+          title: 'Specialist assignment',
+          desc: 'Assignment depends on service availability and the recorded booking status.',
         },
         {
           title: '4-Digit Arrival Handshake OTP',
-          desc: 'Share your 4-digit OTP only after confirming the specialist arrives on site.',
+          desc: 'Use the in-app confirmation flow when it is provided for the booking.',
         },
         {
-          title: 'Inspection & Escrow Release',
-          desc: 'Verify completion cleanly and receive your official VAT & escrow receipt.',
+          title: 'Completion & payment record',
+          desc: 'Review the completion and payment status shown for the booking. Tax documents are issued only when applicable.',
         },
       ],
       processStepsBn: [
@@ -164,23 +151,23 @@ export function mapDbCatalogToPublicServices(
           desc: 'সমস্যার বিবরণ লিখুন অথবা SKAVIA AI দিয়ে প্রয়োজনীয়তা যাচাই করুন।',
         },
         {
-          title: 'ভেরিফায়েড কর্মী বরাদ্দ',
-          desc: 'সংশ্লিষ্ট শাখার এনআইডি-ভেরিফায়েড টেকনিশিয়ান আপনার কাজ গ্রহণ করবেন।',
+          title: 'কর্মী অ্যাসাইনমেন্ট',
+          desc: 'সার্ভিসের প্রাপ্যতা ও বুকিং স্ট্যাটাস অনুযায়ী অ্যাসাইনমেন্ট হবে।',
         },
         {
           title: '৪-সংখ্যার আগমন ওটিপি',
-          desc: 'কর্মী আপনার ঠিকানায় পৌঁছানোর পর অ্যাপের ৪-সংখ্যার ওটিপি প্রদান করুন।',
+          desc: 'বুকিংয়ে অ্যাপের কনফার্মেশন থাকলে সেটি ব্যবহার করুন।',
         },
         {
-          title: 'কাজ যাচাই ও পেমেন্ট সম্পন্ন',
-          desc: 'কাজ সন্তোষজনকভাবে শেষ হলে এস্ক্রো রিলিজ ও অফিসিয়াল রসিদ পান।',
+          title: 'কাজ সম্পন্ন ও পেমেন্ট রেকর্ড',
+          desc: 'বুকিংয়ে দেখানো কাজের সমাপ্তি ও পেমেন্ট স্ট্যাটাস দেখুন। প্রযোজ্য হলে করের নথি দেওয়া হয়।',
         },
       ],
-      safetyGuaranteeEn:
-        'Protected by SKAVIA NID verification, 4-digit on-site handshake OTP, and 85/15 escrow accountability.',
-      safetyGuaranteeBn:
-        'SKAVIA এনআইডি ভেরিফিকেশন, ৪-ডিজিট আগমন ওটিপি এবং ৮৫/১৫ এস্ক্রো সুরক্ষার আওতাভুক্ত।',
-    };
+      serviceNotesEn:
+        'This catalog describes available service information. Confirm the final scope, availability, price, payment and applicable terms before accepting a booking.',
+      serviceNotesBn:
+        'এই ক্যাটালগে সার্ভিসের তথ্য দেখানো হয়। বুকিং গ্রহণের আগে কাজের পরিধি, প্রাপ্যতা, মূল্য, পেমেন্ট ও প্রযোজ্য শর্ত নিশ্চিত করুন।',
+    }];
   });
 }
 

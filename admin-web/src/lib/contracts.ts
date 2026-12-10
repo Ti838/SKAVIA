@@ -446,6 +446,14 @@ export const ApprovalRequestCreateSchema = z.object({
   amount: z.number().positive().optional(),
   feePercent: z.number().min(0).max(0.5).optional(),
   branchId: z.string().uuid().nullable().optional(),
+}).superRefine((input, ctx) => {
+  if (input.actionType === 'COMMISSION_CHANGE' && input.feePercent === undefined) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['feePercent'],
+      message: 'A commission percentage is required for a commission change.',
+    });
+  }
 });
 
 export const ApprovalDecisionSchema = z.object({

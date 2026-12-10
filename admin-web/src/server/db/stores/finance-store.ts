@@ -432,7 +432,11 @@ export class SupabaseFinanceStore {
       const feePercent = Number(payload?.fee_percent ?? payload?.feePercent ?? 0.15);
 
       // Deactivate previous active rules in the matching branch scope
-      const deactQuery = this.db.from('commission_rules').update({ is_active: false }).eq('is_active', true);
+      const deactQuery = this.db
+        .from('commission_rules')
+        .update({ is_active: false })
+        .eq('is_active', true)
+        .is('category_id', null);
       if (existing.branch_id) {
         await deactQuery.eq('branch_id', existing.branch_id);
       } else {

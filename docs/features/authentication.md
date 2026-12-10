@@ -2,9 +2,9 @@
 
 ## 1. Overview
 
-The `authentication` module provides complete user identity lifecycle management:
-- **Dual-Channel Cloud OTP:** 6-digit numeric OTP generated via server-side HMAC-SHA256 challenge, delivered through **Mailjet SMTP** (transactional email) or cellular SMS gateways, with deterministic **Firebase Spark Bridge** authentication.
-- **Google Sign-In:** One-tap OAuth integration with automatic Supabase account synchronization.
+The `authentication` module contains the following source-level flows. Provider-console settings and real production sign-in must be verified separately:
+- **Cloud OTP:** 6-digit numeric OTP generated through a server-side HMAC-SHA256 challenge and delivered through configured email or SMS providers, followed by Firebase authentication.
+- **Google Sign-In:** Flutter and administrator web clients use Firebase Google authentication; the mobile identity sync function mirrors accepted identity data into Supabase.
 - **Email & Password Authentication:** Standard direct credentials sign-up and sign-in.
 - **Terms & Privacy Consent:** Explicit opt-in checkbox before account creation (`AuthTermsCheckbox`).
 - **Dynamic Role Selection:** Interactive role picker with explanatory feature cards for Customer, Specialist (Worker), and Business Client.
@@ -21,6 +21,20 @@ The `authentication` module provides complete user identity lifecycle management
 - `RoleSelectionScreen` (`lib/features/authentication/presentation/screens/role_selection_screen.dart`): Role cards for Customer, Specialist (Worker), and Business Client.
 - `AuthRemoteDataSource` (`lib/features/authentication/data/datasources/auth_remote_datasource.dart`): Central orchestrator connecting client Flutter code with the SKAVIA Cloud OTP API, Firebase Auth, and Supabase PostgreSQL.
 - `AuthController` (`lib/features/authentication/presentation/controllers/auth_controller.dart`): State controller managing loading states, error handling, OTP session IDs, and active session teardown.
+
+## Google Sign-In production checks
+
+The Flutter client passes the checked-in Google web OAuth client ID as `serverClientId` on native platforms. The web administrator client uses Firebase `GoogleAuthProvider`. A matching code path does not prove that the Firebase/Google Cloud projects are configured or that production sign-in succeeds.
+
+Before announcing Google Sign-In as live, verify in the actual Firebase project:
+
+1. Google is enabled under Firebase Authentication sign-in providers, and the OAuth consent configuration has the correct app name, support email, audience, and publishing state.
+2. Every production web host is in Firebase Authentication's authorized domains; popup sign-in and the return URL work on that host.
+3. Android package name and the installed/release signing certificate SHA-1/SHA-256 fingerprints match the Firebase Android app registration. Include the CI signing certificate used by the APK distributed to users.
+4. The configured web OAuth client ID matches the intended Firebase/Google Cloud project and the ID used by `AuthRemoteDataSource`.
+5. A real production-account sign-in succeeds on the website and a signed Android build, then the `sync-firebase-auth` path produces the expected Supabase identity without duplicating the account.
+
+No Firebase Console or Google Cloud Console configuration is embedded in the repository, and no real account handshake is evidenced by this source review. Keep provider secrets out of Git; record only project IDs, client IDs, test date, build, and observed result in the private release evidence.
 
 ---
 

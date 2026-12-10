@@ -46,7 +46,13 @@ export async function POST(req: Request) {
     const { permission, entityType } = makerPermissionForAction(input.actionType);
 
     let authoritativeBranchId: string | null = session.branchScoped ? null : (input.branchId ?? null);
-    if (input.actionType === 'PAYOUT_APPROVAL') {
+    if (input.actionType === 'COMMISSION_CHANGE') {
+      authoritativeBranchId = input.branchId ?? (
+        session.branchScoped && session.assignedBranches.length === 1
+          ? session.assignedBranches[0]?.branch_id ?? null
+          : null
+      );
+    } else if (input.actionType === 'PAYOUT_APPROVAL') {
       const fin = await repo.getFinanceSnapshot(null);
       const payout = fin.payoutRequests.find((p) => p.payout_id === input.entityId);
       if (payout) {

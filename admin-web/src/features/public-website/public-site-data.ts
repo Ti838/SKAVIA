@@ -43,12 +43,6 @@ export interface DistributionInfo {
     publishedAt?: string | null;
     channel?: string | null;
     distributionMethod: string;
-    armv7Url?: string | null;
-    armv7SizeBytes?: number | null;
-    armv7Sha256Checksum?: string | null;
-    arm64Url?: string | null;
-    arm64SizeBytes?: number | null;
-    arm64Sha256Checksum?: string | null;
   };
   ios: {
     published: boolean;
@@ -86,28 +80,22 @@ export function getPublicThemeTokens(dark: boolean): PublicThemeTokens {
 export const INITIAL_DISTRIBUTION: DistributionInfo = {
   android: {
     published: true,
-    releaseId: 'dfd27bb2-ca1a-4e30-92bf-19e749f4c0f3',
+    releaseId: null,
     apkUrl: '/downloads/skavia-latest.apk',
     version: '1.0.6',
     buildNumber: 7,
-    minSupportedBuild: 1,
+    minSupportedBuild: null,
     minSdkVersion: 24,
     fileName: 'skavia-latest.apk',
     fileSizeBytes: 48002233,
     sha256Checksum: '8d3f6c0ebea9d6d4e6667b2142b3811827482cb350001de3c07df3579a2e99fe',
     signingCertSha256: 'a6c6ad658e258775d27e56e280f75c61f707aa8c27de62274e3ebd0a6f0c02c1',
     releaseNotes:
-      'SKAVIA v1.0.6 official production release. Fixes map tile loading & caching without any API key, Android 11+ Google Maps directions, non-overlapping specialist pins, and live category/location sync.',
-    isMandatory: true,
+      '- Map tile loading and caching updates\n- Android 11+ Google Maps directions\n- Non-overlapping map markers and category/location sync\n- Redesigned auto-update UI, email OTP login, and bilingual Terms/Privacy Policy',
+    isMandatory: false,
     publishedAt: '2026-12-08T18:35:00.000Z',
     channel: 'stable',
-    distributionMethod: 'Official Universal Signed Production APK',
-    arm64Url: '/downloads/skavia-arm64-v8a.apk',
-    arm64SizeBytes: 27007644,
-    arm64Sha256Checksum: 'e26ba47931c22d385c9a27fbf56f063728bdc896e00b4ed301c050343d8d61e8',
-    armv7Url: '/downloads/skavia-armeabi-v7a.apk',
-    armv7SizeBytes: 24973412,
-    armv7Sha256Checksum: '773ee17abecdbe02ea2027916d6e09591562ef08a1c567624f236e26e5022fc',
+    distributionMethod: 'Signed Universal APK',
   },
   ios: {
     published: false,
@@ -124,7 +112,7 @@ export function getSpecializationBranches(isBengali = false): SpecializationBran
       tagline: isBengali ? 'আবাসিক সমাধান ও নির্ভরযোগ্য মেরামত' : 'Residential Solutions & Maintenance',
       scope: isBengali
         ? 'প্লাম্বিং, ওয়াটারপ্রুফিং, ইন্টেরিয়র ফিনিশিং, কাঠমিস্ত্রি ও হোম অ্যাপ্লায়েন্স মেরামতের জন্য যাচাইকৃত টেকনিশিয়ান।'
-        : 'Verified technicians for plumbing, waterproofing, interior finishes, carpentry & appliance care.',
+        : 'Service categories and availability are managed through the SKAVIA catalog.',
       examples: isBengali
         ? ['স্যানিটারি ডায়াগনস্টিকস', 'হোম ওয়্যারিং ও ইনভার্টার', 'কার্পেন্ট্রি ও ফিনিশিং']
         : ['Sanitary Diagnostics', 'Home Wiring & Inverter', 'Carpentry & Finishing'],
@@ -192,7 +180,7 @@ export function getSpecializationBranches(isBengali = false): SpecializationBran
         : 'Recurring facility servicing, retail store maintenance & coordinated commercial project operations.',
       examples: isBengali
         ? ['রিটেইল ফিট-আউট সাপোর্ট', 'প্রতিরোধমূলক মেইনটেন্যান্স এসএলএ', 'মাল্টি-সাইট বাণিজ্যিক অপারেশন']
-        : ['Retail Fit-Out Support', 'Preventive Maintenance SLA', 'Multi-Site Commercial Ops'],
+        : ['Service inquiries', 'Scope review', 'Availability confirmation'],
       accent: '#EC4899',
       icon: Briefcase,
     },
@@ -240,7 +228,7 @@ export function getWorkflowTabs(isBengali = false): Array<{
       title: isBengali ? 'আপনার প্রয়োজন একবার জানান' : 'Explain Your Requirement Once',
       subtitle: isBengali
         ? 'ব্যক্তিগত গ্রাহক বা প্রতিষ্ঠান তাদের কাঙ্ক্ষিত ফলাফল মোবাইল অ্যাপে সরাসরি উল্লেখ করুন — অযাচিত নম্বরে ফোন করার ঝামেলা ছাড়াই।'
-        : 'Individuals and organizations describe what outcome they need in the SKAVIA mobile app — without hunting unverified listings.',
+        : 'Individuals and organizations can use the SKAVIA app to submit a service request.',
     },
     {
       id: 'assembly',
@@ -248,7 +236,7 @@ export function getWorkflowTabs(isBengali = false): Array<{
       title: isBengali ? 'সঠিক দক্ষ ব্যক্তি বা টিম লিডারসহ দল' : 'Right Individual or Team + Leader',
       subtitle: isBengali
         ? 'স্ক্যাভিয়া দক্ষতার মাত্রা বিশ্লেষণ করে অভ্যন্তরীণ উপযুক্ত শাখা সক্রিয় করে এবং একক স্পেশালিস্ট কিংবা টিম লিডারসহ সমন্বিত দল বরাদ্দ করে।'
-        : 'SKAVIA identifies required skills, activates the appropriate internal specialization branch, and assigns either a verified specialist or a structured team with a Team Leader.',
+        : 'SKAVIA records the requested service branch and booking assignment status. Availability depends on the active catalog and submitted request.',
     },
     {
       id: 'delivery',
@@ -256,7 +244,7 @@ export function getWorkflowTabs(isBengali = false): Array<{
       title: isBengali ? 'ট্র্যাকড বাস্তবায়ন, নিরাপদ এসক্রো ও রেপুটেশন' : 'Tracked Execution, Settlement & Reputation',
       subtitle: isBengali
         ? 'শারীরিক আগমন নিশ্চিতকরণ (৪-সংখ্যার ওটিপি), স্বচ্ছ কাজের অগ্রগতি, সুরক্ষিত এসক্রো পেমেন্ট ও স্থায়ী রেপুটেশন রেকর্ড।'
-        : 'Physical arrival verification, transparent progress coordination, protected escrow settlement, confirmed completion, and permanent review history.',
+        : 'The app records request progress, confirmation, payment status, completion and reviews where those actions are available.',
     },
   ];
 }
@@ -295,21 +283,21 @@ export function getLifecycleSteps(isBengali = false): Array<{
       title: isBengali ? 'তত্ত্বাবধানে বাস্তবায়ন ও আগমন ওটিপি' : 'Supervised Execution & OTP',
       desc: isBengali
         ? '৪-সংখ্যার গোপন আগমন ওটিপির মাধ্যমে কর্মীর উপস্থিতি নিশ্চিত করে কাজের সূচনা ও অগ্রগতি পর্যবেক্ষণ।'
-        : 'Physical arrival verification, live progress updates, and quality oversight.',
+        : 'Check the assignment and confirmation status shown for the booking.',
     },
     {
       n: isBengali ? '৫' : '5',
-      title: isBengali ? 'নিরাপদ এসক্রো সেটেলমেন্ট' : 'Protected Escrow Settlement',
+      title: isBengali ? 'বুকিং সেটেলমেন্ট রেকর্ড' : 'Booking Settlement Records',
       desc: isBengali
         ? 'গ্রাহকের সন্তুষ্টি ও কাজ সমাপ্তি নিশ্চিত হওয়ার পর স্বয়ংক্রিয়ভাবে স্বচ্ছ এসক্রো ফান্ড রিলিজ।'
-        : 'Transparent commission split and protected payouts once completion is confirmed.',
+        : 'Commission, payout, and refund amounts follow the approved booking rate and finance review.',
     },
     {
       n: isBengali ? '৬' : '6',
       title: isBengali ? 'রেটিং ও পেশাদার সুনাম' : 'Ratings & Reputation',
       desc: isBengali
         ? 'প্রকৃত কাজের যাচাইকৃত রেটিং কর্মীর স্থায়ী সুনাম গড়ে তোলে এবং ভবিষ্যতের কাজ প্রাপ্তিতে অগ্রাধিকার দেয়।'
-        : 'Verified reviews strengthen worker reputation scores across future dispatches.',
+        : 'Customer reviews are associated with service records where reviews are enabled.',
     },
   ];
 }
@@ -324,9 +312,9 @@ export function getIndividualHighlights(isBengali = false): string[] {
         'স্বচ্ছ নির্ধারিত সেবামূল্য এবং সুস্পষ্ট বিরোধ নিষ্পত্তি গ্যারান্টি',
       ]
     : [
-        'Identity-checked & skill-verified workers matched by proximity',
-        '4-digit physical arrival handshake OTP before work starts',
-        'Transparent service rates and clear dispute protection',
+        'Specialist profile review status shown where available',
+        'In-app confirmation flow where the booking supports it',
+        'Review the final price and applicable service terms before confirming',
       ];
 }
 
@@ -340,9 +328,9 @@ export function getBusinessHighlights(isBengali = false): string[] {
         'ধাপভিত্তিক মাইলস্টোন অগ্রগতি, প্রাতিষ্ঠানিক ইনভয়েস ও লিখিত সাইন-অফ',
       ]
     : [
-        'Team assembly across multiple branches under single accountability',
-        'Designated Team Leader coordinates schedules & quality checkpoints',
-        'Structured milestone progress, invoices & documented completion sign-off',
+        'Submit a business inquiry to discuss a project scope',
+        'Availability and team structure confirmed per project',
+        'Milestones, invoices, and sign-off are subject to agreed project terms',
       ];
 }
 
@@ -357,25 +345,25 @@ export function getWorkerOnboardingSteps(isBengali = false): Array<{
       step: isBengali ? 'ধাপ ১ · অ্যাপ ইনস্টল ও সাইন আপ' : 'Step 1 · Install & Sign Up',
       detail: isBengali
         ? 'স্ক্যাভিয়া অ্যাপটি ডাউনলোড করুন এবং গুগল, ফোন ওটিপি অথবা ইমেইল দিয়ে সাইন আপ করুন।'
-        : 'Download the SKAVIA app and sign up with Google, Phone OTP, or Email.',
+        : 'Download the SKAVIA app and choose an available sign-in method.',
     },
     {
-      step: isBengali ? 'ধাপ ২ · ওয়ার্কার মোডে যান ও কেওয়াইসি জমা দিন' : 'Step 2 · Switch to Worker Mode & Verify KYC',
+      step: isBengali ? 'ধাপ ২ · ওয়ার্কার মোডে যান ও তথ্য জমা দিন' : 'Step 2 · Switch to Worker Mode & Submit Details',
       detail: isBengali
-        ? 'আপনার জাতীয় পরিচয়পত্র (NID), অভিজ্ঞতার ক্ষেত্র ও ভৌগোলিক লোকেশন তথ্য প্রশাসনিক পর্যালোচনার জন্য জমা দিন।'
-        : 'Submit National ID (NID), specialization skills, and location details for review.',
+        ? 'প্রয়োজনীয় পরিচয়, দক্ষতা ও লোকেশন তথ্য প্রশাসনিক পর্যালোচনার জন্য জমা দিন।'
+        : 'Submit the identity, skills, and location details requested for administrative review.',
     },
     {
       step: isBengali ? 'ধাপ ৩ · কাজ গ্রহণ করুন ও টিম লিডার হোন' : 'Step 3 · Receive Assignments & Lead Teams',
       detail: isBengali
-        ? 'অনুমোদনের পর একক কাজের অর্ডার গ্রহণ করুন, দলগত প্রকল্পে অংশ নিন বা টিম লিডার পদে পদোন্নতি পান।'
-        : 'Once approved, accept individual jobs, collaborate inside teams, or advance to Team Leader.',
+        ? 'অনুমোদনের পর কাজ ও টিম ফিচারের জন্য অ্যাপে দেওয়া অনুমতি অনুসরণ করুন।'
+        : 'After review, access to assignments and team features depends on account permissions and availability.',
     },
     {
-      step: isBengali ? 'ধাপ ৪ · ৮৫% সরাসরি আয় ও সেটেলমেন্ট' : 'Step 4 · 85% Direct Share & Settlements',
+      step: isBengali ? 'ধাপ ৪ · ৮৫% ডিফল্ট শেয়ার ও সেটেলমেন্ট' : 'Step 4 · 85% Default Share & Settlement',
       detail: isBengali
-        ? 'প্রতিটি কাজের মোট মূল্যের ৮৫% আপনার উপার্জন খাতায় জমা হয় এবং সম্পন্ন কাজের পর অ্যাডমিন ফিন্যান্স যাচাইয়ের মাধ্যমে ব্যাংক বা এমএফএস সেটেলমেন্ট সম্পন্ন হয়।'
-        : 'Earn 85% direct share on completed orders, settled to your bank or MFS account after Admin Finance Maker-Checker review (automated disbursement not yet enabled).',
+        ? 'বর্তমান ডিফল্ট ৮৫% কর্মী / ১৫% প্ল্যাটফর্ম / ০% ব্রোকার। নতুন বুকিংয়ে কোম্পানির অনুমোদিত কমিশন রুলে হার বদলাতে পারে; আপনার শেয়ার বুকিংয়ে সংরক্ষিত হার থেকে হিসাব হয়। পেআউট ফাইন্যান্স রিভিউয়ের পর প্রক্রিয়া হয়।'
+        : 'The current default is 85% specialist / 15% platform / 0% broker. A company-approved rule may change the rate for new bookings; your share uses the rate saved for that booking. Finance reviews payout requests.',
     },
   ];
 }
@@ -393,28 +381,28 @@ export function getMobileFeatures(isBengali = false): Array<{
       title: isBengali ? 'সমন্বিত ক্লায়েন্ট ও ওয়ার্কার মোড' : 'Unified Client & Worker Mode',
       desc: isBengali
         ? 'একটি অ্যাপেই কোনো অতিরিক্ত একাউন্ট ছাড়াই ক্লায়েন্ট ও কর্মী মোডে সহজে স্যুইচ করুন।'
-        : 'Switch seamlessly inside your verified mobile profile without duplicate accounts.',
+        : 'Use the account modes available in the SKAVIA app.',
     },
     {
       icon: KeyRound,
       title: isBengali ? '৪-সংখ্যার কাজ শুরুর ওটিপি' : '4-Digit Job Start OTP',
       desc: isBengali
         ? 'আপনার ঠিকানায় কর্মীর শারীরিক আগমন নিশ্চিত না হওয়া পর্যন্ত কোনো বিলিং গণনা শুরু হয় না।'
-        : 'Confirms physical worker arrival at your site before billing timers begin.',
+        : 'Use the confirmation flow shown for a booking, if one is provided.',
     },
     {
       icon: CalendarClock,
       title: isBengali ? 'প্রকল্প ও টিম পরিচালনা' : 'Project & Team Coordination',
       desc: isBengali
         ? 'রিয়েল-টাইম যোগাযোগ, কাজের অগ্রগতি পর্যবেক্ষণ এবং টিম লিডারের তত্ত্বাবধান টুলস।'
-        : 'Real-time communication, task progress tracking, and Team Leader leadership tools.',
+        : 'View project, team, and task information available to your account.',
     },
     {
       icon: BadgeCheck,
-      title: isBengali ? 'রেপুটেশন ও এসক্রো রেকর্ড' : 'Reputation & Escrow History',
+      title: isBengali ? 'রেটিং ও পেমেন্ট রেকর্ড' : 'Ratings & Payment Records',
       desc: isBengali
         ? 'শতভাগ স্বচ্ছ পেমেন্ট হিস্ট্রি, স্পষ্ট কমিশন এবং যাচাইকৃত কাজের রেটিং ব্যবস্থাপনা।'
-        : 'Full payment transparency, commission clarity, and verified work ratings.',
+        : 'Review the payment and rating records shown for your account.',
     },
   ];
 }
@@ -432,7 +420,7 @@ export function getFaqItems(isBengali = false): Array<{
         : 'Is SKAVIA an open freelance marketplace or a managed service platform?',
       a: isBengali
         ? 'স্ক্যাভিয়া কোনো উন্মুক্ত বিজ্ঞাপনী সাইট বা মধ্যস্বত্বভোগী ফ্রিল্যান্স মার্কেটপ্লেস নয়। এটি ৮টি বিশেষায়িত শাখার সমন্বয়ে একক প্রতিষ্ঠান হিসেবে পরিচালিত। ক্লায়েন্টকে নম্বর দিয়ে ছেড়ে না দিয়ে, স্ক্যাভিয়া প্রয়োজন বিশ্লেষণ করে, যাচাইকৃত কর্মী বা টিম লিডারসহ দল পাঠায় এবং কাজের সন্তোষজনক সমাপ্তি পর্যন্ত পূর্ণ দায়িত্ব নেয়।'
-        : 'SKAVIA is a unified solution-oriented service and workforce platform operated by one company through specialized internal branches. Instead of leaving clients alone with unverified profiles, SKAVIA understands the requirement, selects verified workers or forms a coordinated team with a Team Leader, and governs delivery through completion.',
+        : 'SKAVIA provides a service catalog and app workflow for submitting requests, reviewing assignment status, and keeping booking records together. Availability, scope, and terms are confirmed for each booking.',
     },
     {
       q: isBengali
@@ -455,8 +443,8 @@ export function getFaqItems(isBengali = false): Array<{
         ? 'দক্ষ পেশাজীবী ও কারিগররা কীভাবে স্ক্যাভিয়ায় কর্মী হিসেবে যুক্ত হবেন?'
         : 'How can skilled professionals join as a SKAVIA Worker?',
       a: isBengali
-        ? 'অফিসিয়াল স্ক্যাভিয়া অ্যান্ড্রয়েড অ্যাপ ডাউনলোড করুন, গুগল/ফোন নম্বর/ইমেইল দিয়ে অ্যাকাউন্ট তৈরি করে ওয়ার্কার মোডে আপনার জাতীয় পরিচয়পত্র (NID) ও দক্ষতার প্রমাণপত্র জমা দিন। এডমিন ভেরিফিকেশন সম্পন্ন হলেই আপনি কাজ গ্রহণ ও টিম লিডার হওয়ার যোগ্যতা অর্জন করবেন।'
-        : 'Download the official SKAVIA Mobile App, create your mobile account using Google, Phone OTP, or Email, complete identity (NID) and skill verification in Worker Mode, and await administrative verification approval before receiving assignments or Team Leader roles.',
+        ? 'অ্যাপে Worker Mode থাকলে সেখানে চাওয়া পরিচয় ও দক্ষতার তথ্য জমা দিন। SKAVIA-র review ও account status অনুযায়ী assignment পাওয়া যেতে পারে। সরকারি biometric বা NID database verification-এর দাবি করা হচ্ছে না।'
+        : 'If Worker Mode is available in the app, submit the identity and skills information it requests. Assignment eligibility depends on SKAVIA review and the account status shown in the app. This page does not claim government biometric or NID database verification.',
     },
   ];
 }

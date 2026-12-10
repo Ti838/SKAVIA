@@ -15,11 +15,10 @@ import { CinematicStoryModal } from './CinematicStoryModal';
 import { HeroAtmosphere } from './components/HeroAtmosphere';
 import { SakugaButton, SakugaLink } from '@/components/sakuga';
 import type { PublicLiveSnapshot } from '@/server/public/public-live-snapshot';
-import type { PublicServiceDetail } from './services-catalog-data';
+import type { DbBranchRow, PublicServiceDetail } from './services-catalog-data';
 import {
   getBusinessHighlights,
   getIndividualHighlights,
-  getSpecializationBranches,
   type PublicThemeTokens,
   type WorkflowTab,
 } from './public-site-data';
@@ -27,22 +26,13 @@ import {
 export function HeroSection({
   t: theme,
   stats,
+  liveBranches = [],
 }: {
   t: PublicThemeTokens;
   stats?: PublicLiveSnapshot['stats'];
+  liveBranches?: DbBranchRow[];
 }) {
   const [isStoryOpen, setIsStoryOpen] = useState(false);
-
-  const branches = [
-    { code: 'HOME', name: 'SKAVIA Home', href: '/branches/home' },
-    { code: 'TECH', name: 'SKAVIA Technical', href: '/branches/technical' },
-    { code: 'AGRI', name: 'SKAVIA Agriculture', href: '/services-catalog' },
-    { code: 'LOGI', name: 'SKAVIA Logistics', href: '/services-catalog' },
-    { code: 'DIGI', name: 'SKAVIA Digital', href: '/services-catalog' },
-    { code: 'BIZ', name: 'SKAVIA Business', href: '/business' },
-    { code: 'CONS', name: 'SKAVIA Construction', href: '/services-catalog' },
-    { code: 'EVNT', name: 'SKAVIA Events', href: '/services-catalog' },
-  ];
 
   return (
     <section className="relative overflow-hidden pt-8 pb-16 sm:pt-12 sm:pb-24 transition-colors">
@@ -61,9 +51,7 @@ export function HeroSection({
 
         {/* Subtitle */}
         <p className="mt-6 max-w-3xl mx-auto text-base sm:text-lg leading-relaxed text-slate-600 dark:text-slate-300">
-          Say goodbye to unmonitored freelancer directories and broker haggling. 
-          SKAVIA scopes your requirement, dispatches NID-verified specialists with calibrated tools, 
-          and guarantees quality through a mandatory 4-digit arrival OTP handshake and protected escrow.
+          Submit a service request, follow its assignment and arrival status, and keep service and payment records together. Availability and final terms depend on the selected service and approved booking.
         </p>
 
         {/* Action CTAs */}
@@ -99,13 +87,13 @@ export function HeroSection({
         {/* Quick Branch Access Strip */}
         <div className="mt-12 pt-8 border-t border-[var(--border-subtle)]/60 dark:border-white/10 max-w-4xl mx-auto">
           <p className="text-[11px] font-mono uppercase tracking-wider text-neutral-400 dark:text-neutral-500 mb-4 font-semibold">
-            Direct Access to 8 Internal Specialization Branches
+            {liveBranches.length ? 'Active service branches' : 'No active service branches published'}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2">
-            {branches.map((b) => (
+            {liveBranches.map((b) => (
               <Link
-                key={b.code}
-                href={b.href}
+                key={b.branch_id}
+                href="/services-catalog"
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white/70 dark:bg-[var(--bg-surface-subtle)]/70 text-neutral-700 dark:text-neutral-300 hover:text-neutral-950 dark:hover:text-white hover:border-neutral-400 dark:hover:border-neutral-600 transition-all backdrop-blur-xs"
               >
                 <span className="font-mono text-[10px] font-bold text-[var(--brand-primary)] dark:text-[var(--brand-primary)]">
@@ -130,40 +118,38 @@ export function HeroSection({
         <div className="mt-16 pt-8 border-t border-slate-200 dark:border-slate-800/80 grid grid-cols-2 lg:grid-cols-4 gap-6 text-center">
           <div className="space-y-1">
             <p className="font-heading font-extrabold text-2xl sm:text-3xl text-[var(--brand-primary)] dark:text-[var(--brand-primary)]">
-              {stats?.branchesCount ?? 8} Branches
+              {stats?.branchesCount ?? 0} Active Branches
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               {(stats?.servicesCount ?? 0) > 0
                 ? `${stats?.servicesCount} Live Trade Packages`
-                : 'One Accountable Enterprise'}
+                : 'No live services published'}
             </p>
           </div>
           <div className="space-y-1">
             <p className="font-heading font-extrabold text-2xl sm:text-3xl text-teal-600 dark:text-teal-400">
-              4-Digit OTP
+              In-app confirmation
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Physical Arrival Handshake
+              Where supported by the booking flow
             </p>
           </div>
           <div className="space-y-1">
             <p className="font-heading font-extrabold text-2xl sm:text-3xl text-amber-500 dark:text-amber-400">
-              {stats?.workerSharePercent ?? 85}/{stats?.platformFeePercent ?? 15} Escrow
+              {stats?.workerSharePercent ?? 85}/{stats?.platformFeePercent ?? 15} default split
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               {(stats?.completedJobsCount ?? 0) > 0
-                ? `${stats?.completedJobsCount} Completed Jobs Verified`
-                : 'Settlement on Customer Sign-Off'}
+                ? `${stats?.completedJobsCount} completed services recorded`
+                : 'No completed services recorded'}
             </p>
           </div>
           <div className="space-y-1">
             <p className="font-heading font-extrabold text-2xl sm:text-3xl text-indigo-600 dark:text-indigo-400">
-              {(stats?.verifiedSpecialistsCount ?? 0) > 0
-                ? `${stats?.verifiedSpecialistsCount} Verified`
-                : '100% NID'}
+              {stats?.verifiedSpecialistsCount ?? 0} Profile reviews
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Pre-Vetted Skilled Workforce
+              Profiles with a recorded review status
             </p>
           </div>
         </div>
@@ -173,124 +159,64 @@ export function HeroSection({
 }
 
 export function BranchesSection({
-  selectedBranchCode,
-  onSelectBranch,
+  liveBranches = [],
   liveServices = [],
 }: {
-  t: PublicThemeTokens;
-  selectedBranchCode: string;
-  onSelectBranch: (code: string) => void;
+  liveBranches?: DbBranchRow[];
   liveServices?: PublicServiceDetail[];
 }) {
-  const branches = getSpecializationBranches(false);
   const serviceCountByBranch = liveServices.reduce<Record<string, number>>((acc, s) => {
     acc[s.branchCode] = (acc[s.branchCode] ?? 0) + 1;
     return acc;
   }, {});
-  void serviceCountByBranch;
 
   return (
     <section id="branches" className="py-16 sm:py-24 border-t border-b border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-[#070A11] transition-colors scroll-mt-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16">
           <p className="text-xs font-mono-code uppercase tracking-widest text-[var(--brand-primary)] dark:text-[var(--brand-primary)] font-bold mb-3">
-            Internal Specialization Branches
+            Active service branches
           </p>
           <h2 className="font-heading text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-            Eight Specialization Branches. One Unified Company.
+            {liveBranches.length} branches currently published
           </h2>
           <p className="mt-4 text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-            Every trade operates as an internal SKAVIA operational unit with uniform tool standards, 
-            biometric background checks, and single-point corporate accountability.
+            Branch names, descriptions, and service counts below come from the active catalog configured for this site.
           </p>
         </div>
 
-        {/* Bento Grid of 8 Operational Branches */}
+        {/* Live branch catalog */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-          {branches.map((branch) => {
-            const Icon = branch.icon;
-            const isSelected = branch.code === selectedBranchCode;
-            return (
-              <div
-                key={branch.code}
-                onClick={() => onSelectBranch(branch.code)}
-                className={`rounded-3xl border p-6 flex flex-col justify-between transition-all cursor-pointer bg-white dark:bg-[#0B1120] ${
-                  isSelected
-                    ? 'ring-2 ring-blue-500 shadow-xl'
-                    : 'hover:shadow-lg border-slate-200 dark:border-slate-800'
-                }`}
-              >
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div
-                      className="h-11 w-11 rounded-2xl flex items-center justify-center shadow-xs"
-                      style={{
-                        backgroundColor: `${branch.accent}15`,
-                        color: branch.accent,
-                      }}
-                    >
-                      <Icon className="h-6 w-6" />
-                    </div>
-                    <span
-                      className="text-xs font-mono-code font-bold px-2.5 py-1 rounded-full uppercase"
-                      style={{
-                        backgroundColor: `${branch.accent}15`,
-                        color: branch.accent,
-                      }}
-                    >
-                      {branch.code}
-                    </span>
-                  </div>
-
-                  <div>
-                    <h3 className="font-heading font-bold text-lg text-slate-900 dark:text-white">
-                      {branch.name}
-                    </h3>
-                    <p className="text-xs font-medium mt-1 text-slate-500 dark:text-slate-400">
-                      {branch.tagline}
-                    </p>
-                  </div>
-
-                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    {branch.scope}
-                  </p>
+          {liveBranches.length === 0 && (
+            <p className="col-span-full rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-600 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300">
+              No active branches are currently available in the service catalog.
+            </p>
+          )}
+          {liveBranches.map((branch) => (
+            <article key={branch.branch_id} className="rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#0B1120]">
+              <div className="flex items-center justify-between">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-300">
+                  <Building2 className="h-6 w-6" />
                 </div>
-
-                <div className="pt-5 mt-5 border-t border-slate-200 dark:border-slate-800 space-y-2">
-                  <p className="text-[10px] font-mono-code uppercase tracking-wider text-slate-400">
-                    Typical Solutions:
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {branch.examples.map((ex) => (
-                      <span
-                        key={ex}
-                        className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[var(--bg-surface-subtle)] text-slate-700 dark:text-slate-300"
-                      >
-                        <CheckCircle2 className="h-3 w-3 text-teal-500" />
-                        <span>{ex}</span>
-                      </span>
-                    ))}
-                  </div>
-
-                  <div className="pt-2">
-                    <Link
-                      href={
-                        branch.code === 'HOME'
-                          ? '/branches/home'
-                          : branch.code === 'TECH'
-                          ? '/branches/technical'
-                          : '/services-catalog'
-                      }
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brand-primary)] dark:text-[var(--brand-primary)] hover:underline"
-                    >
-                      <span>Explore {branch.code} SOP</span>
-                      <ArrowRight className="h-3 w-3" />
-                    </Link>
-                  </div>
-                </div>
+                <span className="rounded-full bg-slate-100 px-2.5 py-1 font-mono-code text-xs font-bold uppercase text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                  {branch.code}
+                </span>
               </div>
-            );
-          })}
+              <h3 className="mt-4 font-heading text-lg font-bold text-slate-900 dark:text-white">{branch.name}</h3>
+              <p className="mt-2 min-h-10 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                {branch.description || 'No description has been added for this branch.'}
+              </p>
+              <div className="mt-5 border-t border-slate-200 pt-3 dark:border-slate-800">
+                <p className="text-[10px] font-mono-code uppercase tracking-wider text-slate-400">Published services</p>
+                <p className="mt-1 text-sm font-semibold text-slate-800 dark:text-slate-100">
+                  {serviceCountByBranch[branch.code] ?? 0}
+                </p>
+                <Link href="/services-catalog" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[var(--brand-primary)] hover:underline">
+                  Browse services <ArrowRight className="h-3 w-3" />
+                </Link>
+              </div>
+            </article>
+          ))}
         </div>
       </div>
     </section>
@@ -310,33 +236,33 @@ export function WorkflowSection({
       id: 'requirement' as WorkflowTab,
       label: '1. Scoping Engine',
       title: 'Explain Your Requirement Once',
-      desc: 'Submit your requirement in natural language. Our system scopes the exact trade branch, estimates tools, and locks transparent upfront BDT pricing before confirmation.',
+      desc: 'Describe the work and review available service information and price before confirming your request.',
       points: [
         'Zero haggling with unaccountable brokers',
         'Transparent price estimates prior to confirmation',
-        'Automatic selection of correct branch (HOME, TECH, etc.)',
+        'Request is associated with a service branch',
       ],
     },
     {
       id: 'assembly' as WorkflowTab,
-      label: '2. Specialist Dispatch',
-      title: 'Biometric NID Matching & Proximity Routing',
-      desc: 'SKAVIA assigns an authenticated specialist from the specific trade branch. Track their real-time transit with verified photo, NID badge, and ratings.',
+      label: '2. Specialist Assignment',
+      title: 'Profile Review & Specialist Assignment',
+      desc: 'Specialist profiles and submitted information are reviewed through the admin workflow. Assignment and availability depend on the service and branch.',
       points: [
-        'Government biometric NID verified with verified permanent address',
-        'Trade qualification test passed before onboarding',
-        'Live GPS arrival countdown on mobile map',
+        'Review status is recorded on the specialist profile',
+        'Assignment status is shown in the service workflow',
+        'Arrival information is available when provided by the app',
       ],
     },
     {
       id: 'delivery' as WorkflowTab,
-      label: '3. Handshake & Verification',
-      title: '4-Digit Arrival OTP & Ledger Settlement',
-      desc: 'The technician enters your confidential 4-digit arrival OTP upon physical door arrival. Online payments are verified via SSLCommerz and ledger settlement unlocks only after completion verification.',
+      label: '3. Confirmation & Settlement',
+      title: 'Arrival Confirmation & Settlement Records',
+      desc: 'Some booking flows use an in-app confirmation code. Payment state is read from the configured provider and finance records; follow the status shown for your booking.',
       points: [
-        'Guaranteed physical technician presence before timer starts',
-        '85% allocated to specialist balance with zero hidden commission cuts',
-        'Digital receipt and completion record saved in your booking history',
+        'A confirmation event is recorded in the service workflow',
+        'The current default is 15% platform / 85% specialist / 0% broker; an approved rule may change the rate for a new booking',
+        'Payment and completion records are associated with the booking',
       ],
     },
   ];
@@ -351,10 +277,10 @@ export function WorkflowSection({
             End-to-End Operational Lifecycle
           </p>
           <h2 className="font-heading text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-            How SKAVIA Delivers Guaranteed Quality
+            How the SKAVIA service workflow works
           </h2>
           <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-            From natural requirement scoping to physical arrival OTP and server-verified settlement: a transparent four-stage process.
+            Follow the request, assignment, confirmation, and payment information recorded for each booking.
           </p>
         </div>
 
@@ -438,7 +364,7 @@ export function SolutionsSection({ t }: { t: PublicThemeTokens }) {
             </div>
 
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              Instant mobile dispatch for plumbing, AC servicing, electrical wiring, and residential maintenance. Every technician is background-checked and checked in via arrival OTP.
+              Browse the active catalog and submit a service request. Assignment availability, timing, and terms are confirmed for each booking.
             </p>
 
             <ul className="space-y-2.5 text-xs">
@@ -472,13 +398,13 @@ export function SolutionsSection({ t }: { t: PublicThemeTokens }) {
                   B2B &amp; Corporate
                 </span>
                 <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
-                  Commercial Facility Turnkey SLAs
+                  Commercial Service Requests
                 </h3>
               </div>
             </div>
 
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              Multi-branch workforce coordination for corporate offices, retail chains, and institutional buildings. Managed by a dedicated on-site Team Leader with milestone escrow sign-offs.
+              Contact SKAVIA with a commercial project scope. Staffing, locations, milestones, availability, and payment terms must be agreed for each project.
             </p>
 
             <ul className="space-y-2.5 text-xs">
@@ -495,7 +421,7 @@ export function SolutionsSection({ t }: { t: PublicThemeTokens }) {
                 href="/business"
                 className="inline-flex items-center gap-2 text-xs font-bold text-purple-600 dark:text-purple-400 hover:underline"
               >
-                <span>Explore Enterprise Solutions &amp; SLAs</span>
+                <span>Discuss a commercial project</span>
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>

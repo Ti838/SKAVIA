@@ -81,7 +81,7 @@ export function ServiceDetailScreen({ service }: { service: PublicServiceDetail 
                 {/* Feature Highlights */}
                 <div className={`rounded-3xl border p-6 sm:p-8 space-y-4 ${t.railBorder} ${t.cardBg}`}>
                   <h2 className={`text-xl font-bold ${t.textPrimary}`}>
-                    Service Scope &amp; Guaranteed Deliverables
+                    Service information
                   </h2>
 
                   <ul className="space-y-3 text-sm">
@@ -115,15 +115,15 @@ export function ServiceDetailScreen({ service }: { service: PublicServiceDetail 
                   </div>
                 </div>
 
-                {/* Certified Tools & Diagnostics */}
+                {/* Booking and service records */}
                 <div className={`rounded-3xl border p-6 sm:p-8 space-y-4 ${t.railBorder} ${t.cardBg}`}>
                   <div className="flex items-center gap-2 text-xs font-mono-code text-[#3898EC]">
                     <Hammer className="h-4 w-4" />
-                    <span>CERTIFIED INSTRUMENTATION</span>
+                    <span>BOOKING INFORMATION</span>
                   </div>
 
                   <h2 className={`text-xl font-bold ${t.textPrimary}`}>
-                    Standard Trade Equipment
+                    Service records and payment details
                   </h2>
 
                   <div className="flex flex-wrap gap-2 pt-1">
@@ -142,7 +142,7 @@ export function ServiceDetailScreen({ service }: { service: PublicServiceDetail 
                   </div>
                 </div>
 
-                {/* Property Protection */}
+                {/* Service terms */}
                 <div
                   className={`rounded-3xl border p-6 space-y-3 ${
                     t.dark ? 'border-teal-900/30 bg-teal-950/15' : 'border-teal-200 bg-teal-50/50'
@@ -150,10 +150,10 @@ export function ServiceDetailScreen({ service }: { service: PublicServiceDetail 
                 >
                   <div className="flex items-center gap-2 text-teal-600 dark:text-teal-400 font-bold text-sm">
                     <ShieldCheck className="h-4 w-4" />
-                    <span>Comprehensive Property Protection</span>
+                    <span>Before you confirm</span>
                   </div>
                   <p className={`text-xs sm:text-sm leading-relaxed ${t.textSecondary}`}>
-                    {service.safetyGuaranteeEn}
+                    {service.serviceNotesEn}
                   </p>
                 </div>
               </div>
@@ -171,7 +171,7 @@ export function ServiceDetailScreen({ service }: { service: PublicServiceDetail 
                       {service.priceRangeEn}
                     </div>
                     <p className="text-xs text-slate-400 mt-1">
-                      No hidden inspection surcharges
+                      Confirm the final amount and any additional costs before work starts.
                     </p>
                   </div>
 
@@ -181,12 +181,12 @@ export function ServiceDetailScreen({ service }: { service: PublicServiceDetail 
                       <span className={`font-semibold ${t.textPrimary}`}>{service.slaEn}</span>
                     </div>
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-slate-500">Arrival Verification:</span>
-                      <span className="font-semibold text-teal-500">4-Digit Handshake</span>
+                      <span className="text-slate-500">Arrival confirmation:</span>
+                      <span className={`font-semibold ${t.textPrimary}`}>Where supported in the app</span>
                     </div>
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-slate-500">Payment Escrow:</span>
-                      <span className="font-semibold text-blue-500">Post-Delivery Release</span>
+                      <span className="text-slate-500">Payment status:</span>
+                      <span className={`font-semibold ${t.textPrimary}`}>Shown for the booking</span>
                     </div>
                   </div>
 
@@ -201,7 +201,7 @@ export function ServiceDetailScreen({ service }: { service: PublicServiceDetail 
                     </Link>
 
                     <p className="text-[11px] text-center text-slate-400 leading-relaxed">
-                      Use the official SKAVIA Android application for live map arrival tracking and arrival OTP verification.
+                      Use the SKAVIA app to submit a request and follow the status available for your booking.
                     </p>
                   </div>
 

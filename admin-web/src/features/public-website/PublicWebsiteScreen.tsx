@@ -28,7 +28,6 @@ export function PublicWebsiteScreen({
   liveSnapshot?: PublicLiveSnapshot;
 }) {
   const [activeTab, setActiveTab] = useState<WorkflowTab>('requirement');
-  const [selectedBranchCode, setSelectedBranchCode] = useState<string>('HOME');
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const distribution = initialDistribution;
 
@@ -36,11 +35,9 @@ export function PublicWebsiteScreen({
     <PublicPageShell>
       {(t) => (
         <>
-          <HeroSection t={t} stats={liveSnapshot?.stats} />
+          <HeroSection t={t} stats={liveSnapshot?.stats} liveBranches={liveSnapshot?.branches} />
           <BranchesSection
-            t={t}
-            selectedBranchCode={selectedBranchCode}
-            onSelectBranch={setSelectedBranchCode}
+            liveBranches={liveSnapshot?.branches}
             liveServices={liveSnapshot?.services}
           />
           <WorkflowSection t={t} activeTab={activeTab} onSelectTab={setActiveTab} />
@@ -52,7 +49,7 @@ export function PublicWebsiteScreen({
             openFaq={openFaq}
             onToggleFaq={(idx) => setOpenFaq((prev) => (prev === idx ? null : idx))}
             supportEmail={liveSnapshot?.supportEmail}
-            supportHelplineConfigured={liveSnapshot?.supportHelplineConfigured}
+            supportHelpline={liveSnapshot?.supportHelpline}
           />
         </>
       )}

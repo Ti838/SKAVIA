@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { getServerEnvConfig } from '@/server/config/env';
+import { SKAVIA_SUPPORT_PHONE_DISPLAY } from '@/lib/public-contact';
 import {
   mapDbCatalogToPublicServices,
   type DbBranchRow,
@@ -23,8 +24,8 @@ export interface PublicLiveSnapshot {
     platformFeePercent: number;
     workerSharePercent: number;
   };
-  supportEmail: string;
-  supportHelplineConfigured: boolean;
+  supportEmail: string | null;
+  supportHelpline: string;
   fetchedAt: string;
 }
 
@@ -33,8 +34,8 @@ export const FALLBACK_PUBLIC_LIVE_SNAPSHOT: PublicLiveSnapshot = {
   categories: [],
   services: [],
   stats: {
-    branchesCount: 8,
-    categoriesCount: 6,
+    branchesCount: 0,
+    categoriesCount: 0,
     servicesCount: 0,
     totalSpecialistsCount: 0,
     verifiedSpecialistsCount: 0,
@@ -43,16 +44,13 @@ export const FALLBACK_PUBLIC_LIVE_SNAPSHOT: PublicLiveSnapshot = {
     platformFeePercent: 15,
     workerSharePercent: 85,
   },
-  supportEmail: 'timonbiswas33@gmail.com',
-  supportHelplineConfigured: false,
+  supportEmail: null,
+  supportHelpline: SKAVIA_SUPPORT_PHONE_DISPLAY,
   fetchedAt: new Date(0).toISOString(),
 };
 
 export async function getPublicLiveSnapshot(): Promise<PublicLiveSnapshot> {
-  const fallbackSupportEmail =
-    process.env.SKAVIA_SUPPORT_EMAIL?.trim() ||
-    process.env.BREVO_FROM_EMAIL?.trim() ||
-    'timonbiswas33@gmail.com';
+  const configuredSupportEmail = process.env.SKAVIA_SUPPORT_EMAIL?.trim() || null;
 
   let cfg: ReturnType<typeof getServerEnvConfig> | null = null;
   try {
@@ -68,7 +66,7 @@ export async function getPublicLiveSnapshot(): Promise<PublicLiveSnapshot> {
   if (!supabaseUrl || !serviceRoleKey) {
     return {
       ...FALLBACK_PUBLIC_LIVE_SNAPSHOT,
-      supportEmail: fallbackSupportEmail,
+      supportEmail: configuredSupportEmail,
       fetchedAt: new Date().toISOString(),
     };
   }
@@ -144,8 +142,8 @@ export async function getPublicLiveSnapshot(): Promise<PublicLiveSnapshot> {
       categories,
       services: mappedServices,
       stats: {
-        branchesCount: branches.length || 8,
-        categoriesCount: categories.length || 6,
+        branchesCount: branches.length,
+        categoriesCount: categories.length,
         servicesCount: mappedServices.length,
         totalSpecialistsCount: totalWorkersRes.count ?? 0,
         verifiedSpecialistsCount: verifiedWorkersRes.count ?? 0,
@@ -154,14 +152,14 @@ export async function getPublicLiveSnapshot(): Promise<PublicLiveSnapshot> {
         platformFeePercent: normalizedFee,
         workerSharePercent: 100 - normalizedFee,
       },
-      supportEmail: fallbackSupportEmail,
-      supportHelplineConfigured: Boolean(process.env.SKAVIA_SUPPORT_HELPLINE?.trim()),
+      supportEmail: configuredSupportEmail,
+      supportHelpline: SKAVIA_SUPPORT_PHONE_DISPLAY,
       fetchedAt: new Date().toISOString(),
     };
   } catch {
     return {
       ...FALLBACK_PUBLIC_LIVE_SNAPSHOT,
-      supportEmail: fallbackSupportEmail,
+      supportEmail: configuredSupportEmail,
       fetchedAt: new Date().toISOString(),
     };
   }

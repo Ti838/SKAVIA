@@ -176,10 +176,10 @@ export function BusinessSolutionsScreen() {
                   <div className={`rounded-2xl border p-5 space-y-2.5 ${t.railBorder} ${t.surfaceBg}`}>
                     <Clock className="h-6 w-6 text-amber-500" />
                     <h3 className={`font-bold text-sm ${t.textPrimary}`}>
-                      Contractual Response SLAs
+                      Contract response terms
                     </h3>
                     <p className={`text-xs leading-relaxed ${t.textSecondary}`}>
-                      Guaranteed emergency response windows for mission-critical corporate infrastructure.
+                      Any response-time commitment must be agreed in a signed contract before service begins.
                     </p>
                   </div>
                 </div>

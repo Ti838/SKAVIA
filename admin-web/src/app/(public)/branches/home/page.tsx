@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   title: 'SKAVIA Home — Residential Maintenance & Sanitary Engineering | SKAVIA',
   description:
-    'Verified residential plumbing, concealed water leak detection, sanitary diagnostics, electrical short-circuit emergency care, and home carpentry with 4-digit arrival handshake OTP.',
+    'Browse currently published residential repair and maintenance services, review booking details, and contact SKAVIA support.',
 };
 
 export default async function BranchHomePage() {

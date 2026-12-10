@@ -77,10 +77,10 @@ export function DownloadQrCode({
           <div className="space-y-0.5 min-w-0">
             <span className="text-xs font-mono font-bold uppercase tracking-wider text-neutral-900 dark:text-white flex items-center gap-1.5 truncate">
               <QrIcon className="h-3.5 w-3.5 text-[var(--brand-primary)] dark:text-[var(--brand-primary)] shrink-0" />
-              <span>Instant Scan to Phone</span>
+              <span>Scan to download</span>
             </span>
             <p className="text-[11px] text-neutral-500 dark:text-neutral-400 line-clamp-1">
-              Point your camera or Google Lens to install directly on Android.
+              Scan with your camera to open the Android download page.
             </p>
           </div>
         </div>
@@ -129,7 +129,7 @@ export function DownloadQrCode({
           <div className="flex items-center justify-center sm:justify-start gap-1.5">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
             <span className="text-[10.5px] font-mono uppercase tracking-wider text-emerald-600 dark:text-emerald-400 font-bold">
-              Instant Wireless Sideload
+              Direct APK download
             </span>
           </div>
 

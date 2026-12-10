@@ -16,10 +16,10 @@ import {
   MapPin,
   Phone,
   ShieldCheck,
-  Smartphone,
 } from 'lucide-react';
 import { useSakugaToast } from '@/components/sakuga';
 import { formatBytes } from '@/lib/formatters';
+import { SKAVIA_SUPPORT_PHONE_DISPLAY, SKAVIA_SUPPORT_PHONE_TEL } from '@/lib/public-contact';
 import { SmartphoneDeviceMockup } from './SmartphoneDeviceMockup';
 import { DeviceCompatibilityCard } from './components/DeviceCompatibilityCard';
 import { HeroAtmosphere } from './components/HeroAtmosphere';
@@ -61,7 +61,7 @@ export function WorkerAndFeaturesSection({ t }: { t: PublicThemeTokens }) {
             }`}
           >
             <span className={`w-1.5 h-1.5 rounded-full ${t.dark ? 'bg-cyan-400' : 'bg-sky-600'} animate-pulse`} />
-            <span>VERIFIED SKILLED WORKFORCE &middot; 85% DIRECT EARNINGS</span>
+            <span>SKILLED SPECIALISTS &middot; TRANSPARENT SETTLEMENTS</span>
           </div>
 
           <h2 className={`text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight ${t.textPrimary}`}>
@@ -69,7 +69,7 @@ export function WorkerAndFeaturesSection({ t }: { t: PublicThemeTokens }) {
           </h2>
 
           <p className={`text-base sm:text-lg max-w-2xl mx-auto leading-relaxed ${t.textSecondary}`}>
-            SKAVIA treats technicians as valued professionals. On our platform, 85% of every customer booking is credited directly to the verified specialist with transparent 15% platform governance and bank or MFS settlements.
+            SKAVIA records the approved commission rule against each booking. Specialist earnings and payout requests follow the recorded booking terms and finance review.
           </p>
         </div>
 
@@ -98,7 +98,7 @@ export function WorkerAndFeaturesSection({ t }: { t: PublicThemeTokens }) {
               One App. Dual Client &amp; Specialist Modes.
             </h3>
             <p className={`text-xs sm:text-sm leading-relaxed ${t.textSecondary}`}>
-              Zero duplicate applications. Seamlessly toggle between Client booking and Verified Specialist dispatch inside one unified mobile binary.
+              One app can provide client and specialist workflows. Available actions depend on your account role and app release.
             </p>
           </div>
 
@@ -130,7 +130,7 @@ export function WorkerAndFeaturesSection({ t }: { t: PublicThemeTokens }) {
               <ShieldCheck className="h-5 w-5" />
             </div>
             <p className={`text-xs leading-relaxed ${t.textSecondary}`}>
-              Every technician is authenticated via Bangladesh National ID (NID) and certified in their trade specialization by master engineers.
+              Specialist profiles and submitted documents are reviewed through SKAVIA&apos;s admin workflow. Government identity checks or trade certifications are only represented when independently verified and recorded.
             </p>
           </div>
         </div>
@@ -151,31 +151,24 @@ export function DownloadSection({
   const [notesExpanded, setNotesExpanded] = useState(false);
   const { showToast } = useSakugaToast();
 
-  const primaryApkUrl =
-    distribution.android.apkUrl || '/downloads/skavia-latest.apk';
-  const armv7ApkUrl =
-    distribution.android.armv7Url || '/downloads/skavia-armeabi-v7a.apk';
-  const sha256 =
-    distribution.android.sha256Checksum ||
-    '8d3f6c0ebea9d6d4e6667b2142b3811827482cb350001de3c07df3579a2e99fe';
-  const version = distribution.android.version ?? '1.0.6';
+  const isAndroidPublished = Boolean(
+    distribution.android.published && distribution.android.apkUrl
+  );
+  const primaryApkUrl = distribution.android.apkUrl || '';
+  const sha256 = distribution.android.sha256Checksum || '';
+  const version = distribution.android.version ?? 'Pending';
 
   const publishedDateLabel = distribution.android.publishedAt
     ? new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' }).format(
         new Date(distribution.android.publishedAt)
       )
-    : 'Latest Production';
+    : 'Publication date unavailable';
 
   const apkSizeLabel =
     distribution.android.fileSizeBytes && distribution.android.fileSizeBytes > 0
       ? formatBytes(distribution.android.fileSizeBytes, 1)
-      : '45.7 MB';
-  const armv7SizeLabel =
-    distribution.android.armv7SizeBytes && distribution.android.armv7SizeBytes > 0
-      ? formatBytes(distribution.android.armv7SizeBytes, 1)
-      : '23.8 MB';
-
-  const telemetry = useDeviceDetection();
+      : 'Size unavailable';
+  const telemetry = useDeviceDetection(distribution.android.minSdkVersion ?? null);
 
   const handleCopySha = async () => {
     try {
@@ -207,13 +200,13 @@ export function DownloadSection({
               t.dark ? 'bg-cyan-400' : 'bg-sky-600'
             } animate-pulse`}
           />
-          <span>OFFICIAL ANDROID PRODUCTION RELEASE</span>
+          <span>{isAndroidPublished ? 'CURRENT ANDROID RELEASE' : 'ANDROID RELEASE STATUS'}</span>
         </div>
         <h2 className={`text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight ${t.textPrimary}`}>
           Download SKAVIA for Android
         </h2>
         <p className={`text-base sm:text-lg max-w-xl mx-auto leading-relaxed ${t.textSecondary}`}>
-          Instant client bookings, live technician dispatch, and cryptographic OTP handoff &mdash; built for high-accountability workforce operations.
+          Browse available services, submit a request, and follow the booking information shown in the app. Availability depends on current operations.
         </p>
       </div>
 
@@ -238,66 +231,41 @@ export function DownloadSection({
                         : 'bg-emerald-50 text-emerald-700 border border-emerald-300'
                     }`}
                   >
-                    v{version} (Production)
+                    {isAndroidPublished ? `v${version}` : 'No release listed'}
                   </span>
                   <span suppressHydrationWarning className={`text-xs ${t.textMuted}`}>
                     {publishedDateLabel}
                   </span>
                 </div>
                 <span className="text-xs font-mono-code px-2.5 py-0.5 rounded-full border border-blue-500/20 bg-blue-500/5 text-[#3898EC]">
-                  Lightweight {apkSizeLabel}
+                  APK size: {apkSizeLabel}
                 </span>
               </div>
 
               <p className={`text-sm leading-relaxed ${t.textSecondary}`}>
-                Download the official SKAVIA client and worker companion app for Android. 
-                No third-party app stores or intermediary brokers required.
+                Review the published build and its release details before installing. Android decides whether the APK is compatible with your device.
               </p>
 
               {/* Primary Download Button with Auto-Recommendation Highlighting */}
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
-                {/* ARM64 Primary Option */}
+                {/* Current Android APK */}
                 <div className="relative flex-1">
-                  {telemetry.isLoaded && telemetry.recommendedApk === 'arm64' && (
-                    <span className="absolute -top-3 left-4 z-10 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-400 text-slate-950 shadow-md flex items-center gap-1 animate-pulse">
-                      <span>★</span>
-                      <span>Recommended for your phone</span>
-                    </span>
+                  {isAndroidPublished ? (
+                    <a
+                      href={primaryApkUrl}
+                      download={distribution.android.fileName || 'skavia-latest.apk'}
+                      className="w-full inline-flex items-center justify-center gap-2.5 px-6 py-4 rounded-2xl bg-gradient-to-r from-[#003399] to-[#1D4ED8] hover:from-[#002266] hover:to-[#1e40af] text-white font-semibold text-sm shadow-xl shadow-blue-900/30 transition-all text-center hover:scale-[1.01]"
+                    >
+                      <Download className="h-4 w-4 shrink-0" />
+                      <span>Download Android APK ({apkSizeLabel})</span>
+                    </a>
+                  ) : (
+                    <p className={`rounded-2xl border p-4 text-sm ${t.railBorder} ${t.textSecondary}`}>
+                      No Android release is currently listed for download.
+                    </p>
                   )}
-                  <a
-                    href={primaryApkUrl}
-                    download="skavia-latest.apk"
-                    className={`w-full inline-flex items-center justify-center gap-2.5 px-6 py-4 rounded-2xl bg-gradient-to-r from-[#003399] to-[#1D4ED8] hover:from-[#002266] hover:to-[#1e40af] text-white font-semibold text-sm shadow-xl shadow-blue-900/30 transition-all text-center hover:scale-[1.01] ${
-                      telemetry.isLoaded && telemetry.recommendedApk === 'arm64'
-                        ? 'ring-2 ring-amber-400/80 shadow-amber-400/10'
-                        : ''
-                    }`}
-                  >
-                    <Download className="h-4 w-4 shrink-0" />
-                    <span>Download Official Production APK ({apkSizeLabel})</span>
-                  </a>
                 </div>
 
-                {/* ARMv7 32-bit Legacy Option */}
-                <div className="relative">
-                  {telemetry.isLoaded && telemetry.recommendedApk === 'armv7' && (
-                    <span className="absolute -top-3 left-3 z-10 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-400 text-slate-950 shadow-md flex items-center gap-1 animate-pulse">
-                      <span>★</span>
-                      <span>Recommended for your phone</span>
-                    </span>
-                  )}
-                  <a
-                    href={armv7ApkUrl}
-                    download="skavia-armeabi-v7a.apk"
-                    className={`inline-flex items-center justify-center gap-2 px-4 py-4 rounded-2xl border text-xs font-semibold transition-all text-center hover:scale-[1.01] ${
-                      telemetry.isLoaded && telemetry.recommendedApk === 'armv7'
-                        ? 'border-amber-400 text-amber-300 ring-2 ring-amber-400/60 bg-amber-500/10'
-                        : `${t.railBorder} ${t.surfaceBg} ${t.textSecondary} hover:${t.textPrimary}`
-                    }`}
-                  >
-                    <span>ARMv7 32-bit Legacy ({armv7SizeLabel})</span>
-                  </a>
-                </div>
               </div>
 
               {/* Security Trust Badges */}
@@ -305,11 +273,15 @@ export function DownloadSection({
                 <div className="flex items-center gap-1.5 text-emerald-500">
                   <ShieldCheck className="h-4 w-4" />
                   <span className="font-semibold">
-                    SHA-256 Checksum Integrity Verified
+                    {sha256 ? 'SHA-256 checksum available' : 'Checksum unavailable for this release'}
                   </span>
                 </div>
                 <span className={t.textMuted}>&bull;</span>
-                <span className={t.textMuted}>Android 7.0 (Nougat) to 15/16 Ready</span>
+                <span className={t.textMuted}>
+                  {distribution.android.minSdkVersion
+                    ? `Minimum Android API ${distribution.android.minSdkVersion}`
+                    : 'Android compatibility depends on this build'}
+                </span>
               </div>
 
               {/* SHA-256 Checksum Accordion */}
@@ -320,7 +292,7 @@ export function DownloadSection({
                     onClick={() => setShaExpanded(!shaExpanded)}
                     className={`flex items-center gap-1.5 text-xs font-mono-code ${t.textSecondary} hover:${t.textPrimary}`}
                   >
-                    <span>SHA-256 Checksum Verification</span>
+                    <span>APK file SHA-256</span>
                     <ChevronDown
                       className={`h-3.5 w-3.5 transition-transform ${shaExpanded ? 'rotate-180' : ''}`}
                     />
@@ -329,6 +301,7 @@ export function DownloadSection({
                   <button
                     type="button"
                     onClick={handleCopySha}
+                    disabled={!sha256}
                     className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-mono-code transition-all ${
                       copiedSha
                         ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
@@ -349,7 +322,7 @@ export function DownloadSection({
                   </button>
                 </div>
 
-                {shaExpanded && (
+                {shaExpanded && sha256 && (
                   <div className={`p-3 rounded-lg border font-mono-code text-[11px] break-all select-all ${t.railBorder} ${t.surfaceBg} text-[#15E7CA]`}>
                     {sha256}
                   </div>
@@ -370,7 +343,7 @@ export function DownloadSection({
                   {notesExpanded && (
                     <p className={`mt-2 whitespace-pre-wrap leading-relaxed text-xs p-3 rounded-lg border ${t.railBorder} ${t.surfaceBg} ${t.textSecondary}`}>
                       {distribution.android.releaseNotes ??
-                        `SKAVIA v${version} official production release (${apkSizeLabel}). Signed APK with dual Client & Worker modes, live geolocation dispatch, 4-digit arrival OTP, and protected escrow settlement.`}
+                        `SKAVIA Android release v${version} (${apkSizeLabel}). Review the features and release details in the installed app.`}
                     </p>
                   )}
                 </div>
@@ -383,11 +356,11 @@ export function DownloadSection({
                 <div className="flex items-center gap-2 mb-1.5">
                   <MapPin className="h-4 w-4 text-[#3898EC]" />
                   <p className={`text-xs font-bold ${t.textPrimary}`}>
-                    Haversine Dispatch
+                    Location-aware assignment
                   </p>
                 </div>
                 <p className={`text-[11px] leading-relaxed ${t.textSecondary}`}>
-                  Matches verified specialists by physical proximity.
+                  Service location may be used where assignment features are enabled.
                 </p>
               </div>
 
@@ -395,11 +368,11 @@ export function DownloadSection({
                 <div className="flex items-center gap-2 mb-1.5">
                   <KeyRound className="h-4 w-4 text-[#15E7CA]" />
                   <p className={`text-xs font-bold ${t.textPrimary}`}>
-                    4-Digit Arrival OTP
+                    In-app confirmation (when used)
                   </p>
                 </div>
                 <p className={`text-[11px] leading-relaxed ${t.textSecondary}`}>
-                  Zero billable time begins before doorstep handshake.
+                  A code records a workflow step; it does not independently prove presence or service quality.
                 </p>
               </div>
 
@@ -407,11 +380,11 @@ export function DownloadSection({
                 <div className="flex items-center gap-2 mb-1.5">
                   <BadgeCheck className="h-4 w-4 text-emerald-400" />
                   <p className={`text-xs font-bold ${t.textPrimary}`}>
-                    Escrow Settlement
+                    Payment &amp; settlement
                   </p>
                 </div>
                 <p className={`text-[11px] leading-relaxed ${t.textSecondary}`}>
-                  Guaranteed fund release upon customer sign-off.
+                  Payment and settlement status follows the configured provider and recorded finance workflow.
                 </p>
               </div>
             </div>
@@ -431,14 +404,14 @@ export function FaqAndContactSection({
   t,
   openFaq,
   onToggleFaq,
-  supportEmail = 'timonbiswas33@gmail.com',
-  supportHelplineConfigured = false,
+  supportEmail = null,
+  supportHelpline = SKAVIA_SUPPORT_PHONE_DISPLAY,
 }: {
   t: PublicThemeTokens;
   openFaq: number | null;
   onToggleFaq: (idx: number) => void;
-  supportEmail?: string;
-  supportHelplineConfigured?: boolean;
+  supportEmail?: string | null;
+  supportHelpline?: string;
 }) {
   const faqItems = getFaqItems(false);
 
@@ -463,7 +436,7 @@ export function FaqAndContactSection({
           </h2>
 
           <p className={`text-base sm:text-lg max-w-2xl mx-auto leading-relaxed ${t.textSecondary}`}>
-            Clear operational answers on SKAVIA&apos;s managed branch model, verification standards, and operational command protocols.
+            Answers about service requests, booking confirmations, payment records, and support.
           </p>
         </div>
 
@@ -509,43 +482,39 @@ export function FaqAndContactSection({
             })}
           </div>
 
-          {/* Dhaka HQ Operations Desk Card (5 cols) */}
+          {/* Support contact card (5 cols) */}
           <div id="contact" className="lg:col-span-5 scroll-mt-20">
             <div className={`rounded-3xl border p-6 sm:p-8 space-y-6 ${t.railBorder} ${t.cardBg} backdrop-blur-md shadow-xl`}>
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <div className={`inline-flex items-center gap-2 text-xs font-mono-code uppercase tracking-wider font-semibold ${t.dark ? 'text-[#15E7CA]' : 'text-teal-700'}`}>
                   <Hammer className="h-4 w-4" />
-                  <span>Central Operations Command</span>
+                  <span>SKAVIA support</span>
                 </div>
-                <span className="flex items-center gap-1.5 text-[11px] font-mono-code px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  <span>Operations Active</span>
-                </span>
               </div>
 
               <div className="space-y-2">
                 <h3 className={`text-xl sm:text-2xl font-bold ${t.textPrimary}`}>
-                  Enterprise SLAs &amp; Priority Dispatch
+                  Support and service inquiries
                 </h3>
                 <p className={`text-xs sm:text-sm leading-relaxed ${t.textSecondary}`}>
-                  Direct line to the SKAVIA Operations Command Center for commercial facility contracts, retail rollouts, and critical technical assistance.
+                  Call the published support number or submit an inquiry through the website. Response times depend on operating capacity.
                 </p>
               </div>
 
               <div className="space-y-3 pt-2 text-xs">
-                <div className={`flex items-start gap-3.5 rounded-2xl border p-4 ${t.railBorder} ${t.surfaceBg}`}>
-                  <div className="p-2 rounded-xl bg-blue-500/10 text-[#3898EC] shrink-0">
-                    <Mail className="h-4 w-4" />
+                {supportEmail && (
+                  <div className={`flex items-start gap-3.5 rounded-2xl border p-4 ${t.railBorder} ${t.surfaceBg}`}>
+                    <div className="p-2 rounded-xl bg-blue-500/10 text-[#3898EC] shrink-0">
+                      <Mail className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <p className={`font-semibold ${t.textPrimary}`}>Support email</p>
+                      <a href={`mailto:${supportEmail}`} className="text-slate-500 dark:text-slate-400 font-mono-code text-[11px] mt-0.5 hover:underline">
+                        {supportEmail}
+                      </a>
+                    </div>
                   </div>
-                  <div>
-                    <p className={`font-semibold ${t.textPrimary}`}>
-                      Official Operations Desk
-                    </p>
-                    <p className="text-slate-500 dark:text-slate-400 font-mono-code text-[11px] mt-0.5">
-                      {supportEmail}
-                    </p>
-                  </div>
-                </div>
+                )}
 
                 <div className={`flex items-start gap-3.5 rounded-2xl border p-4 ${t.railBorder} ${t.surfaceBg}`}>
                   <div className="p-2 rounded-xl bg-teal-500/10 text-teal-400 shrink-0">
@@ -555,36 +524,21 @@ export function FaqAndContactSection({
                     <p className={`font-semibold ${t.textPrimary}`}>
                       Support Escalation Channel
                     </p>
-                    <p className="text-slate-500 dark:text-slate-400 font-mono-code text-[11px] mt-0.5">
-                      {supportHelplineConfigured
-                        ? 'Direct hotline & in-app support tickets'
-                        : 'In-app support ticket & email desk'}
-                    </p>
+                    <a href={`tel:${SKAVIA_SUPPORT_PHONE_TEL}`} className="text-slate-500 dark:text-slate-400 font-mono-code text-[11px] mt-0.5 hover:underline">
+                      {supportHelpline}
+                    </a>
                   </div>
                 </div>
 
-                <div className={`flex items-start gap-3.5 rounded-2xl border p-4 ${t.railBorder} ${t.surfaceBg}`}>
-                  <div className="p-2 rounded-xl bg-amber-500/10 text-amber-400 shrink-0">
-                    <MapPin className="h-4 w-4" />
-                  </div>
-                  <div>
-                    <p className={`font-semibold ${t.textPrimary}`}>
-                      Operations Hub
-                    </p>
-                    <p className={`text-[11px] mt-0.5 ${t.textSecondary}`}>
-                      Dhaka, Bangladesh
-                    </p>
-                  </div>
-                </div>
               </div>
 
               <div className="pt-2">
                 <Link
-                  href="/download"
+                  href="/contact"
                   className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold transition-all text-slate-800 dark:text-slate-200"
                 >
-                  <Smartphone className="h-4 w-4 text-[#3898EC]" />
-                  <span>Get Mobile App to Book &amp; Track</span>
+                  <Phone className="h-4 w-4 text-[#3898EC]" />
+                  <span>Send an online inquiry</span>
                   <ArrowRight className="h-3.5 w-3.5 text-[#3898EC]" />
                 </Link>
               </div>

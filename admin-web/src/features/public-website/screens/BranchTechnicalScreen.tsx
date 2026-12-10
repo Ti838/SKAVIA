@@ -77,7 +77,7 @@ export function BranchTechnicalScreen({
                     Measured Diagnostics Over Guesswork
                   </h2>
                   <p className={`text-sm sm:text-base leading-relaxed ${t.textSecondary}`}>
-                    Eliminating trial-and-error diagnostics. Our Level-3 certified technicians utilize calibrated instrumentation for precise troubleshooting before replacing parts.
+                    Diagnostic steps and tools vary by technician and job. Confirm the proposed scope, materials, and price before work begins.
                   </p>
                 </div>
 
@@ -88,27 +88,27 @@ export function BranchTechnicalScreen({
                       1,000V Insulated Safety
                     </h3>
                     <p className={`text-xs leading-relaxed ${t.textSecondary}`}>
-                      VDE-certified hand tools preventing accidental phase-to-ground arcing and electric shock.
+                      Ask the assigned technician about the tools and safety precautions planned for your specific job.
                     </p>
                   </div>
 
                   <div className={`rounded-2xl border p-5 space-y-2.5 ${t.railBorder} ${t.surfaceBg}`}>
                     <Clock className="h-6 w-6 text-teal-400" />
                     <h3 className={`font-bold text-sm ${t.textPrimary}`}>
-                      45-Minute Emergency SLA
+                      Availability depends on service area
                     </h3>
                     <p className={`text-xs leading-relaxed ${t.textSecondary}`}>
-                      Rapid emergency response across all operational Dhaka sectors for short circuits and leaks.
+                      Contact SKAVIA to confirm whether a technician is available for your location and requested time.
                     </p>
                   </div>
 
                   <div className={`rounded-2xl border p-5 space-y-2.5 ${t.railBorder} ${t.surfaceBg}`}>
                     <Cpu className="h-6 w-6 text-purple-400" />
                     <h3 className={`font-bold text-sm ${t.textPrimary}`}>
-                      Virgin Certified Consumables
+                      Materials agreed before work
                     </h3>
                     <p className={`text-xs leading-relaxed ${t.textSecondary}`}>
-                      Only factory-sealed virgin refrigerant and pure electrolytic copper cabling installed.
+                      Confirm material specifications and costs with the technician before installation.
                     </p>
                   </div>
                 </div>

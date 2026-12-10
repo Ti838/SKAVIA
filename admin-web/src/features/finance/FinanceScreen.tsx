@@ -19,7 +19,7 @@ export default function FinancePage() {
   >('PAYOUT_APPROVAL');
   const [entityId, setEntityId] = useState('');
   const [amount, setAmount] = useState('');
-  const [feePercent, setFeePercent] = useState('0.15');
+  const [feePercent, setFeePercent] = useState('15');
   const [reason, setReason] = useState('');
   const [checkerNotes, setCheckerNotes] = useState('');
   const [payoutRefById, setPayoutRefById] = useState<Record<string, string>>({});
@@ -38,6 +38,7 @@ export default function FinancePage() {
     session.effectivePermissions.includes('commission.manage');
   const canRequestRefund = session.effectivePermissions.includes('payment.refund.request');
   const canApproveRefund = session.effectivePermissions.includes('payment.refund.approve');
+  const commissionScopeReady = !session.branchScoped || Boolean(selectedBranchId);
 
   const loadFinance = useCallback(async () => {
     setLoading(true);
@@ -67,11 +68,14 @@ export default function FinancePage() {
         method: 'POST',
         body: JSON.stringify({
           actionType,
-          entityId: entityId.trim(),
+          entityId:
+            actionType === 'COMMISSION_CHANGE'
+              ? 'commission-rule-change'
+              : entityId.trim(),
           reason: reason.trim(),
           idempotencyKey: `req-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
           amount: actionType !== 'COMMISSION_CHANGE' && amount ? Number(amount) : undefined,
-          feePercent: actionType === 'COMMISSION_CHANGE' ? Number(feePercent) : undefined,
+          feePercent: actionType === 'COMMISSION_CHANGE' ? Number(feePercent) / 100 : undefined,
           branchId: selectedBranchId || null,
         }),
       });
@@ -367,40 +371,43 @@ export default function FinancePage() {
                   className="w-full rounded-lg border px-3 py-2 text-sm"
                   style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-subtle)' }}
                 >
-                  <option value="PAYOUT_APPROVAL">Specialist Payout Request</option>
-                  <option value="REFUND_APPROVAL">Customer Refund Request</option>
-                  <option value="COMMISSION_CHANGE">Platform Commission Rule Change</option>
+                  <option value="PAYOUT_APPROVAL" disabled={!session.effectivePermissions.includes('payout.request')}>Specialist Payout Request</option>
+                  <option value="REFUND_APPROVAL" disabled={!canRequestRefund}>Customer Refund Request</option>
+                  <option value="COMMISSION_CHANGE" disabled={!session.effectivePermissions.includes('commission.manage')}>Platform Commission Rule Change</option>
                 </select>
 
-                <input
-                  type="text"
-                  required
-                  value={entityId}
-                  onChange={(e) => setEntityId(e.target.value)}
-                  placeholder={
-                    actionType === 'PAYOUT_APPROVAL'
-                      ? 'Payout UUID'
-                      : actionType === 'REFUND_APPROVAL'
-                        ? 'Payment or Refund UUID'
-                        : 'Commission Rule / Scope ID'
-                  }
-                  className="w-full rounded-lg border px-3 py-2 text-sm font-mono-code"
-                  style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-subtle)' }}
-                />
-
-                {actionType === 'COMMISSION_CHANGE' ? (
+                {actionType !== 'COMMISSION_CHANGE' && (
                   <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    max="0.5"
+                    type="text"
                     required
-                    value={feePercent}
-                    onChange={(e) => setFeePercent(e.target.value)}
-                    placeholder="Fee decimal (e.g. 0.15 for 15%)"
-                    className="w-full rounded-lg border px-3 py-2 text-sm"
+                    value={entityId}
+                    onChange={(e) => setEntityId(e.target.value)}
+                    placeholder={actionType === 'PAYOUT_APPROVAL' ? 'Payout UUID' : 'Payment or Refund UUID'}
+                    className="w-full rounded-lg border px-3 py-2 text-sm font-mono-code"
                     style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-subtle)' }}
                   />
+                )}
+
+                {actionType === 'COMMISSION_CHANGE' ? (
+                  <div className="space-y-2">
+                    <label className="block text-xs font-medium" htmlFor="commission-fee-percent">Platform fee (%)</label>
+                    <input
+                      id="commission-fee-percent"
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      max="50"
+                      required
+                      value={feePercent}
+                      onChange={(e) => setFeePercent(e.target.value)}
+                      placeholder="15"
+                      className="w-full rounded-lg border px-3 py-2 text-sm"
+                      style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-subtle)' }}
+                    />
+                    <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                      Scope: {selectedBranchId ? 'selected branch' : session.branchScoped ? 'select an assigned branch' : 'global platform default'}. Specialist share is the remaining percentage. New rules require a second admin; existing booking rates stay as recorded.
+                    </p>
+                  </div>
                 ) : (
                   <input
                     type="number"
@@ -427,11 +434,13 @@ export default function FinancePage() {
 
                 <button
                   type="submit"
-                  disabled={submitting}
+                  disabled={submitting || (actionType === 'COMMISSION_CHANGE' && !commissionScopeReady)}
                   className="w-full rounded-lg px-4 py-2 text-xs font-semibold text-white"
                   style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
                 >
-                  Submit For Second-Admin Approval
+                  {actionType === 'COMMISSION_CHANGE' && !commissionScopeReady
+                    ? 'Select an assigned branch first'
+                    : 'Submit For Second-Admin Approval'}
                 </button>
               </form>
             )}
