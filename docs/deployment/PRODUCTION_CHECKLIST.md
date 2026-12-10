@@ -7,7 +7,7 @@ Use this as a controlled release record. Every gate must have an evidence link, 
 | Legal entity and product identity | Registered entity, domains, verified support contacts and publishing rights | Founder + counsel | Open |
 | Android identity | Match source application ID to existing Play listing and signing lineage | Release owner | Open |
 | iOS identity | Bundle ID, Apple Developer team, signing and App Store Connect ownership | Release owner | Open |
-| Production hosting | Vercel `admin-web` project and `https://skavia-bd.vercel.app` alias exist; changes in this checkout still need a reviewed deploy, health check and rollback record | Platform owner | Open |
+| Production hosting | Commit `8b84a29` is deployed to Vercel production; `https://skavia-bd.vercel.app` returns 200. Authenticated workflow smoke and rollback drill remain | Platform owner | Deployed; smoke/rollback open |
 | Production secrets | Secret-name inventory, provider access list and rotation date; no values in repo | Security owner | Open |
 | Supabase schema | Migrations `20261205000022`–`20261205000025` applied and schema/RPC smoke check passed; PITR and managed backup are off, no export was made, and no restore drill is recorded | Backend owner | Applied; recovery evidence open |
 | Edge Functions | Five changed functions deployed with configured auth mode; record source/version mapping, run production smoke checks and document rollback | Backend owner | Deployed; smoke evidence open |
@@ -16,7 +16,8 @@ Use this as a controlled release record. Every gate must have an evidence link, 
 | Payment provider | Merchant approval, sandbox evidence, verified callbacks and reconciliation runbook | Finance + payment owner | Open |
 | PCI validation | Acquirer-assigned scope and completed SAQ/AOC, ROC/AOC or required validation | Finance + security owner | Open |
 | Refund ledger | Full/partial 15% / 85% / 0% calculations, idempotency, recoverable balance and verified-earning offset | Finance + backend owner | Open |
-| Mobile builds | Flutter analysis and 230 tests pass; signed Android `1.0.7+8` APK built locally with matching existing signing certificate. Device smoke and release record remain | Mobile owner | Open |
+| Mobile builds | Flutter analysis and 230 tests pass; CI GitHub Release `v1.0.7+8` APK verified against the existing signing certificate | Mobile owner | CI artifact verified; device smoke open |
+| App distribution | GitHub APK `v1.0.7+8` is ready; public distribution API still serves `1.0.6+7` until Super Admin reviews and publishes the release | Release owner | Pending Super Admin publish |
 | Android store | Target API, privacy/data safety, content rating, account deletion/support URLs and review acceptance | Release owner | Open |
 | iOS store | Xcode archive, TestFlight matrix, privacy declarations and review acceptance | Release owner | Open |
 | App Lock | Biometric/device PIN fallback, timeouts, cancel/retry and resume behavior on real devices | Mobile owner | Open |

@@ -12,10 +12,10 @@ SKAVIA has a Flutter client, a Next.js portal, Supabase migration/function sourc
 
 | Surface | Evidence in repository | Status |
 |---|---|---|
-| Web portal | Next.js app; Vercel project `admin-web` links `Ti838/SKAVIA`, root `admin-web`, production branch `main` | Current workspace changes are not pushed/deployed; successful production build/checks pass locally |
+| Web portal | Next.js app; commit `8b84a29` is deployed to Vercel `admin-web` on production branch `main`; production domain and distribution API return 200 | Web deployment ready; authenticated flows and rollback drill remain |
 | Backend | Supabase config, 25 local migrations, Edge Function source | Migrations 22–25 applied; five changed functions deployed; no backup/restore evidence |
 | Android | Flutter source, target SDK 36, Android release workflow | Signed `1.0.7+8` build, analysis and 230 Flutter tests pass; device checks pending |
-| Android distribution | Workflow builds signed APK and creates a GitHub Release on manual dispatch or matching version tag | Does not upload to Google Play |
+| Android distribution | GitHub workflow succeeded and published verified `v1.0.7+8` APK with signing continuity | Super Admin in-app publication remains pending; no Play upload |
 | iOS | Flutter iOS project | No release workflow or signing evidence found |
 | Payments | SSLCommerz integration source and 15% / 85% / 0% model | Merchant, acquirer, PCI, refunds and payout evidence missing |
 | Certification | No certificate or external audit report found in checked repository | Do not claim certification or compliance |
@@ -24,7 +24,7 @@ SKAVIA has a Flutter client, a Next.js portal, Supabase migration/function sourc
 
 The checked-in Android workflow runs on manual dispatch or a pushed version tag matching v*.*.*. It builds and signs an APK and creates a GitHub Release. It does not deploy the web app, apply Supabase migrations, deploy Edge Functions, publish to Google Play, or build/publish iOS.
 
-Vercel project inspection confirms the GitHub repository and production branch `main`; this source revision has not yet been pushed or shown as a successful production deployment. An in-app release check is separate from an app-store release. The Super Admin release action does not apply database migrations or deploy the website.
+Vercel is linked to GitHub `main`; commit `8b84a29` is deployed and the production domain responds. GitHub Actions run `48601797774` created the signed `v1.0.7+8` APK. The public distribution API still reports `1.0.6+7` until an authorized Super Admin reviews and publishes the new release. That action does not apply database migrations or deploy the website.
 
 ## Production gates
 
@@ -47,6 +47,6 @@ This checkout now contains a light-mode product walkthrough with the exact repos
 
 Flutter resolved `local_auth` and built the Android release after running with the Windows permission needed for the SDK lock file and disabling Kotlin incremental compilation to avoid a cross-drive cache issue. Gradle/AGP/Kotlin compatibility upgrade warnings remain for a future Flutter upgrade.
 
-Five Edge Functions and migrations 22–25 are live. The source changes remain local and unpushed; Vercel production still has the prior source, and the GitHub APK workflow has not yet run. The checked-in public APK remains `1.0.6+7`.
+Five Edge Functions, migrations 22–25, and web commit `8b84a29` are live. GitHub release `v1.0.7+8` is built and verified, but the public app-update API still serves `1.0.6+7` until Super Admin publication. No production database backup was created; restore capability remains unverified.
 
 See the [evidence register](PRODUCTION_EVIDENCE_REGISTER.md), [security and compliance matrix](SECURITY_AND_COMPLIANCE_MATRIX.md), [release checklist](../deployment/PRODUCTION_CHECKLIST.md), and [deployment workflow diagram](../diagrams/production-release-and-control-evidence.mmd).

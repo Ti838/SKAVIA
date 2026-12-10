@@ -2,7 +2,7 @@
 
 **Review date:** 2026-12-09
 **Scope:** Local source and documentation review for the legal/identity/security/governance, full-system, and web/mobile unified-experience requirements.
-**Boundary:** Initial findings came from a read-only local audit. Follow-up work changed local product source, applied Supabase migrations `20261205000022`–`20261205000025`, and deployed five Edge Functions. Only aggregate production table counts were queried; no database export or individual records were retrieved. GitHub source and Vercel production deployments remain pending. No legal approval or security certification is claimed.
+**Boundary:** Initial findings came from a read-only local audit. Follow-up work applied Supabase migrations `20261205000022`–`20261205000025`, deployed five Edge Functions, pushed commit `8b84a29`, deployed Vercel production, and published verified Android release `v1.0.7+8` to GitHub. Only aggregate production table counts were queried; no database export or individual records were retrieved. Super Admin app-release publication, backup/restore evidence, device tests, legal approval, and independent security certification remain open.
 
 ## Executive assessment
 
