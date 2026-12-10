@@ -13,9 +13,10 @@ const videoPath = path.join(outputDir, 'skavia-how-it-works.mp4');
 const posterPath = path.join(outputDir, 'skavia-how-it-works-poster.jpg');
 const captionsPath = path.join(outputDir, 'skavia-how-it-works.vtt');
 const frameRate = 24;
-const sceneDurations = [5, 6, 6, 6, 12, 5];
+const sceneDurations = [5.32, 5.2, 4.16, 4.26, 8.64, 6.42];
 const durationSeconds = sceneDurations.reduce((total, seconds) => total + seconds, 0);
 const frameCount = frameRate * durationSeconds;
+const voiceoverPath = path.join(scriptDir, 'assets', 'skavia-how-it-works-voiceover.mp3');
 const voiceoverLines = [
   'Welcome to SKAVIA. This is an illustrative walkthrough of the service workflow.',
   'Choose a catalog service, describe the work, and review your request before sending.',
@@ -29,6 +30,24 @@ if (voiceoverLines.length !== sceneDurations.length) {
   throw new Error('Each scene must have one matching narration line.');
 }
 
+const captionTimings = [
+  [0.16, 5.28],
+  [5.36, 10.48],
+  [10.56, 14.64],
+  [14.72, 18.8],
+  [19.08, 27.52],
+  [27.64, 31.12],
+];
+
+function formatVttTime(seconds) {
+  const totalMilliseconds = Math.round(seconds * 1000);
+  const hours = Math.floor(totalMilliseconds / 3_600_000);
+  const minutes = Math.floor((totalMilliseconds % 3_600_000) / 60_000);
+  const wholeSeconds = Math.floor((totalMilliseconds % 60_000) / 1000);
+  const milliseconds = totalMilliseconds % 1000;
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(wholeSeconds).padStart(2, '0')}.${String(milliseconds).padStart(3, '0')}`;
+}
+
 function runFfmpeg(args, label) {
   const result = spawnSync('ffmpeg', args, { stdio: 'inherit', windowsHide: true });
   if (result.status !== 0) throw new Error(`${label} failed with status ${result.status}.`);
@@ -37,9 +56,6 @@ function runFfmpeg(args, label) {
 const tempDir = await mkdtemp(path.join(os.tmpdir(), 'skavia-product-demo-'));
 const framesDir = path.join(tempDir, 'frames');
 const silentVideoPath = path.join(tempDir, 'skavia-silent.mp4');
-const narrationPaths = voiceoverLines.map((_, index) =>
-  path.join(tempDir, `voiceover-${index + 1}.wav`),
-);
 await mkdir(framesDir, { recursive: true });
 let browser;
 
@@ -62,30 +78,16 @@ try {
   }
   await browser.close();
   browser = undefined;
-
-  for (let index = 0; index < voiceoverLines.length; index += 1) {
-    const line = voiceoverLines[index];
-    if (/[':]/.test(line)) throw new Error('Narration text must not contain filter delimiters.');
-    runFfmpeg(
-      [
-        '-hide_banner', '-loglevel', 'error', '-y',
-        '-f', 'lavfi', '-i', `flite=text='${line}':voice=slt`,
-        '-ar', '48000', '-ac', '2', '-c:a', 'pcm_s16le', narrationPaths[index],
-      ],
-      `Narration scene ${index + 1}`,
-    );
-    const probe = spawnSync(
-      'ffprobe',
-      ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=noprint_wrappers=1:nokey=1', narrationPaths[index]],
-      { encoding: 'utf8', windowsHide: true },
-    );
-    const spokenDuration = Number(probe.stdout.trim());
-    if (probe.status !== 0 || !Number.isFinite(spokenDuration)) {
-      throw new Error(`Could not inspect voiceover scene ${index + 1}.`);
-    }
-    if (spokenDuration > sceneDurations[index] - 0.15) {
-      throw new Error(`Voiceover scene ${index + 1} runs too long (${spokenDuration.toFixed(2)}s).`);
-    }
+  const voiceoverStat = await stat(voiceoverPath);
+  if (voiceoverStat.size < 10_000) throw new Error('The ElevenLabs narration asset is missing or unexpectedly small.');
+  const voiceoverProbe = spawnSync(
+    'ffprobe',
+    ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=noprint_wrappers=1:nokey=1', voiceoverPath],
+    { encoding: 'utf8', windowsHide: true },
+  );
+  const voiceoverDuration = Number(voiceoverProbe.stdout.trim());
+  if (voiceoverProbe.status !== 0 || !Number.isFinite(voiceoverDuration) || voiceoverDuration > durationSeconds) {
+    throw new Error('Could not validate the ElevenLabs voiceover duration.');
   }
 
   await mkdir(outputDir, { recursive: true });
@@ -106,18 +108,13 @@ try {
     'Silent video render',
   );
 
-  const audioInputs = narrationPaths.flatMap((audioPath) => ['-i', audioPath]);
-  const segmentFilters = sceneDurations.map((seconds, index) =>
-    `[${index + 1}:a]apad=whole_dur=${seconds},atrim=duration=${seconds},asetpts=PTS-STARTPTS[scene${index}]`,
-  );
-  const concatInputs = sceneDurations.map((_, index) => `[scene${index}]`).join('');
-  const audioFilter = `${segmentFilters.join(';')};${concatInputs}concat=n=${sceneDurations.length}:v=0:a=1, loudnorm=I=-16:TP=-1.5:LRA=11[voice]`;
   runFfmpeg(
     [
-      '-y', '-i', silentVideoPath, ...audioInputs,
-      '-filter_complex', audioFilter,
-      '-map', '0:v:0', '-map', '[voice]',
+      '-y', '-i', silentVideoPath, '-i', voiceoverPath,
+      '-map', '0:v:0', '-map', '1:a:0',
+      '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11,apad',
       '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k',
+      '-ar', '48000',
       '-t', String(durationSeconds), '-movflags', '+faststart', videoPath,
     ],
     'Narrated MP4 mux',
@@ -130,14 +127,14 @@ try {
 
   await writeFile(
     captionsPath,
-    `WEBVTT\n\n00:00:00.000 --> 00:00:05.000\n${voiceoverLines[0]}\n\n00:00:05.000 --> 00:00:11.000\n${voiceoverLines[1]}\n\n00:00:11.000 --> 00:00:17.000\n${voiceoverLines[2]}\n\n00:00:17.000 --> 00:00:23.000\n${voiceoverLines[3]}\n\n00:00:23.000 --> 00:00:35.000\n${voiceoverLines[4]}\n\n00:00:35.000 --> 00:00:40.000\n${voiceoverLines[5]}\n`,
+    `WEBVTT\n\n${voiceoverLines.map((line, index) => `${formatVttTime(captionTimings[index][0])} --> ${formatVttTime(captionTimings[index][1])}\n${line}`).join('\n\n')}\n`,
     'utf8',
   );
 
   const videoStat = await stat(videoPath);
   console.log(`Created ${videoPath}`);
   console.log(`MP4 size: ${(videoStat.size / 1024 / 1024).toFixed(2)} MB`);
-  console.log(`Duration: ${durationSeconds}s · ${frameRate} fps · voiceover: English (Flite SLT)`);
+  console.log(`Duration: ${durationSeconds}s · ${frameRate} fps · voiceover: English (ElevenLabs v4 · Huda)`);
 } finally {
   await browser?.close().catch(() => {});
   const tempRoot = path.resolve(os.tmpdir());

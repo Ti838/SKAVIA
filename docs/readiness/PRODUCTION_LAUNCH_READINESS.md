@@ -43,7 +43,7 @@ Vercel is linked to GitHub `main`; commit `065dce1` is deployed, and the product
 
 ## Current work
 
-This checkout now contains a light-mode product walkthrough with the exact repository logo, synthetic English narration, captions and a sound toggle. It also contains an opt-in on-device App Lock using biometric/device PIN, pattern or passcode prompts. App Lock does not replace account sign-in or backend authorization. GitHub Actions built and published the signed Android `1.0.8+2008` APK and all 230 Flutter tests pass, but physical-device and iOS behavior have not been verified.
+This checkout now contains a light-mode, 34-second product walkthrough with the exact repository logo, an ElevenLabs v4 English stock narrator (Huda), synced captions and a sound toggle. The voice is synthetic, not a human studio recording; the approved speech text was checked against a transcript. The reproducible source audio is in `admin-web/scripts/assets`. It also contains an opt-in on-device App Lock using biometric/device PIN, pattern or passcode prompts. App Lock does not replace account sign-in or backend authorization. GitHub Actions built and published the signed Android `1.0.8+2008` APK and all 230 Flutter tests pass, but physical-device and iOS behavior have not been verified.
 
 Flutter resolved `local_auth` and built the Android release after running with the Windows permission needed for the SDK lock file and disabling Kotlin incremental compilation to avoid a cross-drive cache issue. Gradle/AGP/Kotlin compatibility upgrade warnings remain for a future Flutter upgrade.
 
