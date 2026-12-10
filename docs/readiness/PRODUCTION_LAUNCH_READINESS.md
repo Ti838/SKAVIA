@@ -4,7 +4,7 @@
 
 **Decision:** Not approved for production launch from repository evidence alone.
 
-This document combines repository evidence with read-only provider inspection. Supabase migration history through `20261205000025` is applied and schema/RPC presence was verified; five changed Edge Functions are active. Vercel production and its public distribution API returned HTTP 200. GitHub Actions run `48601797774` published the signed Android `v1.0.7+8` APK with signing continuity from `1.0.6+7`. The public distribution API still serves `1.0.6+7` until an authorized Super Admin publishes the new release. Only aggregate database counts were queried; the database is non-empty. PITR/backups remain off and no database export was created. Merchant settlement, app-store submissions, physical-device checks, and independent assurance remain unverified.
+This document combines repository evidence with read-only provider inspection. Supabase migration history through `20261205000025` is applied and schema/RPC presence was verified; five changed Edge Functions are active. Vercel production and its public distribution API returned HTTP 200; after commit `065dce1`, `/api/health` returned `{"status":"ok","checks":{"database":"ok"}}`. GitHub Actions run `48628525220` published the signed Android `v1.0.8+2008` APK. I downloaded the public release artifact to a temporary file, verified package `com.example.skavia`, version `1.0.8`, build `2008`, and confirmed signer SHA-256 `a6c6ad658e258775d27e56e280f75c61f707aa8c27de62274e3ebd0a6f0c02c1`, matching the existing installed release lineage; APK SHA-256 is `096ad12f051c793dd117f66c1dff2bed612ad493a045991e2c84d1e48975d5eb`. The temporary file was removed. The public distribution API still serves `1.0.6+7` until an authorized Super Admin publishes the new release. Only aggregate database counts were queried; the database is non-empty. PITR/backups remain off and no database export was created. Merchant settlement, app-store submissions, physical-device checks, and independent assurance remain unverified.
 
 ## Executive status
 
@@ -12,10 +12,10 @@ SKAVIA has a Flutter client, a Next.js portal, Supabase migration/function sourc
 
 | Surface | Evidence in repository | Status |
 |---|---|---|
-| Web portal | Next.js app; commit `8b84a29` is deployed to Vercel `admin-web` on production branch `main`; production domain and distribution API return 200 | Web deployment ready; authenticated flows and rollback drill remain |
+| Web portal | Next.js app; commit `065dce1` is deployed to Vercel `admin-web` on production branch `main`; production domain, distribution API, and `/api/health` return 200 | Web deployment ready; authenticated flows and rollback drill remain |
 | Backend | Supabase config, 25 local migrations, Edge Function source | Migrations 22–25 applied; five changed functions deployed; no backup/restore evidence |
-| Android | Flutter source, target SDK 36, Android release workflow | Signed `1.0.7+8` build, analysis and 230 Flutter tests pass; device checks pending |
-| Android distribution | GitHub workflow succeeded and published verified `v1.0.7+8` APK with signing continuity | Super Admin in-app publication remains pending; no Play upload |
+| Android | Flutter source, target SDK 36, Android release workflow | Signed `1.0.8+2008` build, analysis and 230 Flutter tests pass; device checks pending |
+| Android distribution | GitHub run `48628525220` published `v1.0.8+2008`; package, version, checksum, and signer were verified | Super Admin in-app publication remains pending; no Play upload |
 | iOS | Flutter iOS project | No release workflow or signing evidence found |
 | Payments | SSLCommerz integration source and 15% / 85% / 0% model | Merchant, acquirer, PCI, refunds and payout evidence missing |
 | Certification | No certificate or external audit report found in checked repository | Do not claim certification or compliance |
@@ -24,7 +24,7 @@ SKAVIA has a Flutter client, a Next.js portal, Supabase migration/function sourc
 
 The checked-in Android workflow runs on manual dispatch or a pushed version tag matching v*.*.*. It builds and signs an APK and creates a GitHub Release. It does not deploy the web app, apply Supabase migrations, deploy Edge Functions, publish to Google Play, or build/publish iOS.
 
-Vercel is linked to GitHub `main`; commit `8b84a29` is deployed and the production domain responds. GitHub Actions run `48601797774` created the signed `v1.0.7+8` APK. The public distribution API still reports `1.0.6+7` until an authorized Super Admin reviews and publishes the new release. That action does not apply database migrations or deploy the website.
+Vercel is linked to GitHub `main`; commit `065dce1` is deployed, and the production health endpoint confirms the web route can query Supabase. GitHub Actions run `48628525220` created signed release `v1.0.8+2008`; the downloaded artifact matched package, version, build number, and the existing signer. The public distribution API still reports `1.0.6+7` until an authorized Super Admin reviews and publishes the new release. That action does not apply database migrations or deploy the website.
 
 ## Production gates
 
@@ -43,11 +43,11 @@ Vercel is linked to GitHub `main`; commit `8b84a29` is deployed and the producti
 
 ## Current work
 
-This checkout now contains a light-mode product walkthrough with the exact repository logo, synthetic English narration, captions and a sound toggle. It also contains an opt-in on-device App Lock using biometric/device PIN, pattern or passcode prompts. App Lock does not replace account sign-in or backend authorization. The signed Android `1.0.7+8` APK now builds locally and all 230 Flutter tests pass, but physical-device and iOS behavior have not been verified.
+This checkout now contains a light-mode product walkthrough with the exact repository logo, synthetic English narration, captions and a sound toggle. It also contains an opt-in on-device App Lock using biometric/device PIN, pattern or passcode prompts. App Lock does not replace account sign-in or backend authorization. GitHub Actions built and published the signed Android `1.0.8+2008` APK and all 230 Flutter tests pass, but physical-device and iOS behavior have not been verified.
 
 Flutter resolved `local_auth` and built the Android release after running with the Windows permission needed for the SDK lock file and disabling Kotlin incremental compilation to avoid a cross-drive cache issue. Gradle/AGP/Kotlin compatibility upgrade warnings remain for a future Flutter upgrade.
 
-Five Edge Functions, migrations 22–25, and web commit `8b84a29` are live. GitHub release `v1.0.7+8` is built and verified, but the public app-update API still serves `1.0.6+7` until Super Admin publication. No production database backup was created; restore capability remains unverified.
+Five Edge Functions, migrations 22–25, and web commit `065dce1` are live. GitHub release `v1.0.8+2008` is built and its APK package/signature were verified; the public app-update API still serves `1.0.6+7` until Super Admin publication. No production database backup was created; restore capability remains unverified.
 
 ## Additional operating evidence still needed
 
@@ -59,9 +59,9 @@ Five Edge Functions, migrations 22–25, and web commit `8b84a29` are live. GitH
 
 ## Follow-up findings
 
-- Local release artifacts were inspected with Android's APK analyzer and signer. The checked-in `1.0.6` universal, ARMv7, and ARM64 APKs are signed with the same certificate; their version codes are `7`, `1007`, and `2007`. The GitHub `1.0.7+8` artifact is signed, but build number `8` cannot update the checked-in ARM64 build `2007`.
-- `pubspec.yaml` is prepared for the next compatible universal build, `1.0.8+2008`. This is source metadata only; it has not been built or published. Do not publish `1.0.7+8` over the current split APK population. Use the [mobile release workflow](../operations/MOBILE_RELEASE_PIPELINE.md), then Super Admin must publish the compatible artifact.
+- Local release artifacts were inspected with Android's APK analyzer and signer. The checked-in `1.0.6` universal, ARMv7, and ARM64 APKs are signed with the same certificate; their version codes are `7`, `1007`, and `2007`. The GitHub `1.0.7+8` artifact cannot update the checked-in ARM64 build `2007`; the verified `1.0.8+2008` APK advances every existing build and preserves the signer.
+- `pubspec.yaml` now matches the GitHub-built and published compatible universal release `1.0.8+2008`. APK SHA-256: `096ad12f051c793dd117f66c1dff2bed612ad493a045991e2c84d1e48975d5eb`. Super Admin must still inspect and publish that release to the app distribution registry; until then users continue to receive `1.0.6+7`.
 - The public download UI now uses the published release record and no longer recommends the old architecture-specific binaries as current. The archived files remain in the repository but are not presented as the new release.
-- Web verification for this follow-up passed TypeScript, ESLint, 20 Vitest files / 96 tests, and the optimized Next.js build. Flutter analysis and all 230 Flutter tests also passed after the SDK completed on this Windows checkout. No Flutter source changed in this follow-up beyond the version metadata; a `1.0.8+2008` APK still needs a GitHub Actions build before publication.
+- Web verification for this follow-up passed TypeScript, ESLint, 20 Vitest files / 96 tests, and the optimized Next.js build. Flutter analysis and all 230 Flutter tests also passed after the SDK completed on this Windows checkout. No Flutter source changed in this follow-up beyond the version metadata; GitHub Actions produced the verified APK, and production `/api/health` confirms Supabase connectivity.
 
 See the [evidence register](PRODUCTION_EVIDENCE_REGISTER.md), [security and compliance matrix](SECURITY_AND_COMPLIANCE_MATRIX.md), [release checklist](../deployment/PRODUCTION_CHECKLIST.md), and [deployment workflow diagram](../diagrams/production-release-and-control-evidence.mmd).
