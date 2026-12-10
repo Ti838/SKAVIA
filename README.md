@@ -10,15 +10,21 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Flutter-3.13+-02569B?logo=flutter&logoColor=white" alt="Flutter"/>
-  <img src="https://img.shields.io/badge/Dart-3.0+_Null--Safe-0175C2?logo=dart&logoColor=white" alt="Dart 3"/>
+  <img src="https://img.shields.io/badge/Flutter-3.47.2-02569B?logo=flutter&logoColor=white" alt="Flutter"/>
+  <img src="https://img.shields.io/badge/Dart_SDK-3.13.2-0175C2?logo=dart&logoColor=white" alt="Dart SDK"/>
   <img src="https://img.shields.io/badge/Web_Console-Next.js_15_App_Router-000000?logo=nextdotjs&logoColor=white" alt="Next.js 15"/>
-  <img src="https://img.shields.io/badge/Database-Supabase_PostgreSQL_17-3ECF8E?logo=postgresql&logoColor=white" alt="PostgreSQL 17"/>
-  <img src="https://img.shields.io/badge/Edge_Functions-4_Deployed-3ECF8E" alt="Edge Functions"/>
-  <img src="https://img.shields.io/badge/Payment-SSLCommerz_v4-success" alt="Payment"/>
-  <img src="https://img.shields.io/badge/Flutter_Tests-222_Passed-brightgreen" alt="Flutter Tests"/>
-  <img src="https://img.shields.io/badge/Web_Tests-79_Passed-brightgreen" alt="Web Tests"/>
+  <img src="https://img.shields.io/badge/Database-Supabase_PostgreSQL-3ECF8E?logo=postgresql&logoColor=white" alt="Supabase PostgreSQL"/>
+  <img src="https://img.shields.io/badge/Edge_Functions-4_Source-64748B" alt="Edge Function source"/>
+  <img src="https://img.shields.io/badge/Payment-SSLCommerz_Integration_Source-64748B" alt="SSLCommerz integration source"/>
 </p>
+
+---
+
+## Release status
+
+Repository contents do not prove that SKAVIA is currently deployed or that production provider state is synchronized. The checked-in Android workflow creates a signed GitHub Release APK; it does not publish to Google Play. Web and Supabase deployment state must be confirmed in their provider consoles. See [Production launch readiness](docs/readiness/PRODUCTION_LAUNCH_READINESS.md), the [evidence register](docs/readiness/PRODUCTION_EVIDENCE_REGISTER.md), and the [launch checklist](docs/deployment/PRODUCTION_CHECKLIST.md).
+
+The repository currently declares the Android application ID `com.example.skavia`. Confirm the actual Play Console listing and signing lineage before publishing an update.
 
 ---
 
@@ -26,7 +32,7 @@
 
 **SKAVIA** is a multi-role skilled workforce and turnkey services platform designed for the Bangladesh market across **8 specialization branches** (`HOME`, `TECH`, `AGRI`, `LOGI`, `DIGI`, `BIZ`, `CONS`, `EVNT`) and **7 roles** (Individual Customer, Worker, Business Client / Organization, Team Leader, Branch Manager, Company Admin, Super Admin).
 
-Core platform guarantees enforced in database triggers, Edge Functions, and TypeScript/Dart guards:
+Core product controls represented in the database, Edge Function, TypeScript, and Dart source (production deployment must be verified separately):
 1. **Physical Arrival Handshake OTP:** Cryptographic 4-digit arrival OTP vaulted on PostgreSQL with 5-attempt lockout before completion release.
 2. **85/15 Escrow & Commission Invariant:** `15%` platform fee (`commission_rules.platform_fee_percent = 0.1500`), `85%` specialist / team pool allocation, and `0%` customer surcharge.
 3. **AI Requirement Intake & Real Skill Matching:** Edge Function (`analyze-requirement`) + persisted `requirement_analyses` & `requirement_skills` + real `worker_skills` overlap ranking via `MatchingScoringEngine`.
@@ -37,7 +43,7 @@ Core platform guarantees enforced in database triggers, Edge Functions, and Type
 
 ## System Architecture
 
-See complete editable diagrams in [docs/diagrams/](docs/diagrams/) (20 Mermaid `.mmd` specifications) and [docs/README.md](docs/README.md).
+See editable Mermaid source diagrams in [docs/diagrams/](docs/diagrams/) and the [documentation index](docs/README.md). The production diagrams distinguish repository configuration from external deployment state that has not been verified.
 
 ---
 
@@ -61,7 +67,7 @@ SKAVIA/
 │   └── tests/                         # 17 domain-named Vitest & Playwright test suites
 │
 ├── supabase/                          # Supabase PostgreSQL 17 Backend
-│   ├── migrations/                    # 17 Sequential SQL migrations (72 tables, full RLS, pg_cron)
+│   ├── migrations/                    # 22 Sequential local SQL migrations (latest remote sync must be verified)
 │   ├── functions/                     # 4 Deno Edge Functions
 │   └── seed.sql                       # Reference catalog, 8 branches, 45 permissions, 15% commission rule
 │

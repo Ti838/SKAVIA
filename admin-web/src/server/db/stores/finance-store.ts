@@ -1,6 +1,6 @@
 import type { FinanceLedgerSnapshot } from '../repository';
 import { prepareWorkerPayoutDisbursement } from '@/server/payments/payout-adapter';
-import { executeSslCommerzRefund } from '@/server/payments/sslcommerz-refund';
+import { executeSslCommerzRefund, querySslCommerzRefundStatus } from '@/server/payments/sslcommerz-refund';
 import { sendRefundCreditNoteEmail } from '@/server/services/email';
 import { firstJoined, type StoreDbClient } from './base';
 
@@ -40,7 +40,7 @@ export class SupabaseFinanceStore {
         .limit(100),
       this.db
         .from('refund_requests')
-        .select('refund_id, payment_id, dispute_id, refund_amount, reason, status, approval_id, gateway_refund_id, created_at, refunded_at, payments(branch_id)')
+        .select('refund_id, payment_id, dispute_id, refund_amount, approved_refund_amount, refund_trans_id, reason, status, approval_id, gateway_refund_id, created_at, refunded_at, payments(branch_id)')
         .order('created_at', { ascending: false })
         .limit(100),
       this.db
@@ -120,18 +120,25 @@ export class SupabaseFinanceStore {
         const pay = firstJoined(r.payments) as { branch_id?: string | null } | null;
         return Boolean(pay?.branch_id && branchFilter.includes(pay.branch_id));
       })
-      .map((r) => ({
-        refund_id: r.refund_id,
-        payment_id: r.payment_id,
-        dispute_id: r.dispute_id ?? null,
-        refund_amount: Number(r.refund_amount ?? 0),
-        reason: r.reason,
-        status: r.status,
-        approval_id: r.approval_id ?? null,
-        gateway_refund_id: r.gateway_refund_id ?? null,
-        created_at: r.created_at,
-        refunded_at: r.refunded_at ?? null,
-      }));
+      .map((r) => {
+        const payment = firstJoined(r.payments) as { branch_id?: string | null } | null;
+        return {
+          refund_id: r.refund_id,
+          payment_id: r.payment_id,
+          dispute_id: r.dispute_id ?? null,
+          refund_amount: Number(r.refund_amount ?? 0),
+          approved_refund_amount:
+            r.approved_refund_amount == null ? null : Number(r.approved_refund_amount),
+          refund_trans_id: r.refund_trans_id == null ? null : String(r.refund_trans_id),
+          branch_id: payment?.branch_id ?? null,
+          reason: r.reason,
+          status: r.status,
+          approval_id: r.approval_id ?? null,
+          gateway_refund_id: r.gateway_refund_id ?? null,
+          created_at: r.created_at,
+          refunded_at: r.refunded_at ?? null,
+        };
+      });
 
     const earningsFiltered = (earnRes.data ?? []).filter((e) => {
       if (!branchFilter) return true;
@@ -144,8 +151,8 @@ export class SupabaseFinanceStore {
       .reduce((s, r) => s + r.amount, 0);
 
     const pendingRefundsAmount = refundRequests
-      .filter((r) => r.status === 'Requested' || r.status === 'Approved')
-      .reduce((s, r) => s + r.refund_amount, 0);
+      .filter((r) => r.status === 'Requested' || r.status === 'Approved' || r.status === 'Processing')
+      .reduce((s, r) => s + (r.approved_refund_amount ?? r.refund_amount), 0);
 
     return {
       summary: {
@@ -224,6 +231,29 @@ export class SupabaseFinanceStore {
     return data as FinanceLedgerSnapshot['approvals'][number];
   }
 
+  async getRefundAuthorizationTarget(refundId: string) {
+    const { data, error } = await this.db
+      .from('refund_requests')
+      .select('refund_id, payments(branch_id)')
+      .eq('refund_id', refundId)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!data) return null;
+    const payment = firstJoined(data.payments) as { branch_id?: string | null } | null;
+    return { branchId: payment?.branch_id ?? null };
+  }
+
+  async getPaymentAuthorizationTarget(paymentId: string) {
+    const { data, error } = await this.db
+      .from('payments')
+      .select('payment_id, branch_id')
+      .eq('payment_id', paymentId)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!data) return null;
+    return { branchId: data.branch_id ?? null };
+  }
+
   async createApprovalRequest(input: {
     actionType: 'PAYOUT_APPROVAL' | 'REFUND_APPROVAL' | 'COMMISSION_CHANGE' | 'SYSTEM_CONFIG';
     entityType: string;
@@ -258,7 +288,7 @@ export class SupabaseFinanceStore {
     } else if (input.actionType === 'REFUND_APPROVAL') {
       const { data: refundRow } = await this.db
         .from('refund_requests')
-        .select('refund_id, status')
+        .select('refund_id, status, approval_id')
         .eq('refund_id', input.entityId)
         .maybeSingle();
 
@@ -266,7 +296,7 @@ export class SupabaseFinanceStore {
         // Also support creating a refund_request directly from a target payment_id
         const { data: payRow } = await this.db
           .from('payments')
-          .select('payment_id, total_amount, status')
+          .select('payment_id, total_amount, refunded_amount, refund_status, status')
           .eq('payment_id', input.entityId)
           .maybeSingle();
         if (!payRow) {
@@ -277,9 +307,16 @@ export class SupabaseFinanceStore {
             `Only Completed or EscrowHeld payments can be refunded (current status: ${payRow.status}).`
           );
         }
-        const refundAmt = Number(input.payload.amount ?? payRow.total_amount);
-        if (refundAmt <= 0 || refundAmt > Number(payRow.total_amount)) {
-          throw new Error('Refund amount exceeds original completed payment total.');
+        const remainingRefundable = Math.max(
+          0,
+          Number((Number(payRow.total_amount) - Number(payRow.refunded_amount ?? 0)).toFixed(2))
+        );
+        const refundAmt = Number(input.payload.amount ?? remainingRefundable);
+        if (payRow.refund_status === 'Refunded' || remainingRefundable <= 0.009) {
+          throw new Error('This payment has already been fully refunded.');
+        }
+        if (refundAmt <= 0 || refundAmt > remainingRefundable) {
+          throw new Error('Refund amount exceeds the remaining refundable payment balance.');
         }
         const { data: insertedRefund, error: refInsErr } = await this.db
           .from('refund_requests')
@@ -297,6 +334,10 @@ export class SupabaseFinanceStore {
           throw new Error(refInsErr?.message ?? 'Failed creating refund_request record');
         }
         effectiveEntityId = insertedRefund.refund_id;
+      } else if (refundRow.status !== 'Requested') {
+        throw new Error(`Refund request is ${refundRow.status}. Create a new refund request before another gateway attempt.`);
+      } else if (refundRow.status === 'Requested' && refundRow.approval_id) {
+        throw new Error('This refund request is already linked to a Maker-Checker approval.');
       }
     }
 
@@ -430,172 +471,152 @@ export class SupabaseFinanceStore {
         executionDetail = prep.note;
       }
     } else if (existing.action_type === 'REFUND_APPROVAL') {
-      executionDetail = await this.executeApprovedRefund(input.approvalId, existing.entity_id, input.checkerNotes);
+      executionDetail = await this.processApprovedRefund(input.approvalId, input.checkerNotes);
     }
 
     return { approval_id: input.approvalId, status: input.decision, executionDetail };
   }
 
-  private async executeApprovedRefund(
-    approvalId: string,
-    entityId: string,
-    checkerNotes: string
-  ): Promise<string> {
-    const { data: refundRow } = await this.db
+  async reconcileApprovedRefund(refundId: string): Promise<string> {
+    const { data: refund, error } = await this.db
       .from('refund_requests')
-      .select('refund_id, payment_id, dispute_id, refund_amount, reason, status')
-      .or(`approval_id.eq.${approvalId},refund_id.eq.${entityId}`)
-      .limit(1)
+      .select('refund_id, status, approval_id')
+      .eq('refund_id', refundId)
       .maybeSingle();
-
-    if (!refundRow) {
-      throw new Error('Linked refund_requests record not found.');
+    if (error || !refund) throw new Error(error?.message ?? 'Refund request not found.');
+    if (refund.status === 'Refunded') return 'Refund is already settled.';
+    if ((refund.status !== 'Processing' && refund.status !== 'Requested') || !refund.approval_id) {
+      throw new Error('Only a linked, approved refund that needs gateway reconciliation can be retried.');
     }
-
-    const { data: paymentRow } = await this.db
-      .from('payments')
-      .select('payment_id, client_id, service_request_id, project_milestone_id, total_amount, bank_tran_id, status')
-      .eq('payment_id', refundRow.payment_id)
-      .single();
-
-    if (!paymentRow) {
-      throw new Error('Target payment record not found for refund.');
-    }
-
-    let bankTranId = paymentRow.bank_tran_id ? String(paymentRow.bank_tran_id) : '';
-    if (!bankTranId) {
-      const { data: txRow } = await this.db
-        .from('transactions')
-        .select('bank_tran_id, gateway_tx_id')
-        .eq('payment_id', paymentRow.payment_id)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      bankTranId = String(txRow?.bank_tran_id ?? txRow?.gateway_tx_id ?? '');
-    }
-
-    const gwResult = await executeSslCommerzRefund({
-      bankTranId,
-      refundAmount: Number(refundRow.refund_amount ?? paymentRow.total_amount),
-      refundRemarks: checkerNotes || refundRow.reason,
-      refeId: refundRow.refund_id,
-    });
-
-    const now = new Date().toISOString();
-    if (!gwResult.success) {
-      await this.db
-        .from('refund_requests')
-        .update({ status: 'Failed' })
-        .eq('refund_id', refundRow.refund_id);
-      await this.db
-        .from('maker_checker_approvals')
-        .update({ status: 'Failed', checker_notes: `${checkerNotes} | Gateway error: ${gwResult.errorReason}` })
-        .eq('approval_id', approvalId);
-      throw new Error(gwResult.errorReason ?? 'SSLCommerz gateway refund execution failed.');
-    }
-
-    await this.db
-      .from('refund_requests')
-      .update({
-        status: 'Refunded',
-        approval_id: approvalId,
-        gateway_refund_id: gwResult.refundRefId,
-        refunded_at: now,
-      })
-      .eq('refund_id', refundRow.refund_id);
-
-    await this.db
-      .from('payments')
-      .update({ status: 'Refunded' })
-      .eq('payment_id', paymentRow.payment_id);
-
-    if (paymentRow.service_request_id) {
-      await this.db
-        .from('service_requests')
-        .update({ payment_status: 'Refunded', escrow_status: 'Refunded', updated_at: now })
-        .eq('service_request_id', paymentRow.service_request_id);
-    }
-
-    if (paymentRow.project_milestone_id) {
-      await this.db
-        .from('project_milestones')
-        .update({ status: 'Refunded' })
-        .eq('milestone_id', paymentRow.project_milestone_id);
-    }
-
-    // Void unreleased worker earnings for refunded payment
-    await this.db
-      .from('worker_earnings')
-      .update({ status: 'Reversed' })
-      .eq('payment_id', paymentRow.payment_id)
-      .in('status', ['Pending', 'Available']);
-
-    await this.db.from('transactions').insert({
-      payment_id: paymentRow.payment_id,
-      gateway_name: 'sslcommerz_refund',
-      gateway_tx_id: gwResult.refundRefId ?? refundRow.refund_id,
-      bank_tran_id: bankTranId,
-      amount: -Number(refundRow.refund_amount),
-      status: 'Refunded',
-      raw_gateway_payload: gwResult.raw,
-      created_at: now,
-    });
-
-    await this.db.from('notifications').insert({
-      user_id: paymentRow.client_id,
-      title: 'Refund Issued',
-      body: `৳${Number(refundRow.refund_amount).toFixed(0)} has been refunded via SSLCommerz (Ref: ${gwResult.refundRefId}).`,
-      type: 'refund_issued',
-      reference_id: refundRow.refund_id,
-    });
-
-    const isPartialRefund =
-      Number(refundRow.refund_amount) + 0.01 < Number(paymentRow.total_amount ?? refundRow.refund_amount);
-    const creditNoteNumber = `CRN-${new Date().toISOString().slice(0, 7).replace('-', '')}-${String(refundRow.refund_id).replaceAll('-', '').slice(0, 8).toUpperCase()}`;
-
-    await Promise.all([
-      this.db
-        .from('payment_receipts')
-        .update({ status: isPartialRefund ? 'PartiallyRefunded' : 'Refunded' })
-        .eq('payment_id', paymentRow.payment_id),
-      this.db.from('credit_notes').upsert(
-        {
-          refund_request_id: refundRow.refund_id,
-          payment_id: paymentRow.payment_id,
-          credit_note_number: creditNoteNumber,
-          client_id: paymentRow.client_id,
-          refund_amount: Number(refundRow.refund_amount),
-          currency: 'BDT',
-          gateway_refund_id: gwResult.refundRefId ?? null,
-          reason: refundRow.reason ?? null,
-          issued_at: now,
-        },
-        { onConflict: 'refund_request_id' }
-      ),
-    ]);
-
-    try {
-      const { data: clientUser } = await this.db
-        .from('users')
-        .select('email, full_name')
-        .eq('user_id', paymentRow.client_id)
-        .maybeSingle();
-      if (clientUser?.email) {
-        await sendRefundCreditNoteEmail({
-          to: String(clientUser.email),
-          customerName: String(clientUser.full_name || 'SKAVIA Customer'),
-          creditNoteNumber,
-          refundAmount: Number(refundRow.refund_amount),
-          gatewayRefundId: gwResult.refundRefId ?? String(refundRow.refund_id),
-        });
-      }
-    } catch {
-      // Refund settlement already committed cleanly; email failure must not roll back DB settlement
-    }
-
-    return `SSLCommerz refund executed (Ref: ${gwResult.refundRefId}; Credit Note: ${creditNoteNumber}).`;
+    const { data: approval } = await this.db
+      .from('maker_checker_approvals')
+      .select('checker_notes')
+      .eq('approval_id', refund.approval_id)
+      .maybeSingle();
+    return this.processApprovedRefund(refund.approval_id, String(approval?.checker_notes ?? ''));
   }
 
+  private async processApprovedRefund(approvalId: string, checkerNotes: string): Promise<string> {
+    const { data, error } = await this.db.rpc('prepare_approved_refund', { p_approval_id: approvalId });
+    if (error) throw new Error(error.message);
+    const prepared = data as Record<string, unknown> | null;
+    if (!prepared?.success) {
+      throw new Error(String(prepared?.error ?? 'Approved refund could not be prepared.'));
+    }
+    if (prepared.already_settled) return 'Refund is already settled.';
+
+    const refundId = String(prepared.refund_id);
+    const refundAmount = Number(prepared.refund_amount);
+    const refundTransId = String(prepared.refund_trans_id);
+    const bankTranId = String(prepared.bank_tran_id);
+    let gatewayRefundId = String(prepared.gateway_refund_id ?? '').trim();
+    let gatewayPayload: Record<string, unknown> | null = null;
+
+    if (!gatewayRefundId) {
+      const initiated = await executeSslCommerzRefund({
+        bankTranId,
+        refundAmount,
+        refundRemarks: checkerNotes || String(prepared.reason ?? 'Approved refund'),
+        refeId: refundId,
+        refundTransId,
+      });
+      if (!initiated.success) {
+        // A network error is ambiguous: preserve Processing so the same idempotent gateway
+        // transaction can be reconciled instead of accidentally initiating a second refund.
+        const definitiveFailure =
+          initiated.apiConnect === 'INVALID_REQUEST' ||
+          initiated.apiConnect === 'NOT_CONFIGURED' ||
+          (initiated.apiConnect === 'DONE' &&
+            ['failed', 'rejected'].includes(initiated.gatewayStatus));
+        if (definitiveFailure) {
+          await this.markRefundGatewayFailure(refundId, approvalId, initiated.errorReason);
+          throw new Error(initiated.errorReason ?? 'SSLCommerz rejected the refund.');
+        }
+        return `Gateway response is uncertain; refund remains Processing for safe reconciliation (${refundTransId}).`;
+      }
+      gatewayPayload = initiated.raw;
+      if (initiated.refundRefId) {
+        gatewayRefundId = initiated.refundRefId;
+        const { error: saveRefError } = await this.db
+          .from('refund_requests')
+          .update({ gateway_refund_id: gatewayRefundId, status: 'Processing' })
+          .eq('refund_id', refundId)
+          .eq('status', 'Processing');
+        if (saveRefError) throw new Error(saveRefError.message);
+      }
+    }
+
+    if (!gatewayRefundId) {
+      return `Gateway accepted the request without a reference; refund remains Processing (${refundTransId}).`;
+    }
+
+    const gatewayStatus = await querySslCommerzRefundStatus(gatewayRefundId);
+    gatewayPayload = gatewayStatus.raw ?? gatewayPayload;
+    if (!gatewayStatus.success) {
+      return `Gateway status could not be confirmed; refund remains Processing (${gatewayRefundId}).`;
+    }
+    if (['failed', 'rejected'].includes(gatewayStatus.gatewayStatus)) {
+      await this.markRefundGatewayFailure(
+        refundId,
+        approvalId,
+        gatewayStatus.errorReason ?? `Gateway status: ${gatewayStatus.gatewayStatus}`
+      );
+      throw new Error(gatewayStatus.errorReason ?? `SSLCommerz refund ended with status ${gatewayStatus.gatewayStatus}.`);
+    }
+    if (gatewayStatus.gatewayStatus === 'cancelled') {
+      return `SSLCommerz reports this refund as cancelled. No financial settlement was applied; finance review is required (${gatewayRefundId}).`;
+    }
+    if (gatewayStatus.gatewayStatus !== 'refunded') {
+      return `SSLCommerz refund is ${gatewayStatus.gatewayStatus}; financial settlement will wait for gateway status refunded.`;
+    }
+
+    const { data: settledData, error: settleError } = await this.db.rpc('settle_approved_refund', {
+      p_refund_id: refundId,
+      p_gateway_refund_id: gatewayRefundId,
+      p_gateway_payload: gatewayPayload ?? {},
+    });
+    if (settleError) throw new Error(settleError.message);
+    const settled = settledData as Record<string, unknown> | null;
+    if (!settled?.success) throw new Error(String(settled?.error ?? 'Confirmed refund could not be settled.'));
+
+    if (!settled.already_settled) {
+      try {
+        const { data: clientUser } = await this.db
+          .from('users')
+          .select('email, full_name')
+          .eq('user_id', String(prepared.client_id))
+          .maybeSingle();
+        if (clientUser?.email && settled.credit_note_number) {
+          await sendRefundCreditNoteEmail({
+            to: String(clientUser.email),
+            customerName: String(clientUser.full_name || 'SKAVIA Customer'),
+            creditNoteNumber: String(settled.credit_note_number),
+            refundAmount: Number(settled.actual_refund_amount),
+            gatewayRefundId,
+          });
+        }
+      } catch {
+        // Database settlement is committed; delivery failure can be retried separately.
+      }
+    }
+
+    return `SSLCommerz refund settled: BDT ${Number(settled.actual_refund_amount).toFixed(2)}; SKAVIA BDT ${Number(settled.skavia_share_refund).toFixed(2)}, worker BDT ${Number(settled.worker_share_refund).toFixed(2)}, recoverable BDT ${Number(settled.worker_recovery_due ?? 0).toFixed(2)}.`;
+  }
+
+  private async markRefundGatewayFailure(refundId: string, approvalId: string, reason: string | null) {
+    const { error: refundError } = await this.db
+      .from('refund_requests')
+      .update({ status: 'Failed' })
+      .eq('refund_id', refundId)
+      .eq('status', 'Processing');
+    if (refundError) throw new Error(refundError.message);
+    const { error: approvalError } = await this.db
+      .from('maker_checker_approvals')
+      .update({ status: 'Failed', checker_notes: `${reason ?? 'Gateway refund failed.'}` })
+      .eq('approval_id', approvalId)
+      .eq('status', 'Approved');
+    if (approvalError) throw new Error(approvalError.message);
+  }
   async settlePayoutRequest(input: {
     payoutId: string;
     actorUserId: string;
@@ -630,7 +651,7 @@ export class SupabaseFinanceStore {
     let settledCount = 0;
     const { data: availRows } = await this.db
       .from('worker_earnings')
-      .select('earning_id, amount')
+      .select('earning_id, payment_id, amount')
       .eq('worker_profile_id', payout.worker_profile_id)
       .eq('status', 'Available')
       .order('created_at', { ascending: true });
@@ -654,6 +675,7 @@ export class SupabaseFinanceStore {
           .eq('earning_id', row.earning_id);
         await this.db.from('worker_earnings').insert({
           worker_profile_id: payout.worker_profile_id,
+          payment_id: row.payment_id,
           amount: Number(remaining.toFixed(2)),
           status: 'Withdrawn',
           payout_id: input.payoutId,
@@ -683,7 +705,7 @@ export class SupabaseFinanceStore {
     if (outstandingCommissionDue > 0.009) {
       const { data: postAvailRows } = await this.db
         .from('worker_earnings')
-        .select('earning_id, amount')
+        .select('earning_id, payment_id, amount')
         .eq('worker_profile_id', payout.worker_profile_id)
         .eq('status', 'Available')
         .order('created_at', { ascending: true });
@@ -706,6 +728,7 @@ export class SupabaseFinanceStore {
             .eq('earning_id', row.earning_id);
           await this.db.from('worker_earnings').insert({
             worker_profile_id: payout.worker_profile_id,
+            payment_id: row.payment_id,
             amount: Number(outstandingCommissionDue.toFixed(2)),
             status: 'Withdrawn',
             payout_id: input.payoutId,
@@ -776,7 +799,7 @@ export class SupabaseFinanceStore {
         .lte('issued_at', periodEnd),
       this.db
         .from('refund_requests')
-        .select('refund_amount, status, refunded_at, payments(branch_id)')
+        .select('refund_amount, approved_refund_amount, status, refunded_at, payments(branch_id)')
         .eq('status', 'Refunded')
         .gte('refunded_at', periodStart)
         .lte('refunded_at', periodEnd),
@@ -821,7 +844,10 @@ export class SupabaseFinanceStore {
       (s, p) => s + Number(p.total_amount ?? 0),
       0
     );
-    const totalRefunds = scopedRefunds.reduce((s, r) => s + Number(r.refund_amount ?? 0), 0);
+    const totalRefunds = scopedRefunds.reduce(
+      (s, r) => s + Number(r.approved_refund_amount ?? r.refund_amount ?? 0),
+      0
+    );
     const totalPayments = Number(Math.max(0, grossSettled - totalRefunds).toFixed(2));
     const totalSkaviaFee = scopedPayments
       .filter((p) => p.status === 'Completed')

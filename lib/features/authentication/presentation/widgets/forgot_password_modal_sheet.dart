@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimensions.dart';
+import '../../../../core/utils/validators.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../controllers/auth_controller.dart';
 
@@ -55,11 +56,19 @@ class _ForgotPasswordModalSheetState extends State<ForgotPasswordModalSheet> {
 
   Future<void> _handleReset() async {
     final email = _resetEmailController.text.trim();
-    if (email.isEmpty) return;
+    final emailErr = Validators.email(email);
+    if (emailErr != null) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(emailErr), backgroundColor: AppColors.error),
+      );
+      return;
+    }
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     setState(() => _isResetting = true);
     final success = await widget.authController.sendPasswordResetEmail(email);
+    if (!mounted) return;
     if (success) {
       navigator.pop();
       messenger.showSnackBar(

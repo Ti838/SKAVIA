@@ -179,6 +179,8 @@ export async function resolveVerifiedAdminSession(
     effectivePermissions,
     branchScoped: primaryRole === 'Branch Manager' || identity.branchScoped,
     assignedBranches: identity.assignedBranches,
+    assignedWorkspaces: identity.assignedWorkspaces,
+    defaultWorkspace: identity.defaultWorkspace,
     permissionVersion: identity.permissionVersion,
     mfaVerified: true,
     mfaMethod: 'mfa',

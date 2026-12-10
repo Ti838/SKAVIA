@@ -1,32 +1,36 @@
 flowchart TB
-    subgraph Clients ["Client Tier"]
-        APK["Android Release APK (arm64-v8a / armeabi-v7a)"]
-        Browser["Web Browsers (Public Portal & Admin Console)"]
-    end
+  User["Customer / worker / staff"]
+  Web["Next.js portal source"]
+  Flutter["Flutter mobile source"]
+  Supabase["Supabase config and backend source"]
+  DB["25 local SQL migrations"]
+  Functions["Edge Function source"]
 
-    subgraph Hosting ["Web & App Delivery (Vercel)"]
-        NextApp["skavia-bd.vercel.app (Next.js 15 App Router)"]
-    end
+  subgraph Configured["Verified in repository"]
+    AndroidWorkflow["GitHub Actions Android release workflow"]
+    SignedAPK["Signed APK artifact"]
+    GithubRelease["GitHub Release"]
+    AndroidWorkflow --> SignedAPK --> GithubRelease
+  end
 
-    subgraph SupabaseCloud ["Supabase Managed Cloud (Ref: mfsrvtvgjrwrwapkmlxg)"]
-        PG17["PostgreSQL 17.11 (72 Tables, Strict RLS, Triggers, Atomic RPCs)"]
-        Cron["pg_cron (Hourly Challenge & OTP Purge)"]
-        Realtime["Supabase Realtime (messages, conversations, notifications)"]
-        Buckets["Storage Buckets (user-profiles, organization-assets, project-files, message-attachments, system-assets, app-releases, verification-documents)"]
-        EdgeFn["Deno Edge Functions (4 Active: analyze-requirement, create-sslcommerz-session, verify-sslcommerz-ipn, send-push-notification)"]
-    end
+  subgraph ExternalUnknown["Provider-side state not inspected"]
+    Hosting["Web host, domain and auto-deploy\nexternal state unknown"]
+    RemoteSupabase["Production project, remote schema and functions"]
+    Secrets["Production secrets and access controls"]
+    PlayStore["Play Console listing and rollout"]
+    Apple["Apple signing and App Store"]
+  end
 
-    subgraph ExternalProviders ["Google & Payment Providers"]
-        FirebaseCloud["Firebase (skavia-113a3): Auth, Cloud Messaging, Media Fallback"]
-        SSLC["SSLCommerz v4 Checkout & IPN Validator"]
-    end
+  User --> Web
+  User --> Flutter
+  Web -. "deploy state unknown" .-> Hosting
+  DB -. "remote migration state unknown" .-> RemoteSupabase
+  Functions -. "deployed versions unknown" .-> RemoteSupabase
+  Supabase -. "credentials and environment unverified" .-> Secrets
+  Flutter -. "APK needs separate store upload" .-> PlayStore
+  Flutter -. "no release workflow verified" .-> Apple
 
-    APK <-->|"HTTPS + JWT"| PG17 & EdgeFn & FirebaseCloud
-    APK <-->|"Realtime WSS"| Realtime
-    APK <-->|"Signed Downloads & Uploads"| Buckets
-    Browser <-->|"HTTPS"| NextApp
-    NextApp <-->|"Service Role Key"| PG17 & Buckets
-    EdgeFn <-->|"Service Role Key"| PG17
-    EdgeFn <-->|"FCM v1 HTTP"| FirebaseCloud
-    EdgeFn <-->|"Checkout & IPN Validation"| SSLC
-    Cron -->|"Hourly Cleanup"| PG17
+  classDef source fill:#EAF2FF,stroke:#2457C5,color:#10223F;
+  classDef unknown fill:#FFF4D6,stroke:#9B6B00,color:#342600;
+  class Web,Flutter,Supabase,DB,Functions,AndroidWorkflow,SignedAPK,GithubRelease source;
+  class Hosting,RemoteSupabase,Secrets,PlayStore,Apple unknown;

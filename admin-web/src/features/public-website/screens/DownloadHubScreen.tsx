@@ -126,15 +126,15 @@ export function DownloadHubScreen({
 
               {/* Quick Trust Highlights */}
               <div className="pt-2 flex flex-wrap items-center justify-center gap-3 text-xs text-neutral-500 dark:text-neutral-400">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-neutral-200 dark:border-neutral-800 bg-white/60 dark:bg-neutral-900/60 backdrop-blur-xs">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white/60 dark:bg-[var(--bg-surface-subtle)]/60 backdrop-blur-xs">
                   <ShieldCheck className="h-3.5 w-3.5 text-teal-500" />
                   <span>100% Verified Signed Build</span>
                 </span>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-neutral-200 dark:border-neutral-800 bg-white/60 dark:bg-neutral-900/60 backdrop-blur-xs">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white/60 dark:bg-[var(--bg-surface-subtle)]/60 backdrop-blur-xs">
                   <BadgeCheck className="h-3.5 w-3.5 text-blue-500" />
                   <span>Zero Ads &amp; Zero Tracking</span>
                 </span>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-neutral-200 dark:border-neutral-800 bg-white/60 dark:bg-neutral-900/60 backdrop-blur-xs">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white/60 dark:bg-[var(--bg-surface-subtle)]/60 backdrop-blur-xs">
                   <Sparkles className="h-3.5 w-3.5 text-amber-500" />
                   <span>Android 7.0 to 15+</span>
                 </span>
@@ -202,7 +202,7 @@ export function DownloadHubScreen({
                         href={directApkUrl}
                         download={dist.fileName || 'skavia-latest.apk'}
                         onClick={handleDownloadClick}
-                        className="sakuga-spring-tap flex-1 inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl bg-neutral-950 text-white hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200 text-sm font-bold shadow-xl transition-all text-center active:scale-[0.98]"
+                        className="sakuga-spring-tap flex-1 inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl bg-[var(--brand-primary)] text-[var(--on-brand-primary)] hover:brightness-110 text-sm font-bold shadow-xl transition-all text-center active:scale-[0.98]"
                       >
                         <Download className="h-4 w-4 shrink-0" />
                         <span>Download Universal APK ({apkSizeLabel})</span>
@@ -218,7 +218,7 @@ export function DownloadHubScreen({
                       <button
                         type="button"
                         onClick={() => handleCopySha(dist.sha256Checksum ?? '')}
-                        className="inline-flex items-center justify-center gap-1.5 px-4 py-3.5 rounded-2xl border border-neutral-300 dark:border-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-xs font-mono transition text-neutral-700 dark:text-neutral-300 active:scale-[0.98]"
+                        className="inline-flex items-center justify-center gap-1.5 px-4 py-3.5 rounded-2xl border border-neutral-300 dark:border-[var(--border-subtle)] hover:bg-neutral-100 dark:hover:bg-neutral-800 text-xs font-mono transition text-neutral-700 dark:text-neutral-300 active:scale-[0.98]"
                         title="Copy SHA-256 Checksum"
                       >
                         {copiedSha ? <Check className="h-4 w-4 text-emerald-500" /> : <Copy className="h-4 w-4" />}
@@ -236,7 +236,7 @@ export function DownloadHubScreen({
                         </span>
                         <span className="font-mono text-[10px]">ECDSA SHA256withRSA Signed</span>
                       </div>
-                      <div className="p-2.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/60 overflow-x-auto">
+                      <div className="p-2.5 rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] dark:bg-[var(--bg-surface-subtle)]/60 overflow-x-auto">
                         <code className="text-[11px] font-mono text-emerald-600 dark:text-teal-400 break-all select-all">
                           {dist.sha256Checksum}
                         </code>
@@ -259,7 +259,7 @@ export function DownloadHubScreen({
                         Released {publishedDateLabel}
                       </span>
                     </div>
-                    <div className="p-3.5 rounded-xl border border-neutral-200/70 dark:border-neutral-800/70 bg-neutral-50/50 dark:bg-neutral-900/40 text-xs sm:text-sm text-neutral-700 dark:text-neutral-300 whitespace-pre-wrap leading-relaxed font-sans">
+                    <div className="p-3.5 rounded-xl border border-[var(--border-subtle)]/70 dark:border-[var(--border-subtle)]/70 bg-[var(--bg-surface-subtle)]/50 dark:bg-[var(--bg-surface-subtle)]/40 text-xs sm:text-sm text-neutral-700 dark:text-neutral-300 whitespace-pre-wrap leading-relaxed font-sans">
                       {dist.releaseNotes}
                     </div>
                   </div>
@@ -286,7 +286,7 @@ export function DownloadHubScreen({
                     <a
                       href={activeDist.arm64Url ?? '/downloads/skavia-arm64-v8a.apk'}
                       download="skavia-arm64-v8a.apk"
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#003399] dark:text-[#3898EC] hover:underline"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brand-primary)] dark:text-[var(--brand-primary)] hover:underline"
                     >
                       <Download className="h-3.5 w-3.5" />
                       <span>Download ARM64 APK</span>
@@ -312,7 +312,7 @@ export function DownloadHubScreen({
                     <a
                       href={activeDist.armv7Url ?? '/downloads/skavia-armeabi-v7a.apk'}
                       download="skavia-armeabi-v7a.apk"
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#003399] dark:text-[#3898EC] hover:underline"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brand-primary)] dark:text-[var(--brand-primary)] hover:underline"
                     >
                       <Download className="h-3.5 w-3.5" />
                       <span>Download ARMv7 APK</span>
@@ -333,19 +333,19 @@ export function DownloadHubScreen({
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-0.5">
-                    <div className="p-2.5 rounded-xl border border-neutral-200/70 dark:border-neutral-800/70 bg-neutral-50/50 dark:bg-neutral-900/40 space-y-0.5">
+                    <div className="p-2.5 rounded-xl border border-[var(--border-subtle)]/70 dark:border-[var(--border-subtle)]/70 bg-[var(--bg-surface-subtle)]/50 dark:bg-[var(--bg-surface-subtle)]/40 space-y-0.5">
                       <span className="text-[10px] font-mono font-bold text-[#3898EC]">01 &middot; DOWNLOAD</span>
                       <p className="text-[11px] text-neutral-600 dark:text-neutral-400 leading-snug">
                         Tap Universal APK or scan QR from your camera.
                       </p>
                     </div>
-                    <div className="p-2.5 rounded-xl border border-neutral-200/70 dark:border-neutral-800/70 bg-neutral-50/50 dark:bg-neutral-900/40 space-y-0.5">
+                    <div className="p-2.5 rounded-xl border border-[var(--border-subtle)]/70 dark:border-[var(--border-subtle)]/70 bg-[var(--bg-surface-subtle)]/50 dark:bg-[var(--bg-surface-subtle)]/40 space-y-0.5">
                       <span className="text-[10px] font-mono font-bold text-[#15E7CA]">02 &middot; ALLOW</span>
                       <p className="text-[11px] text-neutral-600 dark:text-neutral-400 leading-snug">
                         Tap Settings and toggle &ldquo;Allow from this source&rdquo;.
                       </p>
                     </div>
-                    <div className="p-2.5 rounded-xl border border-neutral-200/70 dark:border-neutral-800/70 bg-neutral-50/50 dark:bg-neutral-900/40 space-y-0.5">
+                    <div className="p-2.5 rounded-xl border border-[var(--border-subtle)]/70 dark:border-[var(--border-subtle)]/70 bg-[var(--bg-surface-subtle)]/50 dark:bg-[var(--bg-surface-subtle)]/40 space-y-0.5">
                       <span className="text-[10px] font-mono font-bold text-emerald-500">03 &middot; LAUNCH</span>
                       <p className="text-[11px] text-neutral-600 dark:text-neutral-400 leading-snug">
                         Install and authenticate with instant OTP handshake.
@@ -391,7 +391,7 @@ export function DownloadHubScreen({
           <section className="px-4 sm:px-6 lg:px-8">
             <div className="max-w-6xl mx-auto space-y-8">
               <div className="text-center max-w-2xl mx-auto space-y-2">
-                <span className="text-xs font-mono uppercase tracking-wider text-[#003399] dark:text-[#3898EC] font-semibold">
+                <span className="text-xs font-mono uppercase tracking-wider text-[var(--brand-primary)] dark:text-[var(--brand-primary)] font-semibold">
                   Simple 4-Step Setup
                 </span>
                 <h2 className="text-2xl sm:text-3xl font-extrabold text-neutral-900 dark:text-white tracking-tight">

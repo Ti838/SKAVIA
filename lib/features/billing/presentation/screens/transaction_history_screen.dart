@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/router/app_routes.dart';
-import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/utils/formatters.dart';
@@ -101,68 +100,68 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                 child: Row(
-                  children: [
-                    'All',
-                    'EscrowHeld',
-                    'Completed',
-                    'Pending',
-                    'Requested',
-                    'Refunded',
-                  ].map((
-                    status,
-                  ) {
-                    final selected = _selectedFilter == status;
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: InkWell(
-                        onTap: () => setState(() => _selectedFilter = status),
-                        borderRadius: BorderRadius.circular(10),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 7,
-                          ),
-                          decoration: BoxDecoration(
-                            color: selected
-                                ? tokens.brandAccent.withValues(alpha: 0.14)
-                                : colorScheme.surfaceContainerHighest
-                                      .withValues(alpha: 0.45),
+                  children:
+                      [
+                        'All',
+                        'EscrowHeld',
+                        'Completed',
+                        'Pending',
+                        'Requested',
+                        'Refunded',
+                      ].map((status) {
+                        final selected = _selectedFilter == status;
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: InkWell(
+                            onTap: () =>
+                                setState(() => _selectedFilter = status),
                             borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: selected
-                                  ? tokens.brandAccent
-                                  : tokens.subtleBorder,
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (selected) ...[
-                                Icon(
-                                  Icons.check_rounded,
-                                  size: 14,
-                                  color: tokens.brandAccent,
-                                ),
-                                const SizedBox(width: 5),
-                              ],
-                              Text(
-                                status,
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: selected
-                                      ? FontWeight.w800
-                                      : FontWeight.w600,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 7,
+                              ),
+                              decoration: BoxDecoration(
+                                color: selected
+                                    ? tokens.brandAccent.withValues(alpha: 0.14)
+                                    : colorScheme.surfaceContainerHighest
+                                          .withValues(alpha: 0.45),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
                                   color: selected
                                       ? tokens.brandAccent
-                                      : colorScheme.onSurfaceVariant,
+                                      : tokens.subtleBorder,
                                 ),
                               ),
-                            ],
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (selected) ...[
+                                    Icon(
+                                      Icons.check_rounded,
+                                      size: 14,
+                                      color: tokens.brandAccent,
+                                    ),
+                                    const SizedBox(width: 5),
+                                  ],
+                                  Text(
+                                    status,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: selected
+                                          ? FontWeight.w800
+                                          : FontWeight.w600,
+                                      color: selected
+                                          ? tokens.brandAccent
+                                          : colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                    );
-                  }).toList(),
+                        );
+                      }).toList(),
                 ),
               ),
               Expanded(
@@ -172,8 +171,7 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                     ? EmptyDataView(
                         icon: Icons.error_outline_rounded,
                         title: 'Unable to Load History',
-                        message:
-                            'Could not sync transactions right now. Pull down or tap retry.',
+                        message: 'Could not sync transactions right now. Pull down or tap retry.',
                         actionText: 'Retry',
                         onAction: _loadHistory,
                       )
@@ -196,34 +194,47 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                           final isCompleted =
                               item.status.toLowerCase() == 'completed';
                           final badgeColor = isCompleted
-                              ? AppColors.success
+                              ? tokens.success
                               : (item.status.toLowerCase() == 'refunded'
-                                    ? AppColors.primarySky
-                                    : AppColors.warning);
+                                    ? tokens.info
+                                    : tokens.warning);
 
-                          final isPayout =
-                              item.invoiceNumber.startsWith('PAYOUT-');
+                          final isPayout = item.invoiceNumber.startsWith(
+                            'PAYOUT-',
+                          );
+                          final normalizedStatus = item.status
+                              .trim()
+                              .toLowerCase();
+                          final isSettled = const {
+                            'completed',
+                            'escrowheld',
+                            'released',
+                          }.contains(normalizedStatus);
+                          final canOpenReceipt =
+                              !isPayout &&
+                              isSettled &&
+                              (item.receiptNumber?.isNotEmpty ?? false);
                           return AppCard(
-                            onTap: () => Navigator.pushNamed(
-                              context,
-                              AppRoutes.invoice,
-                              arguments: {
-                                'invoiceNumber': item.invoiceNumber,
-                                'serviceTitle': item.serviceTitle,
-                                'clientName': item.clientName,
-                                'clientPhone': '',
-                                'specialistName': isPayout
-                                    ? 'SKAVIA Disbursements'
-                                    : 'SKAVIA Verified Team',
-                                'baseAmount': item.baseAmount,
-                                'platformFee': item.platformFee,
-                                'totalAmount': item.totalAmount,
-                                'paymentMethod': item.paymentMethod,
-                                'transactionId': item.transactionId,
-                                'paidAt': item.paidAt,
-                                'status': item.status,
-                              },
-                            ),
+                            onTap: canOpenReceipt
+                                ? () => Navigator.pushNamed(
+                                    context,
+                                    AppRoutes.invoice,
+                                    arguments: {
+                                      'invoiceNumber': item.invoiceNumber,
+                                      'serviceTitle': item.serviceTitle,
+                                      'clientName': item.clientName,
+                                      'clientPhone': '',
+                                      'specialistName': 'SKAVIA Verified Team',
+                                      'baseAmount': item.baseAmount,
+                                      'platformFee': item.platformFee,
+                                      'totalAmount': item.totalAmount,
+                                      'paymentMethod': item.paymentMethod,
+                                      'transactionId': item.transactionId,
+                                      'paidAt': item.paidAt,
+                                      'status': item.status,
+                                    },
+                                  )
+                                : null,
                             padding: const EdgeInsets.all(14),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,

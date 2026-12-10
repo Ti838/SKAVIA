@@ -125,9 +125,12 @@ void main() {
       expect(JobOtpUtil.extractOtp(null, fallbackRequestId: 'ab_xy9z'), 'XY9Z');
     });
 
-    test('CustomerRemoteDataSource enforces online requirement & safe empty lists offline', () async {
+    test('CustomerRemoteDataSource fails closed for requirements while offline reads stay safe', () async {
       final ds = CustomerRemoteDataSource(client: null);
-      expect(await ds.getCustomerRequirements('user_01'), isEmpty);
+      await expectLater(
+        () => ds.getCustomerRequirements('user_01'),
+        throwsStateError,
+      );
       expect(await ds.getActiveBookings('user_01'), isEmpty);
 
       await expectLater(
@@ -632,7 +635,7 @@ void main() {
         AppRoutes.notificationCenter,
       ]) {
         final route = AppRouter.onGenerateRoute(RouteSettings(name: routeName));
-        expect(route, isA<MaterialPageRoute<dynamic>>());
+        expect(route, isA<PageRoute<dynamic>>());
       }
     });
   });

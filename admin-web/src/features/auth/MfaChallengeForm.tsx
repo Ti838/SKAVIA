@@ -71,7 +71,7 @@ export function MfaChallengeForm({
           type="submit"
           disabled={loading}
           className="flex-1 rounded-lg px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
-          style={{ backgroundColor: '#003399' }}
+          style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
         >
           {loading ? 'Verifying MFA...' : 'Verify & Enter'}
         </button>

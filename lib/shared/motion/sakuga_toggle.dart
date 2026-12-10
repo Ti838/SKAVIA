@@ -3,7 +3,6 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
-import 'package:flutter/services.dart';
 
 import '../../app/theme/app_colors.dart';
 import 'sakuga_physics.dart';
@@ -74,7 +73,7 @@ class _SakugaToggleState extends State<SakugaToggle>
   void _handleTap() {
     final cb = widget.onChanged;
     if (cb == null) return;
-    HapticFeedback.selectionClick();
+    SakugaMotion.hapticSelection();
     final nextVal = !widget.value;
     if (!SakugaMotion.isReduced(context)) {
       final center = SakugaFx.globalCenterOf(context);

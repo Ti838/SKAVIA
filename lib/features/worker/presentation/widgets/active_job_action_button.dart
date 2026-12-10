@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../app/theme/app_colors.dart';
+import '../../../../core/extensions/context_extensions.dart';
 import '../../../../shared/widgets/app_button.dart';
 
 /// Phase-specific progression action button or completion badge for ActiveJobScreen.
@@ -16,6 +16,7 @@ class ActiveJobActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.skavia;
     if (jobPhase == 0) {
       return SizedBox(
         width: double.infinity,
@@ -47,15 +48,15 @@ class ActiveJobActionButton extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.success.withValues(alpha: 0.15),
+        color: tokens.successBg,
         borderRadius: BorderRadius.circular(16),
       ),
-      child: const Center(
+      child: Center(
         child: Text(
           'Job Finished & Verified',
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: AppColors.success,
+            color: tokens.onSuccessBg,
             fontSize: 16,
             fontWeight: FontWeight.w800,
           ),

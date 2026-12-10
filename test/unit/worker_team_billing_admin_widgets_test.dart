@@ -118,10 +118,7 @@ void main() {
       () async {
         final ds = ChatRemoteDataSource();
         await expectLater(
-          ds.getOrCreateConversation(
-            currentUserId: 'u_1',
-            otherUserId: 'u_2',
-          ),
+          ds.getOrCreateConversation(currentUserId: 'u_1', otherUserId: 'u_2'),
           throwsStateError,
         );
         await expectLater(
@@ -142,11 +139,7 @@ void main() {
         expect(await ds.getWorkerReviews('wp_test'), isEmpty);
         expect(await ds.getWorkerReputation('wp_test'), isNull);
         expect(
-          () => ds.submitReview(
-            workerProfileId: 'wp_test',
-            clientId: 'c_test',
-            rating: 5,
-          ),
+          () => ds.submitReview(workerProfileId: 'wp_test', rating: 5),
           throwsException,
         );
       },

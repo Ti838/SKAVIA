@@ -1,6 +1,7 @@
 import type {
   AdminRoleName,
   AdminSessionContext,
+  AdminWorkspaceKey,
   BranchSummary,
   InvitationDeliveryStatus,
   InvitationStatus,
@@ -12,6 +13,7 @@ import type {
 export type {
   AdminRoleName,
   AdminSessionContext,
+  AdminWorkspaceKey,
   BranchSummary,
   InvitationDeliveryStatus,
   InvitationStatus,
@@ -35,6 +37,8 @@ export interface AdminAccountDto {
   isPrimarySuperAdmin: boolean;
   loginUsername: string | null;
   assignedBranches: BranchSummary[];
+  assignedWorkspaces: AdminWorkspaceKey[];
+  defaultWorkspace: AdminWorkspaceKey | null;
   permissionVersion: number;
   mfaEnforced: boolean;
   passkeyEnrolled: boolean;
@@ -49,6 +53,8 @@ export interface AdminInvitationDto {
   email: string;
   role_name: InvitableAdminRole;
   assigned_branch_ids: string[];
+  assigned_workspace_keys: AdminWorkspaceKey[];
+  default_workspace_key: AdminWorkspaceKey;
   assigned_branch_names: string[];
   permission_profile: Array<{ permissionKey: PermissionKey; effect: 'ALLOW' | 'DENY' }>;
   note: string | null;
@@ -331,6 +337,9 @@ export interface FinanceLedgerDto {
     payment_id: string;
     dispute_id: string | null;
     refund_amount: number;
+    approved_refund_amount: number | null;
+    refund_trans_id: string | null;
+    branch_id: string | null;
     reason: string;
     status: string;
     approval_id: string | null;

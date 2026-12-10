@@ -123,7 +123,7 @@ export function SpecialistsScreen() {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                 {WORKER_ONBOARDING_STEPS.map((step, idx) => (
                   <div key={idx} className={`rounded-2xl border p-6 space-y-3 ${t.railBorder} ${t.cardBg}`}>
-                    <span className="text-xl font-bold font-mono-code text-[#003399] dark:text-[#15E7CA]">
+                    <span className="text-xl font-bold font-mono-code text-[var(--brand-primary)] dark:text-[#15E7CA]">
                       {step.step}
                     </span>
                     <p className={`text-xs leading-relaxed ${t.textSecondary}`}>{step.detail}</p>
@@ -151,7 +151,7 @@ export function SpecialistsScreen() {
                 <div className="pt-2">
                   <Link
                     href="/download"
-                    className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#003399] hover:bg-[#002266] text-white text-xs sm:text-sm font-semibold shadow-lg shadow-blue-900/25 transition-all hover:scale-[1.02]"
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[var(--brand-primary)] hover:brightness-110 text-[var(--on-brand-primary)] text-xs sm:text-sm font-semibold shadow-lg shadow-blue-900/25 transition-all hover:scale-[1.02]"
                   >
                     <Smartphone className="h-4 w-4" />
                     <span>Download App &amp; Apply in Worker Mode</span>

@@ -58,7 +58,7 @@ export default function ReportsPage() {
         <a
           href={exportUrl}
           className="inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold text-white"
-          style={{ backgroundColor: '#003399' }}
+          style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
         >
           <Download className="h-4 w-4" />
           Export Authorized CSV

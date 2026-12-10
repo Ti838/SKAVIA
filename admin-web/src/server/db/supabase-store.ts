@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type {
   AdminRoleName,
+  AdminWorkspaceKey,
   AppReleaseChannel,
   AppReleasePlatform,
   AppReleaseStatus,
@@ -45,6 +46,7 @@ import { SupabaseReleasesStore } from './stores/releases-store';
 import { SupabaseReleasesTelemetryStore } from './stores/releases-telemetry-store';
 import { SupabaseSupportStore } from './stores/support-store';
 import { SupabaseHrStore } from './stores/hr-store';
+import { SupabaseLegalPolicyStore } from './stores/legal-policy-store';
 
 /**
  * Facade implementing [AdminRepository] by composing cohesive domain stores
@@ -66,6 +68,7 @@ export class SupabaseAdminRepository implements AdminRepository {
   private readonly releaseTelemetry: SupabaseReleasesTelemetryStore;
   private readonly support: SupabaseSupportStore;
   private readonly hr: SupabaseHrStore;
+  private readonly legalPolicies: SupabaseLegalPolicyStore;
 
   constructor(supabaseUrl: string, serviceRoleKey: string) {
     this.db = createClient(supabaseUrl, serviceRoleKey, {
@@ -82,6 +85,18 @@ export class SupabaseAdminRepository implements AdminRepository {
     this.releaseTelemetry = new SupabaseReleasesTelemetryStore(this.db);
     this.support = new SupabaseSupportStore(this.db);
     this.hr = new SupabaseHrStore(this.db);
+    this.legalPolicies = new SupabaseLegalPolicyStore(this.db);
+  }
+
+  listLegalPolicies() { return this.legalPolicies.list(); }
+  createLegalPolicy(input: Parameters<SupabaseLegalPolicyStore['create']>[0]) {
+    return this.legalPolicies.create(input);
+  }
+  updateLegalPolicyDraft(input: Parameters<SupabaseLegalPolicyStore['updateDraft']>[0]) {
+    return this.legalPolicies.updateDraft(input);
+  }
+  transitionLegalPolicy(input: Parameters<SupabaseLegalPolicyStore['transition']>[0]) {
+    return this.legalPolicies.transition(input);
   }
 
   // Auth & Session + Admin IAM + Audit
@@ -158,6 +173,8 @@ export class SupabaseAdminRepository implements AdminRepository {
     email: string;
     roleName: InvitableAdminRole;
     branchIds: string[];
+    workspaceKeys: AdminWorkspaceKey[];
+    defaultWorkspace: AdminWorkspaceKey;
     permissionProfile: Array<{ permissionKey: PermissionKey; effect: 'ALLOW' | 'DENY' }>;
     note?: string;
     tokenHash: string;
@@ -453,6 +470,12 @@ export class SupabaseAdminRepository implements AdminRepository {
   getFinanceSnapshot(branchFilter: string[] | null): Promise<FinanceLedgerSnapshot> {
     return this.finance.getFinanceSnapshot(branchFilter);
   }
+  getRefundAuthorizationTarget(refundId: string) {
+    return this.finance.getRefundAuthorizationTarget(refundId);
+  }
+  getPaymentAuthorizationTarget(paymentId: string) {
+    return this.finance.getPaymentAuthorizationTarget(paymentId);
+  }
   getApprovalRequestById(approvalId: string) {
     return this.finance.getApprovalRequestById(approvalId);
   }
@@ -470,6 +493,9 @@ export class SupabaseAdminRepository implements AdminRepository {
   }
   decideApprovalRequest(input: { approvalId: string; checkerUserId: string; decision: 'Approved' | 'Rejected'; checkerNotes: string }) {
     return this.finance.decideApprovalRequest(input);
+  }
+  reconcileApprovedRefund(refundId: string) {
+    return this.finance.reconcileApprovedRefund(refundId);
   }
   settlePayoutRequest(input: { payoutId: string; actorUserId: string; gatewayPayoutRef: string; notes?: string }) {
     return this.finance.settlePayoutRequest(input);

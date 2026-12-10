@@ -61,115 +61,127 @@ void main() {
   }
 
   group('Phase 3 — Requirement Entity, Experience Matching & Fail-Closed RPCs', () {
-    test('RequirementEntity copyWith preserves attachments, urgency and dates', () {
-      final now = DateTime(2026, 12, 4);
-      final req = RequirementEntity(
-        requirementId: 'req-123',
-        clientId: 'client-1',
-        title: '3-Phase DB Replacement',
-        description: 'Replace faulty MCCB panel in Banani',
-        categoryId: 'cat_electrical',
-        location: 'Banani, Dhaka',
-        budget: 4500,
-        urgency: 'High',
-        requiredDate: now,
-        createdAt: now,
-        attachmentUrls: const ['https://example.com/panel.jpg'],
-      );
+    test(
+      'RequirementEntity copyWith preserves attachments, urgency and dates',
+      () {
+        final now = DateTime(2026, 12, 4);
+        final req = RequirementEntity(
+          requirementId: 'req-123',
+          clientId: 'client-1',
+          title: '3-Phase DB Replacement',
+          description: 'Replace faulty MCCB panel in Banani',
+          categoryId: 'cat_electrical',
+          location: 'Banani, Dhaka',
+          budget: 4500,
+          urgency: 'High',
+          requiredDate: now,
+          createdAt: now,
+          attachmentUrls: const ['https://example.com/panel.jpg'],
+        );
 
-      final updated = req.copyWith(
-        budget: 5200,
-        attachmentUrls: const [
-          'https://example.com/panel.jpg',
-          'https://example.com/diagram.jpg',
-        ],
-      );
+        final updated = req.copyWith(
+          budget: 5200,
+          attachmentUrls: const [
+            'https://example.com/panel.jpg',
+            'https://example.com/diagram.jpg',
+          ],
+        );
 
-      expect(updated.budget, 5200);
-      expect(updated.urgency, 'High');
-      expect(updated.attachmentUrls.length, 2);
-    });
+        expect(updated.budget, 5200);
+        expect(updated.urgency, 'High');
+        expect(updated.attachmentUrls.length, 2);
+      },
+    );
 
-    test('MatchingScoringEngine honors Experience weight and breaks ties cleanly', () {
-      final juniorScore = MatchingScoringEngine.evaluateExperienceScore(
-        yearsExperience: 1,
-        completedJobs: 2,
-      );
-      final seniorScore = MatchingScoringEngine.evaluateExperienceScore(
-        yearsExperience: 10,
-        completedJobs: 30,
-      );
-      expect(seniorScore, 100.0);
-      expect(juniorScore, lessThan(seniorScore));
+    test(
+      'MatchingScoringEngine honors Experience weight and breaks ties cleanly',
+      () {
+        final juniorScore = MatchingScoringEngine.evaluateExperienceScore(
+          yearsExperience: 1,
+          completedJobs: 2,
+        );
+        final seniorScore = MatchingScoringEngine.evaluateExperienceScore(
+          yearsExperience: 10,
+          completedJobs: 30,
+        );
+        expect(seniorScore, 100.0);
+        expect(juniorScore, lessThan(seniorScore));
 
-      // 5-factor formula: (100*0.35)+(80*0.25)+(80*0.15)+(100*0.15)+(50*0.10) = 35+20+12+15+5 = 87.0
-      final blended = MatchingScoringEngine.calculateTotalScore(
-        skillScore: 100,
-        locationScore: 80,
-        ratingScore: 80,
-        rateScore: 100,
-        experienceScore: 50,
-      );
-      expect(blended, 87.0);
+        // 5-factor formula: (100*0.35)+(80*0.25)+(80*0.15)+(100*0.15)+(50*0.10) = 35+20+12+15+5 = 87.0
+        final blended = MatchingScoringEngine.calculateTotalScore(
+          skillScore: 100,
+          locationScore: 80,
+          ratingScore: 80,
+          rateScore: 100,
+          experienceScore: 50,
+        );
+        expect(blended, 87.0);
 
-      final ranked = MatchingScoringEngine.rankCandidates(
-        requirementId: 'req-exp-1',
-        requirementZone: 'Gulshan, Dhaka',
-        clientBudget: 1000,
-        rawWorkers: [
-          {
-            'worker_profile_id': 'w-junior',
-            'full_name': 'Junior Specialist',
-            'location': 'Gulshan, Dhaka',
-            'expected_rate': 900.0,
-            'rating_average': 4.8,
-            'total_reviews': 5,
-            'completed_jobs': 3,
-            'years_experience': 1,
-            'verification_status': 'Verified',
-          },
-          {
-            'worker_profile_id': 'w-senior',
-            'full_name': 'Senior Specialist',
-            'location': 'Gulshan, Dhaka',
-            'expected_rate': 900.0,
-            'rating_average': 4.8,
-            'total_reviews': 5,
-            'completed_jobs': 28,
-            'years_experience': 9,
-            'verification_status': 'Verified',
-          },
-        ],
-      );
+        final ranked = MatchingScoringEngine.rankCandidates(
+          requirementId: 'req-exp-1',
+          requirementZone: 'Gulshan, Dhaka',
+          clientBudget: 1000,
+          rawWorkers: [
+            {
+              'worker_profile_id': 'w-junior',
+              'full_name': 'Junior Specialist',
+              'location': 'Gulshan, Dhaka',
+              'expected_rate': 900.0,
+              'rating_average': 4.8,
+              'total_reviews': 5,
+              'completed_jobs': 3,
+              'years_experience': 1,
+              'verification_status': 'Verified',
+            },
+            {
+              'worker_profile_id': 'w-senior',
+              'full_name': 'Senior Specialist',
+              'location': 'Gulshan, Dhaka',
+              'expected_rate': 900.0,
+              'rating_average': 4.8,
+              'total_reviews': 5,
+              'completed_jobs': 28,
+              'years_experience': 9,
+              'verification_status': 'Verified',
+            },
+          ],
+        );
 
-      expect(ranked.first.workerName, 'Senior Specialist');
-      expect(ranked.first.yearsExperience, 9);
-      expect(ranked.first.experienceScore, greaterThan(ranked.last.experienceScore));
-      expect(ranked.first.matchScore, greaterThan(ranked.last.matchScore));
-    });
+        expect(ranked.first.workerName, 'Senior Specialist');
+        expect(ranked.first.yearsExperience, 9);
+        expect(
+          ranked.first.experienceScore,
+          greaterThan(ranked.last.experienceScore),
+        );
+        expect(ranked.first.matchScore, greaterThan(ranked.last.matchScore));
+      },
+    );
 
-    test('Booking transition and refund RPC wrappers fail closed when offline', () async {
-      final workerRemote = WorkerRemoteDataSource();
-      final customerRemote = CustomerRemoteDataSource();
+    test(
+      'Booking transition and refund RPC wrappers fail closed when offline',
+      () async {
+        final workerRemote = WorkerRemoteDataSource();
+        final customerRemote = CustomerRemoteDataSource();
 
-      final workerRes = await workerRemote.transitionBookingStatus(
-        serviceRequestId: '00000000-0000-4000-8000-000000000001',
-        newStatus: 'Accepted',
-      );
-      final custCancelRes = await customerRemote.transitionBookingStatus(
-        serviceRequestId: '00000000-0000-4000-8000-000000000001',
-        newStatus: 'Cancelled',
-        reason: 'Schedule changed',
-      );
-      final refundRes = await customerRemote.requestBookingRefund(
-        serviceRequestId: '00000000-0000-4000-8000-000000000001',
-        reason: 'Cancelled before arrival',
-      );
+        final workerRes = await workerRemote.transitionBookingStatus(
+          serviceRequestId: '00000000-0000-4000-8000-000000000001',
+          newStatus: 'Accepted',
+        );
+        final custCancelRes = await customerRemote.transitionBookingStatus(
+          serviceRequestId: '00000000-0000-4000-8000-000000000001',
+          newStatus: 'Cancelled',
+          reason: 'Schedule changed',
+        );
+        final refundRes = await customerRemote.requestBookingRefund(
+          serviceRequestId: '00000000-0000-4000-8000-000000000001',
+          reason: 'Cancelled before arrival',
+        );
 
-      expect(workerRes['success'], isFalse);
-      expect(custCancelRes['success'], isFalse);
-      expect(refundRes['success'], isFalse);
-    });
+        expect(workerRes['success'], isFalse);
+        expect(custCancelRes['success'], isFalse);
+        expect(refundRes['success'], isFalse);
+      },
+    );
   });
 
   group('Phase 3 — 320dp + 2.0x TextScale Light & Dark Audits', () {
@@ -180,7 +192,8 @@ void main() {
           requirementId: 'req-edit-1',
           clientId: 'client-1',
           title: 'Replace Main Breaker Box',
-          description: 'Need heavy-duty breaker replacement and earthing check.',
+          description:
+              'Need heavy-duty breaker replacement and earthing check.',
           categoryId: 'cat_electrical',
           location: 'Gulshan, Dhaka',
           budget: 3500,
@@ -255,7 +268,10 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          expect(find.text('No Requirements Posted'), findsOneWidget);
+          expect(
+            find.textContaining('Could not load your requirements'),
+            findsOneWidget,
+          );
           expect(tester.takeException(), isNull);
         }
         addTearDown(tester.view.resetPhysicalSize);

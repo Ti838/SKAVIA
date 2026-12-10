@@ -294,7 +294,7 @@ export default function CustomersPage() {
                   type="submit"
                   disabled={mutating}
                   className="rounded-lg px-3.5 py-1.5 text-xs font-semibold text-white"
-                  style={{ backgroundColor: '#003399' }}
+                  style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
                 >
                   {mutating ? 'Saving...' : 'Save Customer Details'}
                 </button>

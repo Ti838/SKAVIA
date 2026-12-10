@@ -4,12 +4,13 @@ import '../../../../app/theme/app_dimensions.dart';
 import 'earnings_metric_tile.dart';
 
 /// Top header card displaying net available wallet balance, pending escrow,
-/// lifetime earnings, and any pending Cash-job commission offset.
+/// lifetime earnings, Cash-job commission due, and refund recovery due.
 class WorkerBalanceCard extends StatelessWidget {
   final double availableBalance;
   final double pendingEscrow;
   final double totalEarned;
   final double commissionDue;
+  final double refundRecoveryDue;
 
   const WorkerBalanceCard({
     super.key,
@@ -17,6 +18,7 @@ class WorkerBalanceCard extends StatelessWidget {
     required this.pendingEscrow,
     required this.totalEarned,
     this.commissionDue = 0.0,
+    this.refundRecoveryDue = 0.0,
   });
 
   @override
@@ -63,6 +65,11 @@ class WorkerBalanceCard extends StatelessWidget {
               runSpacing: 8,
               alignment: WrapAlignment.center,
               children: [
+                if (refundRecoveryDue > 0)
+                  EarningsMetricTile(
+                    label: 'Refund Recovery Due',
+                    value: 'à§³ ${refundRecoveryDue.toStringAsFixed(0)}',
+                  ),
                 EarningsMetricTile(
                   label: 'Pending Escrow',
                   value: '৳ ${pendingEscrow.toStringAsFixed(0)}',
@@ -78,6 +85,14 @@ class WorkerBalanceCard extends StatelessWidget {
                   ),
               ],
             ),
+            if (refundRecoveryDue > 0) ...[
+              const SizedBox(height: 8),
+              const Text(
+                'Offset only from future verified earnings; the wallet balance is not debited.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.white70, fontSize: 11),
+              ),
+            ],
           ],
         ),
       ),

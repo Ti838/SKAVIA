@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../../core/extensions/context_extensions.dart';
+
 /// Luxury, Apple/Stripe-grade Hero Showcase Widget for the SKAVIA Welcome screen.
 /// Automatically cycles through the 4 core trust and capability pillars of SKAVIA:
 /// 1. NID & Skill Reviewed Trade Specialists
@@ -93,22 +95,19 @@ class _AnimatedServiceShowcaseState extends State<AnimatedServiceShowcase> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-
-    final cardBg = isDark ? const Color(0xFF0F172A) : Colors.white;
-    final cardBorder = isDark
-        ? Colors.white.withValues(alpha: 0.10)
-        : const Color(0xFFE2E8F0);
-    final shadowColor = isDark
-        ? Colors.black.withValues(alpha: 0.40)
-        : const Color(0xFF003399).withValues(alpha: 0.06);
+    final colorScheme = theme.colorScheme;
+    final tokens = context.skavia;
+    final shadowColor = tokens.brandAccent.withValues(
+      alpha: isDark ? 0.24 : 0.08,
+    );
 
     return Container(
       width: double.infinity,
       height: widget.height,
       decoration: BoxDecoration(
-        color: cardBg,
+        color: tokens.cardBg,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: cardBorder, width: 1.2),
+        border: Border.all(color: tokens.border, width: 1.2),
         boxShadow: [
           BoxShadow(
             color: shadowColor,
@@ -125,15 +124,9 @@ class _AnimatedServiceShowcaseState extends State<AnimatedServiceShowcase> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.03)
-                    : const Color(0xFFF8FAFC),
+                color: tokens.subtleCardBg,
                 border: Border(
-                  bottom: BorderSide(
-                    color: isDark
-                        ? Colors.white.withValues(alpha: 0.06)
-                        : const Color(0xFFF1F5F9),
-                  ),
+                  bottom: BorderSide(color: tokens.border),
                 ),
               ),
               child: Row(
@@ -141,8 +134,8 @@ class _AnimatedServiceShowcaseState extends State<AnimatedServiceShowcase> {
                   Container(
                     width: 7,
                     height: 7,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFF10B981),
+                    decoration: BoxDecoration(
+                      color: tokens.success,
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -152,9 +145,7 @@ class _AnimatedServiceShowcaseState extends State<AnimatedServiceShowcase> {
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: isDark
-                          ? const Color(0xFF38BDF8)
-                          : const Color(0xFF003399),
+                      color: tokens.brandAccent,
                       letterSpacing: 0.4,
                     ),
                   ),
@@ -165,9 +156,7 @@ class _AnimatedServiceShowcaseState extends State<AnimatedServiceShowcase> {
                       vertical: 2.5,
                     ),
                     decoration: BoxDecoration(
-                      color: isDark
-                          ? Colors.white.withValues(alpha: 0.08)
-                          : const Color(0xFFF1F5F9),
+                      color: tokens.subtleCardBg,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
@@ -175,7 +164,7 @@ class _AnimatedServiceShowcaseState extends State<AnimatedServiceShowcase> {
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
-                        color: isDark ? Colors.white70 : const Color(0xFF475569),
+                        color: tokens.secondaryText,
                       ),
                     ),
                   ),
@@ -241,9 +230,7 @@ class _AnimatedServiceShowcaseState extends State<AnimatedServiceShowcase> {
                                 style: TextStyle(
                                   fontSize: 14.5,
                                   fontWeight: FontWeight.w800,
-                                  color: isDark
-                                      ? Colors.white
-                                      : const Color(0xFF0F172A),
+                                  color: colorScheme.onSurface,
                                   letterSpacing: -0.2,
                                 ),
                               ),
@@ -254,9 +241,7 @@ class _AnimatedServiceShowcaseState extends State<AnimatedServiceShowcase> {
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: 11.5,
-                                  color: isDark
-                                      ? const Color(0xFF94A3B8)
-                                      : const Color(0xFF64748B),
+                                  color: tokens.secondaryText,
                                   height: 1.3,
                                 ),
                               ),
@@ -300,9 +285,7 @@ class _AnimatedServiceShowcaseState extends State<AnimatedServiceShowcase> {
                                       style: TextStyle(
                                         fontSize: 9.5,
                                         fontWeight: FontWeight.w600,
-                                        color: isDark
-                                            ? Colors.white54
-                                            : const Color(0xFF94A3B8),
+                                        color: tokens.mutedText,
                                       ),
                                     ),
                                   ),
@@ -331,13 +314,7 @@ class _AnimatedServiceShowcaseState extends State<AnimatedServiceShowcase> {
                     width: isActive ? 18 : 6,
                     height: 5,
                     decoration: BoxDecoration(
-                      color: isActive
-                          ? (isDark
-                              ? const Color(0xFF3898EC)
-                              : const Color(0xFF003399))
-                          : (isDark
-                              ? Colors.white.withValues(alpha: 0.15)
-                              : const Color(0xFFCBD5E1)),
+                      color: isActive ? tokens.brandAccent : tokens.border,
                       borderRadius: BorderRadius.circular(4),
                     ),
                   );

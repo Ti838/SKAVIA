@@ -76,7 +76,7 @@ export function LocationPill({ compact = false }: { compact?: boolean }) {
           color: 'var(--text-secondary)',
         }}
       >
-        <MapPin className="h-3.5 w-3.5 shrink-0 text-[#003399] dark:text-[#3898EC]" />
+        <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--brand-primary)] dark:text-[var(--brand-primary)]" />
         <span className="truncate">{displayLabel}</span>
         <ChevronDown className="h-3 w-3 shrink-0 text-slate-400" />
       </button>
@@ -101,7 +101,7 @@ export function LocationPill({ compact = false }: { compact?: boolean }) {
           >
             <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: 'var(--border-subtle)' }}>
               <div className="flex items-center gap-2">
-                <MapPin className="h-4 w-4 text-[#003399] dark:text-[#3898EC]" />
+                <MapPin className="h-4 w-4 text-[var(--brand-primary)] dark:text-[var(--brand-primary)]" />
                 <h3 className="text-sm font-bold tracking-tight">{t.selectLocation}</h3>
               </div>
               <button
@@ -127,7 +127,7 @@ export function LocationPill({ compact = false }: { compact?: boolean }) {
                     onClick={() => handleSelectZone(zone.id)}
                     className={`flex items-center justify-between rounded-xl border p-3 text-left text-xs transition ${
                       isSelected
-                        ? 'border-[#003399] bg-[#003399]/10 text-[#003399] dark:border-[#3898EC] dark:text-[#3898EC] font-semibold'
+                        ? 'border-[var(--brand-primary)] bg-[var(--brand-primary)]/10 text-[var(--brand-primary)] dark:border-[var(--brand-primary)] dark:text-[var(--brand-primary)] font-semibold'
                         : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
                     }`}
                   >

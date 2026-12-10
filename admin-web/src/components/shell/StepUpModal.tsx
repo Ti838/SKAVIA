@@ -264,7 +264,7 @@ export function StepUpModal({
                   type="submit"
                   disabled={loading}
                   className="rounded-lg px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
-                  style={{ backgroundColor: '#003399' }}
+                  style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
                 >
                   {loading ? 'Checking...' : 'Verify Identity'}
                 </button>
@@ -305,7 +305,7 @@ export function StepUpModal({
                 type="submit"
                 disabled={loading}
                 className="rounded-lg px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
-                style={{ backgroundColor: '#003399' }}
+                style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
               >
                 {loading ? 'Confirming MFA...' : 'Complete Step-Up'}
               </button>

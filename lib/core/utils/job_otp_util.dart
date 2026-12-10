@@ -36,6 +36,6 @@ abstract class JobOtpUtil {
       return raw.substring(raw.length - 4).toUpperCase();
     }
 
-    return '4829';
+    return '';
   }
 }

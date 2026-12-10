@@ -4,7 +4,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_dimensions.dart';
@@ -106,7 +105,7 @@ class _SakugaToastBannerState extends State<_SakugaToastBanner>
     _controller.forward();
 
     if (widget.tone == SakugaToastTone.success) {
-      HapticFeedback.lightImpact();
+      SakugaMotion.hapticLight();
     }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {

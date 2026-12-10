@@ -131,7 +131,7 @@ export function BranchHomeScreen({
 
                 <Link
                   href="/services-catalog"
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#003399] dark:text-[#3898EC] hover:underline"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brand-primary)] dark:text-[var(--brand-primary)] hover:underline"
                 >
                   <span>Explore All Services</span>
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -159,7 +159,7 @@ export function BranchHomeScreen({
                           <span className="text-xs font-mono-code font-bold text-[#15E7CA] px-2.5 py-0.5 rounded-full bg-[#15E7CA]/10">
                             {service.categoryNameEn}
                           </span>
-                          <span className="text-sm font-bold font-mono-code text-[#003399] dark:text-[#3898EC]">
+                          <span className="text-sm font-bold font-mono-code text-[var(--brand-primary)] dark:text-[var(--brand-primary)]">
                             {service.priceRangeEn}
                           </span>
                         </div>
@@ -185,7 +185,7 @@ export function BranchHomeScreen({
                       <div className="pt-4 border-t flex items-center justify-between" style={{ borderColor: 'var(--border-subtle)' }}>
                         <Link
                           href={`/services-catalog/${service.slug}`}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#003399] dark:text-[#3898EC] hover:underline"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brand-primary)] dark:text-[var(--brand-primary)] hover:underline"
                         >
                           <span>Full Trade Protocol</span>
                           <ArrowRight className="h-3 w-3" />
@@ -193,7 +193,7 @@ export function BranchHomeScreen({
 
                         <Link
                           href="/download"
-                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold text-white bg-[#003399] hover:bg-[#002266] transition shadow-sm"
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold text-[var(--on-brand-primary)] bg-[var(--brand-primary)] hover:brightness-110 transition shadow-sm"
                         >
                           <Smartphone className="h-3.5 w-3.5" />
                           <span>Book Specialist</span>

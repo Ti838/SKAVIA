@@ -26,11 +26,13 @@ const TEST_SECRET = 'vitest-admin-session-secret-minimum-32-chars-ok';
 async function makeTestFirebaseToken(
   uid: string,
   email: string,
-  mfaMethod: string | null = 'totp'
+  mfaMethod: string | null = 'totp',
+  emailVerified = true
 ): Promise<string> {
   const key = new TextEncoder().encode(TEST_SECRET);
   const jwt = await new SignJWT({
     email,
+    email_verified: emailVerified,
     ...(mfaMethod ? { mfa_method: mfaMethod } : {}),
   })
     .setProtectedHeader({ alg: 'HS256' })
@@ -349,6 +351,8 @@ describe('SKAVIA 4-Surface Isolation, Primary Super Admin Protection, Invitation
           email: 'rashedul.home@skavia.com',
           roleName: 'Branch Manager',
           branchIds: [TEST_IDS.branches.HOME],
+          workspaceKeys: ['dashboard', 'projects'],
+          defaultWorkspace: 'projects',
           requireApproval: true,
           expiresInHours: 24,
         }),
@@ -365,6 +369,28 @@ describe('SKAVIA 4-Surface Isolation, Primary Super Admin Protection, Invitation
     // Raw token is NOT stored in repository
     const storedInv = await repo.getInvitationById(invId);
     expect(storedInv?.token_hash).not.toBe(rawToken);
+    expect(storedInv?.assigned_workspace_keys).toEqual(['dashboard', 'projects']);
+    expect(storedInv?.default_workspace_key).toBe('projects');
+
+    const unverifiedEmailToken = await makeTestFirebaseToken(
+      'invited-unverified-uid',
+      'rashedul.home@skavia.com',
+      null,
+      false
+    );
+    const unverifiedActivation = await activateInvitation(
+      new Request('https://admin.skavia.com/api/public/invitations/activate', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', host: 'admin.skavia.com' },
+        body: JSON.stringify({
+          token: rawToken,
+          idToken: unverifiedEmailToken,
+          fullName: 'Rashedul Home Manager',
+          acceptedTerms: true,
+        }),
+      })
+    );
+    expect(unverifiedActivation.status).toBe(403);
 
     // Verify transitions state to Opened
     const verifyRes = await verifyInvitation(
@@ -410,6 +436,9 @@ describe('SKAVIA 4-Surface Isolation, Primary Super Admin Protection, Invitation
     expect(activateRes.status).toBe(200);
     const activateBody = await activateRes.json();
     expect(activateBody.status).toBe('PendingApproval');
+    const invitedIdentity = await repo.resolveAdminIdentity(invitedUid);
+    expect(invitedIdentity?.assignedWorkspaces).toEqual(['dashboard', 'projects']);
+    expect(invitedIdentity?.defaultWorkspace).toBe('projects');
 
     // Single-use token replay is rejected (409)
     const replayRes = await activateInvitation(

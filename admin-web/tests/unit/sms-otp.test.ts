@@ -54,15 +54,16 @@ describe('SMS OTP Service', () => {
     expect(credsA.bridgePassword.length).toBeGreaterThanOrEqual(20);
   });
 
-  it('defaults to in_app_demo when no SMS_PROVIDER env is configured', async () => {
+  it('reports an unconfigured SMS channel when no SMS_PROVIDER env is configured', async () => {
     const prev = process.env.SMS_PROVIDER;
     delete process.env.SMS_PROVIDER;
     const res = await dispatchOtpSms({
       phoneNumber: '+8801704872142',
       otp: '482910',
     });
-    expect(res.channel).toBe('in_app_demo');
+    expect(res.channel).toBe('unconfigured');
     expect(res.provider).toBe('none');
+    expect(res.sent).toBe(false);
     if (prev !== undefined) process.env.SMS_PROVIDER = prev;
   });
 });

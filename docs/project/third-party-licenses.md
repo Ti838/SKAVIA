@@ -14,6 +14,9 @@ The **SKAVIA** platform utilizes third-party open-source software libraries, pac
 | **permission_handler** | Baseflow | MIT | https://pub.dev/packages/permission_handler |
 | **flutter_local_notifications** | Michael Bui | BSD-3-Clause | https://pub.dev/packages/flutter_local_notifications |
 | **shared_preferences** | Flutter Team | BSD-3-Clause | https://pub.dev/packages/shared_preferences |
+| **local_auth** | Flutter Authors | BSD-3-Clause | https://pub.dev/packages/local_auth |
+| **local_auth_android / local_auth_darwin / local_auth_windows** | Flutter Authors | BSD-3-Clause | https://pub.dev/packages/local_auth_android |
+| **AndroidX AppCompat / Biometric** | Google LLC | Apache 2.0 | https://developer.android.com/jetpack/androidx/releases/appcompat |
 | **flutter_secure_storage** | German Saprykin | BSD-3-Clause | https://pub.dev/packages/flutter_secure_storage |
 | **http** | Dart Team | BSD-3-Clause | https://pub.dev/packages/http |
 | **supabase_flutter** | Supabase Community | MIT | https://pub.dev/packages/supabase_flutter |

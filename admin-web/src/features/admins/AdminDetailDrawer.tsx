@@ -4,6 +4,7 @@ import type React from 'react';
 import { ShieldAlert } from 'lucide-react';
 import {
   INVITABLE_ADMIN_ROLES,
+  ADMIN_WORKSPACE_KEYS,
   PERMISSION_KEYS,
   type AdminRoleName,
   type PermissionKey,
@@ -20,6 +21,8 @@ export function AdminDetailDrawer({
   ovPermission,
   ovEffect,
   ovReason,
+  workspaceKeys,
+  defaultWorkspace,
   onClose,
   onToggleSuspend,
   onChangeRole,
@@ -27,6 +30,9 @@ export function AdminDetailDrawer({
   onChangeOvEffect,
   onChangeOvReason,
   onSubmitOverride,
+  onChangeWorkspaceKeys,
+  onChangeDefaultWorkspace,
+  onSubmitWorkspaces,
 }: {
   selected: AdminAccountDto | null;
   currentUserId: string;
@@ -35,6 +41,8 @@ export function AdminDetailDrawer({
   ovPermission: PermissionKey;
   ovEffect: 'ALLOW' | 'DENY';
   ovReason: string;
+  workspaceKeys: string[];
+  defaultWorkspace: string;
   onClose: () => void;
   onToggleSuspend: (admin: AdminAccountDto) => void;
   onChangeRole: (role: AdminRoleName) => void;
@@ -42,6 +50,9 @@ export function AdminDetailDrawer({
   onChangeOvEffect: (effect: 'ALLOW' | 'DENY') => void;
   onChangeOvReason: (reason: string) => void;
   onSubmitOverride: (e: React.FormEvent) => void;
+  onChangeWorkspaceKeys: (keys: string[]) => void;
+  onChangeDefaultWorkspace: (key: string) => void;
+  onSubmitWorkspaces: (e: React.FormEvent) => void;
 }) {
   return (
     <SideDrawer
@@ -55,6 +66,44 @@ export function AdminDetailDrawer({
           {selected.isPrimarySuperAdmin ? (
             <div className="rounded-xl border border-indigo-300 dark:border-indigo-800/70 bg-indigo-50 dark:bg-indigo-950/50 p-4 text-xs text-indigo-950 dark:text-indigo-100 flex items-start gap-2.5">
               <ShieldAlert className="h-4 w-4 text-indigo-700 dark:text-indigo-300 shrink-0 mt-0.5" />
+              <div>
+                <form onSubmit={onSubmitWorkspaces} className="space-y-3 border-t pt-4" style={{ borderColor: 'var(--border-subtle)' }}>
+                  <h3 className="text-sm font-semibold">Assigned Workspaces</h3>
+                  <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Only the primary Super Admin can change these assignments.</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {ADMIN_WORKSPACE_KEYS.map((workspace) => (
+                      <label key={workspace} className="flex items-center gap-2 text-xs">
+                        <input
+                          type="checkbox"
+                          checked={workspaceKeys.includes(workspace)}
+                          onChange={(event) => onChangeWorkspaceKeys(
+                            event.target.checked
+                              ? [...workspaceKeys, workspace]
+                              : workspaceKeys.filter((key) => key !== workspace)
+                          )}
+                        />
+                        {workspace}
+                      </label>
+                    ))}
+                  </div>
+                  <label className="block text-xs font-semibold">
+                    Default workspace
+                    <select
+                      value={defaultWorkspace}
+                      onChange={(event) => onChangeDefaultWorkspace(event.target.value)}
+                      className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
+                      style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-subtle)' }}
+                    >
+                      <option value="">No default</option>
+                      {workspaceKeys.map((workspace) => <option key={workspace} value={workspace}>{workspace}</option>)}
+                    </select>
+                  </label>
+                  <button type="submit" disabled={submitting} className="w-full rounded-lg px-4 py-2 text-xs font-semibold text-white" style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}>
+                    Save Workspace Access
+                  </button>
+                </form>
+              </div>
+
               <div>
                 <p className="font-bold">Primary Super Admin Account Protected</p>
                 <p className="mt-1 leading-relaxed">
@@ -172,7 +221,7 @@ export function AdminDetailDrawer({
                   type="submit"
                   disabled={submitting}
                   className="w-full rounded-lg px-4 py-2 text-xs font-semibold text-white"
-                  style={{ backgroundColor: '#003399' }}
+                  style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
                 >
                   Save RBAC Update (Requires Step-Up)
                 </button>

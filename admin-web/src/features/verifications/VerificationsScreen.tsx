@@ -206,7 +206,7 @@ export default function VerificationsPage() {
                       type="button"
                       onClick={() => void handleRequestDocument()}
                       className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-white"
-                      style={{ backgroundColor: '#003399' }}
+                      style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
                     >
                       <ShieldCheck className="h-3.5 w-3.5" />
                       Load Private Signed Document (60s)

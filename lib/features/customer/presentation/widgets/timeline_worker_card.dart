@@ -1,10 +1,13 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/utils/uuid_util.dart';
 import '../../../chat/presentation/screens/chat_room_screen.dart';
 
 /// Card showing assigned worker info, phone dialer action, and direct chat action.
@@ -13,6 +16,8 @@ class TimelineWorkerCard extends StatelessWidget {
   final String tradeTitle;
   final String requestId;
   final String? workerPhone;
+  final String? workerUserId;
+  final String? conversationId;
 
   const TimelineWorkerCard({
     super.key,
@@ -20,20 +25,42 @@ class TimelineWorkerCard extends StatelessWidget {
     required this.tradeTitle,
     required this.requestId,
     this.workerPhone,
+    this.workerUserId,
+    this.conversationId,
   });
 
   Future<void> _callWorker(BuildContext context) async {
-    final phone = workerPhone?.isNotEmpty == true
-        ? workerPhone!
-        : AppConstants.supportHelpline;
-    final uri = Uri.parse('tel:$phone');
+    final rawPhone = workerPhone?.trim() ?? '';
+    final phone = rawPhone.isNotEmpty
+        ? rawPhone
+        : AppConstants.supportHelpline.trim();
+    if (phone.isEmpty) {
+      final mailUri = Uri(
+        scheme: 'mailto',
+        path: AppConstants.supportEmail,
+        queryParameters: {'subject': 'Booking Help ($requestId)'},
+      );
+      if (await canLaunchUrl(mailUri)) {
+        await launchUrl(mailUri);
+      } else if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Specialist phone unavailable. Contact ${AppConstants.supportEmail}.',
+            ),
+          ),
+        );
+      }
+      return;
+    }
+    final uri = Uri(scheme: 'tel', path: phone);
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri);
     } else if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            workerPhone?.isNotEmpty == true
+            rawPhone.isNotEmpty
                 ? 'Dialer unavailable. Dial $phone directly.'
                 : 'Specialist phone not on file. Calling SKAVIA Support: $phone',
           ),
@@ -43,16 +70,24 @@ class TimelineWorkerCard extends StatelessWidget {
   }
 
   void _openChat(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => ChatRoomScreen(
-          conversationId: 'conv_$requestId',
-          otherParticipantName: workerName,
-          otherParticipantId:
-              'worker_${workerName.replaceAll(' ', '_').toLowerCase()}',
+    final convId = conversationId?.trim() ?? '';
+    final otherUid = workerUserId?.trim() ?? '';
+    final currentUid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    if ((UuidUtil.isValidUuid(convId) || otherUid.isNotEmpty) &&
+        currentUid.isNotEmpty &&
+        otherUid != currentUid) {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => ChatRoomScreen(
+            conversationId: convId,
+            otherParticipantName: workerName,
+            otherParticipantId: otherUid,
+          ),
         ),
-      ),
-    );
+      );
+      return;
+    }
+    Navigator.of(context).pushNamed(AppRoutes.chatList);
   }
 
   @override

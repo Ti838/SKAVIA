@@ -1,6 +1,8 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import { ADMIN_WORKSPACE_KEYS } from '@/lib/contracts';
 import type {
   AdminRoleName,
+  AdminWorkspaceKey,
   AppReleaseChannel,
   AppReleasePlatform,
   AppReleaseStatus,
@@ -43,6 +45,8 @@ import type {
   JobApplicationItem,
   JobPostingItem,
   LoginEventOutcome,
+  LegalPolicyRecord,
+  LegalPolicyStatus,
   ProjectSummaryItem,
   SecurityIncidentItem,
   ServiceTaxonomyItem,
@@ -108,6 +112,8 @@ interface InternalUserState {
   isPrimarySuperAdmin?: boolean;
   loginUsername?: string | null;
   branchIds: string[];
+  workspaceKeys?: AdminWorkspaceKey[];
+  defaultWorkspace?: AdminWorkspaceKey | null;
   overrides: PermissionOverrideRecord[];
   permissionVersion: number;
   mfaEnforced: boolean;
@@ -118,7 +124,14 @@ interface InternalUserState {
   recoveryGeneratedAt?: string | null;
 }
 
+const LEGACY_WORKSPACES_BY_ROLE: Record<AdminRoleName, AdminWorkspaceKey[]> = {
+  'Super Admin': [...ADMIN_WORKSPACE_KEYS],
+  'Company Admin': ['dashboard', 'companies', 'branches', 'finance', 'payments', 'support', 'verifications', 'services', 'projects', 'reports'],
+  'Branch Manager': ['dashboard', 'branches', 'support', 'verifications', 'services', 'projects'],
+};
+
 export class InMemoryAdminRepository implements AdminRepository {
+  public legalPolicies: LegalPolicyRecord[] = [];
   public branches: BranchSummary[];
   public users: Map<string, InternalUserState>;
   public sessions: Map<string, AdminSessionRecord> = new Map();
@@ -619,6 +632,79 @@ export class InMemoryAdminRepository implements AdminRepository {
     ];
   }
 
+  async listLegalPolicies(): Promise<LegalPolicyRecord[]> {
+    return [...this.legalPolicies].sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+  }
+
+  async createLegalPolicy(input: Parameters<AdminRepository['createLegalPolicy']>[0]): Promise<LegalPolicyRecord> {
+    if (this.legalPolicies.some((p) => p.policy_code === input.policyCode && p.version === input.version && p.language_code === input.languageCode && p.audience === input.audience && p.jurisdiction === input.jurisdiction)) {
+      throw new Error('A policy with this code, version, language, audience and jurisdiction already exists.');
+    }
+    const now = new Date().toISOString();
+    const record: LegalPolicyRecord = {
+      policy_document_id: randomUUID(), policy_code: input.policyCode, version: input.version,
+      language_code: input.languageCode, audience: input.audience, jurisdiction: input.jurisdiction,
+      title: input.title, summary: input.summary, body_markdown: input.bodyMarkdown,
+      content_sha256: createHash('sha256').update(input.bodyMarkdown, 'utf8').digest('hex'),
+      is_mandatory: input.isMandatory, requires_reacceptance: input.requiresReacceptance,
+      status: 'Draft', effective_at: null, expires_at: null, created_by: input.actorUserId,
+      approved_by: null, approved_at: null, legal_review_reference: null, published_by: null,
+      published_at: null, retired_at: null, created_at: now, updated_at: now,
+    };
+    this.legalPolicies.push(record);
+    return record;
+  }
+
+  async transitionLegalPolicy(input: Parameters<AdminRepository['transitionLegalPolicy']>[0]): Promise<LegalPolicyRecord> {
+    const policy = this.legalPolicies.find((p) => p.policy_document_id === input.policyDocumentId);
+    if (!policy) throw new Error('Legal policy was not found.');
+    const from: Record<typeof input.action, LegalPolicyStatus> = {
+      submit_for_review: 'Draft', return_to_draft: 'LegalReview', approve: 'LegalReview',
+      publish: 'Approved', retire: 'Published',
+    };
+    const to: Record<typeof input.action, LegalPolicyStatus> = {
+      submit_for_review: 'LegalReview', return_to_draft: 'Draft', approve: 'Approved',
+      publish: 'Published', retire: 'Retired',
+    };
+    if (policy.status !== from[input.action]) throw new Error(`Cannot ${input.action.replaceAll('_', ' ')} a policy in ${policy.status} status.`);
+    if (input.action === 'approve') {
+      if (!input.legalReviewReference?.trim()) throw new Error('A counsel review reference is required before approval.');
+      policy.approved_by = input.actorUserId;
+      policy.approved_at = new Date().toISOString();
+      policy.legal_review_reference = input.legalReviewReference.trim();
+    } else if (input.action === 'publish') {
+      if (!input.effectiveAt || new Date(input.effectiveAt).getTime() < Date.now() - 60_000) throw new Error('A future effective date is required before publication.');
+      policy.published_by = input.actorUserId;
+      policy.published_at = new Date().toISOString();
+      policy.effective_at = new Date(input.effectiveAt).toISOString();
+    } else if (input.action === 'retire') {
+      policy.retired_at = new Date().toISOString();
+    }
+    policy.status = to[input.action];
+    policy.updated_at = new Date().toISOString();
+    return policy;
+  }
+
+  async updateLegalPolicyDraft(input: Parameters<AdminRepository['updateLegalPolicyDraft']>[0]): Promise<LegalPolicyRecord> {
+    const policy = this.legalPolicies.find((p) => p.policy_document_id === input.policyDocumentId && p.status === 'Draft');
+    if (!policy) throw new Error('Only Draft policies can be edited.');
+    const duplicate = this.legalPolicies.some((p) => p !== policy && p.policy_code === input.policyCode && p.version === input.version && p.language_code === input.languageCode && p.audience === input.audience && p.jurisdiction === input.jurisdiction);
+    if (duplicate) throw new Error('A policy with this code, version, language, audience and jurisdiction already exists.');
+    policy.policy_code = input.policyCode;
+    policy.version = input.version;
+    policy.language_code = input.languageCode;
+    policy.audience = input.audience;
+    policy.jurisdiction = input.jurisdiction;
+    policy.title = input.title;
+    policy.summary = input.summary;
+    policy.body_markdown = input.bodyMarkdown;
+    policy.content_sha256 = createHash('sha256').update(input.bodyMarkdown, 'utf8').digest('hex');
+    policy.is_mandatory = input.isMandatory;
+    policy.requires_reacceptance = input.requiresReacceptance;
+    policy.updated_at = new Date().toISOString();
+    return policy;
+  }
+
   async resolveAdminIdentity(userId: string) {
     const u = this.users.get(userId);
     if (!u || u.roles.length === 0) return null;
@@ -647,6 +733,10 @@ export class InMemoryAdminRepository implements AdminRepository {
       rolePermissions: Array.from(perms),
       branchScoped: u.roles.includes('Branch Manager'),
       assignedBranches,
+      assignedWorkspaces: u.isPrimarySuperAdmin
+        ? [...ADMIN_WORKSPACE_KEYS]
+        : (u.workspaceKeys ?? LEGACY_WORKSPACES_BY_ROLE[u.roles[0]!]),
+      defaultWorkspace: u.defaultWorkspace ?? (u.isPrimarySuperAdmin ? 'dashboard' : (u.workspaceKeys?.[0] ?? LEGACY_WORKSPACES_BY_ROLE[u.roles[0]!][0] ?? null)),
       overrides: u.overrides,
       permissionVersion: u.permissionVersion,
       mfaEnforced: u.mfaEnforced,
@@ -1238,6 +1328,18 @@ export class InMemoryAdminRepository implements AdminRepository {
     };
   }
 
+  async getRefundAuthorizationTarget(refundId: string) {
+    const refund = this.refundRequestsList.find((item) => item.refund_id === refundId);
+    if (!refund) return null;
+    return { branchId: refund.branch_id };
+  }
+
+  async getPaymentAuthorizationTarget(paymentId: string) {
+    const payment = this.payments.find((item) => item.payment_id === paymentId);
+    if (!payment) return null;
+    return { branchId: payment.branch_id };
+  }
+
   seedTestPayout(row: FinanceLedgerSnapshot['payoutRequests'][number]) {
     this.payoutRequestsList.unshift(row);
   }
@@ -1304,6 +1406,10 @@ export class InMemoryAdminRepository implements AdminRepository {
     return { approval_id: a.approval_id, status: a.status };
   }
 
+  async reconcileApprovedRefund(refundId: string): Promise<string> {
+    throw new Error(`Refund gateway reconciliation is not available in the in-memory test repository (${refundId}).`);
+  }
+
   async settlePayoutRequest(input: {
     payoutId: string;
     actorUserId: string;
@@ -1363,6 +1469,10 @@ export class InMemoryAdminRepository implements AdminRepository {
         assignedBranches: u.roles.includes('Branch Manager')
           ? this.branches.filter((b) => u.branchIds.includes(b.branch_id))
           : this.branches,
+        assignedWorkspaces: u.isPrimarySuperAdmin
+          ? [...ADMIN_WORKSPACE_KEYS]
+          : (u.workspaceKeys ?? LEGACY_WORKSPACES_BY_ROLE[u.roles[0]!]),
+        defaultWorkspace: u.defaultWorkspace ?? (u.isPrimarySuperAdmin ? 'dashboard' : (u.workspaceKeys?.[0] ?? LEGACY_WORKSPACES_BY_ROLE[u.roles[0]!][0] ?? null)),
         permissionVersion: u.permissionVersion,
         mfaEnforced: u.mfaEnforced,
         passkeyEnrolled,
@@ -1431,6 +1541,16 @@ export class InMemoryAdminRepository implements AdminRepository {
     if (Array.isArray(input.branchIds)) {
       u.branchIds = input.branchIds.map(String);
     }
+    if (Array.isArray(input.workspaceKeys)) {
+      u.workspaceKeys = input.workspaceKeys as AdminWorkspaceKey[];
+      const defaultWorkspace = typeof input.defaultWorkspace === 'string'
+        ? input.defaultWorkspace as AdminWorkspaceKey
+        : null;
+      if (defaultWorkspace && !u.workspaceKeys.includes(defaultWorkspace)) {
+        throw new Error('Default workspace must be assigned to this account.');
+      }
+      u.defaultWorkspace = defaultWorkspace ?? u.workspaceKeys[0] ?? null;
+    }
     if (input.override && typeof input.override === 'object') {
       const ov = input.override as { permissionKey: PermissionKey; effect: 'ALLOW' | 'DENY'; expiresAt?: string | null };
       u.overrides = [
@@ -1459,6 +1579,8 @@ export class InMemoryAdminRepository implements AdminRepository {
     email: string;
     roleName: InvitableAdminRole;
     branchIds: string[];
+    workspaceKeys: AdminWorkspaceKey[];
+    defaultWorkspace: AdminWorkspaceKey;
     permissionProfile: Array<{ permissionKey: PermissionKey; effect: 'ALLOW' | 'DENY' }>;
     note?: string;
     tokenHash: string;
@@ -1472,6 +1594,8 @@ export class InMemoryAdminRepository implements AdminRepository {
       email: input.email.toLowerCase(),
       role_name: input.roleName,
       assigned_branch_ids: input.branchIds,
+      assigned_workspace_keys: input.workspaceKeys,
+      default_workspace_key: input.defaultWorkspace,
       assigned_branch_names: input.branchIds.map(
         (id) => this.branches.find((b) => b.branch_id === id)?.name || id
       ),
@@ -1593,6 +1717,8 @@ export class InMemoryAdminRepository implements AdminRepository {
       isPrimarySuperAdmin: false,
       loginUsername: null,
       branchIds: inv.assigned_branch_ids,
+      workspaceKeys: inv.assigned_workspace_keys,
+      defaultWorkspace: inv.default_workspace_key,
       overrides: inv.permission_profile.map((o) => ({
         permission_key: o.permissionKey,
         effect: o.effect,

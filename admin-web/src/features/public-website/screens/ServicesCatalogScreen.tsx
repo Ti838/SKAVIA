@@ -73,7 +73,7 @@ export function ServicesCatalogScreen({
                   className={`w-full pl-11 pr-4 py-3 rounded-2xl border text-xs sm:text-sm outline-none transition-all ${
                     t.dark
                       ? 'bg-slate-900/90 border-slate-800 text-white placeholder-slate-500 focus:border-[#15E7CA]'
-                      : 'bg-white border-slate-200 text-slate-900 placeholder-slate-400 focus:border-[#003399]'
+                      : 'bg-white border-slate-200 text-slate-900 placeholder-slate-400 focus:border-[var(--brand-primary)]'
                   }`}
                 />
               </div>
@@ -85,7 +85,7 @@ export function ServicesCatalogScreen({
                   onClick={() => setSelectedBranch('ALL')}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
                     selectedBranch === 'ALL'
-                      ? 'bg-[#003399] text-white shadow-md'
+                      ? 'bg-[var(--brand-primary)] text-[var(--on-brand-primary)] shadow-md'
                       : t.dark
                       ? 'bg-slate-900/60 border border-slate-800 text-slate-300 hover:bg-slate-800'
                       : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
@@ -101,7 +101,7 @@ export function ServicesCatalogScreen({
                     onClick={() => setSelectedBranch(b.code)}
                     className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
                       selectedBranch === b.code
-                        ? 'bg-[#003399] text-white shadow-md'
+                        ? 'bg-[var(--brand-primary)] text-[var(--on-brand-primary)] shadow-md'
                         : t.dark
                         ? 'bg-slate-900/60 border border-slate-800 text-slate-300 hover:bg-slate-800'
                         : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
@@ -173,7 +173,7 @@ export function ServicesCatalogScreen({
                             <span className="text-[11px] font-mono-code uppercase tracking-wider text-slate-400">
                               Transparent Rate
                             </span>
-                            <span className="text-sm font-bold font-mono-code text-[#003399] dark:text-[#15E7CA]">
+                            <span className="text-sm font-bold font-mono-code text-[var(--brand-primary)] dark:text-[#15E7CA]">
                               {service.priceRangeEn}
                             </span>
                           </div>
@@ -194,7 +194,7 @@ export function ServicesCatalogScreen({
                       <div className="pt-6 border-t mt-6 flex items-center justify-between gap-3" style={{ borderColor: 'var(--border-subtle)' }}>
                         <Link
                           href={`/services-catalog/${service.slug}`}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#003399] dark:text-[#3898EC] hover:underline"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brand-primary)] dark:text-[var(--brand-primary)] hover:underline"
                         >
                           <span>Trade Details</span>
                           <ArrowRight className="h-3 w-3" />
@@ -202,7 +202,7 @@ export function ServicesCatalogScreen({
 
                         <Link
                           href="/download"
-                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold text-white bg-[#003399] hover:bg-[#002266] shadow-sm transition"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold text-[var(--on-brand-primary)] bg-[var(--brand-primary)] hover:brightness-110 shadow-sm transition"
                         >
                           <Smartphone className="h-3 w-3" />
                           <span>Book in App</span>

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
@@ -261,7 +260,7 @@ class _TaskBoardScreenState extends State<TaskBoardScreen>
             borderRadius: BorderRadius.circular(AppDimensions.radiusLarge),
             border: Border.all(
               color: isUrgent
-                  ? AppColors.accent.withValues(alpha: 0.5)
+                  ? tokens.error.withValues(alpha: 0.5)
                   : tokens.border,
             ),
             boxShadow: [
@@ -290,7 +289,7 @@ class _TaskBoardScreenState extends State<TaskBoardScreen>
                       ),
                       decoration: BoxDecoration(
                         color: isUrgent
-                            ? AppColors.errorRed.withValues(alpha: 0.12)
+                            ? tokens.error.withValues(alpha: 0.12)
                             : tokens.softBlueBg,
                         borderRadius: BorderRadius.circular(6),
                       ),
@@ -300,7 +299,7 @@ class _TaskBoardScreenState extends State<TaskBoardScreen>
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           color: isUrgent
-                              ? AppColors.errorRed
+                              ? tokens.error
                               : tokens.brandAccent,
                         ),
                       ),
@@ -391,9 +390,9 @@ class _TaskBoardScreenState extends State<TaskBoardScreen>
                         onPressed: () => _advanceTask(task),
                       )
                     else
-                      const Icon(
+                      Icon(
                         Icons.check_circle_rounded,
-                        color: AppColors.successGreen,
+                        color: tokens.success,
                         size: 20,
                       ),
                   ],

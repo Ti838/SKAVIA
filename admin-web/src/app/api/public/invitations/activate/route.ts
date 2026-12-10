@@ -55,10 +55,10 @@ export async function POST(req: Request) {
       );
     }
 
-    if (!verified.email || verified.email.toLowerCase() !== inv.email.toLowerCase()) {
+    if (!verified.email || !verified.emailVerified || verified.email.toLowerCase() !== inv.email.toLowerCase()) {
       throw new AuthorizationError(
         'EMAIL_MISMATCH',
-        'Authenticated account email must match the invited administrator email.',
+        'A verified Firebase account email must match the invited administrator email.',
         403
       );
     }

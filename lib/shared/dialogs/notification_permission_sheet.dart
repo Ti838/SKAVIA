@@ -1,7 +1,11 @@
+import 'dart:async';
+
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../../core/services/fcm_push_service.dart';
 import '../../core/services/notification_service.dart';
 
 /// Polite In-App Notification Permission Sheet (Industry standard pre-prompt).
@@ -76,6 +80,12 @@ class _NotificationPermissionSheetState
     if (mounted) {
       setState(() => _isLoading = false);
       if (granted) {
+        try {
+          final uid = FirebaseAuth.instance.currentUser?.uid;
+          if (uid != null && uid.isNotEmpty) {
+            unawaited(FcmPushService.instance.syncUserToken(uid));
+          }
+        } catch (_) {}
         // Play sample audio confirmation chime
         await NotificationService.instance.playInAppNotificationSound();
         widget.onPermissionGranted?.call();

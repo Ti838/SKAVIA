@@ -137,6 +137,7 @@ export interface HrActorContext {
   fullName: string;
   roleLabel: string;
   canManage: boolean;
+  canInviteStaff: boolean;
 }
 
 export async function resolveHrActor(requireManage = false): Promise<HrActorContext> {
@@ -148,12 +149,14 @@ export async function resolveHrActor(requireManage = false): Promise<HrActorCont
         admin.isPrimarySuperAdmin || admin.effectivePermissions.includes('hr.view');
       const canManage =
         admin.isPrimarySuperAdmin || admin.effectivePermissions.includes('hr.manage');
-      if (canView && (!requireManage || canManage)) {
+      const hasWorkspace = admin.isPrimarySuperAdmin || admin.assignedWorkspaces.includes('hr');
+      if (canView && hasWorkspace && (!requireManage || canManage)) {
         return {
           userId: admin.userId,
           fullName: admin.fullName,
           roleLabel: admin.isPrimarySuperAdmin ? 'Primary Super Admin' : admin.primaryRole,
           canManage,
+          canInviteStaff: admin.isPrimarySuperAdmin,
         };
       }
       throw new AuthorizationError(
@@ -182,5 +185,6 @@ export async function resolveHrActor(requireManage = false): Promise<HrActorCont
     fullName: staff.fullName,
     roleLabel: 'HR Manager',
     canManage: true,
+    canInviteStaff: false,
   };
 }

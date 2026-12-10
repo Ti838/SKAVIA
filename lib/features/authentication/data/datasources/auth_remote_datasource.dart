@@ -303,7 +303,11 @@ class AuthRemoteDataSource {
           )
           .timeout(const Duration(seconds: 15));
 
-      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      Map<String, dynamic> data = <String, dynamic>{};
+      try {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map<String, dynamic>) data = decoded;
+      } catch (_) {}
 
       if (response.statusCode == 200 && data['success'] == true) {
         final verificationId =
@@ -363,7 +367,11 @@ class AuthRemoteDataSource {
           )
           .timeout(const Duration(seconds: 15));
 
-      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      Map<String, dynamic> data = <String, dynamic>{};
+      try {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map<String, dynamic>) data = decoded;
+      } catch (_) {}
       if (response.statusCode == 200 && data['success'] == true) {
         final verificationId =
             data['verificationId']?.toString() ??
@@ -439,7 +447,8 @@ class AuthRemoteDataSource {
 
     Map<String, dynamic> data = <String, dynamic>{};
     try {
-      data = jsonDecode(response.body) as Map<String, dynamic>;
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic>) data = decoded;
     } catch (_) {}
 
     if (response.statusCode != 200 || data['success'] != true) {
@@ -466,43 +475,18 @@ class AuthRemoteDataSource {
       );
     }
 
-    final bridgeEmail = userMap?['bridgeEmail']?.toString();
-    final bridgePassword = userMap?['bridgePassword']?.toString();
     final resolvedName = userMap?['displayName']?.toString() ?? fullName;
 
     final auth = _requireFirebaseAuth();
-    fb.UserCredential credential;
-    if (customToken != null && customToken.isNotEmpty) {
-      credential = await auth.signInWithCustomToken(customToken);
-    } else {
-      if (bridgeEmail == null ||
-          bridgeEmail.isEmpty ||
-          bridgePassword == null ||
-          bridgePassword.isEmpty) {
-        throw fb.FirebaseAuthException(
-          code: 'invalid-credential',
-          message:
-              'Verification response incomplete. Please request a new OTP.',
-        );
-      }
-      try {
-        credential = await auth.signInWithEmailAndPassword(
-          email: bridgeEmail,
-          password: bridgePassword,
-        );
-      } on fb.FirebaseAuthException catch (e) {
-        if (e.code == 'user-not-found' ||
-            e.code == 'invalid-credential' ||
-            e.code == 'wrong-password') {
-          credential = await auth.createUserWithEmailAndPassword(
-            email: bridgeEmail,
-            password: bridgePassword,
-          );
-        } else {
-          rethrow;
-        }
-      }
+    if (customToken == null || customToken.isEmpty) {
+      throw fb.FirebaseAuthException(
+        code: 'invalid-credential',
+        message:
+            'Verification token missing from server response. Please request a new OTP.',
+      );
     }
+    final fb.UserCredential credential =
+        await auth.signInWithCustomToken(customToken);
 
     latestDeliveryChannel = null;
     latestTargetEmail = null;

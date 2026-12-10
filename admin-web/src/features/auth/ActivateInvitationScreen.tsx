@@ -258,7 +258,7 @@ function ActivateInvitationContent() {
               <div className="pt-2">
                 <Link
                   href="/login"
-                  className="sakuga-spring-tap inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-semibold text-white bg-[#003399] hover:bg-[#00287a] shadow-md transition"
+                  className="sakuga-spring-tap inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-semibold text-[var(--on-brand-primary)] bg-[var(--brand-primary)] hover:brightness-110 shadow-md transition"
                 >
                   <ShieldCheck className="h-4 w-4" />
                   <span>{isBengali ? 'এডমিন লগইন প্যানেলে যান' : 'Go to Admin Login'}</span>
@@ -329,7 +329,7 @@ function ActivateInvitationContent() {
                     onClick={() => setAuthMode(m.id as typeof authMode)}
                     className={`flex-1 rounded-xl border px-2 py-2 text-xs font-semibold transition ${
                       authMode === m.id
-                        ? 'bg-[#003399] text-white border-[#003399] shadow-sm'
+                        ? 'bg-[var(--brand-primary)] text-[var(--on-brand-primary)] border-[var(--brand-primary)] shadow-sm'
                         : 'border-slate-700 text-slate-400 hover:text-white'
                     }`}
                   >
@@ -389,7 +389,7 @@ function ActivateInvitationContent() {
               <button
                 type="submit"
                 disabled={submitting || !firebaseConfigured}
-                className="sakuga-spring-tap w-full flex items-center justify-center gap-2 rounded-xl py-3 px-4 text-sm font-bold text-white shadow-lg bg-[#003399] hover:bg-[#00287a] transition-all disabled:opacity-50"
+                className="sakuga-spring-tap w-full flex items-center justify-center gap-2 rounded-xl py-3 px-4 text-sm font-bold text-[var(--on-brand-primary)] shadow-lg bg-[var(--brand-primary)] hover:brightness-110 transition-all disabled:opacity-50"
               >
                 <KeyRound className="h-4 w-4" />
                 <span>

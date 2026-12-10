@@ -71,6 +71,13 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
   Map<String, dynamic>? _lastAiAnalysis;
   List<String> _candidateSkills = const [];
 
+  double _representativeBudgetForRange(String range) {
+    const representativeBudgets = [1500.0, 3500.0, 10000.0, 32500.0, 60000.0];
+    final index = _budgetRangeOptions.indexOf(range);
+    if (index < 0 || index >= representativeBudgets.length) return 0.0;
+    return representativeBudgets[index];
+  }
+
   final List<String> _dhakaZones = [
     'Gulshan, Dhaka',
     'Banani, Dhaka',
@@ -270,7 +277,12 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
     setState(() => _isSubmitting = true);
 
     try {
-      final budget = double.tryParse(_budgetController.text.trim()) ?? 1500.0;
+      final budget =
+          double.tryParse(_budgetController.text.trim()) ??
+          _representativeBudgetForRange(_selectedBudgetRange);
+      if (budget <= 0) {
+        throw StateError('Choose a valid budget range before posting.');
+      }
       final normalizedType = CategoryResolver.normalizeRequirementType(
         _requirementType,
       );
@@ -448,17 +460,9 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
                         onBudgetRangeChanged: (val) {
                           setState(() {
                             _selectedBudgetRange = val;
-                            if (val.contains('500')) {
-                              _budgetController.text = '1500';
-                            } else if (val.contains('2,000')) {
-                              _budgetController.text = '3500';
-                            } else if (val.contains('5,000')) {
-                              _budgetController.text = '8000';
-                            } else if (val.contains('15,000')) {
-                              _budgetController.text = '25000';
-                            } else {
-                              _budgetController.text = '60000';
-                            }
+                            _budgetController.text =
+                                _representativeBudgetForRange(val)
+                                    .toStringAsFixed(0);
                           });
                         },
                         selectedLocation: _selectedLocation,

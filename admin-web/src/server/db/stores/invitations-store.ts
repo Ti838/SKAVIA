@@ -2,13 +2,14 @@ import type {
   InvitableAdminRole,
   InvitationDeliveryStatus,
   InvitationStatus,
+  AdminWorkspaceKey,
   PermissionKey,
 } from '@/lib/contracts';
 import type { AdminInvitationRecord } from '../repository';
 import type { StoreDbClient } from './base';
 
 const INVITATION_SELECT_COLUMNS =
-  'invitation_id, full_name, email, role_name, assigned_branch_ids, permission_profile, note, token_hash, status, delivery_status, delivery_error, require_approval, invited_by, approved_by, activated_user_id, expires_at, sent_at, opened_at, setup_started_at, approved_at, activated_at, revoked_at, created_at';
+  'invitation_id, full_name, email, role_name, assigned_branch_ids, assigned_workspace_keys, default_workspace_key, permission_profile, note, token_hash, status, delivery_status, delivery_error, require_approval, invited_by, approved_by, activated_user_id, expires_at, sent_at, opened_at, setup_started_at, approved_at, activated_at, revoked_at, created_at';
 
 export class SupabaseInvitationsStore {
   constructor(private readonly db: StoreDbClient) {}
@@ -38,6 +39,10 @@ export class SupabaseInvitationsStore {
         email: String(r.email),
         role_name: String(r.role_name) as InvitableAdminRole,
         assigned_branch_ids: branchIds,
+        assigned_workspace_keys: Array.isArray(r.assigned_workspace_keys)
+          ? r.assigned_workspace_keys as AdminWorkspaceKey[]
+          : [],
+        default_workspace_key: String(r.default_workspace_key || 'dashboard') as AdminWorkspaceKey,
         assigned_branch_names: branchIds.map((id) => branchMap.get(id) || id),
         permission_profile: Array.isArray(r.permission_profile)
           ? (r.permission_profile as Array<{ permissionKey: PermissionKey; effect: 'ALLOW' | 'DENY' }>)
@@ -68,6 +73,8 @@ export class SupabaseInvitationsStore {
     email: string;
     roleName: InvitableAdminRole;
     branchIds: string[];
+    workspaceKeys: AdminWorkspaceKey[];
+    defaultWorkspace: AdminWorkspaceKey;
     permissionProfile: Array<{ permissionKey: PermissionKey; effect: 'ALLOW' | 'DENY' }>;
     note?: string;
     tokenHash: string;
@@ -106,6 +113,8 @@ export class SupabaseInvitationsStore {
         email: normalizedEmail,
         role_name: input.roleName,
         assigned_branch_ids: input.branchIds,
+        assigned_workspace_keys: input.workspaceKeys,
+        default_workspace_key: input.defaultWorkspace,
         permission_profile: input.permissionProfile,
         note: input.note ?? null,
         token_hash: input.tokenHash,
@@ -274,7 +283,18 @@ export class SupabaseInvitationsStore {
         activated_at: active ? now : null,
         setup_started_at: inv.setup_started_at ?? now,
       }),
+      this.db.from('admin_workspace_assignments').delete().eq('user_id', input.userId),
     ];
+
+    postTasks.push(this.db.from('admin_workspace_assignments').insert(
+      inv.assigned_workspace_keys.map((workspaceKey) => ({
+        user_id: input.userId,
+        workspace_key: workspaceKey,
+        is_default: workspaceKey === inv.default_workspace_key,
+        is_active: true,
+        assigned_by: inv.invited_by,
+      }))
+    ));
 
     if (inv.assigned_branch_ids.length > 0) {
       postTasks.push(

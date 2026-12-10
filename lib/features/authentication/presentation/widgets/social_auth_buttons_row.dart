@@ -6,9 +6,14 @@ import '../../../../core/extensions/context_extensions.dart';
 
 /// Reusable social authentication button (Google One-Tap / OAuth)
 class SocialAuthButtonsRow extends StatelessWidget {
-  final VoidCallback onGoogleSignIn;
+  final VoidCallback? onGoogleSignIn;
+  final bool isLoading;
 
-  const SocialAuthButtonsRow({super.key, required this.onGoogleSignIn});
+  const SocialAuthButtonsRow({
+    super.key,
+    required this.onGoogleSignIn,
+    this.isLoading = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +55,7 @@ class SocialAuthButtonsRow extends StatelessWidget {
           child: SizedBox(
             width: double.infinity,
             child: OutlinedButton(
-              onPressed: onGoogleSignIn,
+              onPressed: isLoading ? null : onGoogleSignIn,
               style: OutlinedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(
                   vertical: 12,

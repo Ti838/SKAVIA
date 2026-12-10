@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/router/app_routes.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/services/location_service.dart';
 import '../../../../core/services/notification_service.dart';
 import '../../../../core/utils/job_otp_util.dart';
@@ -27,12 +29,15 @@ class CustomerDashboardScreen extends StatefulWidget {
       _CustomerDashboardScreenState();
 }
 
-class _CustomerDashboardScreenState extends State<CustomerDashboardScreen> {
+class _CustomerDashboardScreenState extends State<CustomerDashboardScreen>
+    with WidgetsBindingObserver {
   final TextEditingController _searchController = TextEditingController();
   final AuthController _authController = AuthController();
   final DashboardRepository _dashboardRepository = DashboardRepository();
 
   Timer? _permissionTimer;
+  Timer? _refreshTimer;
+  RealtimeChannel? _bookingChannel;
   String _currentZone = 'Dhanmondi';
   Map<String, dynamic>? _activeClientBooking;
   List<JobRequirementItem> _liveRequirements = [];
@@ -40,13 +45,68 @@ class _CustomerDashboardScreenState extends State<CustomerDashboardScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _loadLocation();
     _loadDashboard();
+    _subscribeToBookingUpdates();
+    _startDashboardRefresh();
     _scheduleNotificationPermissionCheck();
+  }
+
+  void _startDashboardRefresh() {
+    _refreshTimer?.cancel();
+    _refreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) _loadDashboard();
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _loadDashboard();
+      _startDashboardRefresh();
+    } else {
+      _refreshTimer?.cancel();
+      _refreshTimer = null;
+    }
+  }
+
+  void _subscribeToBookingUpdates() {
+    final client = tryGetSupabaseClient();
+    final userId = _safeCurrentUser()?.uid?.toString() ?? '';
+    if (client == null || userId.isEmpty) return;
+    _bookingChannel = client
+        .channel('customer_dashboard_$userId')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'service_requests',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'client_id',
+            value: userId,
+          ),
+          callback: (_) => _loadDashboard(),
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'payments',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'client_id',
+            value: userId,
+          ),
+          callback: (_) => _loadDashboard(),
+        )
+        .subscribe();
   }
 
   void _scheduleNotificationPermissionCheck() {
     _permissionTimer?.cancel();
+    _refreshTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    _bookingChannel?.unsubscribe();
     _permissionTimer = Timer(const Duration(milliseconds: 1500), () async {
       if (!mounted) return;
       try {
@@ -102,11 +162,14 @@ class _CustomerDashboardScreenState extends State<CustomerDashboardScreen> {
   }
 
   Future<void> _callHelpline() async {
-    final uri = Uri(
-      scheme: 'mailto',
-      path: 'timonbiswas33@gmail.com',
-      queryParameters: {'subject': 'SKAVIA Urgent Dispatch Help'},
-    );
+    final hasPhone = AppConstants.supportHelpline.trim().isNotEmpty;
+    final uri = hasPhone
+        ? Uri(scheme: 'tel', path: AppConstants.supportHelpline.trim())
+        : Uri(
+            scheme: 'mailto',
+            path: AppConstants.supportEmail,
+            queryParameters: {'subject': 'SKAVIA Urgent Dispatch Help'},
+          );
     try {
       if (await canLaunchUrl(uri)) {
         await launchUrl(uri);
@@ -115,8 +178,12 @@ class _CustomerDashboardScreenState extends State<CustomerDashboardScreen> {
     } catch (_) {}
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Support Desk: timonbiswas33@gmail.com (Dispatch phone hotline unconfigured)'),
+        SnackBar(
+          content: Text(
+            hasPhone
+                ? 'Helpline: ${AppConstants.supportHelpline}'
+                : 'Support Desk: ${AppConstants.supportEmail}',
+          ),
         ),
       );
     }

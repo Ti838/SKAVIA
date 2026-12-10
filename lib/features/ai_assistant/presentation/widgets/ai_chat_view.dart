@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../app/theme/app_colors.dart';
 import '../../../../core/constants/app_assets.dart';
 import '../../../../core/extensions/context_extensions.dart';
 
@@ -27,7 +26,7 @@ class AiChatView extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
+    final tokens = context.skavia;
 
     return Column(
       key: const ValueKey('chat_view'),
@@ -36,9 +35,7 @@ class AiChatView extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           decoration: BoxDecoration(
-            color: isDark
-                ? colorScheme.surfaceContainerHighest
-                : const Color(0xFFF8FAFC),
+            color: tokens.subtleCardBg,
             border: Border(
               bottom: BorderSide(color: colorScheme.outlineVariant),
             ),
@@ -59,9 +56,7 @@ class AiChatView extends StatelessWidget {
                     avatar: Icon(
                       suggestion['icon'] as IconData,
                       size: 14,
-                      color: isDark
-                          ? colorScheme.primary
-                          : AppColors.primaryRoyal,
+                      color: colorScheme.primary,
                     ),
                     label: Text(
                       suggestion['label'] as String,
@@ -112,9 +107,7 @@ class AiChatView extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: isUser
                         ? context.skavia.brandAccent
-                        : (isDark
-                              ? colorScheme.surfaceContainerHighest
-                              : const Color(0xFFF1F5F9)),
+                        : tokens.subtleCardBg,
                     borderRadius: BorderRadius.only(
                       topLeft: const Radius.circular(18),
                       topRight: const Radius.circular(18),
@@ -193,9 +186,7 @@ class AiChatView extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: isDark
-                        ? colorScheme.primary
-                        : const Color(0xFF2563EB),
+                    color: colorScheme.primary,
                   ),
                 ),
               ],
@@ -214,9 +205,7 @@ class AiChatView extends StatelessWidget {
               Expanded(
                 child: Container(
                   decoration: BoxDecoration(
-                    color: isDark
-                        ? colorScheme.surfaceContainerHighest
-                        : const Color(0xFFF1F5F9),
+                    color: tokens.subtleCardBg,
                     borderRadius: BorderRadius.circular(24),
                     border: Border.all(color: colorScheme.outlineVariant),
                   ),

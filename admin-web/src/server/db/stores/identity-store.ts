@@ -1,5 +1,6 @@
 import type {
   AdminRoleName,
+  AdminWorkspaceKey,
   BranchSummary,
   PermissionKey,
   PermissionOverrideRecord,
@@ -44,6 +45,8 @@ export class SupabaseIdentityStore {
       userRolesRes,
       ovRes,
       branchAssignRes,
+      workspaceAssignRes,
+      workspaceRegistryRes,
       adminProfileRes,
       passkeyCountRes,
     ] = await Promise.all([
@@ -66,6 +69,15 @@ export class SupabaseIdentityStore {
         .from('admin_branch_assignments')
         .select('branch_id, branches(branch_id, name, code, description, manager_id, is_active, created_at)')
         .eq('user_id', userId)
+        .eq('is_active', true),
+      this.db
+        .from('admin_workspace_assignments')
+        .select('workspace_key, is_default')
+        .eq('user_id', userId)
+        .eq('is_active', true),
+      this.db
+        .from('admin_workspaces')
+        .select('workspace_key')
         .eq('is_active', true),
       this.db
         .from('admin_profiles')
@@ -110,6 +122,27 @@ export class SupabaseIdentityStore {
       const b = firstJoined(row.branches);
       if (b) assignedBranches.push(b as BranchSummary);
     }
+
+    if (workspaceAssignRes.error) {
+      throw new Error(`Failed reading admin workspace assignments: ${workspaceAssignRes.error.message}`);
+    }
+    if (workspaceRegistryRes.error) {
+      throw new Error(`Failed reading admin workspace registry: ${workspaceRegistryRes.error.message}`);
+    }
+    const registeredWorkspaceKeys = new Set(
+      (workspaceRegistryRes.data ?? []).map((row) => String(row.workspace_key))
+    );
+    const assignedWorkspaces = Array.from(new Set(
+      (workspaceAssignRes.data ?? [])
+        .map((row) => String(row.workspace_key))
+        .filter((key): key is AdminWorkspaceKey => registeredWorkspaceKeys.has(key))
+    ));
+    const defaultAssignment = (workspaceAssignRes.data ?? []).find(
+      (row) => row.is_default && registeredWorkspaceKeys.has(String(row.workspace_key))
+    );
+    const defaultWorkspace = defaultAssignment
+      ? String(defaultAssignment.workspace_key) as AdminWorkspaceKey
+      : null;
 
     const needsManagedBranchLookup =
       assignedBranches.length === 0 && primaryRole === 'Branch Manager';
@@ -181,6 +214,14 @@ export class SupabaseIdentityStore {
       (Boolean(adminProfile?.is_primary_super_admin) ||
         (cfgPrimaryUid !== '' && cfgPrimaryUid === userId));
 
+    if (isPrimarySuperAdmin) {
+      for (const key of registeredWorkspaceKeys) {
+        if (!assignedWorkspaces.includes(key as AdminWorkspaceKey)) {
+          assignedWorkspaces.push(key as AdminWorkspaceKey);
+        }
+      }
+    }
+
     return {
       user: user as UserIdentityRecord,
       roles: roleNames,
@@ -189,6 +230,10 @@ export class SupabaseIdentityStore {
       rolePermissions: Array.from(permSet),
       branchScoped,
       assignedBranches,
+      assignedWorkspaces,
+      defaultWorkspace: isPrimarySuperAdmin
+        ? defaultWorkspace ?? assignedWorkspaces[0] ?? null
+        : defaultWorkspace,
       overrides,
       permissionVersion: adminProfile?.permission_version ?? 1,
       mfaEnforced: adminProfile?.mfa_enforced ?? true,
@@ -452,6 +497,8 @@ export class SupabaseIdentityStore {
         isPrimarySuperAdmin: identity.isPrimarySuperAdmin,
         loginUsername: identity.loginUsername,
         assignedBranches: identity.assignedBranches,
+        assignedWorkspaces: identity.assignedWorkspaces,
+        defaultWorkspace: identity.defaultWorkspace,
         permissionVersion: identity.permissionVersion,
         mfaEnforced: identity.mfaEnforced,
         passkeyEnrolled: identity.passkeyCount > 0,
@@ -575,6 +622,32 @@ export class SupabaseIdentityStore {
             }))
           )
         );
+      }
+    }
+
+    if (Array.isArray(input.workspaceKeys)) {
+      const workspaceKeys = Array.from(new Set(input.workspaceKeys as AdminWorkspaceKey[]));
+      const defaultWorkspace = typeof input.defaultWorkspace === 'string'
+        ? input.defaultWorkspace as AdminWorkspaceKey
+        : null;
+      if (defaultWorkspace && !workspaceKeys.includes(defaultWorkspace)) {
+        throw new AuthorizationError(
+          'INVALID_DEFAULT_WORKSPACE',
+          'Default workspace must be included in the assigned workspace list.',
+          400
+        );
+      }
+      await this.db.from('admin_workspace_assignments').delete().eq('user_id', targetUserId);
+      if (workspaceKeys.length > 0) {
+        tasks.push(this.db.from('admin_workspace_assignments').insert(
+          workspaceKeys.map((workspaceKey) => ({
+            user_id: targetUserId,
+            workspace_key: workspaceKey,
+            is_default: workspaceKey === (defaultWorkspace ?? workspaceKeys[0]),
+            is_active: true,
+            assigned_by: actorUserId,
+          }))
+        ));
       }
     }
 

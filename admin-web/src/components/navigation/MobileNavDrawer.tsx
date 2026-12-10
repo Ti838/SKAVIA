@@ -81,10 +81,21 @@ export function MobileNavDrawer({
 
       {/* Slide-over Drawer */}
       <div
-        className="relative ml-auto w-full max-w-xs sm:max-w-sm h-full flex flex-col shadow-2xl overflow-y-auto animate-in slide-in-from-right duration-250 bg-white dark:bg-[#0B1120] text-slate-900 dark:text-slate-100 border-l border-slate-200 dark:border-slate-800"
+        className="relative ml-auto w-full max-w-xs sm:max-w-sm h-full flex flex-col shadow-2xl overflow-y-auto animate-in slide-in-from-right duration-250 border-l"
+        style={{
+          backgroundColor: 'var(--bg-surface)',
+          color: 'var(--text-primary)',
+          borderColor: 'var(--border-subtle)',
+        }}
       >
         {/* Drawer Header */}
-        <div className="sticky top-0 z-10 flex items-center justify-between px-4 py-3.5 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#0B1120]/95 backdrop-blur-md">
+        <div
+          className="sticky top-0 z-10 flex items-center justify-between px-4 py-3.5 border-b backdrop-blur-md"
+          style={{
+            backgroundColor: 'rgb(var(--bg-surface-rgb) / 0.95)',
+            borderColor: 'var(--border-subtle)',
+          }}
+        >
           <div className="flex items-center gap-2.5">
             <SkaviaBrandMark variant="emblem" size={26} />
             <div className="flex flex-col">
@@ -145,11 +156,11 @@ export function MobileNavDrawer({
                 onClick={onClose}
                 className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-semibold transition-all ${
                   isActive
-                    ? 'bg-[#003399]/10 text-[#003399] dark:bg-cyan-500/15 dark:text-cyan-300 font-bold'
+                    ? 'bg-[var(--brand-primary)]/10 text-[var(--brand-primary)] dark:bg-[#0D2040] dark:text-[#DBEAFE] font-bold'
                     : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-950 dark:hover:text-white'
                 }`}
               >
-                <Icon className="h-4 w-4 shrink-0 text-[#003399] dark:text-[#3898EC]" />
+                <Icon className="h-4 w-4 shrink-0 text-[var(--brand-primary)] dark:text-[var(--brand-primary)]" />
                 <span>{link.label}</span>
               </Link>
             );
@@ -157,14 +168,24 @@ export function MobileNavDrawer({
         </div>
 
         {/* Drawer Footer CTA */}
-        <div className="sticky bottom-0 p-4 border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#0B1120]/95 backdrop-blur-md space-y-2">
+        <div
+          className="sticky bottom-0 p-4 border-t backdrop-blur-md space-y-2"
+          style={{
+            backgroundColor: 'rgb(var(--bg-surface-rgb) / 0.95)',
+            borderColor: 'var(--border-subtle)',
+          }}
+        >
           <Link
             href="/download"
             onClick={() => {
               onClose();
               if (onDownloadClick) onDownloadClick();
             }}
-            className="w-full flex items-center justify-center gap-2 rounded-full bg-neutral-950 text-white hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200 px-4 py-2.5 text-xs font-semibold shadow-md transition-all"
+            className="w-full flex items-center justify-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold shadow-md transition-all hover:brightness-110"
+            style={{
+              backgroundColor: 'var(--brand-primary)',
+              color: 'var(--on-brand-primary)',
+            }}
           >
             <Smartphone className="h-4 w-4" />
             <span>Download Mobile App</span>

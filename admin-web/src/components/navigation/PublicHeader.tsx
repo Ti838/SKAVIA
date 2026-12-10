@@ -62,7 +62,13 @@ export function PublicHeader({
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b backdrop-blur-xl bg-white/80 dark:bg-black/80 border-neutral-200/80 dark:border-white/10 transition-colors duration-200">
+      <header
+        className="sticky top-0 z-40 border-b backdrop-blur-xl transition-colors duration-200"
+        style={{
+          backgroundColor: 'rgb(var(--bg-surface-rgb) / 0.88)',
+          borderColor: 'var(--border-subtle)',
+        }}
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
           {/* Brand Logo & Wordmark */}
           <div className="flex items-center gap-3 sm:gap-4 shrink-0 min-w-0">
@@ -118,14 +124,20 @@ export function PublicHeader({
                     {/* Services Dropdown Flyout */}
                     {servicesMenuOpen && (
                       <div className="absolute left-1/2 -translate-x-1/2 top-full pt-2 w-80 sm:w-96 z-50 animate-in fade-in slide-in-from-top-1 duration-150">
-                        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 p-3 shadow-2xl space-y-1">
-                          <div className="px-2 py-1.5 border-b border-neutral-100 dark:border-neutral-800/80 flex items-center justify-between">
-                            <span className="text-[11px] font-mono uppercase tracking-wider text-neutral-400 font-semibold">
+                        <div
+                          className="rounded-2xl border p-3 shadow-2xl space-y-1"
+                          style={{
+                            backgroundColor: 'var(--bg-surface)',
+                            borderColor: 'var(--border-subtle)',
+                          }}
+                        >
+                          <div className="px-2 py-1.5 border-b border-neutral-100 dark:border-[var(--border-subtle)]/80 flex items-center justify-between">
+                            <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] font-semibold">
                               8 Specialization Branches
                             </span>
                             <Link
                               href="/services-catalog"
-                              className="text-[11px] font-semibold text-[#003399] dark:text-[#3898EC] hover:underline"
+                              className="text-[11px] font-semibold text-[var(--brand-primary)] dark:text-[var(--brand-primary)] hover:underline"
                             >
                               View Catalog →
                             </Link>
@@ -135,16 +147,16 @@ export function PublicHeader({
                               <Link
                                 key={b.code}
                                 href={b.href}
-                                className="group/item flex items-start gap-2.5 p-2 rounded-xl hover:bg-neutral-100 dark:hover:bg-neutral-900 transition-colors"
+                                className="group/item flex items-start gap-2.5 p-2 rounded-xl hover:bg-[var(--bg-surface-subtle)] transition-colors"
                               >
-                                <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 shrink-0 mt-0.5">
+                                <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-[var(--bg-surface-subtle)] text-[var(--text-secondary)] shrink-0 mt-0.5">
                                   {b.code}
                                 </span>
                                 <div className="flex flex-col min-w-0">
-                                  <span className="text-xs font-semibold text-neutral-900 dark:text-neutral-100 group-hover/item:text-[#003399] dark:group-hover/item:text-[#3898EC] transition-colors truncate">
+                                  <span className="text-xs font-semibold text-[var(--text-primary)] group-hover/item:text-[var(--brand-primary)] transition-colors truncate">
                                     {b.name}
                                   </span>
-                                  <span className="text-[11px] text-neutral-500 dark:text-neutral-400 line-clamp-1">
+                                  <span className="text-[11px] text-[var(--text-muted)] line-clamp-1">
                                     {b.desc}
                                   </span>
                                 </div>
@@ -164,8 +176,8 @@ export function PublicHeader({
                   href={link.href}
                   className={`${visibilityClass} items-center px-2.5 py-1.5 rounded-full whitespace-nowrap shrink-0 transition-all leading-none ${
                     isActive
-                      ? 'bg-neutral-100 text-neutral-950 dark:bg-white/10 dark:text-white font-semibold'
-                      : 'text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white hover:bg-neutral-100/80 dark:hover:bg-neutral-800/60'
+                      ? 'bg-[var(--bg-surface-subtle)] text-[var(--text-primary)] font-semibold'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-subtle)]'
                   }`}
                 >
                   <span className="whitespace-nowrap">{link.label}</span>
@@ -187,7 +199,11 @@ export function PublicHeader({
             <SakugaLink
               href="/download"
               onClick={onDownloadClick}
-              className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold bg-neutral-950 text-white hover:bg-neutral-800 dark:bg-white dark:text-neutral-950 dark:hover:bg-neutral-200 shadow-xs whitespace-nowrap shrink-0 active:scale-[0.98]"
+              className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold shadow-xs whitespace-nowrap shrink-0 active:scale-[0.98] hover:brightness-110 transition"
+              style={{
+                backgroundColor: 'var(--brand-primary)',
+                color: 'var(--on-brand-primary)',
+              }}
             >
               <Smartphone className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Get Mobile App</span>
@@ -200,7 +216,7 @@ export function PublicHeader({
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open navigation menu"
               aria-expanded={mobileMenuOpen}
-              className="lg:hidden inline-flex items-center justify-center h-8 w-8 rounded-full border border-neutral-200 dark:border-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition shrink-0"
+              className="lg:hidden inline-flex items-center justify-center h-8 w-8 rounded-full border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-subtle)] transition shrink-0"
             >
               <Menu className="h-4 w-4" />
             </button>

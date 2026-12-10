@@ -1,25 +1,16 @@
-# iOS Release & Web App (PWA) Distribution
+# iOS Release Procedure
 
-## 1. Apple Ecosystem Strategy
+## Current status
 
-SKAVIA serves Apple iPhone and iPad users through a dual-channel strategy:
-1. **Responsive Web App (PWA):**  
-   The Next.js 15 web application (`admin-web/`) functions as a full Progressive Web App with service worker caching, WebAuthn passkey authentication, and responsive layout matching the native mobile experience.
-2. **Native iOS Build:**  
-   The Flutter codebase maintains an updated `ios/` workspace ready for Xcode archive generation when deploying to Apple TestFlight and the App Store.
+The Flutter iOS project is present, but no iOS GitHub Actions release workflow, signing configuration, Xcode archive, TestFlight upload or App Store approval was verified in this checkout. Source presence does not establish a store-ready iOS build.
 
----
+## Release gates
 
-## 2. iOS Native Verification
+1. Confirm production Bundle ID, Apple Developer team, account ownership, signing certificate, provisioning profile and App Store Connect record.
+2. Build and archive on a supported macOS/Xcode toolchain; resolve CocoaPods and signing errors.
+3. Review permission prompts, privacy manifest/required-reason APIs, App Privacy answers, age rating, support/privacy URLs and account deletion.
+4. Test sign-in, messaging/push, media permissions, approved payment flow, account recovery and App Lock on supported iPhone/iPad devices and OS versions.
+5. Upload to TestFlight, collect tester evidence, fix crash/accessibility issues, submit App Review and record approval/phased rollout controls.
+6. Preserve Bundle ID and signing continuity for updates.
 
-```powershell
-# Open iOS project in Xcode on macOS
-cd ios
-pod install
-open Runner.xcworkspace
-```
-
-Ensure capabilities are enabled in Xcode:
-- Background Modes (Remote Notifications)
-- Camera Usage Description (`NSCameraUsageDescription`)
-- Location When In Use Description (`NSLocationWhenInUseUsageDescription`)
+The SKAVIA App Lock adds an NSFaceIDUsageDescription string and delegates biometric/device-passcode prompts to the OS. It still needs an iOS build and physical-device verification.

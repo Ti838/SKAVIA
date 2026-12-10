@@ -31,7 +31,7 @@ class SecurityDangerZoneSection extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          'Deactivating temporarily hides your account and pauses active notifications. Deleting requests irreversible erasure after a 30-day grace period.',
+          'Deactivation disables account access. A deletion request also disables access, but the current flow does not confirm personal data erasure or provide a grace-period cancellation option.',
           style: TextStyle(
             fontSize: 12,
             color: colorScheme.onSurfaceVariant,

@@ -108,7 +108,7 @@ export function FaqScreen() {
                   className={`w-full pl-11 pr-4 py-3 rounded-2xl border text-xs sm:text-sm outline-none transition ${
                     t.dark
                       ? 'bg-slate-900 border-slate-800 text-white placeholder-slate-500 focus:border-[#15E7CA]'
-                      : 'bg-white border-slate-200 text-slate-900 placeholder-slate-400 focus:border-[#003399]'
+                      : 'bg-white border-slate-200 text-slate-900 placeholder-slate-400 focus:border-[var(--brand-primary)]'
                   }`}
                 />
               </div>
@@ -120,7 +120,7 @@ export function FaqScreen() {
                   onClick={() => setSelectedCategory('ALL')}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
                     selectedCategory === 'ALL'
-                      ? 'bg-[#003399] text-white shadow-md'
+                      ? 'bg-[var(--brand-primary)] text-[var(--on-brand-primary)] shadow-md'
                       : t.dark
                       ? 'bg-slate-900/60 border border-slate-800 text-slate-300 hover:bg-slate-800'
                       : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
@@ -134,7 +134,7 @@ export function FaqScreen() {
                   onClick={() => setSelectedCategory('otp')}
                   className={`px-3 py-1.5 rounded-full text-xs font-medium transition ${
                     selectedCategory === 'otp'
-                      ? 'bg-[#003399] text-white shadow-md'
+                      ? 'bg-[var(--brand-primary)] text-[var(--on-brand-primary)] shadow-md'
                       : t.dark
                       ? 'bg-slate-900/60 border border-slate-800 text-slate-300 hover:bg-slate-800'
                       : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
@@ -148,7 +148,7 @@ export function FaqScreen() {
                   onClick={() => setSelectedCategory('escrow')}
                   className={`px-3 py-1.5 rounded-full text-xs font-medium transition ${
                     selectedCategory === 'escrow'
-                      ? 'bg-[#003399] text-white shadow-md'
+                      ? 'bg-[var(--brand-primary)] text-[var(--on-brand-primary)] shadow-md'
                       : t.dark
                       ? 'bg-slate-900/60 border border-slate-800 text-slate-300 hover:bg-slate-800'
                       : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
@@ -162,7 +162,7 @@ export function FaqScreen() {
                   onClick={() => setSelectedCategory('workers')}
                   className={`px-3 py-1.5 rounded-full text-xs font-medium transition ${
                     selectedCategory === 'workers'
-                      ? 'bg-[#003399] text-white shadow-md'
+                      ? 'bg-[var(--brand-primary)] text-[var(--on-brand-primary)] shadow-md'
                       : t.dark
                       ? 'bg-slate-900/60 border border-slate-800 text-slate-300 hover:bg-slate-800'
                       : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
@@ -176,7 +176,7 @@ export function FaqScreen() {
                   onClick={() => setSelectedCategory('corporate')}
                   className={`px-3 py-1.5 rounded-full text-xs font-medium transition ${
                     selectedCategory === 'corporate'
-                      ? 'bg-[#003399] text-white shadow-md'
+                      ? 'bg-[var(--brand-primary)] text-[var(--on-brand-primary)] shadow-md'
                       : t.dark
                       ? 'bg-slate-900/60 border border-slate-800 text-slate-300 hover:bg-slate-800'
                       : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
@@ -218,7 +218,7 @@ export function FaqScreen() {
 
                         <div
                           className={`h-7 w-7 rounded-full flex items-center justify-center shrink-0 transition-transform ${
-                            isOpen ? 'bg-[#003399]/10 rotate-180' : 'bg-slate-100 dark:bg-slate-800'
+                            isOpen ? 'bg-[var(--brand-primary)]/10 rotate-180' : 'bg-slate-100 dark:bg-slate-800'
                           }`}
                         >
                           <ChevronDown className="h-4 w-4 text-slate-500" />
@@ -262,7 +262,7 @@ export function FaqScreen() {
 
                   <Link
                     href="/download"
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#003399] hover:bg-[#002266] text-white text-xs font-semibold shadow-md transition"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--brand-primary)] hover:brightness-110 text-[var(--on-brand-primary)] text-xs font-semibold shadow-md transition"
                   >
                     <Smartphone className="h-4 w-4" />
                     <span>Get Mobile App</span>

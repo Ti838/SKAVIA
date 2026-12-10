@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimensions.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/network/offline_sync_queue_manager.dart';
 import '../../../../core/services/app_language_service.dart';
 import '../../../../core/storage/local_cache_service.dart';
@@ -14,6 +15,7 @@ import '../../../../shared/widgets/app_card.dart';
 import '../../../authentication/presentation/controllers/auth_controller.dart';
 import '../controllers/profile_controller.dart';
 import '../widgets/settings_account_security_section.dart';
+import '../widgets/app_lock_settings_section.dart';
 import '../widgets/settings_appearance_section.dart';
 import '../widgets/settings_storage_sync_section.dart';
 import '../widgets/settings_support_legal_section.dart';
@@ -55,11 +57,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _callHelpline() async {
-    final uri = Uri(
-      scheme: 'mailto',
-      path: 'timonbiswas33@gmail.com',
-      queryParameters: {'subject': 'SKAVIA Support Request'},
-    );
+    final hasPhone = AppConstants.supportHelpline.trim().isNotEmpty;
+    final uri = hasPhone
+        ? Uri(scheme: 'tel', path: AppConstants.supportHelpline.trim())
+        : Uri(
+            scheme: 'mailto',
+            path: AppConstants.supportEmail,
+            queryParameters: {'subject': 'SKAVIA Support Request'},
+          );
     try {
       if (await canLaunchUrl(uri)) {
         await launchUrl(uri);
@@ -69,7 +74,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (mounted) {
       UiFeedbackHelper.showInfo(
         context,
-        'Support Email: timonbiswas33@gmail.com (Phone helpline unconfigured)',
+        hasPhone
+            ? 'Helpline: ${AppConstants.supportHelpline}'
+            : 'Support Email: ${AppConstants.supportEmail}',
       );
     }
   }
@@ -135,6 +142,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               SettingsAccountSecuritySection(
                 profileController: _profileController,
               ),
+              const SizedBox(height: 20),
+              const AppLockSettingsSection(),
               const SizedBox(height: 20),
               SettingsStorageSyncSection(
                 isSyncing: _isSyncing,

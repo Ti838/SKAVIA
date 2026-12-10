@@ -148,7 +148,7 @@ export function TopBar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
           >
             <Search className="h-3.5 w-3.5" />
             <span>{isBengali ? 'অনুসন্ধান...' : 'Search...'}</span>
-            <kbd className="rounded bg-slate-200/80 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-mono-code text-slate-700 dark:text-slate-300">
+            <kbd className="rounded bg-[var(--bg-surface-subtle)] px-1.5 py-0.5 text-[10px] font-mono-code text-[var(--text-secondary)]">
               Ctrl K
             </kbd>
           </button>
@@ -160,7 +160,7 @@ export function TopBar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
             className={`hidden md:inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${
               stepUpActive
                 ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800/70 text-emerald-800 dark:text-emerald-200'
-                : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                : 'bg-[var(--bg-surface-subtle)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
             }`}
           >
             <ShieldCheck className="h-3.5 w-3.5" />

@@ -1,7 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
@@ -27,6 +26,7 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
   double _pendingEscrow = 0.0;
   double _totalEarned = 0.0;
   double _commissionDue = 0.0;
+  double _refundRecoveryDue = 0.0;
   bool _isLoading = true;
   bool _isSubmittingWithdrawal = false;
   String? _loadError;
@@ -68,6 +68,7 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
         double pending = 0.0;
         double total = 0.0;
         double commissionDue = 0.0;
+        double refundRecoveryDue = 0.0;
         bool summaryLoaded = false;
 
         try {
@@ -81,6 +82,8 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
             total = (summary['total_earned'] as num?)?.toDouble() ?? 0.0;
             commissionDue =
                 (summary['commission_due_balance'] as num?)?.toDouble() ?? 0.0;
+            refundRecoveryDue =
+                (summary['refund_recovery_due_balance'] as num?)?.toDouble() ?? 0.0;
           }
         } catch (_) {
           // Graceful fallback query when DB is pre-migration
@@ -179,15 +182,58 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
             // Optional pre-migration fallback
           }
 
+          double fallbackRefundRecoveryDue = 0.0;
+          try {
+            final refundLedgerRes = await client
+                .from('worker_refund_recovery_ledger')
+                .select('entry_type, amount_bdt')
+                .eq('worker_profile_id', workerProfileId);
+            double dueTotal = 0.0;
+            double offsetTotal = 0.0;
+            for (final row in refundLedgerRes) {
+              final amt = (row['amount_bdt'] as num?)?.toDouble() ?? 0.0;
+              if (row['entry_type'] == 'RECOVERY_DUE') dueTotal += amt;
+              if (row['entry_type'] == 'EARNINGS_OFFSET_APPLIED') offsetTotal += amt;
+            }
+            fallbackRefundRecoveryDue =
+                (dueTotal - offsetTotal).clamp(0.0, double.infinity);
+          } catch (_) {
+            // New recovery ledger is optional until the refund migration is applied.
+          }
+
           if (!summaryLoaded) {
             available = (fallbackAvail - openReserves - fallbackCommissionDue)
                 .clamp(0.0, double.infinity);
             pending = fallbackPend;
             total = fallbackTotal;
             commissionDue = fallbackCommissionDue;
+            refundRecoveryDue = fallbackRefundRecoveryDue;
           }
 
-          final merged = [...payoutTx, ...earningsTx];
+          final recoveryTx = <Map<String, dynamic>>[];
+          try {
+            final recoveryRows = await client
+                .from('worker_refund_recovery_ledger')
+                .select('ledger_id, entry_type, amount_bdt, created_at')
+                .eq('worker_profile_id', workerProfileId)
+                .eq('entry_type', 'EARNINGS_OFFSET_APPLIED')
+                .order('created_at', ascending: false)
+                .limit(50);
+            for (final row in recoveryRows) {
+              final amount = (row['amount_bdt'] as num?)?.toDouble() ?? 0.0;
+              recoveryTx.add({
+                'transaction_id': row['ledger_id']?.toString() ?? '',
+                'amount': -amount,
+                'transaction_type': 'Refund recovery offset',
+                'status': 'Applied to verified earnings',
+                'created_at': row['created_at'],
+              });
+            }
+          } catch (_) {
+            // Keep the wallet summary usable if the recovery ledger is unavailable.
+          }
+
+          final merged = [...payoutTx, ...earningsTx, ...recoveryTx];
           merged.sort((a, b) {
             final da = DateTime.tryParse(a['created_at']?.toString() ?? '') ??
                 DateTime.fromMillisecondsSinceEpoch(0);
@@ -201,6 +247,7 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
           _pendingEscrow = pending;
           _totalEarned = total;
           _commissionDue = commissionDue;
+          _refundRecoveryDue = refundRecoveryDue;
         }
       }
     } catch (e) {
@@ -220,9 +267,9 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
     final client = tryGetSupabaseClient();
     if (client == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Active connection required to submit a payout request.'),
-          backgroundColor: AppColors.error,
+          backgroundColor: context.skavia.error,
         ),
       );
       return;
@@ -244,7 +291,7 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
             content: Text(
               'Payout request of ৳ ${amount.toStringAsFixed(0)} via $method ($destination) queued for Maker-Checker review.',
             ),
-            backgroundColor: AppColors.success,
+            backgroundColor: context.skavia.success,
           ),
         );
         await _fetchRealEarnings();
@@ -254,7 +301,7 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
             content: Text(
               res['error']?.toString() ?? 'Could not submit withdrawal request.',
             ),
-            backgroundColor: AppColors.error,
+            backgroundColor: context.skavia.error,
           ),
         );
       }
@@ -263,7 +310,7 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Withdrawal request failed: $e'),
-          backgroundColor: AppColors.error,
+          backgroundColor: context.skavia.error,
         ),
       );
     } finally {
@@ -329,6 +376,7 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
                   pendingEscrow: _pendingEscrow,
                   totalEarned: _totalEarned,
                   commissionDue: _commissionDue,
+                  refundRecoveryDue: _refundRecoveryDue,
                 ),
                 const SizedBox(height: AppDimensions.paddingSmall),
               ],
@@ -361,14 +409,14 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
                               vertical: 10,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.error.withValues(alpha: 0.1),
+                              color: tokens.errorBg,
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Row(
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.error_outline,
-                                  color: AppColors.error,
+                                  color: tokens.error,
                                   size: 18,
                                 ),
                                 const SizedBox(width: 8),

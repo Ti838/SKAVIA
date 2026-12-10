@@ -37,6 +37,8 @@ BEGIN
     DELETE FROM public.offline_sync_queue;
     DELETE FROM public.user_notifications;
     DELETE FROM public.notifications;
+    DELETE FROM public.ticket_messages;
+    DELETE FROM public.support_tickets;
     DELETE FROM public.messages;
     DELETE FROM public.conversations;
     DELETE FROM public.post_bids;
@@ -44,6 +46,7 @@ BEGIN
     DELETE FROM public.post_comments;
 
     -- 2. Disputes & reviews
+    DELETE FROM public.credit_notes;
     DELETE FROM public.refund_requests;
     DELETE FROM public.dispute_notes;
     DELETE FROM public.disputes;
@@ -56,6 +59,7 @@ BEGIN
     DELETE FROM public.worker_commission_ledger;
     ALTER TABLE public.worker_commission_ledger ENABLE TRIGGER trg_worker_commission_ledger_immutable;
 
+    DELETE FROM public.payment_receipts;
     DELETE FROM public.payout_requests;
     DELETE FROM public.worker_earnings;
     DELETE FROM public.invoices;
@@ -73,10 +77,22 @@ BEGIN
     DELETE FROM public.projects;
     DELETE FROM public.service_requests;
     DELETE FROM public.match_results;
+    DELETE FROM public.requirement_analyses;
     DELETE FROM public.requirement_skills;
     DELETE FROM public.requirements;
 
-    -- 5. Organization, Worker & Customer profiles & sessions
+    -- 5. Organization, Worker, Staff & Customer profiles & sessions
+    DELETE FROM public.staff_attendance;
+    DELETE FROM public.staff_leave_requests;
+    DELETE FROM public.staff_schedules;
+    DELETE FROM public.staff_tasks;
+    DELETE FROM public.staff_invitations;
+    DELETE FROM public.staff_profiles;
+    DELETE FROM public.job_applications;
+    DELETE FROM public.job_postings;
+    DELETE FROM public.internal_announcements;
+    DELETE FROM public.email_delivery_logs;
+    DELETE FROM public.file_metadata;
     DELETE FROM public.availability_slots;
     DELETE FROM public.certificates;
     DELETE FROM public.portfolio_items;

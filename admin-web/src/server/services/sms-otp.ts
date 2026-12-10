@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-export type OtpDeliveryChannel = 'sms' | 'email' | 'in_app_demo';
+export type OtpDeliveryChannel = 'sms' | 'email' | 'unconfigured';
 export type OtpScope = 'phone_otp' | 'email_otp';
 
 export interface SmsDispatchResult {
@@ -314,7 +314,8 @@ export async function verifyOtpChallenge(params: {
 
 /**
  * Dispatches an OTP via the configured Bangladesh SMS provider.
- * Falls back to 'in_app_demo' only when no SMS provider is configured.
+ * Reports an unconfigured channel when no SMS provider is configured; callers
+ * may then use the separately configured email delivery path.
  */
 export async function dispatchOtpSms(params: {
   phoneNumber: string;
@@ -492,8 +493,9 @@ export async function dispatchOtpSms(params: {
   }
 
   return {
-    channel: 'in_app_demo',
+    channel: 'unconfigured',
     provider: 'none',
     sent: false,
+    error: 'No SMS provider is configured.',
   };
 }

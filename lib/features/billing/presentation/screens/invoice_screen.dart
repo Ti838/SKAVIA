@@ -77,7 +77,7 @@ class InvoiceScreen extends StatelessWidget {
 
   String _shareSummary() {
     return [
-      'SKAVIA Invoice $invoiceNumber',
+      'SKAVIA ${_isDocumentExportable ? 'Invoice' : 'Payment Summary'} $invoiceNumber',
       'Service: $serviceTitle',
       'Client: $clientName',
       'Specialist: $specialistName',
@@ -100,6 +100,7 @@ class InvoiceScreen extends StatelessWidget {
     final hasValidNum =
         invoiceNumber.isNotEmpty &&
         !invoiceNumber.startsWith('ORDER-') &&
+        !invoiceNumber.startsWith('PAYOUT-') &&
         !invoiceNumber.startsWith('AWAITING-');
     return settled && hasValidNum;
   }
@@ -164,7 +165,7 @@ class InvoiceScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: tokens.sheetBg,
       appBar: AppAppBar(
-        title: l10n.invoiceTitle,
+        title: _isDocumentExportable ? l10n.invoiceTitle : 'Payment summary',
         actions: [
           IconButton(
             icon: Icon(
@@ -173,7 +174,7 @@ class InvoiceScreen extends StatelessWidget {
               color: colorScheme.onSurface,
             ),
             tooltip: 'Export PDF Invoice',
-            onPressed: () => _exportPdf(context),
+            onPressed: _isDocumentExportable ? () => _exportPdf(context) : null,
           ),
           IconButton(
             icon: Icon(

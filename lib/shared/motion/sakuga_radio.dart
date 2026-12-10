@@ -3,7 +3,6 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
-import 'package:flutter/services.dart';
 
 import '../../app/theme/app_colors.dart';
 import 'sakuga_physics.dart';
@@ -73,7 +72,7 @@ class _SakugaRadioState<T> extends State<SakugaRadio<T>>
   void _handleTap() {
     final cb = widget.onChanged;
     if (cb == null || widget.isSelected) return;
-    HapticFeedback.selectionClick();
+    SakugaMotion.hapticSelection();
     if (!SakugaMotion.isReduced(context)) {
       SakugaFx.ticks(
         context,

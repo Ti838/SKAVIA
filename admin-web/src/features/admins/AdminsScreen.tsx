@@ -10,7 +10,7 @@ import {
   RefreshCw,
   XCircle,
 } from 'lucide-react';
-import type { AdminRoleName, PermissionKey } from '@/lib/contracts';
+import { ADMIN_WORKSPACE_KEYS, type AdminRoleName, type AdminWorkspaceKey, type PermissionKey } from '@/lib/contracts';
 import { AdminApiError, apiFetch } from '@/lib/api-client';
 import { formatDateTime } from '@/lib/formatters';
 import type {
@@ -50,6 +50,8 @@ export default function AdminsPage() {
   const [ovPermission, setOvPermission] = useState<PermissionKey>('branch.view');
   const [ovEffect, setOvEffect] = useState<'ALLOW' | 'DENY'>('DENY');
   const [ovReason, setOvReason] = useState('');
+  const [workspaceKeys, setWorkspaceKeys] = useState<AdminWorkspaceKey[]>([]);
+  const [defaultWorkspace, setDefaultWorkspace] = useState('');
 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -182,6 +184,28 @@ export default function AdminsPage() {
     }
   }
 
+  async function handleSaveWorkspaces(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selected) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      const res = await apiFetch<{ admin: AdminAccountDto }>(
+        `/api/admin/admins/${selected.user_id}`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({ workspaceKeys, defaultWorkspace: defaultWorkspace || null }),
+        }
+      );
+      setSelected(res.admin);
+      await loadData();
+    } catch (err) {
+      setError(err instanceof AdminApiError ? err.message : 'Workspace assignment update failed.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   const adminColumns: TableColumn<AdminAccountDto>[] = [
     {
       key: 'name',
@@ -274,6 +298,9 @@ export default function AdminsPage() {
               ? r.assigned_branch_names.join(', ')
               : 'All Branches'}
           </p>
+          <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+            Workspaces: {r.assigned_workspace_keys.join(', ')}
+          </p>
         </div>
       ),
     },
@@ -360,7 +387,7 @@ export default function AdminsPage() {
           type="button"
           onClick={() => setShowInviteForm((v) => !v)}
           className="inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold text-white"
-          style={{ backgroundColor: '#003399' }}
+          style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
         >
           <MailPlus className="h-4 w-4" />
           Invite Internal Admin
@@ -371,7 +398,7 @@ export default function AdminsPage() {
         <div className="rounded-xl border border-blue-300 dark:border-blue-800/70 bg-blue-50 dark:bg-blue-950/40 p-4 text-xs text-blue-950 dark:text-blue-100 space-y-2">
           <p className="font-semibold">{inviteOutcomeBanner.message}</p>
           {inviteOutcomeBanner.manualUrl && (
-            <div className="flex flex-wrap items-center gap-2 rounded-lg bg-white dark:bg-slate-900 border border-blue-200 dark:border-blue-800/70 p-2.5 font-mono-code text-[11px] break-all">
+            <div className="flex flex-wrap items-center gap-2 rounded-lg bg-white dark:bg-[var(--bg-surface-subtle)] border border-blue-200 dark:border-blue-800/70 p-2.5 font-mono-code text-[11px] break-all">
               <span className="flex-1">{inviteOutcomeBanner.manualUrl}</span>
               <button
                 type="button"
@@ -428,6 +455,8 @@ export default function AdminsPage() {
           rowKey={(r) => r.user_id}
           onRowClick={(r) => {
             setSelected(r);
+            setWorkspaceKeys(r.assignedWorkspaces ?? []);
+            setDefaultWorkspace(r.defaultWorkspace ?? '');
             setEditRole(r.roles[0] || 'Branch Manager');
           }}
         />
@@ -449,6 +478,8 @@ export default function AdminsPage() {
         ovPermission={ovPermission}
         ovEffect={ovEffect}
         ovReason={ovReason}
+        workspaceKeys={workspaceKeys}
+        defaultWorkspace={defaultWorkspace}
         onClose={() => setSelected(null)}
         onToggleSuspend={(admin) => void handleToggleSuspend(admin)}
         onChangeRole={setEditRole}
@@ -456,6 +487,17 @@ export default function AdminsPage() {
         onChangeOvEffect={setOvEffect}
         onChangeOvReason={setOvReason}
         onSubmitOverride={(e) => void handleSaveOverride(e)}
+        onChangeWorkspaceKeys={(keys) => {
+          const valid = keys.filter((key): key is AdminWorkspaceKey =>
+            (ADMIN_WORKSPACE_KEYS as readonly string[]).includes(key)
+          );
+          setWorkspaceKeys(valid);
+          if (defaultWorkspace && !valid.includes(defaultWorkspace as AdminWorkspaceKey)) {
+            setDefaultWorkspace('');
+          }
+        }}
+        onChangeDefaultWorkspace={setDefaultWorkspace}
+        onSubmitWorkspaces={(e) => void handleSaveWorkspaces(e)}
       />
     </div>
   );

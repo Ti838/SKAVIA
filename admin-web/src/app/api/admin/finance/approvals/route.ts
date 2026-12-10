@@ -46,26 +46,28 @@ export async function POST(req: Request) {
     const { permission, entityType } = makerPermissionForAction(input.actionType);
 
     let authoritativeBranchId: string | null = session.branchScoped ? null : (input.branchId ?? null);
-    if (input.actionType === 'PAYOUT_APPROVAL' || input.actionType === 'REFUND_APPROVAL') {
+    if (input.actionType === 'PAYOUT_APPROVAL') {
       const fin = await repo.getFinanceSnapshot(null);
-      if (input.actionType === 'PAYOUT_APPROVAL') {
-        const payout = fin.payoutRequests.find((p) => p.payout_id === input.entityId);
-        if (payout) {
-          const workers = await repo.listWorkers({
-            branchFilter: null,
-            workerProfileId: payout.worker_profile_id,
-          });
-          authoritativeBranchId = workers[0]?.branch_id ?? null;
-        } else if (session.branchScoped) {
-          throw new AuthorizationError('NOT_FOUND', 'Payout request not found in branch scope.', 404);
-        }
+      const payout = fin.payoutRequests.find((p) => p.payout_id === input.entityId);
+      if (payout) {
+        const workers = await repo.listWorkers({
+          branchFilter: null,
+          workerProfileId: payout.worker_profile_id,
+        });
+        authoritativeBranchId = workers[0]?.branch_id ?? null;
+      } else if (session.branchScoped) {
+        throw new AuthorizationError('NOT_FOUND', 'Payout request not found in branch scope.', 404);
+      }
+    } else if (input.actionType === 'REFUND_APPROVAL') {
+      const refundTarget = await repo.getRefundAuthorizationTarget(input.entityId);
+      if (refundTarget) {
+        authoritativeBranchId = refundTarget.branchId;
       } else {
-        const refund = fin.refundRequests.find((r) => r.refund_id === input.entityId);
-        if (refund) {
-          const pay = fin.payments.find((p) => p.payment_id === refund.payment_id);
-          authoritativeBranchId = pay?.branch_id ?? null;
+        const paymentTarget = await repo.getPaymentAuthorizationTarget(input.entityId);
+        if (paymentTarget) {
+          authoritativeBranchId = paymentTarget.branchId;
         } else if (session.branchScoped) {
-          throw new AuthorizationError('NOT_FOUND', 'Refund request not found in branch scope.', 404);
+          throw new AuthorizationError('NOT_FOUND', 'Refund request or payment not found in branch scope.', 404);
         }
       }
     }

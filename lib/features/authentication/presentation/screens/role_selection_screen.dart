@@ -6,7 +6,6 @@ import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/constants/app_constants.dart';
-import '../../../../core/constants/database_tables.dart';
 import '../../../../core/services/app_language_service.dart';
 import '../../../../core/storage/local_cache_service.dart';
 import '../../../../core/utils/supabase_guard.dart';
@@ -16,7 +15,7 @@ import '../widgets/role_option_card.dart';
 
 /// Screen allowing new and existing users to select their intent and active role.
 /// Zero initial pre-selection enforces deliberate user choice and persists both
-/// active workspace mode (`customer` | `enterprise` | `worker`) and SRS
+/// active workspace mode (`customer` | `business` | `worker`) and SRS
 /// `customer_profiles.customer_type` (`Individual` | `Business Client` | `Organization`).
 class RoleSelectionScreen extends StatefulWidget {
   const RoleSelectionScreen({super.key});
@@ -88,90 +87,54 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
 
     setState(() => _isSaving = true);
 
-    final customerType = (selectedRole == 'business' || selectedRole == 'enterprise')
-        ? _corporateSubtype
-        : (selectedRole == 'worker' ? 'Specialist' : 'Individual');
-
     final userId = _resolveCurrentUserId();
 
     try {
+      final client = tryGetSupabaseClient();
+      if (client == null || userId == null) {
+        throw StateError(
+          'Authentication session expired. Please sign in again.',
+        );
+      }
+
+      final fbUser = FirebaseAuth.instance.currentUser;
+      final dbActiveMode = selectedRole == 'worker'
+          ? 'worker'
+          : (selectedRole == 'business'
+                ? (_corporateSubtype == 'Organization'
+                      ? 'organization'
+                      : 'business')
+                : 'customer');
+
+      final rpcRes = await client.rpc(
+        'complete_user_onboarding_for_app',
+        params: {
+          'p_role_mode': dbActiveMode,
+          'p_full_name': fbUser?.displayName ?? 'SKAVIA User',
+          'p_phone': fbUser?.phoneNumber,
+        },
+      );
+      if (rpcRes is! Map || rpcRes['success'] != true) {
+        throw StateError('The server did not complete role onboarding.');
+      }
+
+      // Persist local cache strictly after database persistence succeeds
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(AppConstants.userModeStorageKey, selectedRole);
       await LocalCacheService.instance.putPersisted(
         AppConstants.userModeStorageKey,
         selectedRole,
       );
-      if (userId != null && userId.isNotEmpty) {
-        await prefs.setString(
-          '${AppConstants.userModeStorageKey}_$userId',
-          selectedRole,
-        );
-        await LocalCacheService.instance.putPersisted(
-          '${AppConstants.userModeStorageKey}_$userId',
-          selectedRole,
-        );
-      }
+      await prefs.setString(
+        '${AppConstants.userModeStorageKey}_$userId',
+        selectedRole,
+      );
+      await LocalCacheService.instance.putPersisted(
+        '${AppConstants.userModeStorageKey}_$userId',
+        selectedRole,
+      );
 
-      final client = tryGetSupabaseClient();
-      if (client != null && userId != null) {
-        final fbUser = FirebaseAuth.instance.currentUser;
-        final dbActiveMode = selectedRole == 'worker'
-            ? 'worker'
-            : ((selectedRole == 'business' || selectedRole == 'enterprise')
-                  ? 'business'
-                  : 'customer');
-
-        bool onboardedViaRpc = false;
-        try {
-          final rpcRes = await client.rpc(
-            'complete_user_onboarding',
-            params: {
-              'p_role_mode': dbActiveMode,
-              'p_full_name': fbUser?.displayName ?? 'SKAVIA User',
-              'p_phone': fbUser?.phoneNumber,
-            },
-          );
-          if (rpcRes is Map && rpcRes['success'] == true) {
-            onboardedViaRpc = true;
-          }
-        } catch (_) {}
-
-        if (!onboardedViaRpc) {
-          await client.from(DatabaseTables.users).upsert({
-            'user_id': userId,
-            'full_name':
-                (fbUser?.displayName?.trim().isNotEmpty == true)
-                    ? fbUser!.displayName!.trim()
-                    : 'SKAVIA User',
-            if (fbUser?.email != null && fbUser!.email!.isNotEmpty)
-              'email': fbUser.email,
-            'active_mode': dbActiveMode,
-            'status': 'Active',
-            'updated_at': DateTime.now().toIso8601String(),
-          }, onConflict: 'user_id');
-
-          if (selectedRole == 'customer' ||
-              selectedRole == 'business' ||
-              selectedRole == 'enterprise') {
-            await client.from(DatabaseTables.customerProfiles).upsert({
-              'user_id': userId,
-              'customer_type': customerType,
-              'company_name':
-                  (selectedRole == 'business' || selectedRole == 'enterprise')
-                      ? ''
-                      : null,
-            }, onConflict: 'user_id');
-          } else if (selectedRole == 'worker') {
-            await client.from(DatabaseTables.workerProfiles).upsert({
-              'user_id': userId,
-              'title': 'Certified Technician',
-              'updated_at': DateTime.now().toIso8601String(),
-            }, onConflict: 'user_id');
-          }
-        }
-
-        await ProfileController.shared.loadProfile(userId);
-      }
+      await ProfileController.shared.loadProfile(userId);
     } catch (e) {
       if (mounted) {
         setState(() => _isSaving = false);

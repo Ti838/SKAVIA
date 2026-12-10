@@ -14,7 +14,6 @@ class ReviewRemoteDataSource {
   /// Submits an authentic review and recalculates worker reputation metrics (SRS 3.1.M).
   Future<bool> submitReview({
     required String workerProfileId,
-    required String clientId,
     required int rating,
     String? comment,
     String? serviceRequestId,
@@ -27,90 +26,28 @@ class ReviewRemoteDataSource {
       );
     }
 
-    final now = DateTime.now().toIso8601String();
     try {
-      try {
-        final rpcRes = await client.rpc(
-          'submit_worker_review',
-          params: {
-            'p_worker_profile_id': workerProfileId,
-            'p_rating': rating,
-            if (comment != null && comment.trim().isNotEmpty)
-              'p_comment': comment.trim(),
-            if (serviceRequestId != null && serviceRequestId.isNotEmpty)
-              'p_service_request_id': serviceRequestId,
-            if (projectId != null && projectId.isNotEmpty)
-              'p_project_id': projectId,
-          },
-        );
-        if (rpcRes is Map) {
-          if (rpcRes['success'] == true) {
-            return true;
-          }
-          if (rpcRes['error'] != null) {
-            throw Exception(rpcRes['error'].toString());
-          }
-        }
-      } catch (rpcErr) {
-        // Fallback if Part 12 RPC is not yet deployed in Supabase
-        final msg = rpcErr.toString().toLowerCase();
-        if (!msg.contains('submit_worker_review') &&
-            !msg.contains('could not find the function') &&
-            !msg.contains('pgrst202')) {
-          rethrow;
-        }
+      final rpcRes = await client.rpc(
+        'submit_worker_review',
+        params: {
+          'p_worker_profile_id': workerProfileId,
+          'p_rating': rating,
+          if (comment != null && comment.trim().isNotEmpty)
+            'p_comment': comment.trim(),
+          if (serviceRequestId != null && serviceRequestId.isNotEmpty)
+            'p_service_request_id': serviceRequestId,
+          if (projectId != null && projectId.isNotEmpty)
+            'p_project_id': projectId,
+        },
+      );
+
+      if (rpcRes is Map && rpcRes['success'] == true) {
+        return true;
       }
-
-      await client.from(DatabaseTables.reviews).insert({
-        'worker_profile_id': workerProfileId,
-        'client_id': clientId,
-        'rating': rating,
-        'comment': comment?.trim(),
-        'service_request_id': ?serviceRequestId,
-        'project_id': ?projectId,
-        'created_at': now,
-      });
-
-      final allReviews = await client
-          .from(DatabaseTables.reviews)
-          .select('rating')
-          .eq('worker_profile_id', workerProfileId);
-
-      final int totalRatings = (allReviews as List).length;
-      double sum = 0.0;
-      for (final r in allReviews) {
-        sum += (r['rating'] as num?)?.toDouble() ?? 0.0;
+      if (rpcRes is Map && rpcRes['error'] != null) {
+        throw Exception(rpcRes['error'].toString());
       }
-      final double averageRating = totalRatings > 0
-          ? (sum / totalRatings)
-          : 0.0;
-
-      await client
-          .from(DatabaseTables.workerProfiles)
-          .update({
-            'rating_average': double.parse(averageRating.toStringAsFixed(2)),
-            'total_reviews': totalRatings,
-          })
-          .eq('worker_profile_id', workerProfileId);
-
-      String badge = 'New Specialist';
-      if (averageRating >= 4.8 && totalRatings >= 5) {
-        badge = 'Top Rated Elite';
-      } else if (averageRating >= 4.5 && totalRatings >= 3) {
-        badge = 'Top Rated Specialist';
-      } else if (totalRatings > 0) {
-        badge = 'Verified Specialist';
-      }
-
-      await client.from(DatabaseTables.reputations).upsert({
-        'worker_profile_id': workerProfileId,
-        'overall_score': double.parse(averageRating.toStringAsFixed(2)),
-        'total_ratings': totalRatings,
-        'badge_level': badge,
-        'updated_at': now,
-      }, onConflict: 'worker_profile_id');
-
-      return true;
+      throw Exception('The review service returned an invalid response.');
     } catch (e) {
       debugPrint('[ReviewRemoteDataSource submitReview Error]: $e');
       rethrow;

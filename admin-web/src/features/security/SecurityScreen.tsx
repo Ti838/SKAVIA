@@ -482,7 +482,7 @@ export default function SecurityPage() {
                       disabled={savingSettingKey === s.setting_key}
                       onClick={() => void handleSaveSystemSetting(s.setting_key)}
                       className="rounded px-2.5 py-1 text-[11px] font-semibold text-white"
-                      style={{ backgroundColor: '#003399' }}
+                      style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
                     >
                       {savingSettingKey === s.setting_key ? 'Saving...' : 'Save Setting (Step-Up)'}
                     </button>

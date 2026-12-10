@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/utils/formatters.dart';
 
 enum AppUpdateAvailability {
@@ -69,7 +70,7 @@ class AppReleaseInfo {
     final uri = Uri.tryParse(downloadUrl);
     final validScheme =
         uri != null &&
-        (uri.scheme == 'https' || uri.scheme == 'http') &&
+        uri.scheme == 'https' &&
         uri.host.isNotEmpty;
 
     if (releaseId.isEmpty ||
@@ -136,7 +137,7 @@ class AppUpdateSupportInfo {
   const AppUpdateSupportInfo({
     this.websiteDownloadUrl,
     this.helpline = '',
-    this.supportEmail = 'timonbiswas33@gmail.com',
+    this.supportEmail = AppConstants.supportEmail,
   });
 
   factory AppUpdateSupportInfo.fromJson(Map<String, dynamic>? json) {
@@ -146,7 +147,7 @@ class AppUpdateSupportInfo {
       helpline: json['helpline']?.toString() ?? '',
       supportEmail: json['supportEmail']?.toString().isNotEmpty == true
           ? json['supportEmail'].toString()
-          : 'timonbiswas33@gmail.com',
+          : AppConstants.supportEmail,
     );
   }
 

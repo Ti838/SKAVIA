@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
-import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
@@ -156,6 +155,9 @@ class _AvailabilityCalendarScreenState
   Widget build(BuildContext context) {
     final tokens = context.skavia;
     final colorScheme = context.colorScheme;
+    final activeToggleThumb = context.isDarkMode
+        ? tokens.canvasBg
+        : Colors.white;
 
     return Scaffold(
       backgroundColor: tokens.sheetBg,
@@ -173,12 +175,12 @@ class _AvailabilityCalendarScreenState
               padding: const EdgeInsets.all(AppDimensions.paddingLarge),
               decoration: BoxDecoration(
                 color: _isAvailableForDispatches
-                    ? AppColors.successGreen.withValues(alpha: 0.12)
+                    ? tokens.success.withValues(alpha: 0.12)
                     : tokens.subtleCardBg,
                 borderRadius: BorderRadius.circular(AppDimensions.radiusLarge),
                 border: Border.all(
                   color: _isAvailableForDispatches
-                      ? AppColors.successGreen
+                      ? tokens.success
                       : tokens.border,
                   width: 1.5,
                 ),
@@ -189,7 +191,7 @@ class _AvailabilityCalendarScreenState
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
                       color: _isAvailableForDispatches
-                          ? AppColors.successGreen
+                          ? tokens.success
                           : tokens.mutedText,
                       shape: BoxShape.circle,
                     ),
@@ -197,7 +199,9 @@ class _AvailabilityCalendarScreenState
                       _isAvailableForDispatches
                           ? Icons.radio_button_checked
                           : Icons.radio_button_off,
-                      color: Colors.white,
+                      color: _isAvailableForDispatches
+                          ? activeToggleThumb
+                          : Colors.white,
                       size: 22,
                     ),
                   ),
@@ -232,7 +236,7 @@ class _AvailabilityCalendarScreenState
                   ),
                   Switch(
                     value: _isAvailableForDispatches,
-                    activeThumbColor: AppColors.successGreen,
+                    activeThumbColor: activeToggleThumb,
                     onChanged: (val) =>
                         setState(() => _isAvailableForDispatches = val),
                   ),
@@ -251,9 +255,9 @@ class _AvailabilityCalendarScreenState
               ),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.bolt_rounded,
-                    color: AppColors.accent,
+                    color: tokens.brandAccent,
                     size: 24,
                   ),
                   const SizedBox(width: 12),
@@ -281,7 +285,7 @@ class _AvailabilityCalendarScreenState
                   ),
                   Switch(
                     value: _emergencyCallsEnabled,
-                    activeThumbColor: AppColors.accent,
+                    activeThumbColor: tokens.onBrandAccent,
                     onChanged: (val) =>
                         setState(() => _emergencyCallsEnabled = val),
                   ),

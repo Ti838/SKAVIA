@@ -172,7 +172,7 @@ export default function SettingsPage() {
             type="button"
             onClick={openStepUp}
             className="inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold text-white"
-            style={{ backgroundColor: '#003399' }}
+            style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
           >
             <ShieldCheck className="h-4 w-4" />
             Refresh Step-Up MFA
@@ -229,7 +229,7 @@ export default function SettingsPage() {
             type="submit"
             disabled={passkeyBusy}
             className="inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold text-white"
-            style={{ backgroundColor: '#003399' }}
+            style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
           >
             <Fingerprint className="h-4 w-4" />
             {passkeyBusy ? 'Waiting for Device Prompt...' : 'Enroll New Passkey'}
@@ -319,7 +319,7 @@ export default function SettingsPage() {
               {generatedCodes.map((c) => (
                 <div
                   key={c}
-                  className="rounded bg-white dark:bg-slate-900 px-2.5 py-1.5 border border-amber-200 dark:border-amber-800/70 text-center font-semibold"
+                  className="rounded bg-white dark:bg-[var(--bg-surface-subtle)] px-2.5 py-1.5 border border-amber-200 dark:border-amber-800/70 text-center font-semibold"
                 >
                   {c}
                 </div>

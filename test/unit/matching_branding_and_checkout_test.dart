@@ -61,11 +61,11 @@ void main() {
       () {
         expect(AppConstants.defaultPlatformFeePercent, 0.15);
         expect(AppConstants.supportHelpline, isEmpty);
-        expect(AppConstants.supportEmail, 'timonbiswas33@gmail.com');
+        expect(AppConstants.supportEmail, 'support@skaviabd.com');
 
         const supportDefaults = AppUpdateSupportInfo();
         expect(supportDefaults.helpline, isEmpty);
-        expect(supportDefaults.supportEmail, 'timonbiswas33@gmail.com');
+        expect(supportDefaults.supportEmail, 'support@skaviabd.com');
       },
     );
 

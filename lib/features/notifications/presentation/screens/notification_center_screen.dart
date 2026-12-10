@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app/router/app_routes.dart';
-import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../shared/widgets/app_app_bar.dart';
@@ -255,24 +254,24 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
         break;
       case 'profile':
         icon = Icons.person_pin_rounded;
-        iconColor = AppColors.primarySky;
+        iconColor = tokens.brandAccent as Color;
         break;
       case 'urgent':
         icon = Icons.warning_rounded;
-        iconColor = AppColors.errorRed;
+        iconColor = tokens.error as Color;
         break;
       case 'booking':
         icon = Icons.handyman_rounded;
-        iconColor = AppColors.success;
+        iconColor = tokens.success as Color;
         break;
       case 'security':
         icon = Icons.security_rounded;
-        iconColor = AppColors.warning;
+        iconColor = tokens.warning as Color;
         break;
       case 'app_update':
       case 'system':
         icon = Icons.system_update_rounded;
-        iconColor = AppColors.primaryRoyal;
+        iconColor = tokens.brandAccent as Color;
         break;
     }
 
@@ -283,7 +282,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
         decoration: BoxDecoration(
-          color: AppColors.errorRed,
+          color: (tokens.error as Color),
           borderRadius: BorderRadius.circular(14),
         ),
         child: const Icon(Icons.delete_outline, color: Colors.white),
@@ -410,7 +409,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
           ),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.errorRed,
+              backgroundColor: context.skavia.error,
             ),
             onPressed: () {
               Navigator.pop(ctx);

@@ -4,8 +4,10 @@ import type React from 'react';
 import { useState } from 'react';
 import { ShieldPlus } from 'lucide-react';
 import {
+  ADMIN_WORKSPACE_KEYS,
   INVITABLE_ADMIN_ROLES,
   type InvitableAdminRole,
+  type AdminWorkspaceKey,
 } from '@/lib/contracts';
 import { AdminApiError, apiFetch } from '@/lib/api-client';
 import type { AdminInvitationDto, BranchSummary } from '@/lib/types';
@@ -23,6 +25,8 @@ export function AdminInvitePanel({
   const [invEmail, setInvEmail] = useState('');
   const [invRole, setInvRole] = useState<InvitableAdminRole>('Branch Manager');
   const [invBranchIds, setInvBranchIds] = useState<string[]>([]);
+  const [invWorkspaceKeys, setInvWorkspaceKeys] = useState<AdminWorkspaceKey[]>(['dashboard']);
+  const [invDefaultWorkspace, setInvDefaultWorkspace] = useState<AdminWorkspaceKey>('dashboard');
   const [invHours, setInvHours] = useState(24);
   const [invRequireApproval, setInvRequireApproval] = useState(true);
   const [invNote, setInvNote] = useState('');
@@ -43,6 +47,8 @@ export function AdminInvitePanel({
           email: invEmail.trim().toLowerCase(),
           roleName: invRole,
           branchIds: invBranchIds,
+          workspaceKeys: invWorkspaceKeys,
+          defaultWorkspace: invDefaultWorkspace,
           expiresInHours: invHours,
           requireApproval: invRequireApproval,
           note: invNote.trim() || undefined,
@@ -52,6 +58,8 @@ export function AdminInvitePanel({
       setInvFullName('');
       setInvEmail('');
       setInvBranchIds([]);
+      setInvWorkspaceKeys(['dashboard']);
+      setInvDefaultWorkspace('dashboard');
       setInvNote('');
 
       await onCreated({
@@ -154,6 +162,46 @@ export function AdminInvitePanel({
         </div>
       )}
 
+      <div>
+        <p className="text-xs font-semibold mb-1.5">Assign Management Workspaces:</p>
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+          {ADMIN_WORKSPACE_KEYS.map((workspace) => {
+            const checked = invWorkspaceKeys.includes(workspace);
+            return (
+              <label key={workspace} className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs cursor-pointer" style={{ borderColor: 'var(--border-subtle)' }}>
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  onChange={(event) => {
+                    const next = event.target.checked
+                      ? [...invWorkspaceKeys, workspace]
+                      : invWorkspaceKeys.filter((key) => key !== workspace);
+                    if (next.length === 0) return;
+                    setInvWorkspaceKeys(next);
+                    if (!next.includes(invDefaultWorkspace)) {
+                      setInvDefaultWorkspace(next[0] ?? 'dashboard');
+                    }
+                  }}
+                />
+                {workspace}
+              </label>
+            );
+          })}
+        </div>
+        <label className="block mt-3 text-xs font-semibold">
+          Default workspace
+          <select
+            required
+            value={invDefaultWorkspace}
+            onChange={(event) => setInvDefaultWorkspace(event.target.value as AdminWorkspaceKey)}
+            className="ml-2 rounded-lg border px-2 py-1.5"
+            style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-subtle)' }}
+          >
+            {invWorkspaceKeys.map((workspace) => <option key={workspace} value={workspace}>{workspace}</option>)}
+          </select>
+        </label>
+      </div>
+
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
         <div>
           <label className="block text-[11px] font-semibold uppercase mb-1">
@@ -199,7 +247,7 @@ export function AdminInvitePanel({
           type="submit"
           disabled={submitting}
           className="rounded-lg px-4 py-2 text-xs font-semibold text-white"
-          style={{ backgroundColor: '#003399' }}
+          style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
         >
           {submitting ? 'Issuing Invitation...' : 'Create & Send Official Invitation'}
         </button>

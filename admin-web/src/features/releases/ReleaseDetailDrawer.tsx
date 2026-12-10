@@ -182,7 +182,7 @@ export function ReleaseDetailDrawer({
                   })
                 }
                 className="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 font-semibold text-white"
-                style={{ backgroundColor: '#003399' }}
+                style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
               >
                 <CheckCircle2 className="h-3.5 w-3.5" /> Publish Live
               </button>

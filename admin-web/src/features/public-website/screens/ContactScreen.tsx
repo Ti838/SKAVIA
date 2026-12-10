@@ -163,7 +163,7 @@ export function ContactScreen() {
                   <div className="pt-2">
                     <Link
                       href="/download"
-                      className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#003399] hover:bg-[#002266] text-white text-xs sm:text-sm font-semibold shadow-md transition"
+                      className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[var(--brand-primary)] hover:brightness-110 text-[var(--on-brand-primary)] text-xs sm:text-sm font-semibold shadow-md transition"
                     >
                       <Smartphone className="h-4 w-4" />
                       <span>Instant Booking in Mobile App</span>
@@ -203,7 +203,7 @@ export function ContactScreen() {
                           setSubmitted(false);
                           setForm({ name: '', contact: '', inquiryType: 'general', branch: 'HOME', message: '' });
                         }}
-                        className="text-xs font-semibold text-[#003399] dark:text-[#3898EC] underline"
+                        className="text-xs font-semibold text-[var(--brand-primary)] dark:text-[var(--brand-primary)] underline"
                       >
                         Submit Another Message
                       </button>
@@ -229,7 +229,7 @@ export function ContactScreen() {
                             className={`w-full px-4 py-2.5 rounded-xl border text-xs sm:text-sm outline-none transition ${
                               t.dark
                                 ? 'bg-slate-900 border-slate-800 text-white focus:border-[#15E7CA]'
-                                : 'bg-white border-slate-200 text-slate-900 focus:border-[#003399]'
+                                : 'bg-white border-slate-200 text-slate-900 focus:border-[var(--brand-primary)]'
                             }`}
                           />
                         </div>
@@ -247,7 +247,7 @@ export function ContactScreen() {
                             className={`w-full px-4 py-2.5 rounded-xl border text-xs sm:text-sm outline-none transition ${
                               t.dark
                                 ? 'bg-slate-900 border-slate-800 text-white focus:border-[#15E7CA]'
-                                : 'bg-white border-slate-200 text-slate-900 focus:border-[#003399]'
+                                : 'bg-white border-slate-200 text-slate-900 focus:border-[var(--brand-primary)]'
                             }`}
                           />
                         </div>
@@ -264,7 +264,7 @@ export function ContactScreen() {
                             className={`w-full px-4 py-2.5 rounded-xl border text-xs sm:text-sm outline-none transition ${
                               t.dark
                                 ? 'bg-slate-900 border-slate-800 text-white focus:border-[#15E7CA]'
-                                : 'bg-white border-slate-200 text-slate-900 focus:border-[#003399]'
+                                : 'bg-white border-slate-200 text-slate-900 focus:border-[var(--brand-primary)]'
                             }`}
                           >
                             <option value="general">General Service Inquiry</option>
@@ -284,7 +284,7 @@ export function ContactScreen() {
                             className={`w-full px-4 py-2.5 rounded-xl border text-xs sm:text-sm outline-none transition ${
                               t.dark
                                 ? 'bg-slate-900 border-slate-800 text-white focus:border-[#15E7CA]'
-                                : 'bg-white border-slate-200 text-slate-900 focus:border-[#003399]'
+                                : 'bg-white border-slate-200 text-slate-900 focus:border-[var(--brand-primary)]'
                             }`}
                           >
                             <option value="HOME">SKAVIA Home (Sanitary, Plumbing, Carpentry)</option>
@@ -312,7 +312,7 @@ export function ContactScreen() {
                           className={`w-full p-4 rounded-xl border text-xs sm:text-sm outline-none transition resize-none ${
                             t.dark
                               ? 'bg-slate-900 border-slate-800 text-white focus:border-[#15E7CA]'
-                              : 'bg-white border-slate-200 text-slate-900 focus:border-[#003399]'
+                              : 'bg-white border-slate-200 text-slate-900 focus:border-[var(--brand-primary)]'
                           }`}
                         />
                       </div>
@@ -320,7 +320,7 @@ export function ContactScreen() {
                       <button
                         type="submit"
                         disabled={submitting}
-                        className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-[#003399] hover:bg-[#002266] text-white text-xs sm:text-sm font-semibold shadow-lg shadow-blue-900/25 transition disabled:opacity-50"
+                        className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-[var(--brand-primary)] hover:brightness-110 text-[var(--on-brand-primary)] text-xs sm:text-sm font-semibold shadow-lg shadow-blue-900/25 transition disabled:opacity-50"
                       >
                         <Send className="h-4 w-4" />
                         <span>{submitting ? 'Transmitting...' : 'Send Message to Operations Desk'}</span>

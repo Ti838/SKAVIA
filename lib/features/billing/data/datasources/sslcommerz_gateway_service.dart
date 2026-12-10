@@ -15,10 +15,8 @@ class SslCommerzGatewayService {
   final bool isSandbox;
   final Future<String?> Function()? idTokenProvider;
 
-  SslCommerzGatewayService({
-    bool? isSandbox,
-    this.idTokenProvider,
-  }) : isSandbox = isSandbox ?? AppConfig.sslCommerzIsSandbox;
+  SslCommerzGatewayService({bool? isSandbox, this.idTokenProvider})
+    : isSandbox = isSandbox ?? AppConfig.sslCommerzIsSandbox;
 
   Future<String?> _getFirebaseIdToken() async {
     if (idTokenProvider != null) {
@@ -107,6 +105,7 @@ class SslCommerzGatewayService {
         errorMessage:
             data['error']?.toString() ??
             'HTTP ${response.statusCode}: Failed to initialize payment session.',
+        paymentId: data['paymentId']?.toString(),
       );
     } catch (e) {
       return SslCommerzInitResult(

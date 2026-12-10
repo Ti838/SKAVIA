@@ -46,7 +46,6 @@ class ChatRemoteDataSource {
   /// Combines remote Supabase stream with optimistic client-side messaging for zero-latency.
   Stream<List<ChatMessageModel>> getMessagesStream(String rawConversationId) {
     final conversationId = rawConversationId.trim();
-    final localList = _localMessages[conversationId] ?? <ChatMessageModel>[];
     final client = _supabase;
 
     if (client == null || !UuidUtil.isValidUuid(conversationId)) {
@@ -72,10 +71,6 @@ class ChatRemoteDataSource {
             }
             combined.sort((a, b) => a.createdAt.compareTo(b.createdAt));
             return combined;
-          })
-          .handleError((error) {
-            debugPrint('[ChatRemoteDataSource Stream HandleError]: $error');
-            return List<ChatMessageModel>.from(localList);
           });
 
       return remoteStream;
@@ -114,7 +109,9 @@ class ChatRemoteDataSource {
       );
     }
     if (!UuidUtil.isValidUuid(validConvId)) {
-      throw ArgumentError('Valid conversation UUID is required to send messages.');
+      throw ArgumentError(
+        'Valid conversation UUID is required to send messages.',
+      );
     }
 
     // 1. Optimistic UI broadcast while persisting to Supabase
@@ -179,9 +176,7 @@ class ChatRemoteDataSource {
       }
       throw StateError('Message insert returned no persisted record.');
     } catch (e) {
-      _localMessages[validConvId]?.removeWhere(
-        (m) => m.messageId == messageId,
-      );
+      _localMessages[validConvId]?.removeWhere((m) => m.messageId == messageId);
       debugPrint('[ChatRemoteDataSource sendMessage Supabase error]: $e');
       rethrow;
     }
@@ -339,7 +334,10 @@ class ChatRemoteDataSource {
     if (validProjectId != null) {
       existingQuery = existingQuery.eq('project_id', validProjectId);
     }
-    final existing = await existingQuery.maybeSingle();
+    final existing = await existingQuery
+        .order('created_at', ascending: false)
+        .limit(1)
+        .maybeSingle();
 
     if (existing != null) {
       return ConversationModel.fromJson(

@@ -56,11 +56,33 @@ import 'app_routes.dart';
 import 'route_guards.dart';
 
 abstract class AppRouter {
-  static MaterialPageRoute<dynamic> _page(
+  static PageRoute<dynamic> _page(
     RouteSettings settings,
     WidgetBuilder builder,
   ) {
-    return MaterialPageRoute(settings: settings, builder: builder);
+    return PageRouteBuilder<dynamic>(
+      settings: settings,
+      transitionDuration: const Duration(milliseconds: 190),
+      reverseTransitionDuration: const Duration(milliseconds: 150),
+      pageBuilder: (context, animation, secondaryAnimation) => builder(context),
+      transitionsBuilder: (context, animation, secondaryAnimation, child) {
+        final curved = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeInCubic,
+        );
+        return FadeTransition(
+          opacity: curved,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0.03, 0),
+              end: Offset.zero,
+            ).animate(curved),
+            child: child,
+          ),
+        );
+      },
+    );
   }
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
@@ -297,6 +319,7 @@ abstract class AppRouter {
             amount: (args?['amount'] as num?)?.toDouble() ?? 0.0,
             serviceRequestId: args?['serviceRequestId'] as String?,
             projectId: args?['projectId'] as String?,
+            milestoneId: args?['milestoneId'] as String?,
             workerProfileId: args?['workerProfileId'] as String?,
             specialistName: args?['specialistName'] as String? ?? 'Specialist',
             location: args?['location'] as String? ?? 'Dhaka, Bangladesh',
@@ -403,45 +426,45 @@ abstract class AppRouter {
         return _page(settings, (_) => const MainScaffoldScreen());
 
       case AppRoutes.editDetailedProfile:
+        final arg = settings.arguments;
         final controller =
-            (settings.arguments as ProfileController?) ??
-            ProfileController.shared;
+            arg is ProfileController ? arg : ProfileController.shared;
         return _page(
           settings,
           (_) => EditDetailedProfileScreen(controller: controller),
         );
 
       case AppRoutes.savedAddresses:
+        final arg = settings.arguments;
         final controller =
-            (settings.arguments as ProfileController?) ??
-            ProfileController.shared;
+            arg is ProfileController ? arg : ProfileController.shared;
         return _page(
           settings,
           (_) => SavedAddressesScreen(controller: controller),
         );
 
       case AppRoutes.notificationPreferences:
+        final arg = settings.arguments;
         final controller =
-            (settings.arguments as ProfileController?) ??
-            ProfileController.shared;
+            arg is ProfileController ? arg : ProfileController.shared;
         return _page(
           settings,
           (_) => NotificationPreferencesScreen(controller: controller),
         );
 
       case AppRoutes.privacySecurity:
+        final arg = settings.arguments;
         final controller =
-            (settings.arguments as ProfileController?) ??
-            ProfileController.shared;
+            arg is ProfileController ? arg : ProfileController.shared;
         return _page(
           settings,
           (_) => PrivacySecurityScreen(controller: controller),
         );
 
       case AppRoutes.nidVerification:
+        final arg = settings.arguments;
         final controller =
-            (settings.arguments as ProfileController?) ??
-            ProfileController.shared;
+            arg is ProfileController ? arg : ProfileController.shared;
         return _page(
           settings,
           (_) => NidVerificationScreen(controller: controller),

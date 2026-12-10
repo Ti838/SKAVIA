@@ -68,6 +68,16 @@ class _UnifiedProfileViewState extends State<UnifiedProfileView> {
     });
   }
 
+  String? _normalizeMediaRef(String? raw) {
+    final trimmed = raw?.trim();
+    if (trimmed == null || trimmed.isEmpty) return null;
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+    if (trimmed.contains('/')) return trimmed;
+    return null;
+  }
+
   void _handleCoverTap(String? effectiveCoverUrl, String? userId) {
     if (widget.onCoverPick != null) {
       widget.onCoverPick!();
@@ -115,22 +125,10 @@ class _UnifiedProfileViewState extends State<UnifiedProfileView> {
             (profile?.avatarUrl?.isNotEmpty == true
                 ? profile!.avatarUrl
                 : user?.photoURL);
-        final effectiveAvatarUrl =
-            (rawAvatarUrl != null &&
-                rawAvatarUrl.trim().isNotEmpty &&
-                (rawAvatarUrl.startsWith('http://') ||
-                    rawAvatarUrl.startsWith('https://')))
-            ? rawAvatarUrl.trim()
-            : null;
+        final effectiveAvatarUrl = _normalizeMediaRef(rawAvatarUrl);
 
         final rawCoverUrl = widget.customCoverUrl ?? profile?.coverUrl;
-        final effectiveCoverUrl =
-            (rawCoverUrl != null &&
-                rawCoverUrl.trim().isNotEmpty &&
-                (rawCoverUrl.startsWith('http://') ||
-                    rawCoverUrl.startsWith('https://')))
-            ? rawCoverUrl.trim()
-            : null;
+        final effectiveCoverUrl = _normalizeMediaRef(rawCoverUrl);
 
         final effectiveProfile =
             profile ??

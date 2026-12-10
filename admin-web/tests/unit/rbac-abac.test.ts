@@ -34,6 +34,8 @@ function buildSession(overrides: Partial<AdminSessionContext>): AdminSessionCont
         created_at: '2026-11-11T00:00:00Z',
       },
     ],
+    assignedWorkspaces: ['dashboard', 'projects'],
+    defaultWorkspace: 'dashboard',
     permissionVersion: 1,
     mfaVerified: true,
     mfaMethod: 'totp',

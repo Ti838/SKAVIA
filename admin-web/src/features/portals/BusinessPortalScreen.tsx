@@ -5,6 +5,7 @@ import { Briefcase, Building2, RefreshCw } from 'lucide-react';
 import { getCurrentFirebaseIdToken } from '@/lib/firebase-client';
 import { formatBdt } from '@/lib/formatters';
 import { useTranslation } from '@/lib/l10n/LanguageContext';
+import { useActivePortalRefresh } from '@/lib/use-active-portal-refresh';
 import { EmptyPanel } from '@/components/ui/StatePanels';
 
 interface CorporateProject {
@@ -33,8 +34,8 @@ export function BusinessPortalScreen() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadBusinessData = useCallback(async () => {
-    setLoading(true);
+  const loadBusinessData = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     setError(null);
     try {
       const token = await getCurrentFirebaseIdToken();
@@ -97,13 +98,14 @@ export function BusinessPortalScreen() {
     } catch {
       setError('Network error while loading business portal data.');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     void loadBusinessData();
   }, [loadBusinessData]);
+  useActivePortalRefresh(loadBusinessData);
 
   return (
     <div className="space-y-6">

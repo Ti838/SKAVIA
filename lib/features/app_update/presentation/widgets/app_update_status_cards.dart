@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/constants/app_assets.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../data/models/app_release_model.dart';
@@ -468,7 +469,7 @@ class AppUpdateSupportGuidanceCard extends StatelessWidget {
     final helpline = supportInfo?.helpline.trim() ?? '';
     final email = (supportInfo?.supportEmail.trim().isNotEmpty == true)
         ? supportInfo!.supportEmail.trim()
-        : 'timonbiswas33@gmail.com';
+        : AppConstants.supportEmail;
     final websiteUrl = supportInfo?.websiteDownloadUrl;
 
     final steps = [

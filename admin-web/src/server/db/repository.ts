@@ -1,5 +1,6 @@
 import type {
   AdminRoleName,
+  AdminWorkspaceKey,
   AdminSessionContext,
   AppReleaseChannel,
   AppReleasePlatform,
@@ -36,6 +37,8 @@ export interface AdminAccountRecord extends UserIdentityRecord {
   isPrimarySuperAdmin: boolean;
   loginUsername: string | null;
   assignedBranches: BranchSummary[];
+  assignedWorkspaces: AdminWorkspaceKey[];
+  defaultWorkspace: AdminWorkspaceKey | null;
   permissionVersion: number;
   mfaEnforced: boolean;
   passkeyEnrolled: boolean;
@@ -50,6 +53,8 @@ export interface AdminInvitationRecord {
   email: string;
   role_name: InvitableAdminRole;
   assigned_branch_ids: string[];
+  assigned_workspace_keys: AdminWorkspaceKey[];
+  default_workspace_key: AdminWorkspaceKey;
   assigned_branch_names: string[];
   permission_profile: Array<{ permissionKey: PermissionKey; effect: 'ALLOW' | 'DENY' }>;
   note: string | null;
@@ -361,6 +366,9 @@ export interface FinanceLedgerSnapshot {
     payment_id: string;
     dispute_id: string | null;
     refund_amount: number;
+    approved_refund_amount: number | null;
+    refund_trans_id: string | null;
+    branch_id: string | null;
     reason: string;
     status: string;
     approval_id: string | null;
@@ -597,6 +605,35 @@ export interface AuditLogEntry {
   created_at: string;
 }
 
+export type LegalPolicyStatus = 'Draft' | 'LegalReview' | 'Approved' | 'Published' | 'Retired';
+
+export interface LegalPolicyRecord {
+  policy_document_id: string;
+  policy_code: string;
+  version: string;
+  language_code: string;
+  audience: string;
+  jurisdiction: string;
+  title: string;
+  summary: string;
+  body_markdown: string;
+  content_sha256: string;
+  is_mandatory: boolean;
+  requires_reacceptance: boolean;
+  status: LegalPolicyStatus;
+  effective_at: string | null;
+  expires_at: string | null;
+  created_by: string | null;
+  approved_by: string | null;
+  approved_at: string | null;
+  legal_review_reference: string | null;
+  published_by: string | null;
+  published_at: string | null;
+  retired_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface SecurityIncidentItem {
   incident_id: string;
   title: string;
@@ -651,6 +688,41 @@ export interface AuditWriteInput {
 }
 
 export interface AdminRepository {
+  listLegalPolicies(): Promise<LegalPolicyRecord[]>;
+  createLegalPolicy(input: {
+    policyCode: string;
+    version: string;
+    languageCode: string;
+    audience: string;
+    jurisdiction: string;
+    title: string;
+    summary: string;
+    bodyMarkdown: string;
+    isMandatory: boolean;
+    requiresReacceptance: boolean;
+    actorUserId: string;
+  }): Promise<LegalPolicyRecord>;
+  updateLegalPolicyDraft(input: {
+    policyDocumentId: string;
+    policyCode: string;
+    version: string;
+    languageCode: string;
+    audience: string;
+    jurisdiction: string;
+    title: string;
+    summary: string;
+    bodyMarkdown: string;
+    isMandatory: boolean;
+    requiresReacceptance: boolean;
+  }): Promise<LegalPolicyRecord>;
+  transitionLegalPolicy(input: {
+    policyDocumentId: string;
+    action: 'submit_for_review' | 'return_to_draft' | 'approve' | 'publish' | 'retire';
+    actorUserId: string;
+    legalReviewReference?: string;
+    effectiveAt?: string;
+  }): Promise<LegalPolicyRecord>;
+
   // Auth & Session
   resolveAdminIdentity(userId: string): Promise<{
     user: UserIdentityRecord;
@@ -660,6 +732,8 @@ export interface AdminRepository {
     rolePermissions: PermissionKey[];
     branchScoped: boolean;
     assignedBranches: BranchSummary[];
+    assignedWorkspaces: AdminWorkspaceKey[];
+    defaultWorkspace: AdminWorkspaceKey | null;
     overrides: PermissionOverrideRecord[];
     permissionVersion: number;
     mfaEnforced: boolean;
@@ -708,6 +782,8 @@ export interface AdminRepository {
     email: string;
     roleName: InvitableAdminRole;
     branchIds: string[];
+    workspaceKeys: AdminWorkspaceKey[];
+    defaultWorkspace: AdminWorkspaceKey;
     permissionProfile: Array<{ permissionKey: PermissionKey; effect: 'ALLOW' | 'DENY' }>;
     note?: string;
     tokenHash: string;
@@ -909,6 +985,8 @@ export interface AdminRepository {
   getServiceTaxonomy(): Promise<ServiceTaxonomyItem>;
   mutateServiceTaxonomy(input: Record<string, unknown>): Promise<void>;
   getFinanceSnapshot(branchFilter: string[] | null): Promise<FinanceLedgerSnapshot>;
+  getRefundAuthorizationTarget(refundId: string): Promise<{ branchId: string | null } | null>;
+  getPaymentAuthorizationTarget(paymentId: string): Promise<{ branchId: string | null } | null>;
   getApprovalRequestById(approvalId: string): Promise<FinanceLedgerSnapshot['approvals'][number] | null>;
   createApprovalRequest(input: {
     actionType: 'PAYOUT_APPROVAL' | 'REFUND_APPROVAL' | 'COMMISSION_CHANGE' | 'SYSTEM_CONFIG';
@@ -926,6 +1004,7 @@ export interface AdminRepository {
     decision: 'Approved' | 'Rejected';
     checkerNotes: string;
   }): Promise<{ approval_id: string; status: string; executionDetail?: string }>;
+  reconcileApprovedRefund(refundId: string): Promise<string>;
   settlePayoutRequest(input: {
     payoutId: string;
     actorUserId: string;

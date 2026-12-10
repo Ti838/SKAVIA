@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { SignJWT } from 'jose';
 import { setTestAdminRepository } from '@/server/db/store-factory';
-import { executeSslCommerzRefund } from '@/server/payments/sslcommerz-refund';
+import { executeSslCommerzRefund, querySslCommerzRefundStatus } from '@/server/payments/sslcommerz-refund';
 import { InMemoryAdminRepository, TEST_IDS } from '../helpers/in-memory-store';
 
 import { POST as loginExchange } from '@/app/api/admin/auth/session/route';
@@ -63,6 +63,7 @@ describe('Phase 4 — Financial Execution, Refunds, Payouts & Disputes', () => {
       refundAmount: 1500,
       refundRemarks: 'Cancelled order',
       refeId: 'ref-001',
+      refundTransId: 'SKRF-001',
     });
     expect(noCreds.success).toBe(false);
     expect(noCreds.apiConnect).toBe('NOT_CONFIGURED');
@@ -76,6 +77,7 @@ describe('Phase 4 — Financial Execution, Refunds, Payouts & Disputes', () => {
       refundAmount: 1500,
       refundRemarks: 'Missing bank tx',
       refeId: 'ref-002',
+      refundTransId: 'SKRF-002',
     });
     expect(missingBankTx.success).toBe(false);
     expect(missingBankTx.apiConnect).toBe('INVALID_REQUEST');
@@ -102,6 +104,7 @@ describe('Phase 4 — Financial Execution, Refunds, Payouts & Disputes', () => {
         refundAmount: 2250,
         refundRemarks: 'Verified dispute refund',
         refeId: 'ref-003',
+        refundTransId: 'SKRF-003',
       },
       mockFetch
     );
@@ -110,6 +113,27 @@ describe('Phase 4 — Financial Execution, Refunds, Payouts & Disputes', () => {
     expect(ok.refundRefId).toBe('SSLREF-777888');
     expect(capturedUrl).toContain('sandbox.sslcommerz.com/validator/api/merchantTransIDvalidationAPI.php');
     expect(capturedUrl).toContain('refund_amount=2250.00');
+    expect(capturedUrl).toContain('refund_trans_id=SKRF-003');
+  });
+
+  it('queries refund status separately and exposes the final gateway state', async () => {
+    process.env.SSLCOMMERZ_STORE_ID = 'testbox';
+    process.env.SSLCOMMERZ_STORE_PASSWD = 'qwerty';
+    process.env.SSLCOMMERZ_IS_SANDBOX = 'true';
+    let capturedUrl = '';
+    const processing = await querySslCommerzRefundStatus('SSLREF-PENDING-1', async () =>
+      new Response(JSON.stringify({ API_Connect: 'DONE', status: 'processing' }), { status: 200 })
+    );
+    expect(processing.success).toBe(true);
+    expect(processing.gatewayStatus).toBe('processing');
+
+    const result = await querySslCommerzRefundStatus('SSLREF-STATUS-1', async (input) => {
+      capturedUrl = String(input);
+      return new Response(JSON.stringify({ APIConnect: 'DONE', status: 'refunded' }), { status: 200 });
+    });
+    expect(capturedUrl).toContain('refund_ref_id=SSLREF-STATUS-1');
+    expect(result.success).toBe(true);
+    expect(result.gatewayStatus).toBe('refunded');
   });
 
   it('enforces dual-control Maker-Checker approval and MFS/Bank disbursement settlement on worker payouts', async () => {

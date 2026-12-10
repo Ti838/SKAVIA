@@ -31,18 +31,19 @@ class ProjectTaskItemCard extends StatelessWidget {
 
     final tokens = context.skavia;
     final colorScheme = context.colorScheme;
+    final completedMarkColor = context.isDarkMode ? tokens.canvasBg : Colors.white;
 
     Color statusColor;
     Color statusBg;
 
     if (isCompleted) {
-      statusColor = const Color(0xFF10B981);
+      statusColor = tokens.success;
       statusBg = tokens.softMintBg;
     } else if (isInProgress) {
       statusColor = tokens.brandAccent;
       statusBg = tokens.softBlueBg;
     } else {
-      statusColor = const Color(0xFFF59E0B);
+      statusColor = tokens.warning;
       statusBg = tokens.softPeachBg;
     }
 
@@ -64,15 +65,15 @@ class ProjectTaskItemCard extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: isCompleted ? const Color(0xFF10B981) : tokens.border,
+                  color: isCompleted ? tokens.success : tokens.border,
                   width: 2,
                 ),
                 color: isCompleted
-                    ? const Color(0xFF10B981)
+                    ? tokens.success
                     : Colors.transparent,
               ),
               child: isCompleted
-                  ? const Icon(Icons.check, size: 14, color: Colors.white)
+                  ? Icon(Icons.check, size: 14, color: completedMarkColor)
                   : null,
             ),
           ),

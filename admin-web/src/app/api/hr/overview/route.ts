@@ -101,6 +101,13 @@ export async function POST(req: Request) {
       return NextResponse.json({ application });
     }
     if (input.action === 'invite_staff') {
+      if (!actor.canInviteStaff) {
+        throw new AuthorizationError(
+          'PRIMARY_SUPERADMIN_ONLY',
+          'Only the primary Super Admin can invite internal staff.',
+          403
+        );
+      }
       const res = await repo.createStaffInvitation({
         ...input,
         invitedBy: actor.userId,

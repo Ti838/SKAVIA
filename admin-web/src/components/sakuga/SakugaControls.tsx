@@ -58,8 +58,9 @@ export function SakugaToggle({
       disabled={disabled}
       onClick={handleToggle}
       className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full p-1 transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3898EC] disabled:opacity-50 ${
-        checked ? 'bg-[#003399]' : 'bg-slate-300 dark:bg-slate-700'
+        checked ? '' : 'bg-slate-300 dark:bg-slate-700'
       }`}
+      style={checked ? { backgroundColor: 'var(--brand-primary)' } : undefined}
     >
       <span
         className={`inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
@@ -105,9 +106,18 @@ export function SakugaCheckbox({
         onClick={handleToggle}
         className={`flex h-5 w-5 items-center justify-center rounded-md border-2 transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3898EC] disabled:opacity-50 ${
           checked
-            ? 'bg-[#003399] border-[#003399] text-white scale-100'
+            ? 'border-transparent scale-100'
             : 'bg-transparent border-slate-300 dark:border-slate-600 hover:border-[#3898EC]'
         }`}
+        style={
+          checked
+            ? {
+                backgroundColor: 'var(--brand-primary)',
+                borderColor: 'var(--brand-primary)',
+                color: 'var(--on-brand-primary)',
+              }
+            : undefined
+        }
       >
         {checked && <Check className="h-3.5 w-3.5 stroke-[3] sakuga-pop-in" />}
       </button>
@@ -152,12 +162,12 @@ export function SakugaRadio({
         onClick={handleSelect}
         className={`flex h-5 w-5 items-center justify-center rounded-full border-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3898EC] disabled:opacity-50 ${
           checked
-            ? 'border-[#003399]'
+            ? 'border-[var(--brand-primary)]'
             : 'border-slate-300 dark:border-slate-600 hover:border-[#3898EC]'
         }`}
       >
         <span
-          className={`h-2.5 w-2.5 rounded-full bg-[#003399] transition-transform duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
+          className={`h-2.5 w-2.5 rounded-full bg-[var(--brand-primary)] transition-transform duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
             checked ? 'scale-100' : 'scale-0'
           }`}
         />
@@ -214,7 +224,7 @@ export function SakugaTabs<T extends string>({
             }}
             className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
               isActive
-                ? 'bg-white dark:bg-slate-900 text-[#003399] dark:text-sky-300 shadow-sm scale-[1.02]'
+                ? 'bg-white dark:bg-[var(--bg-surface-subtle)] text-[var(--brand-primary)] shadow-sm scale-[1.02]'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
@@ -254,7 +264,7 @@ export function SakugaProgress({
       {label && (
         <div className="mb-1.5 flex items-center justify-between text-xs font-semibold">
           <span className="text-slate-700 dark:text-slate-200">{label}</span>
-          <span className="tabular-nums text-[#003399] dark:text-sky-400">
+          <span className="tabular-nums text-[var(--brand-primary)] dark:text-sky-400">
             {Math.round(clamped)}%
           </span>
         </div>
@@ -269,7 +279,7 @@ export function SakugaProgress({
       >
         <div
           className={`h-full rounded-full transition-all duration-300 ease-out ${
-            clamped >= 100 ? 'bg-emerald-600' : 'bg-[#003399] dark:bg-[#3898EC]'
+            clamped >= 100 ? 'bg-emerald-600' : 'bg-[var(--brand-primary)]'
           }`}
           style={{ width: `${clamped}%` }}
         />

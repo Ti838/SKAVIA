@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { ZodError } from 'zod';
-import type { AdminSessionContext, PermissionKey } from '@/lib/contracts';
+import type { AdminSessionContext, AdminWorkspaceKey, PermissionKey } from '@/lib/contracts';
 import { getAdminRepository } from '../db/store-factory';
 import type { AdminRepository } from '../db/repository';
 import { ServerConfigError } from '../config/env';
@@ -26,6 +26,39 @@ export interface GuardOptions {
   requireStepUp?: boolean;
   requirePrimarySuperAdmin?: boolean;
   targetBranchId?: string | null;
+}
+
+const API_WORKSPACE_PREFIXES: Array<[string, AdminWorkspaceKey]> = [
+  ['/api/admin/admins', 'admins'],
+  ['/api/admin/invitations', 'admins'],
+  ['/api/admin/branches', 'branches'],
+  ['/api/admin/workers', 'verifications'],
+  ['/api/admin/verifications', 'verifications'],
+  ['/api/admin/customers', 'companies'],
+  ['/api/admin/services', 'services'],
+  ['/api/admin/bookings', 'projects'],
+  ['/api/admin/teams', 'projects'],
+  ['/api/admin/disputes', 'support'],
+  ['/api/admin/support', 'support'],
+  ['/api/admin/finance/payouts', 'payments'],
+  ['/api/admin/finance/approvals', 'payments'],
+  ['/api/admin/finance', 'finance'],
+  ['/api/admin/reports', 'reports'],
+  ['/api/admin/security', 'security'],
+  ['/api/admin/auth/sessions', 'security'],
+  ['/api/admin/auth/passkey/credentials', 'security'],
+  ['/api/admin/notifications', 'emails'],
+  ['/api/admin/releases', 'settings'],
+  ['/api/admin/settings', 'settings'],
+  ['/api/admin/dashboard', 'dashboard'],
+  ['/api/admin/search', 'dashboard'],
+];
+
+function workspaceForAdminApi(url: string): AdminWorkspaceKey | null {
+  const pathname = new URL(url).pathname;
+  return API_WORKSPACE_PREFIXES.find(([prefix]) =>
+    pathname === prefix || pathname.startsWith(`${prefix}/`)
+  )?.[1] ?? null;
 }
 
 export function jsonErrorResponse(error: unknown, correlationId: string) {
@@ -106,6 +139,19 @@ export async function withAdminRoute(
   try {
     const repo = getAdminRepository();
     const session = await resolveVerifiedAdminSession(repo, req);
+
+    const requiredWorkspace = workspaceForAdminApi(req.url);
+    if (
+      requiredWorkspace &&
+      !session.isPrimarySuperAdmin &&
+      !session.assignedWorkspaces.includes(requiredWorkspace)
+    ) {
+      throw new AuthorizationError(
+        'WORKSPACE_ACCESS_DENIED',
+        'This account is not assigned to the required management workspace.',
+        403
+      );
+    }
 
     if (options.requirePrimarySuperAdmin) {
       assertPrimarySuperAdminOnly(session);

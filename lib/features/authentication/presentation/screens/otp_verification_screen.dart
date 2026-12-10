@@ -258,6 +258,27 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
       final profile = await DashboardRepository().getUserProfileRecord(
         user.uid,
       );
+      final accountStatus = profile?['status']?.toString().toLowerCase() ?? '';
+      if (accountStatus == 'suspended' ||
+          accountStatus == 'banned' ||
+          accountStatus == 'deactivated') {
+        await _authController.logout();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Your account is suspended. Please contact ${AppConstants.supportEmail}.',
+              ),
+              backgroundColor: AppColors.statusCancelled,
+            ),
+          );
+          Navigator.of(context).pushNamedAndRemoveUntil(
+            AppRoutes.login,
+            (route) => false,
+          );
+        }
+        return;
+      }
       activeMode =
           profile?['active_mode']?.toString() ??
           LocalCacheService.instance

@@ -212,7 +212,7 @@ export default function TeamsPage() {
                         {t.members.map((m) => (
                           <span
                             key={m.team_member_id}
-                            className="rounded-md bg-white/80 dark:bg-slate-900 border px-2 py-0.5"
+                            className="rounded-md bg-white/80 dark:bg-[var(--bg-surface-subtle)] border px-2 py-0.5"
                             style={{ borderColor: 'var(--border-subtle)' }}
                           >
                             {m.worker_name} ({m.is_team_leader ? 'Lead' : m.role_in_team})
@@ -451,7 +451,7 @@ export default function TeamsPage() {
               type="submit"
               disabled={submitting || !selectedProjectId || selectedWorkers.length === 0}
               className="w-full rounded-lg px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-50"
-              style={{ backgroundColor: '#003399' }}
+              style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
             >
               {submitting ? 'Persisting Squad...' : 'Confirm & Assemble Team'}
             </button>

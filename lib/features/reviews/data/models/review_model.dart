@@ -33,7 +33,7 @@ class ReviewModel {
       serviceRequestId: json['service_request_id'] as String?,
       projectId: json['project_id'] as String?,
       clientId: json['client_id'] as String? ?? '',
-      rating: (json['rating'] as num?)?.toInt() ?? 5,
+      rating: (json['rating'] as num?)?.toInt() ?? 0,
       comment: json['comment'] as String?,
       createdAt: json['created_at'] != null
           ? DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now()

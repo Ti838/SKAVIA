@@ -510,7 +510,7 @@ export function PublishReleasePanel({
             }}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
               sourceMode === 'github'
-                ? 'bg-[#003399] text-white shadow-xs'
+                ? 'bg-[var(--brand-primary)] text-[var(--on-brand-primary)] shadow-xs'
                 : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
@@ -526,7 +526,7 @@ export function PublishReleasePanel({
             }}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
               sourceMode === 'upload'
-                ? 'bg-[#003399] text-white shadow-xs'
+                ? 'bg-[var(--brand-primary)] text-[var(--on-brand-primary)] shadow-xs'
                 : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >

@@ -56,11 +56,12 @@ export async function GET(req: Request) {
 
     if (dataset === 'refunds') {
       const csv = toCsv(
-        ['refund_id', 'payment_id', 'refund_amount', 'reason', 'status', 'gateway_refund_id', 'created_at', 'refunded_at'],
+        ['refund_id', 'payment_id', 'requested_refund_amount', 'approved_refund_amount', 'reason', 'status', 'gateway_refund_id', 'created_at', 'refunded_at'],
         snap.refundRequests.map((r) => [
           r.refund_id,
           r.payment_id,
           r.refund_amount,
+          r.approved_refund_amount,
           r.reason,
           r.status,
           r.gateway_refund_id,

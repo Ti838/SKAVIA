@@ -1,7 +1,9 @@
 package com.example.skavia
 
+import android.Manifest
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
@@ -10,8 +12,10 @@ import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import android.provider.Settings
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
@@ -20,13 +24,15 @@ import java.io.FileOutputStream
 import java.security.MessageDigest
 import kotlin.math.max
 
-class MainActivity : FlutterActivity() {
+class MainActivity : FlutterFragmentActivity() {
     private val mediaChannelName = "skavia/media_picker"
     private val installerChannelName = "skavia/app_installer"
     private val reqGalleryImage = 4101
     private val reqCameraImage = 4102
+    private val reqCameraPermission = 4103
     private var pendingResult: MethodChannel.Result? = null
     private var pendingCameraFile: File? = null
+    private var pendingCameraAfterPermission = false
 
     private fun getMediaPickerDir(): File {
         val dir = File(cacheDir, "media_picker")
@@ -139,26 +145,20 @@ class MainActivity : FlutterActivity() {
                     }
                     "pickCameraImage" -> {
                         pendingResult = result
-                        val cameraFile = File(getMediaPickerDir(), "skavia_camera_${System.currentTimeMillis()}.jpg")
-                        pendingCameraFile = cameraFile
-                        val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
-                            val photoUri = FileProvider.getUriForFile(
+                        if (ContextCompat.checkSelfPermission(
                                 this@MainActivity,
-                                "$packageName.fileprovider",
-                                cameraFile
+                                Manifest.permission.CAMERA
+                            ) != PackageManager.PERMISSION_GRANTED
+                        ) {
+                            pendingCameraAfterPermission = true
+                            ActivityCompat.requestPermissions(
+                                this@MainActivity,
+                                arrayOf(Manifest.permission.CAMERA),
+                                reqCameraPermission
                             )
-                            putExtra(MediaStore.EXTRA_OUTPUT, photoUri)
-                            addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            return@setMethodCallHandler
                         }
-                        try {
-                            @Suppress("DEPRECATION")
-                            startActivityForResult(intent, reqCameraImage)
-                        } catch (e: Exception) {
-                            pendingResult = null
-                            pendingCameraFile = null
-                            result.error("UNAVAILABLE", e.message, null)
-                        }
+                        launchCameraIntent(result)
                     }
                     "compressImageToJpeg" -> {
                         val inputPath = call.argument<String>("inputPath")
@@ -323,6 +323,48 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    private fun launchCameraIntent(result: MethodChannel.Result) {
+        val cameraFile = File(getMediaPickerDir(), "skavia_camera_${System.currentTimeMillis()}.jpg")
+        pendingCameraFile = cameraFile
+        val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
+            val photoUri = FileProvider.getUriForFile(
+                this@MainActivity,
+                "$packageName.fileprovider",
+                cameraFile
+            )
+            putExtra(MediaStore.EXTRA_OUTPUT, photoUri)
+            addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        try {
+            @Suppress("DEPRECATION")
+            startActivityForResult(intent, reqCameraImage)
+        } catch (e: Exception) {
+            pendingResult = null
+            pendingCameraFile = null
+            result.error("UNAVAILABLE", e.message, null)
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == reqCameraPermission && pendingCameraAfterPermission) {
+            pendingCameraAfterPermission = false
+            val callback = pendingResult ?: return
+            val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
+            if (granted) {
+                launchCameraIntent(callback)
+            } else {
+                pendingResult = null
+                callback.error("PERMISSION_DENIED", "Camera permission was denied.", null)
+            }
+        }
     }
 
     @Deprecated("Handled for backwards-compatible gallery & camera selection")

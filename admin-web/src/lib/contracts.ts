@@ -16,6 +16,13 @@ export const INVITABLE_ADMIN_ROLES = ['Company Admin', 'Branch Manager'] as cons
 
 export type InvitableAdminRole = (typeof INVITABLE_ADMIN_ROLES)[number];
 
+export const ADMIN_WORKSPACE_KEYS = [
+  'dashboard', 'companies', 'branches', 'admins', 'hr', 'finance', 'payments',
+  'support', 'verifications', 'services', 'projects', 'emails', 'security',
+  'reports', 'settings',
+] as const;
+export type AdminWorkspaceKey = (typeof ADMIN_WORKSPACE_KEYS)[number];
+
 export const INVITATION_STATUSES = [
   'Draft',
   'Invited',
@@ -147,6 +154,8 @@ export interface AdminSessionContext {
   effectivePermissions: PermissionKey[];
   branchScoped: boolean;
   assignedBranches: BranchSummary[];
+  assignedWorkspaces: AdminWorkspaceKey[];
+  defaultWorkspace: AdminWorkspaceKey | null;
   permissionVersion: number;
   mfaVerified: boolean;
   mfaMethod: string | null;
@@ -170,6 +179,8 @@ export const AdminInviteCreateSchema = z
     email: z.string().trim().email().max(150),
     roleName: z.enum(INVITABLE_ADMIN_ROLES),
     branchIds: z.array(z.string().uuid()).default([]),
+    workspaceKeys: z.array(z.enum(ADMIN_WORKSPACE_KEYS)).min(1).default(['dashboard']),
+    defaultWorkspace: z.enum(ADMIN_WORKSPACE_KEYS).default('dashboard'),
     permissionProfile: z
       .array(
         z.object({
@@ -188,7 +199,11 @@ export const AdminInviteCreateSchema = z
       message: 'Branch Manager invitations require at least one assigned branch.',
       path: ['branchIds'],
     }
-  );
+  )
+  .refine((data) => data.workspaceKeys.includes(data.defaultWorkspace), {
+    message: 'Default workspace must be included in the assigned workspaces.',
+    path: ['defaultWorkspace'],
+  });
 
 export const InvitationActivateSchema = z.object({
   token: z.string().trim().min(24).max(256),
@@ -461,6 +476,8 @@ export const AdminProvisionSchema = z.object({
 export const AdminPermissionUpdateSchema = z.object({
   roleName: z.enum(ADMIN_ROLE_NAMES).optional(),
   branchIds: z.array(z.string().uuid()).optional(),
+  workspaceKeys: z.array(z.enum(ADMIN_WORKSPACE_KEYS)).optional(),
+  defaultWorkspace: z.enum(ADMIN_WORKSPACE_KEYS).nullable().optional(),
   override: z
     .object({
       permissionKey: z.enum(PERMISSION_KEYS),

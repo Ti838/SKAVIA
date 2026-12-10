@@ -13,6 +13,7 @@ import {
   Building2,
   CalendarClock,
   CreditCard,
+  FileCheck,
   Headphones,
   Layers,
   LayoutDashboard,
@@ -25,7 +26,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import type { PermissionKey } from '@/lib/types';
+import type { AdminWorkspaceKey, PermissionKey } from '@/lib/types';
 import { useTranslation } from '@/lib/l10n/LanguageContext';
 import type { TranslationDictionary } from '@/lib/l10n/translations';
 import { useAdminSession } from './SessionProvider';
@@ -33,9 +34,11 @@ import { TopBar } from './TopBar';
 
 interface NavItemDef {
   key: keyof TranslationDictionary;
+  title?: string;
   href: string;
   permission?: PermissionKey;
   primarySuperAdminOnly?: boolean;
+  workspace?: AdminWorkspaceKey;
   icon: ReactNode;
   section: 'Operations' | 'Platform' | 'Governance';
 }
@@ -44,6 +47,7 @@ const NAV_ITEM_DEFS: NavItemDef[] = [
   {
     key: 'navDashboard',
     href: '/dashboard',
+    workspace: 'dashboard',
     permission: 'branch.analytics.view',
     icon: <LayoutDashboard className="h-4 w-4" />,
     section: 'Operations',
@@ -51,6 +55,7 @@ const NAV_ITEM_DEFS: NavItemDef[] = [
   {
     key: 'navBookings',
     href: '/bookings',
+    workspace: 'projects',
     permission: 'booking.view',
     icon: <CalendarClock className="h-4 w-4" />,
     section: 'Operations',
@@ -58,6 +63,7 @@ const NAV_ITEM_DEFS: NavItemDef[] = [
   {
     key: 'navVerifications',
     href: '/verifications',
+    workspace: 'verifications',
     permission: 'worker.verify',
     icon: <BadgeCheck className="h-4 w-4" />,
     section: 'Operations',
@@ -65,6 +71,7 @@ const NAV_ITEM_DEFS: NavItemDef[] = [
   {
     key: 'navTeams',
     href: '/teams',
+    workspace: 'projects',
     permission: 'project.team.manage',
     icon: <Briefcase className="h-4 w-4" />,
     section: 'Operations',
@@ -72,6 +79,7 @@ const NAV_ITEM_DEFS: NavItemDef[] = [
   {
     key: 'navDisputes',
     href: '/disputes',
+    workspace: 'support',
     permission: 'dispute.view',
     icon: <Scale className="h-4 w-4" />,
     section: 'Operations',
@@ -79,6 +87,7 @@ const NAV_ITEM_DEFS: NavItemDef[] = [
   {
     key: 'navSupport',
     href: '/support',
+    workspace: 'support',
     permission: 'complaint.view',
     icon: <Headphones className="h-4 w-4" />,
     section: 'Operations',
@@ -86,6 +95,7 @@ const NAV_ITEM_DEFS: NavItemDef[] = [
   {
     key: 'navHr',
     href: '/hr',
+    workspace: 'hr',
     permission: 'admin.view',
     primarySuperAdminOnly: true,
     icon: <Users className="h-4 w-4" />,
@@ -94,6 +104,7 @@ const NAV_ITEM_DEFS: NavItemDef[] = [
   {
     key: 'navCustomers',
     href: '/customers',
+    workspace: 'companies',
     permission: 'customer.view',
     icon: <Users className="h-4 w-4" />,
     section: 'Platform',
@@ -101,6 +112,7 @@ const NAV_ITEM_DEFS: NavItemDef[] = [
   {
     key: 'navWorkers',
     href: '/workers',
+    workspace: 'verifications',
     permission: 'worker.view',
     icon: <UserCheck className="h-4 w-4" />,
     section: 'Platform',
@@ -108,6 +120,7 @@ const NAV_ITEM_DEFS: NavItemDef[] = [
   {
     key: 'navBranches',
     href: '/branches',
+    workspace: 'branches',
     permission: 'branch.view',
     icon: <Building2 className="h-4 w-4" />,
     section: 'Platform',
@@ -115,6 +128,7 @@ const NAV_ITEM_DEFS: NavItemDef[] = [
   {
     key: 'navServices',
     href: '/services',
+    workspace: 'services',
     permission: 'service.view',
     icon: <Layers className="h-4 w-4" />,
     section: 'Platform',
@@ -122,6 +136,7 @@ const NAV_ITEM_DEFS: NavItemDef[] = [
   {
     key: 'navFinance',
     href: '/finance',
+    workspace: 'finance',
     permission: 'payment.view',
     icon: <CreditCard className="h-4 w-4" />,
     section: 'Governance',
@@ -129,6 +144,7 @@ const NAV_ITEM_DEFS: NavItemDef[] = [
   {
     key: 'navReports',
     href: '/reports',
+    workspace: 'reports',
     permission: 'report.view',
     icon: <BarChart3 className="h-4 w-4" />,
     section: 'Governance',
@@ -136,6 +152,7 @@ const NAV_ITEM_DEFS: NavItemDef[] = [
   {
     key: 'navAdmins',
     href: '/admins',
+    workspace: 'admins',
     permission: 'admin.view',
     primarySuperAdminOnly: true,
     icon: <Wrench className="h-4 w-4" />,
@@ -144,6 +161,7 @@ const NAV_ITEM_DEFS: NavItemDef[] = [
   {
     key: 'navSecurity',
     href: '/security',
+    workspace: 'security',
     permission: 'security.audit.view',
     primarySuperAdminOnly: true,
     icon: <Shield className="h-4 w-4" />,
@@ -152,6 +170,7 @@ const NAV_ITEM_DEFS: NavItemDef[] = [
   {
     key: 'navNotifications',
     href: '/notifications',
+    workspace: 'emails',
     permission: 'system.settings.manage',
     icon: <Bell className="h-4 w-4" />,
     section: 'Governance',
@@ -159,6 +178,7 @@ const NAV_ITEM_DEFS: NavItemDef[] = [
   {
     key: 'navReleases',
     href: '/releases',
+    workspace: 'settings',
     permission: 'release.view',
     primarySuperAdminOnly: true,
     icon: <PackageCheck className="h-4 w-4" />,
@@ -166,7 +186,18 @@ const NAV_ITEM_DEFS: NavItemDef[] = [
   },
   {
     key: 'navSettings',
+    title: 'Legal Policies',
+    href: '/legal-policies',
+    workspace: 'settings',
+    permission: 'system.settings.manage',
+    primarySuperAdminOnly: true,
+    icon: <FileCheck className="h-4 w-4" />,
+    section: 'Governance',
+  },
+  {
+    key: 'navSettings',
     href: '/settings',
+    workspace: 'settings',
     icon: <Settings className="h-4 w-4" />,
     section: 'Governance',
   },
@@ -182,6 +213,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
     if (item.primarySuperAdminOnly && !session.isPrimarySuperAdmin) {
       return false;
     }
+    if (!session.isPrimarySuperAdmin && item.workspace && !session.assignedWorkspaces.includes(item.workspace)) {
+      return false;
+    }
     return !item.permission || session.effectivePermissions.includes(item.permission);
   });
 
@@ -193,15 +227,18 @@ export function AdminShell({ children }: { children: ReactNode }) {
   };
 
   const renderSidebarContent = () => (
-    <div className="flex flex-col h-full text-neutral-900 dark:text-neutral-100 bg-[#FAFAFA] dark:bg-black">
-      <div className="h-16 px-5 flex items-center justify-between border-b border-neutral-200 dark:border-neutral-800">
+    <div
+      className="flex flex-col h-full"
+      style={{ backgroundColor: 'var(--bg-sidebar)', color: 'var(--text-primary)' }}
+    >
+      <div className="h-16 px-5 flex items-center justify-between border-b border-[var(--border-subtle)] dark:border-[var(--border-subtle)]">
         <Link href="/dashboard" className="flex items-center gap-2.5">
-          <div className="h-9 w-9 rounded-lg bg-neutral-100 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 flex items-center justify-center p-1">
+          <div className="h-9 w-9 rounded-lg bg-[var(--bg-surface-subtle)] border border-[var(--border-subtle)] flex items-center justify-center p-1">
             <SkaviaBrandMark variant="emblem" size={24} />
           </div>
           <div>
             <p className="text-sm font-bold tracking-tight text-neutral-950 dark:text-white">SKAVIA</p>
-            <p className="text-[10px] font-mono uppercase tracking-widest text-neutral-500 dark:text-neutral-400">
+            <p className="text-[10px] font-mono uppercase tracking-widest text-[var(--text-muted)]">
               {session.isPrimarySuperAdmin ? 'Super Admin Portal' : session.primaryRole}
             </p>
           </div>
@@ -225,7 +262,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           if (items.length === 0) return null;
           return (
             <div key={section}>
-              <p className="px-3 mb-1.5 text-[10px] font-mono uppercase tracking-wider text-neutral-400 dark:text-neutral-500 font-semibold">
+              <p className="px-3 mb-1.5 text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] font-semibold">
                 {t[sectionLabelKeys[section]]}
               </p>
               <ul className="space-y-0.5">
@@ -239,13 +276,13 @@ export function AdminShell({ children }: { children: ReactNode }) {
                         className={`sakuga-spring-tap flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium transition-all ${
                           active
                             ? 'bg-neutral-200/80 text-neutral-950 font-semibold dark:bg-white/10 dark:text-white shadow-xs'
-                            : 'text-neutral-600 hover:text-neutral-950 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-neutral-900/60'
+                            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-subtle)]'
                         }`}
                       >
-                        <span className={`shrink-0 ${active ? 'text-neutral-950 dark:text-white' : 'text-neutral-500 dark:text-neutral-400'}`}>
+                        <span className={`shrink-0 ${active ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)]'}`}>
                           {item.icon}
                         </span>
-                        <span>{t[item.key]}</span>
+                        <span>{item.title ?? t[item.key]}</span>
                       </Link>
                     </li>
                   );
@@ -256,16 +293,19 @@ export function AdminShell({ children }: { children: ReactNode }) {
         })}
       </nav>
 
-      <div className="p-3.5 border-t border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950">
+      <div
+        className="p-3.5 border-t border-[var(--border-subtle)] dark:border-[var(--border-subtle)]"
+        style={{ backgroundColor: 'var(--bg-surface-subtle)' }}
+      >
         <div className="flex items-center gap-2.5">
-          <div className="h-8 w-8 rounded-full bg-neutral-200 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 flex items-center justify-center text-xs font-bold text-neutral-800 dark:text-neutral-200 shrink-0">
+          <div className="h-8 w-8 rounded-full bg-[var(--bg-surface-subtle)] border border-[var(--border-strong)] flex items-center justify-center text-xs font-bold text-[var(--text-secondary)] shrink-0">
             {session.fullName.slice(0, 2).toUpperCase()}
           </div>
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-neutral-900 dark:text-white truncate">
+            <p className="text-xs font-semibold text-[var(--text-primary)] truncate">
               {session.fullName}
             </p>
-            <p className="text-[10px] font-mono text-neutral-500 dark:text-neutral-400 flex items-center gap-1 truncate">
+            <p className="text-[10px] font-mono text-[var(--text-muted)] flex items-center gap-1 truncate">
               <Activity className="h-3 w-3 text-emerald-500 shrink-0" />
               {session.primaryRole}
             </p>
@@ -276,22 +316,25 @@ export function AdminShell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="min-h-screen flex bg-neutral-50 dark:bg-black text-neutral-900 dark:text-neutral-100">
+    <div
+      className="min-h-screen flex"
+      style={{ backgroundColor: 'var(--bg-canvas)', color: 'var(--text-primary)' }}
+    >
       {/* Desktop Fixed Sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0 border-r border-neutral-200 dark:border-neutral-800">
+      <aside className="hidden lg:block w-64 shrink-0 border-r border-[var(--border-subtle)] dark:border-[var(--border-subtle)]">
         <div className="sticky top-0 h-screen">{renderSidebarContent()}</div>
       </aside>
 
       {/* Mobile Drawer Sidebar */}
       {mobileNavOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="w-64 h-full shadow-2xl border-r border-neutral-200 dark:border-neutral-800">{renderSidebarContent()}</div>
+          <div className="w-64 h-full shadow-2xl border-r border-[var(--border-subtle)] dark:border-[var(--border-subtle)]">{renderSidebarContent()}</div>
           <div className="flex-1 bg-black/50 backdrop-blur-xs" onClick={() => setMobileNavOpen(false)} />
         </div>
       )}
 
       {/* Main Content Workspace */}
-      <div className="flex-1 min-w-0 flex flex-col bg-white dark:bg-black">
+      <div className="flex-1 min-w-0 flex flex-col" style={{ backgroundColor: 'var(--bg-canvas)' }}>
         <TopBar onOpenMobileNav={() => setMobileNavOpen(true)} />
         <main className="flex-1 p-4 lg:p-6 max-w-[1480px] w-full mx-auto">
           {children}

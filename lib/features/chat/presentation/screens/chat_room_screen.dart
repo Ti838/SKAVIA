@@ -1,11 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app/router/app_routes.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/services/media_picker_service.dart';
+import '../../../../core/services/notification_service.dart';
 import '../../../../core/storage/remote_storage_datasource.dart';
 import '../../../../core/utils/ui_feedback_helper.dart';
+import '../../../../core/utils/uuid_util.dart';
 import '../../../../core/constants/database_tables.dart';
 import '../../../../shared/empty_states/empty_data_view.dart';
 import '../../../../shared/error_states/error_view.dart';
@@ -43,20 +47,46 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
 
   bool _isSending = false;
   bool _isUploadingAttachment = false;
+  bool _isResolvingConversation = false;
+  bool _hasLoadedInitialMessages = false;
   int _lastMessageCount = 0;
   late final String _currentUserId;
-  late final String _conversationId;
-  late Stream<List<ChatMessageModel>> _messagesStream;
+  late String _conversationId;
+  Stream<List<ChatMessageModel>>? _messagesStream;
 
   @override
   void initState() {
     super.initState();
     _currentUserId = _authController.user?.uid ?? '';
-    _conversationId = widget.conversationId.isNotEmpty
-        ? widget.conversationId
-        : 'conv_${widget.otherParticipantId}';
-    _messagesStream = _chatDataSource.getMessagesStream(_conversationId);
-    _markRead();
+    _conversationId = widget.conversationId.trim();
+    if (UuidUtil.isValidUuid(_conversationId)) {
+      _messagesStream = _chatDataSource.getMessagesStream(_conversationId);
+      _markRead();
+    } else if (_currentUserId.isNotEmpty &&
+        widget.otherParticipantId.trim().isNotEmpty) {
+      _isResolvingConversation = true;
+      unawaited(_resolveConversation());
+    }
+  }
+
+  Future<void> _resolveConversation() async {
+    try {
+      final conv = await _chatDataSource.getOrCreateConversation(
+        currentUserId: _currentUserId,
+        otherUserId: widget.otherParticipantId.trim(),
+      );
+      if (!mounted) return;
+      setState(() {
+        _conversationId = conv.conversationId;
+        _messagesStream = _chatDataSource.getMessagesStream(_conversationId);
+        _isResolvingConversation = false;
+      });
+      _markRead();
+    } catch (_) {
+      if (mounted) {
+        setState(() => _isResolvingConversation = false);
+      }
+    }
   }
 
   @override
@@ -76,6 +106,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
   }
 
   void _resubscribe() {
+    if (!UuidUtil.isValidUuid(_conversationId)) {
+      if (_currentUserId.isNotEmpty &&
+          widget.otherParticipantId.trim().isNotEmpty) {
+        setState(() => _isResolvingConversation = true);
+        unawaited(_resolveConversation());
+      }
+      return;
+    }
     setState(() {
       _messagesStream = _chatDataSource.getMessagesStream(_conversationId);
     });
@@ -83,9 +121,16 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
 
   Future<void> _sendMessage() async {
     final text = _messageController.text.trim();
-    if (text.isEmpty || _isSending) return;
+    if (text.isEmpty || _isSending || _isUploadingAttachment) return;
     if (_currentUserId.isEmpty) {
       UiFeedbackHelper.showError(context, 'Please sign in to send messages.');
+      return;
+    }
+    if (!UuidUtil.isValidUuid(_conversationId)) {
+      UiFeedbackHelper.showError(
+        context,
+        'Conversation is still initializing. Please try again in a moment.',
+      );
       return;
     }
 
@@ -128,6 +173,22 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       return;
     }
 
+    if (!UuidUtil.isValidUuid(_conversationId)) {
+      UiFeedbackHelper.showError(
+        context,
+        'Conversation is still initializing. Please try again in a moment.',
+      );
+      return;
+    }
+
+    final hasPhotosAccess =
+        await NotificationService.instance.requestPhotosPermission();
+    if (!hasPhotosAccess && mounted) {
+      UiFeedbackHelper.showInfo(
+        context,
+        'Gallery permission is needed to attach images. Opening picker...',
+      );
+    }
     final picked = await MediaPickerService.pickImage();
     if (picked == null || !mounted) return;
 
@@ -240,7 +301,15 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
         child: Column(
           children: [
             Expanded(
-              child: StreamBuilder<List<ChatMessageModel>>(
+              child: _isResolvingConversation
+                  ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
+                  : _messagesStream == null
+                  ? ErrorView(
+                      title: 'Conversation Unavailable',
+                      message: 'Unable to initialize this chat room.',
+                      onRetry: _resubscribe,
+                    )
+                  : StreamBuilder<List<ChatMessageModel>>(
                 stream: _messagesStream,
                 builder: (context, snapshot) {
                   if (snapshot.hasError) {
@@ -270,13 +339,27 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                   }
 
                   if (messages.length > _lastMessageCount) {
+                    final hadPrior = _hasLoadedInitialMessages;
+                    _hasLoadedInitialMessages = true;
                     _lastMessageCount = messages.length;
                     final hasUnreadIncoming = messages.any(
                       (m) => m.senderId != _currentUserId && !m.isRead,
                     );
+                    final latestIncoming =
+                        hadPrior &&
+                        messages.isNotEmpty &&
+                        messages.last.senderId != _currentUserId;
                     WidgetsBinding.instance.addPostFrameCallback((_) {
                       if (hasUnreadIncoming) {
                         _markRead();
+                      }
+                      if (latestIncoming) {
+                        unawaited(
+                          NotificationService.instance
+                              .playInAppNotificationSound(
+                                soundType: NotificationSoundType.message,
+                              ),
+                        );
                       }
                       if (mounted && _scrollController.hasClients) {
                         _scrollController.animateTo(

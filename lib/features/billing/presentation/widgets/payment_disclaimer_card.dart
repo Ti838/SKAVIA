@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/config/app_config.dart';
-import '../../../../app/theme/app_colors.dart';
 import '../../../../core/extensions/context_extensions.dart';
 
 /// Transparent banner separating SSLCommerz online payment verification from Cash on Completion.
@@ -57,14 +56,14 @@ class PaymentDisclaimerCard extends StatelessWidget {
         color: tokens.softMintBg,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: AppColors.successGreen.withValues(alpha: 0.35),
+          color: tokens.success.withValues(alpha: 0.35),
         ),
       ),
       child: Row(
         children: [
-          const Icon(
+          Icon(
             Icons.handshake_rounded,
-            color: AppColors.successGreen,
+            color: tokens.success,
             size: 20,
           ),
           const SizedBox(width: 10),

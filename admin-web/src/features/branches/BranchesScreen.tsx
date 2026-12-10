@@ -127,7 +127,7 @@ export default function BranchesPage() {
             type="button"
             onClick={() => setShowCreate((v) => !v)}
             className="inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold text-white"
-            style={{ backgroundColor: '#003399' }}
+            style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
           >
             <Plus className="h-4 w-4" />
             New Internal Branch
@@ -175,7 +175,7 @@ export default function BranchesPage() {
               type="submit"
               disabled={submitting}
               className="rounded-lg px-4 py-2 text-xs font-semibold text-white"
-              style={{ backgroundColor: '#003399' }}
+              style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
             >
               {submitting ? 'Saving...' : 'Create'}
             </button>
@@ -254,7 +254,7 @@ export default function BranchesPage() {
                       type="submit"
                       disabled={submitting}
                       className="rounded px-2.5 py-1 text-xs font-semibold text-white"
-                      style={{ backgroundColor: '#003399' }}
+                      style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
                     >
                       Save
                     </button>

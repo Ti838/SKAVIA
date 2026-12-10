@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/router/app_routes.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../app_update/data/models/app_release_model.dart';
 import '../../../app_update/providers/app_update_provider.dart';
 import '../../../navigation/presentation/widgets/legal_policies_sheet.dart';
+import '../../../legal/presentation/widgets/policy_consent_history_sheet.dart';
 
 /// Support, Complaints, Legal Policies, and App Releases section for SettingsScreen.
 class SettingsSupportLegalSection extends StatelessWidget {
@@ -86,7 +88,8 @@ class SettingsSupportLegalSection extends StatelessWidget {
                 context,
                 icon: Icons.support_agent_outlined,
                 title: isBn ? 'সহায়তা যোগাযোগ' : 'Support Contact Desk',
-                subtitle: 'timonbiswas33@gmail.com · Dispute & account support',
+                subtitle:
+                    '${AppConstants.supportEmail} · Dispute & account support',
                 onTap: onCallHelpline,
               ),
               Divider(color: tokens.subtleBorder, height: 1),
@@ -98,6 +101,17 @@ class SettingsSupportLegalSection extends StatelessWidget {
                     : 'Legal Policies & 15% Fee Schedule',
                 subtitle: 'Terms, privacy & escrow protection rules',
                 onTap: () => LegalPoliciesSheet.show(context),
+              ),
+              Divider(color: tokens.subtleBorder, height: 1),
+              _navTile(
+                context,
+                icon: Icons.history_edu_outlined,
+                title: isBn
+                    ? 'নীতিমালা সম্মতির ইতিহাস'
+                    : 'Policy Consent History',
+                subtitle:
+                    'View and copy your recorded policy versions and hashes',
+                onTap: () => PolicyConsentHistorySheet.show(context),
               ),
               Divider(color: tokens.subtleBorder, height: 1),
               AnimatedBuilder(

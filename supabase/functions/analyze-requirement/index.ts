@@ -18,12 +18,13 @@ const FIREBASE_JWKS = createRemoteJWKSet(
 function buildCorsHeaders(req: Request) {
   const allowedOrigins = (
     Deno.env.get("ALLOWED_ORIGINS") ||
+    Deno.env.get("SKAVIA_WEB_ORIGIN") ||
     "https://skavia-bd.vercel.app"
   )
     .split(",")
-    .map((s: string) => s.trim())
+    .map((s: string) => s.trim().replace(/\/+$/, ""))
     .filter(Boolean);
-  const origin = req.headers.get("origin") || "";
+  const origin = (req.headers.get("origin") || "").replace(/\/+$/, "");
   const baseHeaders: Record<string, string> = {
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
@@ -81,9 +82,6 @@ Analyze the user's natural language service request (in English, Bengali, or Ban
    - "IT & Security Infrastructure"
    - "Interior Renovation & Paint"
    - "Carpentry & Woodcraft"
-   - "Agriculture & Irrigation Ops"
-   - "Logistics & Equipment Shifting"
-   - "Events & Technical AV Ops"
 2. "suggested_title": Concise professional title (3 to 6 words) summarizing the exact work.
 3. "candidate_skills": Array of 2 to 5 specific technical skills required.
 4. "requirement_type": "Simple" (1 worker/skill) or "Complex" (multi-skill/team).
@@ -417,11 +415,14 @@ function ruleBasedFallback(text: string) {
 
   return {
     category_name: category,
+    suggested_title: `${category} Service`,
     candidate_skills: skills,
     requirement_type: requirementType,
     urgency: urgency,
     extracted_location: null,
-    estimated_budget: null,
+    estimated_budget: 1500,
+    technical_summary: `Standard ${category.toLowerCase()} inspection and on-site execution in Dhaka.`,
+    recommended_team: [{ role: category, index: "1" }],
     clarifying_questions: [],
   };
 }

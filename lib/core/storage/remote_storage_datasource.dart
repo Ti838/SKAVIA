@@ -54,6 +54,10 @@ class RemoteStorageDataSource {
   static final Map<String, ({String url, DateTime expiresAt})> _signedUrlCache =
       {};
 
+  static void clearSignedUrlCache() {
+    _signedUrlCache.clear();
+  }
+
   RemoteStorageDataSource({
     FirebaseStorage? firebaseStorage,
     SupabaseClient? supabaseClient,
