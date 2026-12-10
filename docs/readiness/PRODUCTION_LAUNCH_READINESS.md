@@ -4,11 +4,11 @@
 
 **Decision:** Not approved for production launch from repository evidence alone.
 
-This document combines repository evidence with read-only provider inspection. Supabase migrations `20261205000022`–`20261205000025` have been applied and schema/RPC presence verified; five changed Edge Functions have been deployed. Only aggregate table counts were queried. PITR/backups remain off, no database export was created, and no production web deployment or GitHub APK release has been made from this checkout. Merchant settlement, store consoles and independent assurance remain unverified.
+This document combines repository evidence with read-only provider inspection. Supabase migration history through `20261205000025` is applied and schema/RPC presence was verified; five changed Edge Functions are active. Vercel production and its public distribution API returned HTTP 200. GitHub Actions run `48601797774` published the signed Android `v1.0.7+8` APK with signing continuity from `1.0.6+7`. The public distribution API still serves `1.0.6+7` until an authorized Super Admin publishes the new release. Only aggregate database counts were queried; the database is non-empty. PITR/backups remain off and no database export was created. Merchant settlement, app-store submissions, physical-device checks, and independent assurance remain unverified.
 
 ## Executive status
 
-SKAVIA has a Flutter client, a Next.js portal, Supabase migration/function source, and a GitHub Actions Android release workflow. This checkout does not prove that the current source is deployed, that remote migrations match local files, that production credentials are active, or that external certification has been completed.
+SKAVIA has a Flutter client, a Next.js portal, Supabase migration/function source, and a GitHub Actions Android release workflow. Provider checks confirm the current Vercel and Supabase production projects and the published Android artifact. They do not prove that every production credential is active, that payment settlement has been exercised, or that legal, security, or app-store approvals have been completed.
 
 | Surface | Evidence in repository | Status |
 |---|---|---|
