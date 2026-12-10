@@ -132,7 +132,7 @@ export function CinematicStoryModal({
                 SKAVIA PRODUCT WALKTHROUGH
               </p>
               <p className="text-[11px] text-[var(--text-muted)]">
-                6 scenes · 40 seconds · English narration · optional captions
+                6 scenes · 34 seconds · English narration · optional captions
               </p>
             </div>
           </div>
