@@ -23,4 +23,4 @@ After creating the monitors, trigger/observe one alert and recovery, record the 
 
 UptimeRobot is an availability monitor and alert channel. Do not use periodic requests as a promise that a Vercel Function will stay warm: Vercel Functions scale based on traffic and can scale to zero. A monitor ping may invoke the route but does not guarantee instance residency, latency, or availability of dependent providers.
 
-This repository does not have access to the SKAVIA UptimeRobot account, so no monitor has been created from this code change. Monitor creation, alert recipients, and an observed alert/recovery remain operator evidence to record.
+This repository does not have access to the SKAVIA UptimeRobot account, so no monitor has been created from this code change. Monitor creation, alert recipients, and an observed alert/recovery remain operator evidence to record. UptimeRobot's current interval details are in its [monitoring interval guide](https://help.uptimerobot.com/en/articles/11360876-what-is-a-monitoring-interval-in-uptimerobot); Vercel documents [function scaling and lifecycle](https://vercel.com/docs/functions).
