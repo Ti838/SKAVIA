@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_map_vector_tiles/flutter_map_vector_tiles.dart' as vt;
 import 'package:latlong2/latlong.dart';
 
 import '../../../app/theme/app_colors.dart';
@@ -7,8 +9,7 @@ import '../../../core/services/app_language_service.dart';
 import '../../../core/services/location_service.dart';
 import 'skavia_map_tiles.dart';
 
-/// Live interactive-preview street map card powered by real OpenStreetMap / CartoDB
-/// Google-style Retina tiles and real device GPS coordinates.
+/// Interactive-preview map card powered by cached OpenFreeMap vector styles.
 /// Tapping anywhere expands the full interactive [RadarMapSheet].
 class RadarMapArtworkWidget extends StatefulWidget {
   final String locationZone;
@@ -33,8 +34,15 @@ class _RadarMapArtworkWidgetState extends State<RadarMapArtworkWidget>
   late LatLng _centerCoords;
   bool _hasGpsLock = false;
   bool _mapReady = false;
-  bool _useOsmFallback = false;
-  int _tileErrorCount = 0;
+  SkaviaMapStyle? _requestedStyle;
+  SkaviaMapStyle? _loadedStyle;
+  String? _requestedLanguage;
+  String? _loadedLanguage;
+  vt.Style? _vectorStyle;
+  bool _isLoadingStyle = false;
+  bool _styleLoadFailed = false;
+  int _fallbackTileErrorCount = 0;
+  int _fallbackTileRevision = 0;
 
   @override
   void initState() {
@@ -54,6 +62,105 @@ class _RadarMapArtworkWidgetState extends State<RadarMapArtworkWidget>
       try {
         _mapController.move(coords, zoom);
       } catch (_) {}
+    });
+  }
+
+  void _ensureMapStyleLoaded(SkaviaMapStyle style, String language) {
+    if (_requestedStyle == style &&
+        _requestedLanguage == language &&
+        (_isLoadingStyle ||
+            (_loadedStyle == style && _loadedLanguage == language) ||
+            (_styleLoadFailed && _loadedLanguage == language))) {
+      return;
+    }
+    _requestedStyle = style;
+    _requestedLanguage = language;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          _requestedStyle != style ||
+          _requestedLanguage != language) {
+        return;
+      }
+      _loadMapStyle(style, language);
+    });
+  }
+
+  Future<void> _loadMapStyle(SkaviaMapStyle style, String language) async {
+    if (!mounted ||
+        _requestedStyle != style ||
+        _requestedLanguage != language) {
+      return;
+    }
+    setState(() {
+      _isLoadingStyle = true;
+      _styleLoadFailed = false;
+    });
+    try {
+      final styleData = await vt.StyleReader(
+        uri: SkaviaMapTiles.styleUri(style),
+        language: language,
+        headers: kIsWeb
+            ? const {}
+            : const {
+                'User-Agent': 'SKAVIA-Mobile (https://skavia-bd.vercel.app)',
+              },
+        cache: true,
+      ).read();
+      if (!mounted ||
+          _requestedStyle != style ||
+          _requestedLanguage != language) {
+        styleData.dispose();
+        return;
+      }
+      final previousStyle = _vectorStyle;
+      setState(() {
+        _vectorStyle = styleData;
+        _loadedStyle = style;
+        _loadedLanguage = language;
+        _isLoadingStyle = false;
+        _styleLoadFailed = false;
+        _fallbackTileErrorCount = 0;
+      });
+      if (previousStyle != null && previousStyle != styleData) {
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => previousStyle.dispose(),
+        );
+      }
+    } catch (error, stackTrace) {
+      debugPrint('[Map Preview] OpenFreeMap load failed: $error\n$stackTrace');
+      if (!mounted ||
+          _requestedStyle != style ||
+          _requestedLanguage != language) {
+        return;
+      }
+      final previousStyle = _vectorStyle;
+      setState(() {
+        _vectorStyle = null;
+        _loadedStyle = style;
+        _loadedLanguage = language;
+        _isLoadingStyle = false;
+        _styleLoadFailed = true;
+      });
+      if (previousStyle != null) {
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => previousStyle.dispose(),
+        );
+      }
+    }
+  }
+
+  void _recordFallbackTileError() {
+    if (!mounted || _fallbackTileErrorCount >= 3) return;
+    setState(() => _fallbackTileErrorCount++);
+  }
+
+  void _retryMapStyle() {
+    setState(() {
+      _fallbackTileErrorCount = 0;
+      _fallbackTileRevision++;
+      _requestedStyle = null;
+      _requestedLanguage = null;
+      _styleLoadFailed = false;
     });
   }
 
@@ -90,6 +197,7 @@ class _RadarMapArtworkWidgetState extends State<RadarMapArtworkWidget>
   void dispose() {
     _pulseController.dispose();
     _mapController.dispose();
+    _vectorStyle?.dispose();
     super.dispose();
   }
 
@@ -101,6 +209,8 @@ class _RadarMapArtworkWidgetState extends State<RadarMapArtworkWidget>
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
     final mapHeight = textScale > 1.3 ? 196.0 : 172.0;
     final mapStyle = isDark ? SkaviaMapStyle.dark : SkaviaMapStyle.street;
+    final mapLanguage = isBn ? 'bn' : 'en';
+    _ensureMapStyleLoaded(mapStyle, mapLanguage);
 
     return GestureDetector(
       onTap: widget.onExpand,
@@ -144,18 +254,25 @@ class _RadarMapArtworkWidgetState extends State<RadarMapArtworkWidget>
                     ),
                   ),
                   children: [
-                    SkaviaMapTiles.buildTileLayer(
-                      context,
-                      style: mapStyle,
-                      useOsmFallback: _useOsmFallback,
-                      onTileError: (_, _, _) {
-                        if (!mounted || _useOsmFallback) return;
-                        _tileErrorCount += 1;
-                        if (_tileErrorCount >= 3) {
-                          setState(() => _useOsmFallback = true);
-                        }
-                      },
-                    ),
+                    if (_vectorStyle != null &&
+                        _loadedStyle == mapStyle &&
+                        _loadedLanguage == mapLanguage)
+                      vt.VectorTileLayer(
+                        key: ValueKey('openfreemap_preview_${mapStyle.name}'),
+                        theme: _vectorStyle!.theme,
+                        tileProviders: _vectorStyle!.providers,
+                        rasterSources: _vectorStyle!.rasterSources,
+                        sprites: _vectorStyle!.sprites,
+                        glyphs: _vectorStyle!.glyphs,
+                        diskCacheMaximumSizeInBytes: 50 * 1024 * 1024,
+                        diskCacheTtl: const Duration(days: 14),
+                      )
+                    else
+                      SkaviaMapTiles.buildFallbackTileLayer(
+                        style: mapStyle,
+                        revision: _fallbackTileRevision,
+                        onTileError: (_, _, _) => _recordFallbackTileError(),
+                      ),
                     MarkerLayer(
                       markers: [
                         Marker(
@@ -323,7 +440,66 @@ class _RadarMapArtworkWidgetState extends State<RadarMapArtworkWidget>
                   ),
                 ),
 
-              // 5. Bottom-Left Title & Bottom-Right "Explore Map" CTA (Responsive, zero overflow)
+              // 5. Required attribution for the vector/raster map sources.
+              Positioned(
+                top: widget.activeTechCount > 0 ? 42 : 12,
+                right: 12,
+                child: IgnorePointer(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.48),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: const Text(
+                      '© OpenStreetMap · OpenFreeMap',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 8,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+              if (_styleLoadFailed || _fallbackTileErrorCount >= 3)
+                Positioned(
+                  top: 42,
+                  left: 12,
+                  child: Material(
+                    color: isDark ? const Color(0xFF0F172A) : Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    elevation: 2,
+                    child: InkWell(
+                      onTap: _retryMapStyle,
+                      borderRadius: BorderRadius.circular(16),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 5,
+                        ),
+                        child: Text(
+                          isBn
+                              ? 'ম্যাপ লোড হয়নি · আবার চেষ্টা'
+                              : 'Map issue · Retry',
+                          style: TextStyle(
+                            color: isDark
+                                ? Colors.white
+                                : const Color(0xFF0F172A),
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+
+              // 6. Bottom-Left Title & Bottom-Right "Explore Map" CTA (Responsive, zero overflow)
               Positioned(
                 left: 12,
                 right: 12,
