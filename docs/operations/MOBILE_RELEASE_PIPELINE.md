@@ -1,27 +1,40 @@
 # Android release workflow
 
-## What is wired today
+## Current verified artifact
 
-`.github/workflows/build-android-release.yml` builds a signed APK on `workflow_dispatch` or a pushed `v*.*.*` tag. It requires the GitHub Actions secrets `SKAVIA_KEYSTORE_BASE64`, `SKAVIA_KEYSTORE_PASSWORD`, `SKAVIA_KEY_ALIAS`, and `SKAVIA_KEY_PASSWORD`. A successful run creates a GitHub Release and uploads the APK. A normal push to `main` does not build an APK.
+- Version: `1.0.12+2012`
+- GitHub Release: [v1.0.12](https://github.com/Ti838/SKAVIA/releases/tag/v1.0.12)
+- Build: [GitHub Actions run 48742574755](https://github.com/Ti838/SKAVIA/actions/runs/48742574755) — successful signed universal APK build for 32-bit and 64-bit ARM.
+- Package ID: `com.example.skavia`
+- APK size: `50,980,699` bytes
+- APK SHA-256: `8d4e8e1348c585ca89754208d6e7a5e9fe4d63c75ba8148edad2c73baa22fea8`
+- Direct download: [skavia-latest.apk](https://github.com/Ti838/SKAVIA/releases/download/v1.0.12/skavia-latest.apk)
 
-GitHub Actions run `48628525220` completed and created release `v1.0.8+2008`. The APK was checked: package `com.example.skavia`, version `1.0.8`, version code `2008`, APK SHA-256 `096ad12f051c793dd117f66c1dff2bed612ad493a045991e2c84d1e48975d5eb`, and signing-certificate SHA-256 `a6c6ad658e258775d27e56e280f75c61f707aa8c27de62274e3ebd0a6f0c02c1`.
+The workflow verifies that its four Android signing secrets exist, uses the configured shared keystore, builds the release APK, records its SHA-256, and uploads it to GitHub Releases. Do not put secret values in this repository or this document.
 
-The Super Admin release registry controls the APK served by the website and the in-app update API. The GitHub workflow does not publish to that registry. The production registry still reports `1.0.6+7`. A Super Admin must import or upload `v1.0.8+2008`, review the APK metadata and signing certificate, then publish it to the intended channel. The current release screen does not start a GitHub build.
+Tag `v1.0.11` did not produce a release: its build failed because the landing-page map preview still called the removed tile builder. That widget was migrated in `v1.0.12`, and the complete signed build then passed.
 
-## Version-code upgrade gate
+## Website and in-app distribution
 
-The checked-in `1.0.6` downloads were inspected locally with Android's APK analyzer and signer. They share package ID `com.example.skavia` and the same signing certificate. Their version codes are `7` for the universal APK, `1007` for ARMv7, and `2007` for ARM64. The GitHub Actions record for `1.0.7+8` is signed, but version code `8` is lower than `2007`; Android will reject it as an in-place update over the ARM64 split APK.
+The GitHub Release and the customer download/update feed are separate systems. On 11 December 2026, the production app-update API returned HTTP 200 but still reported `1.0.6+7` as its latest published stable release. The new GitHub APK is not customer-facing through the website or in-app update flow until Super Admin Release Management imports, validates, and publishes it.
 
-The compatible source version `1.0.8+2008` is now built and published on GitHub. It is higher than the checked-in release artifacts and preserves the existing package ID and signing key. Keep future direct-download builds universal and increase the version code monotonically. Do not publish the `1.0.7+8` artifact through Super Admin as an update for users who installed the `2007` APK.
+Use the Admin release panel's detected GitHub build for `v1.0.12+2012`, then:
 
-The current website release record remains the previously published `1.0.6+7` until Super Admin publishes a newer compatible build. Changing `pubspec.yaml` does not create an APK or change the production release record.
+1. Inspect the APK metadata and confirm package ID `com.example.skavia`, version `1.0.12`, and build `2012`.
+2. Confirm the signing certificate matches the production-pinned certificate before publishing. The current published record reports fingerprint `a6c6ad658e258775d27e56e280f75c61f707aa8c27de62274e3ebd0a6f0c02c1`; the release inspector must verify the new APK itself.
+3. Review the checksum and release notes, choose the intended channel, and publish.
+4. Recheck the public app-update API and website download metadata. They must report `1.0.12+2012` and the verified APK checksum before telling users to install.
 
-## Release checklist
+If certificate, package ID, or version-code validation fails, stop and resolve it before publication. A mismatched signing certificate prevents Android in-place upgrades. Keep version codes monotonically increasing; the source version code `2012` is above the previously checked ARM64 code `2007`.
 
-1. Commit the intended app source and version change to the GitHub default branch.
-2. Run **Build SKAVIA Signed Android APK** from Actions, or push a matching version tag. Confirm the signing-secrets check passes and the run reports the expected package, version, build number, APK size, and SHA-256.
-3. Download the built APK and submit it in Super Admin Release Management (or use the verified GitHub import flow, if enabled in that deployment).
-4. Confirm the APK package ID remains `com.example.skavia`, the signing certificate matches the pinned production certificate, and version code is greater than the currently published code.
-5. Publish to the intended channel. Confirm the public download metadata and app-update API report the new version before telling users to install it.
+## How a new Android release is built
 
-The current app ID is recorded here as evidence, not as a recommendation. A new Android application ID would be a separate migration and must be checked against the existing signing lineage and any Play Console listing.
+`.github/workflows/build-android-release.yml` runs on a pushed `v*.*.*` tag or manual workflow dispatch. A successful run creates a GitHub Release and stores a backup artifact. A normal push to `main` does not create an APK. The GitHub workflow does not publish to Super Admin, deploy Supabase migrations or functions, submit to Google Play, or create an iOS release.
+
+1. Review and commit the app source and synchronized version/build metadata.
+2. Push the matching version tag and wait for the signing, build, checksum, and upload steps to pass.
+3. Validate the actual APK in Super Admin, including package ID, version code, checksum, and pinned signing certificate.
+4. Publish to the intended channel, then verify the public update API and website metadata.
+5. Install and exercise the build on a physical Android device before broad rollout.
+
+The app ID remains `com.example.skavia`. Confirm it against the existing Play Console listing before any store upload; changing it would create a separate app identity.

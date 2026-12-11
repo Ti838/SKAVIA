@@ -1,20 +1,21 @@
 # Current Production Launch Blockers
 
-This list reflects checkout and read-only CLI evidence reviewed on 10 December 2026. No production database rows were exported or inspected, and no provider-side mutations or deployments were made.
+**Evidence review:** 11 December 2026. This register uses source review, successful CI release metadata, public production API checks, and aggregate database counts. It does not represent a physical-device test, legal opinion, provider transaction, or independent audit.
 
-| Gate | Current blocker | Required closure evidence |
+| Gate | Current finding | Required closure evidence |
 |---|---|---|
-| Web deploy | Commit `8b84a29` is deployed to Vercel production (`READY`); `https://skavia-bd.vercel.app` and the distribution API returned HTTP 200 | Authenticated portal smoke tests, source-SHA record and tested rollback procedure |
-| Backend deploy | Migrations `20261205000022`–`20261205000025` applied; schema/RPC smoke passed; five changed Edge Functions deployed. No backup or export exists | Function-level payment/auth smoke tests and an approved/tested recovery path for future updates |
-| Android store / app release | GitHub Actions run `48601797774` published verified APK `v1.0.7+8` with existing signing certificate; no Play upload and Super Admin publication is pending | Publish in-app release through Super Admin; confirm package/signing lineage and physical-device install/upgrade |
-| iOS store | No release workflow or signing evidence found | Xcode archive, Apple signing/team, TestFlight test record and App Review outcome |
-| App Lock | Flutter analysis and 230 tests pass; signed Android `1.0.7+8` release builds; physical-device and iOS behavior remain unverified | Device checks for biometric/PIN fallback, timeout, cancellation and lifecycle evidence; signed iOS build |
-| Payment production | Merchant activation and callback setup unknown | Provider approval, sandbox callback/refund/reconciliation evidence, approved production credentials |
-| PCI validation | No validation document found | Acquirer-assigned scope and required SAQ/AOC, ROC/AOC or accepted validation |
-| Financial operations | No production reconciliation evidence | Full/partial refund, 15%/85% allocation, recovery ledger, duplicate replay and payout offset evidence |
-| Legal and privacy | Terms/privacy documents are drafts | Local counsel approval, data/processor map, retention, consumer/worker terms and tax review |
-| Security assurance | No independent pentest report found | Dated report, remediation closure and retest |
-| Recovery and support | No executed restore drill or on-call evidence found | Named responders, restore evidence, incident exercise and support escalation |
-| Accessibility | No independent conformance report found | Web WCAG 2.2 review and mobile accessibility findings/remediation |
+| Android customer release | Signed GitHub `v1.0.12+2012` is ready. Production app-update API still reports `1.0.6+7`. | Super Admin imports the build, verifies package/version/checksum and pinned signing certificate, publishes it, then public API reports `1.0.12+2012`. |
+| Android device behavior | Auth restore, Feed errors/empty state, vector map, and retry flows are updated in source; targeted Dart analysis and CI build passed. | Install on a physical device; verify sign-in after force-close/reopen, map light/dark/retry, Feed, app update and App Lock. |
+| Android identity | Source package is `com.example.skavia`; production release record pins a signing certificate. | Owner confirms Play Console identity; Admin validator confirms the new APK signer matches the production pin. |
+| Web and backend operations | Public Vercel health/distribution endpoints returned HTTP 200. Earlier provider check verified migrations through `20261205000025` and five changed Edge Function versions. | Authenticated user journeys, payment/auth function smoke checks, source-SHA mapping and rollback record. This app release needs no database migration. |
+| Marketplace data | Aggregate check: 0 open requirements and 0 available specialist profiles. No demo records were inserted. | Publish genuine verified profiles and service requirements; confirm real catalog content and approved public prices. |
+| Recovery | Earlier provider check found PITR/managed backup not enabled/listed and no restore drill. Aggregate counts also show existing user/audit/release data. | Establish an approved backup path and prove restore before future production migrations. |
+| Google/Firebase sign-in | Code waits for restored Firebase auth state and synchronizes claims before routing. Provider configuration/device session persistence are not verified. | Confirm provider settings, domains, fingerprints and a real restart/reopen sign-in journey. |
+| Payments/refunds | SSLCommerz code and the 15% / 85% / 0% model exist; production merchant and transaction evidence are absent. | Merchant/acquirer approval; sandbox callbacks, settlement, refund/replay, reconciliation, ledger recovery and payout-offset evidence. |
+| PCI and security | No PCI validation or independent penetration report found. | Acquirer-assigned PCI scope/validation and independent security test with closed retest findings. |
+| Legal and privacy | Repository policies are drafts; legal approvals are not recorded. | Qualified Bangladesh counsel review, data/processor map, retention/deletion, consumer/worker terms and incident duties. |
+| Certifications | No in-scope ISO, SOC, PCI, or accessibility certification evidence found. | Obtain the appropriate independent evidence before making any certification or conformance claim. |
+| iOS and app stores | No signed iOS release or store-review evidence verified. | Confirm store identity, signing, privacy declarations, physical-device checks and review results. |
+| Operations/accessibility | Support staffing, alert delivery, restore/incident drills and accessibility review remain unverified. | Name on-call/support owners; test monitoring/restore/incident paths; complete WCAG/mobile accessibility review. |
 
-A gate is closed only when evidence is linked in the [Production evidence register](../readiness/PRODUCTION_EVIDENCE_REGISTER.md) and the accountable owner records a date.
+A gate is closed only when dated evidence is linked in the [Production evidence register](../readiness/PRODUCTION_EVIDENCE_REGISTER.md) and the accountable owner records completion. The full decision and customer-facing next steps are in [Production launch readiness](../readiness/PRODUCTION_LAUNCH_READINESS.md).
