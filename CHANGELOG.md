@@ -16,6 +16,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Describe worker map pins and distances as approximate service-area information, and remove unsupported nationwide, online-presence, OTP-security, and escrow guarantees from onboarding.
 - Align app version fallbacks and release metadata with Android build `1.0.10+2010`.
 
+## [1.0.11] - 2026-12-11
+
+### Changed
+- Replace the public OSM raster fallback with OpenFreeMap vector tiles, persistent disk caching, and native light/dark styles without an API key.
+- Display map attribution from the loaded style and OpenStreetMap data sources.
+- Align release metadata with Android build `1.0.11+2011`.
+
 ## [1.2.0] - 2026-12-04
 
 ### Added

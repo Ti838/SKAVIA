@@ -68,13 +68,13 @@ class AppUpdateService {
   _defaultReadInstalledPackage() async {
     try {
       final info = await PackageInfo.fromPlatform();
-      final build = int.tryParse(info.buildNumber.trim()) ?? 2010;
+      final build = int.tryParse(info.buildNumber.trim()) ?? 2011;
       final version = info.version.trim().isNotEmpty
           ? info.version.trim()
           : AppConfig.appVersion;
-      return (version: version, buildNumber: build > 0 ? build : 2010);
+      return (version: version, buildNumber: build > 0 ? build : 2011);
     } catch (_) {
-      return (version: AppConfig.appVersion, buildNumber: 2010);
+      return (version: AppConfig.appVersion, buildNumber: 2011);
     }
   }
 
