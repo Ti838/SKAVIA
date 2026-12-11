@@ -23,6 +23,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Display map attribution from the loaded style and OpenStreetMap data sources.
 - Align release metadata with Android build `1.0.11+2011`.
 
+## [1.0.12] - 2026-12-11
+
+### Fixed
+- Migrate the landing-page map preview to the same cached OpenFreeMap vector renderer as the full map.
+- Add visible source attribution and an inline retry action to the map preview.
+- Align release metadata with Android build `1.0.12+2012`.
+
 ## [1.2.0] - 2026-12-04
 
 ### Added
