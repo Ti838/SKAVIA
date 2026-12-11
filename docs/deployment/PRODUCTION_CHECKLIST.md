@@ -1,39 +1,44 @@
 # Production Launch Checklist
 
-Use this as a controlled release record. Every gate must have an evidence link, owner and completion date before real customer traffic or production payments.
+Use this as a controlled launch record. A source change or successful APK build does not close provider, store, payment, recovery, or physical-device gates.
 
-| Gate | Required evidence | Owner | Status |
-|---|---|---|---|
-| Legal entity and product identity | Registered entity, domains, verified support contacts and publishing rights | Founder + counsel | Open |
-| Android identity | Match source application ID to existing Play listing and signing lineage | Release owner | Open |
-| iOS identity | Bundle ID, Apple Developer team, signing and App Store Connect ownership | Release owner | Open |
-| Production hosting | Commit `8b84a29` is deployed to Vercel production; `https://skavia-bd.vercel.app` returns 200. Authenticated workflow smoke and rollback drill remain | Platform owner | Deployed; smoke/rollback open |
-| Production secrets | Secret-name inventory, provider access list and rotation date; no values in repo | Security owner | Open |
-| Supabase schema | Migrations `20261205000022`–`20261205000025` applied and schema/RPC smoke check passed; PITR and managed backup are off, no export was made, and no restore drill is recorded | Backend owner | Applied; recovery evidence open |
-| Edge Functions | Five changed functions deployed with configured auth mode; record source/version mapping, run production smoke checks and document rollback | Backend owner | Deployed; smoke evidence open |
-| Privacy and law | Counsel-approved data map, notices, retention/deletion, processor terms, rights and incident process | Privacy owner + counsel | Open |
-| Cyber security | Threat model, access review, scans, independent penetration test and closed retest | Security owner | Open |
-| Payment provider | Merchant approval, sandbox evidence, verified callbacks and reconciliation runbook | Finance + payment owner | Open |
-| PCI validation | Acquirer-assigned scope and completed SAQ/AOC, ROC/AOC or required validation | Finance + security owner | Open |
-| Refund ledger | Full/partial 15% / 85% / 0% calculations, idempotency, recoverable balance and verified-earning offset | Finance + backend owner | Open |
-| Mobile builds | Flutter analysis and 230 tests pass; CI GitHub Release `v1.0.7+8` APK verified against the existing signing certificate | Mobile owner | CI artifact verified; device smoke open |
-| App distribution | GitHub APK `v1.0.7+8` is ready; public distribution API still serves `1.0.6+7` until Super Admin reviews and publishes the release | Release owner | Pending Super Admin publish |
-| Android store | Target API, privacy/data safety, content rating, account deletion/support URLs and review acceptance | Release owner | Open |
-| iOS store | Xcode archive, TestFlight matrix, privacy declarations and review acceptance | Release owner | Open |
-| App Lock | Biometric/device PIN fallback, timeouts, cancel/retry and resume behavior on real devices | Mobile owner | Open |
-| Accessibility | WCAG 2.2 AA web review and mobile assistive-technology review | Product + reviewer | Open |
-| Operations | Named on-call, severity/incident process, backup restore drill, alerts and support staffing | Operations owner | Open |
-| Go/no-go | Signed decision, source SHA, known risks, rollback owner and monitoring criteria | Founder + release owners | Open |
+**Last evidence review:** 11 December 2026
+
+**Decision:** Hold full customer launch until the pending release and operational gates are signed off.
+
+| Gate | Evidence required | Status |
+|---|---|---|
+| Android build | GitHub `v1.0.12+2012`, package `com.example.skavia`, signed universal APK, SHA-256 `8d4e8e1348c585ca89754208d6e7a5e9fe4d63c75ba8148edad2c73baa22fea8` | CI passed; [release artifact](https://github.com/Ti838/SKAVIA/releases/tag/v1.0.12) ready |
+| Android signer | Actual APK signer matches pinned production certificate `a6c6ad658e258775d27e56e280f75c61f707aa8c27de62274e3ebd0a6f0c02c1` | Admin inspection pending; do not publish before it passes |
+| Website/app distribution | Super Admin publishes `1.0.12+2012`; public API and website report matching build and checksum | Pending. Current API still reports `1.0.6+7` |
+| Android identity | Confirm `com.example.skavia` against existing Play Console listing | Owner confirmation required |
+| Android device smoke | Install/upgrade; sign in, force-close/reopen; inspect Feed, map light/dark, retry, language switch, App Lock | Not verified on physical device |
+| Web/API reachability | Production HTTP 200, authenticated customer/admin journeys, source SHA, rollback and alert test | Public endpoint reachable; full journey/rollback evidence open |
+| Supabase schema | Migration history through `20261205000025` was verified earlier; no schema change in `v1.0.12` | No new migration required for this release |
+| Data recovery | Current backup/PITR state, approved backup, and successful restore drill | Open. Earlier check found no managed backup/PITR and no restore evidence |
+| Marketplace content | Approved service catalog, public prices, specialist profiles, requirements and support content | Publish only real approved data. Aggregate check: 0 open requirements and 0 available specialist profiles |
+| Authentication | Firebase/Google Console providers, authorized domains/fingerprints, Supabase claim sync, session restore after restart | Source updated; real provider/device checks open |
+| Feed and map | Online, offline, retry, true empty state, keyless map tiles, attribution, cache and language behavior | Dart analysis and CI build passed; device/runtime checks open |
+| Legal and privacy | Counsel-approved entity, contracts, notices, retention/deletion, processor terms and incident duties | Open |
+| Security | Access review, threat model, penetration test, remediation and retest | Open; no independent report recorded |
+| Payment provider | SSLCommerz merchant approval, production credentials, callbacks, reconciliation and settlement evidence | Open; source integration is not proof of activation |
+| PCI validation | Acquirer-defined scope and required SAQ/AOC/ROC or other validation | Open; do not claim PCI compliance |
+| Refund ledger | Full and partial proportional 15% / 85% / 0% accounting, idempotency, recoverable balance, future-earnings offsets | Production transaction evidence open; never deduct from a wallet without authorization |
+| Android store | Target API, privacy/data safety, content rating, account deletion/support links, Play review | Open |
+| iOS store | Apple team, bundle identity, signing, TestFlight, privacy declarations, review | Open; no signed release verified |
+| App Lock | Biometric/device-PIN fallback, cancel/retry, timeout and resume behavior on real devices | Source present; physical-device verification open |
+| Accessibility | WCAG 2.2 web and mobile assistive-technology review with remediation | Open; no conformance claim supported |
+| Certifications | Issuer evidence, exact scope, dates and exclusions for any ISO/SOC/PCI/accessibility claim | No certification evidence recorded; do not advertise a claim |
+| Operations | On-call owner, support workflow, monitoring/alert delivery, incident response, rollback and restore runbooks | Open. Confirm the supplied support number `01779976858` is staffed before launch |
+| Go/no-go | Signed decision naming release SHA, channel, known risks, rollback owner and monitoring window | Open |
 
 ## Release sequence
 
-1. Freeze scope and review the exact source commit.
-2. Resolve dependencies, run the project's release checks, and create signed builds in CI.
-3. Review schema/API changes, back up production, and apply migrations through an approved path.
-4. Deploy web, database and backend functions with health checks and rollback references.
-5. Validate provider sandbox, payment callbacks, refunds and settlement ledgers before live transactions.
-6. Submit mobile builds to internal/beta tracks and validate on physical devices.
-7. Start with a limited cohort and monitor crashes, payment discrepancies, queue failures, abuse and support.
-8. Expand only after the signed go/no-go review.
+1. In Super Admin, import the detected GitHub `v1.0.12` APK. Check package ID, version/build, APK checksum, and the actual signing certificate against the production pin.
+2. Publish to the intended channel only after those checks pass. Recheck the public app-update API and website; they must report `1.0.12+2012` and the matching checksum.
+3. Install on a physical Android device and verify login persistence, Feed, map, update, and App Lock flows. Record failures and fix them before broad rollout.
+4. Publish only verified real catalog items, prices, and specialist/service records. Empty marketplace states are correct while production contains no active records.
+5. Complete legal, payment/acquirer, recovery, security, accessibility, support, and store-review gates before opening production transactions or broad customer traffic.
+6. Sign and retain the go/no-go record, source SHA, APK checksum, release channel, rollback owner, and monitoring period.
 
-This checklist is a plan. It does not claim that any gate has passed.
+For the current build details and exact Admin steps, see [Android release workflow](../operations/MOBILE_RELEASE_PIPELINE.md) and the [production evidence register](../readiness/PRODUCTION_EVIDENCE_REGISTER.md).

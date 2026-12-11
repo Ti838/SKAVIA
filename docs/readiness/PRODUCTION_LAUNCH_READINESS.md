@@ -1,67 +1,56 @@
 # SKAVIA Production Launch Readiness
 
-**Review date:** 10 December 2026
+**Review date:** 11 December 2026
 
-**Decision:** Not approved for production launch from repository evidence alone.
+**Decision:** The Android artifact is built, but the app is not cleared for full customer launch. Super Admin publication, physical-device checks, provider transaction validation, recovery evidence, and independent assurance remain open.
 
-This document combines repository evidence with read-only provider inspection. Supabase migration history through `20261205000025` is applied and schema/RPC presence was verified; five changed Edge Functions are active. Vercel production and its public distribution API returned HTTP 200; after commit `065dce1`, `/api/health` returned `{"status":"ok","checks":{"database":"ok"}}`. GitHub Actions run `48628525220` published the signed Android `v1.0.8+2008` APK. I downloaded the public release artifact to a temporary file, verified package `com.example.skavia`, version `1.0.8`, build `2008`, and confirmed signer SHA-256 `a6c6ad658e258775d27e56e280f75c61f707aa8c27de62274e3ebd0a6f0c02c1`, matching the existing installed release lineage; APK SHA-256 is `096ad12f051c793dd117f66c1dff2bed612ad493a045991e2c84d1e48975d5eb`. The temporary file was removed. The public distribution API still serves `1.0.6+7` until an authorized Super Admin publishes the new release. Only aggregate database counts were queried; the database is non-empty. PITR/backups remain off and no database export was created. Merchant settlement, app-store submissions, physical-device checks, and independent assurance remain unverified.
+## Current verification
 
-## Executive status
+- GitHub Actions run [48742574755](https://github.com/Ti838/SKAVIA/actions/runs/48742574755) passed and created signed universal Android release [v1.0.12](https://github.com/Ti838/SKAVIA/releases/tag/v1.0.12), build `2012`, package `com.example.skavia`. APK SHA-256: `8d4e8e1348c585ca89754208d6e7a5e9fe4d63c75ba8148edad2c73baa22fea8`.
+- The production [app-update API](https://skavia-bd.vercel.app/api/public/app-update?platform=android&channel=stable&build=2009&version=1.0.9) returned HTTP 200 on 11 December but still reports published stable version `1.0.6+7`. GitHub upload does not publish the release registry. Super Admin must inspect and publish `1.0.12+2012` before the website or existing app will offer it.
+- Production aggregate checks show `0` open service requirements and `0` available specialist profiles. The Feed and map must therefore show genuine empty states until real work and approved specialist profiles exist. No demo records were inserted.
+- A separate aggregate check on 10 December recorded 2 users, 2 customer profiles, 5 sessions, 71 audit logs, 6 releases, and 117 release events. Those counts mean the database is not empty even though the marketplace counts above are zero. No individual production records were read.
+- Supabase migration history through `20261205000025` and the five changed Edge Function deployments were verified in the earlier provider check. This app release changes no database schema and applies no migrations.
+- Dart analysis for the changed map, authentication, Feed, and catalog files reports no issues. The GitHub release workflow compiled and signed the APK. Physical-device sign-in persistence, map rendering, and Feed behavior have not been exercised in this review.
 
-SKAVIA has a Flutter client, a Next.js portal, Supabase migration/function source, and a GitHub Actions Android release workflow. Provider checks confirm the current Vercel and Supabase production projects and the published Android artifact. They do not prove that every production credential is active, that payment settlement has been exercised, or that legal, security, or app-store approvals have been completed.
+## Fixes included in the Android source
 
-| Surface | Evidence in repository | Status |
+- Wait for Firebase's restored sign-in state before the app selects its first route, then synchronize session claims before the authenticated app opens. This targets the repeated sign-in shown in the supplied screenshot; verify it on the installed build after publication.
+- Keep Feed transport/session failures distinct from a real empty Feed. The production Feed still has no open requirements, so an empty state is expected when the connection succeeds.
+- Replace unverified catalog prices/listings with database-backed published content. Unapproved service entries and prices must not be presented as customer offers.
+- Replace CARTO's key-dependent map tiles with cached OpenFreeMap vector styles and a keyless, attributed OpenStreetMap fallback. The preview and full map use the same renderer. OpenFreeMap documents its public styles as requiring no API key; it is still an external public service without a SKAVIA uptime commitment ([OpenFreeMap quick start](https://openfreemap.org/quick_start/), [project documentation](https://github.com/hyperknot/openfreemap)). A failed map connection now exposes a retry action.
+- Remove unsupported onboarding claims about guaranteed nationwide coverage, verified/online specialists, zero unauthorized entry, and escrow. Keep product claims tied to verifiable operations.
+
+These changes improve the visible and client-side behavior. They do not create marketplace inventory, verify a physical device, or prove that an external service, payment provider, or account configuration is operational.
+
+## Production status by area
+
+| Area | Evidence | Current status |
 |---|---|---|
-| Web portal | Next.js app; commit `065dce1` is deployed to Vercel `admin-web` on production branch `main`; production domain, distribution API, and `/api/health` return 200 | Web deployment ready; authenticated flows and rollback drill remain |
-| Backend | Supabase config, 25 local migrations, Edge Function source | Migrations 22–25 applied; five changed functions deployed; no backup/restore evidence |
-| Android | Flutter source, target SDK 36, Android release workflow | Signed `1.0.8+2008` build, analysis and 230 Flutter tests pass; device checks pending |
-| Android distribution | GitHub run `48628525220` published `v1.0.8+2008`; package, version, checksum, and signer were verified | Super Admin in-app publication remains pending; no Play upload |
-| iOS | Flutter iOS project | No release workflow or signing evidence found |
-| Payments | SSLCommerz integration source and 15% / 85% / 0% model | Merchant, acquirer, PCI, refunds and payout evidence missing |
-| Certification | No certificate or external audit report found in checked repository | Do not claim certification or compliance |
+| Web and public API | Production Vercel health/distribution routes returned HTTP 200 in provider checks | Reachable; authenticated workflows, deployment rollback, and complete user journeys still need smoke evidence |
+| Supabase | Migrations through `20261205000025` and five changed function deployments were previously checked | No schema migration in this app release; PITR/managed backup and restore drill remain unverified |
+| Authentication | Firebase restore ordering and claims synchronization are addressed in source | Real device/browser login, Google provider configuration, and session persistence after restart still require verification |
+| Feed and map | Honest loading/error/empty behavior; no active request/profile rows in the checked aggregate | Real results appear only when valid production records exist; map also depends on internet and external tile services |
+| Service catalog | Only approved published database content and approved public prices should be exposed | Do not advertise a service or fixed price until an administrator publishes verified data |
+| Android build | Signed `1.0.12+2012` universal APK and checksum recorded above | GitHub release ready; Super Admin publication and physical-device upgrade/install checks are pending |
+| Android identity | Source package ID is `com.example.skavia`; current published release record pins signer `a6c6ad658e258775d27e56e280f75c61f707aa8c27de62274e3ebd0a6f0c02c1` | Admin release inspector must confirm the new APK's signer matches before publication; Play Console identity also needs owner confirmation |
+| Payments and refunds | SSLCommerz integration source and 15% / 85% / 0% model exist | Merchant activation, real callback/reconciliation, payouts, and full/partial refund transaction evidence are missing |
+| Security, privacy, and recovery | Source and draft operational documents exist | Independent penetration test, incident exercise, legal review, managed backup/restore evidence, and access review remain open |
+| Certifications | No in-scope ISO, SOC 2, PCI validation, or accessibility certificate/report was found in the checked repository | Do not claim a certification or conformance until an issuer/assessor provides evidence for the actual system and scope |
+| iOS and app stores | Flutter iOS source exists | No signed iOS build, store review, or release evidence is verified |
 
-## Deployment and automatic updates
+## Required next steps
 
-The checked-in Android workflow runs on manual dispatch or a pushed version tag matching v*.*.*. It builds and signs an APK and creates a GitHub Release. It does not deploy the web app, apply Supabase migrations, deploy Edge Functions, publish to Google Play, or build/publish iOS.
+1. In Super Admin Release Management, import the detected GitHub `v1.0.12+2012` build. Review package ID, version/build, APK checksum, and the actual signing-certificate fingerprint. Publish to the intended stable channel only when the certificate matches the pinned production lineage.
+2. Recheck the public app-update API and website download metadata. They must return `1.0.12+2012` and the APK checksum above. If not, users still receive the old published version.
+3. Install the APK on a physical Android device. Sign in once, fully close and reopen the app, and confirm it restores the same account. Then check Feed loading/error/empty states, light/dark map tiles, retry behavior, and language switching.
+4. Publish only real verified services, public prices, specialist profiles, and open requirements through authorized admin workflows. Do not seed illustrative customer-facing records to make screens look populated.
+5. Confirm the legal entity, domain ownership, support operation, Android store identity, payment merchant status, and required privacy/consumer/tax obligations with the appropriate owners and advisers.
+6. Before future database migrations, establish a backup/restore path and execute a restore drill. The current release made no database changes. Earlier inspection found existing user and audit/release data; the marketplace being empty does not mean the database is empty.
+7. Complete provider sandbox/live transaction checks, refund idempotency/reconciliation, security assessment and retest, accessibility review, incident runbook, alert delivery, and signed go/no-go decision.
 
-Vercel is linked to GitHub `main`; commit `065dce1` is deployed, and the production health endpoint confirms the web route can query Supabase. GitHub Actions run `48628525220` created signed release `v1.0.8+2008`; the downloaded artifact matched package, version, build number, and the existing signer. The public distribution API still reports `1.0.6+7` until an authorized Super Admin reviews and publishes the new release. That action does not apply database migrations or deploy the website.
+## Certification and launch claims
 
-## Production gates
+Do not add ISO, SOC 2, PCI, or WCAG certification language based on code, a workflow, or a self-assessment. Record issuer, scope, version, assessment period, exclusions, and evidence before making a claim. Payment integration code alone is not merchant activation or PCI validation.
 
-1. Confirm the legal entity, operating name, domain ownership, support contacts, and publishing rights.
-2. Confirm the real Google Play application ID and signing-key lineage. Source currently declares com.example.skavia; do not change it until existing Play Console history is checked.
-3. Identify production Vercel, Supabase, Firebase, DNS and secret-manager projects. Separate dev, preview and production credentials.
-4. For future database changes, review the migration diff, retain an available backup/restore path, apply through an approved path, and record post-deployment evidence. Migrations 22–25 were applied after the owner chose to proceed without a backup; do not treat that as a tested recovery plan.
-5. Deploy web, backend functions and database with deployment IDs, commit SHA, health checks and rollback references.
-6. Obtain SSLCommerz merchant activation; test callbacks, cancellations, duplicate notifications, reconciliation and full/partial refund paths in sandbox.
-7. Keep the 15% SKAVIA / 85% worker / 0% broker model. Recover already-paid worker amounts through a recoverable ledger entry and future verified earnings only; never perform unauthorized wallet deductions.
-8. Ask the acquirer for PCI validation scope and required SAQ/attestation. Outsourcing payment handling does not automatically remove merchant validation duties.
-9. Obtain Bangladesh legal and tax review of privacy, worker/consumer contracts, licensing, taxes, refunds, data transfers and incident duties.
-10. Complete security review, independent penetration test and retest, backup restore drill, accessibility review, mobile/web smoke checks and support/on-call runbooks.
-11. Increment app build number, verify store identity and signing, complete Play and Apple privacy declarations, submit beta builds and pass store review.
-12. Sign a go/no-go decision with release SHA, known risks, rollback owner and monitoring period.
-
-## Current work
-
-This checkout now contains a light-mode, 34-second product walkthrough with the exact repository logo, an ElevenLabs v4 English stock narrator (Huda), synced captions and a sound toggle. The voice is synthetic, not a human studio recording; the approved speech text was checked against a transcript. The reproducible source audio is in `admin-web/scripts/assets`. It also contains an opt-in on-device App Lock using biometric/device PIN, pattern or passcode prompts. App Lock does not replace account sign-in or backend authorization. GitHub Actions built and published the signed Android `1.0.8+2008` APK and all 230 Flutter tests pass, but physical-device and iOS behavior have not been verified.
-
-Flutter resolved `local_auth` and built the Android release after running with the Windows permission needed for the SDK lock file and disabling Kotlin incremental compilation to avoid a cross-drive cache issue. Gradle/AGP/Kotlin compatibility upgrade warnings remain for a future Flutter upgrade.
-
-Five Edge Functions, migrations 22–25, and web commit `065dce1` are live. GitHub release `v1.0.8+2008` is built and its APK package/signature were verified; the public app-update API still serves `1.0.6+7` until Super Admin publication. No production database backup was created; restore capability remains unverified.
-
-## Additional operating evidence still needed
-
-- `/api/health` checks the deployed web route's Supabase connection and returns 503 on a failed check. Configure a monitor and verify alert delivery using [the monitoring runbook](../operations/UPTIME_MONITORING.md); monitoring is not a keep-alive guarantee for Vercel Functions.
-- Google sign-in code exists for Flutter and the administrator web app. Firebase/Google Console provider state, authorized domains, Android signing fingerprints, and a real production login plus Supabase sync still require verification. See [authentication production checks](../features/authentication.md#google-sign-in-production-checks).
-- The public support line is `01779976858`. No unverifiable office address, response-time SLA, or support email should be advertised unless the operating owner confirms it and configures it.
-- Repository evidence does not show an ISO certificate, SOC 2 report, PCI validation evidence, independent security attestation, or WCAG conformance report. Keep those claims off product screens until the relevant independent issuer or assessor provides in-scope evidence.
-- Database domain organization is documented in the [schema catalog](../database/SCHEMA_ARCHITECTURE.md); it is a logical catalog over the existing `public` schema, not a live database reorganization. Do not apply a production schema change without an authorized migration and recovery path.
-
-## Follow-up findings
-
-- Local release artifacts were inspected with Android's APK analyzer and signer. The checked-in `1.0.6` universal, ARMv7, and ARM64 APKs are signed with the same certificate; their version codes are `7`, `1007`, and `2007`. The GitHub `1.0.7+8` artifact cannot update the checked-in ARM64 build `2007`; the verified `1.0.8+2008` APK advances every existing build and preserves the signer.
-- `pubspec.yaml` now matches the GitHub-built and published compatible universal release `1.0.8+2008`. APK SHA-256: `096ad12f051c793dd117f66c1dff2bed612ad493a045991e2c84d1e48975d5eb`. Super Admin must still inspect and publish that release to the app distribution registry; until then users continue to receive `1.0.6+7`.
-- The public download UI now uses the published release record and no longer recommends the old architecture-specific binaries as current. The archived files remain in the repository but are not presented as the new release.
-- Web verification for this follow-up passed TypeScript, ESLint, 20 Vitest files / 96 tests, and the optimized Next.js build. Flutter analysis and all 230 Flutter tests also passed after the SDK completed on this Windows checkout. No Flutter source changed in this follow-up beyond the version metadata; GitHub Actions produced the verified APK, and production `/api/health` confirms Supabase connectivity.
-
-See the [evidence register](PRODUCTION_EVIDENCE_REGISTER.md), [security and compliance matrix](SECURITY_AND_COMPLIANCE_MATRIX.md), [release checklist](../deployment/PRODUCTION_CHECKLIST.md), and [deployment workflow diagram](../diagrams/production-release-and-control-evidence.mmd).
+Related references: [production evidence register](PRODUCTION_EVIDENCE_REGISTER.md), [security and compliance matrix](SECURITY_AND_COMPLIANCE_MATRIX.md), [production checklist](../deployment/PRODUCTION_CHECKLIST.md), [Android release pipeline](../operations/MOBILE_RELEASE_PIPELINE.md), and [release control diagram](../diagrams/production-release-and-control-evidence.mmd).

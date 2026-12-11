@@ -1,8 +1,10 @@
 # SKAVIA Enterprise, Legal, Identity & Cross-Platform Audit
 
-**Review date:** 2026-12-09
+**Baseline review date:** 2026-12-09
+
+**Follow-up evidence:** 2026-12-11
 **Scope:** Local source and documentation review for the legal/identity/security/governance, full-system, and web/mobile unified-experience requirements.
-**Boundary:** Initial findings came from a read-only local audit. Follow-up work applied Supabase migrations `20261205000022`–`20261205000025`, deployed five Edge Functions, pushed commit `8b84a29`, deployed Vercel production, and published verified Android release `v1.0.7+8` to GitHub. Only aggregate production table counts were queried; no database export or individual records were retrieved. Super Admin app-release publication, backup/restore evidence, device tests, legal approval, and independent security certification remain open.
+**Boundary:** The detailed matrices below record the 9 December baseline source audit and its follow-up, not a fresh line-by-line review of every legal/security requirement. Subsequent checks on 11 December verified successful signed Android GitHub release `v1.0.12+2012` (run `48742574755`), while the production app-update API still returned `1.0.6+7`; Super Admin publication remains pending. Earlier provider checks verified migrations through `20261205000025` and five changed Edge Functions. Aggregate production checks found zero open requirements and zero available specialist profiles; earlier aggregate counts also show the database contains user, audit, release and session records. No individual production records were read or exported. Physical-device tests, backup/restore evidence, legal approval, and independent security certification remain open. For current operational status, use [Production Launch Readiness](../readiness/PRODUCTION_LAUNCH_READINESS.md) and the [Production Evidence Register](../readiness/PRODUCTION_EVIDENCE_REGISTER.md).
 
 ## Executive assessment
 
