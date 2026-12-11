@@ -1,22 +1,14 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
 enum SkaviaMapStyle { street, satellite, dark }
 
-/// Shared keyless street, dark, and satellite tile configuration plus
-/// canonical Dhaka zone coordinates for SKAVIA live maps.
+/// OpenFreeMap styles plus a clearly attributed raster fallback and the
+/// service-area centroids used when a specialist profile has no GPS point.
 abstract class SkaviaMapTiles {
   static const LatLng dhakaCenter = LatLng(23.7808, 90.4071);
-  static const String _cartoApiKey = String.fromEnvironment(
-    'CARTO_BASEMAP_API_KEY',
-    defaultValue: '',
-  );
-
-  /// CARTO now requires a registered key. Without one, use the correctly
-  /// attributed OSM raster layer rather than rendering CARTO's key watermark.
-  static bool get hasCartoApiKey => _cartoApiKey.trim().isNotEmpty;
 
   static const Map<String, LatLng> _dhakaZoneCoordinates = {
     'dhanmondi': LatLng(23.7465, 90.3760),
@@ -40,85 +32,30 @@ abstract class SkaviaMapTiles {
 
   static NetworkTileProvider _createTileProvider() => NetworkTileProvider(
     httpClient: _sharedHttpClient,
-    headers: {'User-Agent': 'SKAVIA-Mobile (https://skavia-bd.vercel.app)'},
+    headers: kIsWeb
+        ? const {}
+        : const {'User-Agent': 'SKAVIA-Mobile (https://skavia-bd.vercel.app)'},
   );
+
+  static String styleUri(SkaviaMapStyle style) =>
+      'https://tiles.openfreemap.org/styles/${style == SkaviaMapStyle.dark ? 'dark' : 'positron'}';
 
   static LatLng resolveZoneCoordinates(String locationText) {
     final lower = locationText.toLowerCase();
     for (final entry in _dhakaZoneCoordinates.entries) {
-      if (lower.contains(entry.key)) {
-        return entry.value;
-      }
+      if (lower.contains(entry.key)) return entry.value;
     }
     return dhakaCenter;
   }
 
-  static String attributionText(
-    SkaviaMapStyle style, {
-    bool useOsmFallback = false,
-  }) {
-    if (useOsmFallback ||
-        (style != SkaviaMapStyle.satellite && !hasCartoApiKey)) {
-      return '© OpenStreetMap contributors';
-    }
-    if (style == SkaviaMapStyle.satellite) return '© Esri · © OpenStreetMap';
-    return '© CARTO · © OpenStreetMap';
-  }
-
-  /// Builds a 100% keyless [TileLayer] (CartoDB Voyager / DarkMatter,
-  /// Esri World Imagery, or OpenStreetMap standard fallback).
-  static TileLayer buildTileLayer(
-    BuildContext context, {
+  /// Keyless street tiles are used only while the vector style loads or if
+  /// the style service is temporarily unavailable.
+  static TileLayer buildFallbackTileLayer({
     required SkaviaMapStyle style,
-    bool useOsmFallback = false,
+    required int revision,
     ErrorTileCallBack? onTileError,
-  }) {
-    if (useOsmFallback) {
-      return _openStreetMapLayer(style, onTileError);
-    }
-
-    if (style == SkaviaMapStyle.satellite) {
-      return TileLayer(
-        key: const ValueKey(SkaviaMapStyle.satellite),
-        urlTemplate: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-        subdomains: const <String>[],
-        maxNativeZoom: 18,
-        maxZoom: 20,
-        tileProvider: _createTileProvider(),
-        userAgentPackageName: 'com.skavia.app',
-        evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
-        errorTileCallback: onTileError,
-      );
-    }
-
-    if (!hasCartoApiKey) {
-      return _openStreetMapLayer(style, onTileError);
-    }
-
-    final isDark = style == SkaviaMapStyle.dark;
-    final urlTemplate = isDark
-        ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png?key=${Uri.encodeQueryComponent(_cartoApiKey)}'
-        : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=${Uri.encodeQueryComponent(_cartoApiKey)}';
-
-    return TileLayer(
-      key: ValueKey('carto_${style.name}'),
-      urlTemplate: urlTemplate,
-      subdomains: const ['a', 'b', 'c', 'd'],
-      retinaMode: RetinaMode.isHighDensity(context),
-      maxNativeZoom: 19,
-      maxZoom: 20,
-      tileProvider: _createTileProvider(),
-      userAgentPackageName: 'com.skavia.app',
-      evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
-      errorTileCallback: onTileError,
-    );
-  }
-
-  static TileLayer _openStreetMapLayer(
-    SkaviaMapStyle style,
-    ErrorTileCallBack? onTileError,
-  ) => TileLayer(
-    key: ValueKey('osm_${style.name}'),
+  }) => TileLayer(
+    key: ValueKey('osm_${style.name}_$revision'),
     urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     subdomains: const <String>[],
     maxNativeZoom: 19,
