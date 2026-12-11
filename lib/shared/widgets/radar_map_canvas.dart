@@ -10,8 +10,8 @@ import 'skavia_map_tiles.dart';
 
 export 'skavia_map_tiles.dart' show SkaviaMapStyle;
 
-/// Interactive Google-style street, satellite, and dark map canvas widget
-/// powered by free Retina CartoDB & Esri World Imagery tiles.
+/// Interactive service-area map canvas. OSM is used until a CARTO key is
+/// supplied through `CARTO_BASEMAP_API_KEY` for the registered street/dark maps.
 class RadarMapCanvas extends StatefulWidget {
   final MapController mapController;
   final LatLng userPosition;
@@ -22,6 +22,8 @@ class RadarMapCanvas extends StatefulWidget {
   final String locationZone;
   final bool isBn;
   final bool isLocatingUser;
+  final bool isLoadingTechnicians;
+  final bool hasTechnicianError;
   final void Function(TapPosition, LatLng) onMapTap;
   final ValueChanged<RadarTechnician> onTechnicianTap;
   final VoidCallback onRecenter;
@@ -39,6 +41,8 @@ class RadarMapCanvas extends StatefulWidget {
     required this.locationZone,
     required this.isBn,
     required this.isLocatingUser,
+    required this.isLoadingTechnicians,
+    required this.hasTechnicianError,
     required this.onMapTap,
     required this.onTechnicianTap,
     required this.onRecenter,
@@ -57,18 +61,18 @@ class _RadarMapCanvasState extends State<RadarMapCanvas> {
 
   SkaviaMapStyle _effectiveStyle(BuildContext context) {
     if (_selectedStyle != null) return _selectedStyle!;
-    return Theme.of(context).brightness == Brightness.dark
+    return SkaviaMapTiles.hasCartoApiKey &&
+            Theme.of(context).brightness == Brightness.dark
         ? SkaviaMapStyle.dark
         : SkaviaMapStyle.street;
   }
 
   void _cycleMapStyle(BuildContext context) {
+    if (!SkaviaMapTiles.hasCartoApiKey) return;
     final current = _effectiveStyle(context);
-    final next = switch (current) {
-      SkaviaMapStyle.street => SkaviaMapStyle.satellite,
-      SkaviaMapStyle.satellite => SkaviaMapStyle.dark,
-      SkaviaMapStyle.dark => SkaviaMapStyle.street,
-    };
+    final next = current == SkaviaMapStyle.street
+        ? SkaviaMapStyle.dark
+        : SkaviaMapStyle.street;
     setState(() {
       _selectedStyle = next;
       _useOsmFallback = false;
@@ -112,7 +116,11 @@ class _RadarMapCanvasState extends State<RadarMapCanvas> {
               style: activeStyle,
               useOsmFallback: _useOsmFallback,
               onTileError: (_, _, _) {
-                if (!mounted || _useOsmFallback) return;
+                if (!mounted ||
+                    _useOsmFallback ||
+                    !SkaviaMapTiles.hasCartoApiKey) {
+                  return;
+                }
                 _tileErrorCount += 1;
                 if (_tileErrorCount >= 3) {
                   setState(() => _useOsmFallback = true);
@@ -120,7 +128,7 @@ class _RadarMapCanvasState extends State<RadarMapCanvas> {
               },
             ),
 
-            // Live Markers (Custom Pin, Google-Style Blue GPS Dot, Real Technicians)
+            // User GPS and approximate public service-area markers.
             MarkerLayer(
               markers: [
                 if (widget.selectedCustomPoint != null)
@@ -238,7 +246,9 @@ class _RadarMapCanvasState extends State<RadarMapCanvas> {
             onRecenter: widget.onRecenter,
             onZoomIn: widget.onZoomIn,
             onZoomOut: widget.onZoomOut,
-            onCycleLayer: () => _cycleMapStyle(context),
+            onCycleLayer: SkaviaMapTiles.hasCartoApiKey
+                ? () => _cycleMapStyle(context)
+                : null,
             layerLabel:
                 '${widget.isBn ? "ম্যাপ ধরন" : "Map Style"}: ${_styleLabel(activeStyle)}',
           ),
@@ -275,14 +285,26 @@ class _RadarMapCanvasState extends State<RadarMapCanvas> {
                     Container(
                       width: 8,
                       height: 8,
-                      decoration: const BoxDecoration(
-                        color: AppColors.successGreen,
+                      decoration: BoxDecoration(
+                        color: widget.hasTechnicianError
+                            ? colorScheme.error
+                            : (widget.filteredTechnicians.isEmpty
+                                  ? tokens.mutedText
+                                  : AppColors.successGreen),
                         shape: BoxShape.circle,
                       ),
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      '${widget.filteredTechnicians.length} ${widget.isBn ? "কারিগর অনলাইন" : "Pros Online"}',
+                      widget.hasTechnicianError
+                          ? (widget.isBn
+                                ? 'প্রোফাইল লোড হয়নি'
+                                : 'Profiles unavailable')
+                          : (widget.isLoadingTechnicians
+                                ? (widget.isBn
+                                      ? 'প্রোফাইল খোঁজা হচ্ছে…'
+                                      : 'Loading profiles…')
+                                : '${widget.filteredTechnicians.length} ${widget.isBn ? "এই ভিউতে প্রোফাইল" : "profiles in this view"}'),
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w800,
@@ -292,51 +314,53 @@ class _RadarMapCanvasState extends State<RadarMapCanvas> {
                   ],
                 ),
               ),
-              const SizedBox(height: 6),
-              GestureDetector(
-                onTap: () => _cycleMapStyle(context),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 9,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: tokens.cardBg.withValues(alpha: 0.92),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: tokens.border),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Colors.black12,
-                        blurRadius: 4,
-                        offset: Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        activeStyle == SkaviaMapStyle.satellite
-                            ? Icons.satellite_alt_rounded
-                            : (activeStyle == SkaviaMapStyle.dark
-                                  ? Icons.dark_mode_rounded
-                                  : Icons.map_rounded),
-                        size: 13,
-                        color: tokens.brandAccent,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        _styleLabel(activeStyle),
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                          color: colorScheme.onSurface,
+              if (SkaviaMapTiles.hasCartoApiKey) ...[
+                const SizedBox(height: 6),
+                GestureDetector(
+                  onTap: () => _cycleMapStyle(context),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: tokens.cardBg.withValues(alpha: 0.92),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: tokens.border),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Colors.black12,
+                          blurRadius: 4,
+                          offset: Offset(0, 2),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          activeStyle == SkaviaMapStyle.satellite
+                              ? Icons.satellite_alt_rounded
+                              : (activeStyle == SkaviaMapStyle.dark
+                                    ? Icons.dark_mode_rounded
+                                    : Icons.map_rounded),
+                          size: 13,
+                          color: tokens.brandAccent,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          _styleLabel(activeStyle),
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: colorScheme.onSurface,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
+              ],
             ],
           ),
         ),

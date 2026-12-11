@@ -123,7 +123,11 @@ class RadarTechnicianCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text(
-                '${tech.distanceKm.toStringAsFixed(1)} km ${isBn ? "দূরে" : "away"}',
+                tech.distanceIsApproximate
+                    ? (isBn
+                          ? 'প্রায় ${tech.distanceKm.toStringAsFixed(1)} কিমি'
+                          : '~${tech.distanceKm.toStringAsFixed(1)} km · area estimate')
+                    : '${tech.distanceKm.toStringAsFixed(1)} km ${isBn ? "দূরে" : "away"}',
                 style: TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w700,

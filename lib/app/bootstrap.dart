@@ -59,7 +59,10 @@ abstract class AppBootstrap {
   static Future<void> init() async {
     WidgetsFlutterBinding.ensureInitialized();
 
-    // 1. Hydrate local preferences/cache & initialize Firebase + Supabase concurrently
+    // 1. Hydrate local preferences and initialize Firebase before Supabase.
+    // Firebase owns the durable user session and also supplies the JWT bridge
+    // token used by Supabase RLS. Starting both SDKs concurrently can let the
+    // first Supabase requests run before Firebase has restored that session.
     await Future.wait([
       _guard('LocalCache Init', LocalCacheService.instance.init),
       _guard('SecureStorage Init', () => SecureStorageService().init()),
@@ -72,24 +75,51 @@ abstract class AppBootstrap {
           options: DefaultFirebaseOptions.currentPlatform,
         ),
       ),
-      _guard(
-        'Supabase Init',
-        () => Supabase.initialize(
-          url: AppConfig.supabaseUrl,
-          publishableKey: AppConfig.supabaseAnonKey,
-          accessToken: AppConfig.enableFirebaseSupabaseJwtBridge
-              ? () async {
-                  try {
-                    return await FirebaseAuth.instance.currentUser
-                        ?.getIdToken();
-                  } catch (_) {
-                    return null;
-                  }
-                }
-              : null,
-        ),
-      ),
     ]);
+
+    // `currentUser` may be null for the first frame while Firebase restores a
+    // saved device session. Wait for the initial auth snapshot before choosing
+    // the first route or constructing the Supabase JWT bridge.
+    try {
+      final firebaseAuth = FirebaseAuth.instance;
+      await firebaseAuth.authStateChanges().first.timeout(
+        const Duration(seconds: 8),
+        onTimeout: () => firebaseAuth.currentUser,
+      );
+    } catch (e) {
+      debugPrint('[Firebase Session Restore] Notice: $e');
+    }
+
+    await _guard(
+      'Supabase Init',
+      () => Supabase.initialize(
+        url: AppConfig.supabaseUrl,
+        publishableKey: AppConfig.supabaseAnonKey,
+        accessToken: AppConfig.enableFirebaseSupabaseJwtBridge
+            ? () async {
+                try {
+                  return await FirebaseAuth.instance.currentUser?.getIdToken();
+                } catch (_) {
+                  return null;
+                }
+              }
+            : null,
+      ),
+    );
+
+    // Firebase custom claims grant the authenticated Postgres role. Restore
+    // them before the first screens issue RLS-protected queries; otherwise the
+    // cold-start feed can fail even though the user is already signed in.
+    try {
+      final restoredUser = FirebaseAuth.instance.currentUser;
+      if (restoredUser != null) {
+        await AuthRemoteDataSource().ensureSessionClaimsReady().timeout(
+          const Duration(seconds: 8),
+        );
+      }
+    } catch (e) {
+      debugPrint('[Firebase Claim Bootstrap] Notice: $e');
+    }
 
     // 2. Initialize Notification Channels, FCM Push & Auth-Scoped Inbox (audio player deferred lazily)
     await _guard('NotificationService Init', () async {
@@ -99,8 +129,8 @@ abstract class AppBootstrap {
         _handleNotificationPayload,
       );
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        final launchPayload =
-            NotificationService.instance.consumeInitialLaunchPayload();
+        final launchPayload = NotificationService.instance
+            .consumeInitialLaunchPayload();
         if (launchPayload != null && launchPayload.isNotEmpty) {
           _handleNotificationPayload(launchPayload);
           return;
@@ -114,7 +144,6 @@ abstract class AppBootstrap {
       final currentUser = FirebaseAuth.instance.currentUser;
       bool hadAuthenticatedUser = currentUser != null;
       if (currentUser != null) {
-        unawaited(AuthRemoteDataSource().ensureSessionClaimsReady());
         NotificationCenterController.instance.initialize(currentUser.uid);
         unawaited(FcmPushService.instance.syncUserToken(currentUser.uid));
       }
