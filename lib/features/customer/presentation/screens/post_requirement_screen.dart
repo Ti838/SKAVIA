@@ -11,6 +11,7 @@ import '../../../../core/utils/supabase_guard.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../authentication/presentation/controllers/auth_controller.dart';
+import '../../data/datasources/catalog_remote_datasource.dart';
 import '../../data/models/category_model.dart';
 import '../../domain/entities/requirement_entity.dart';
 import '../controllers/post_requirement_controller.dart';
@@ -25,11 +26,15 @@ import '../widgets/requirement_type_selector.dart';
 
 class PostRequirementScreen extends StatefulWidget {
   final String? preselectedCategory;
+  final String? initialTitle;
+  final String? initialDescription;
   final RequirementEntity? existingRequirement;
 
   const PostRequirementScreen({
     super.key,
     this.preselectedCategory,
+    this.initialTitle,
+    this.initialDescription,
     this.existingRequirement,
   });
 
@@ -42,15 +47,16 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
   final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _budgetController = TextEditingController();
+  final _locationController = TextEditingController();
   final AuthController _authController = AuthController();
   final PostRequirementController _reqController = PostRequirementController();
 
   String _requirementType = 'Individual'; // 'Individual' vs 'Team Project'
-  String _selectedCategory = 'cat_electrical';
-  String _selectedLocation = 'Gulshan, Dhaka';
+  String _selectedCategory = '';
   String _selectedUrgency = 'Medium';
   DateTime? _selectedDeadline;
-  String _selectedBudgetRange = '৳2,000 - ৳5,000';
+  List<CategoryModel> _categories = const [];
+  bool _loadingCategories = true;
   final List<String> _existingAttachmentUrls = [];
   final List<File> _pendingAttachmentFiles = [];
   static const List<String> _urgencyLevels = [
@@ -59,51 +65,25 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
     'High',
     'Emergency',
   ];
-  final List<String> _budgetRangeOptions = [
-    '৳500 - ৳2,000',
-    '৳2,000 - ৳5,000',
-    '৳5,000 - ৳15,000',
-    '৳15,000 - ৳50,000',
-    '৳50,000+',
-  ];
   bool _isSubmitting = false;
   bool _isDiagnosing = false;
   Map<String, dynamic>? _lastAiAnalysis;
   List<String> _candidateSkills = const [];
-
-  double _representativeBudgetForRange(String range) {
-    const representativeBudgets = [1500.0, 3500.0, 10000.0, 32500.0, 60000.0];
-    final index = _budgetRangeOptions.indexOf(range);
-    if (index < 0 || index >= representativeBudgets.length) return 0.0;
-    return representativeBudgets[index];
-  }
-
-  final List<String> _dhakaZones = [
-    'Gulshan, Dhaka',
-    'Banani, Dhaka',
-    'Dhanmondi, Dhaka',
-    'Mirpur, Dhaka',
-    'Uttara, Dhaka',
-    'Mohakhali, Dhaka',
-    'Motijheel, Dhaka',
-    'Badda / Rampura, Dhaka',
-    'Bashundhara R/A, Dhaka',
-  ];
 
   bool get _isEditMode => widget.existingRequirement != null;
 
   @override
   void initState() {
     super.initState();
+    _titleController.text = widget.initialTitle ?? '';
+    _descriptionController.text = widget.initialDescription ?? '';
     final existing = widget.existingRequirement;
     if (existing != null) {
       _titleController.text = existing.title;
       _descriptionController.text = existing.description;
       _budgetController.text = existing.budget.toStringAsFixed(0);
-      _selectedCategory = _normalizeCategoryOption(existing.categoryId);
-      if (_dhakaZones.contains(existing.location)) {
-        _selectedLocation = existing.location;
-      }
+      _selectedCategory = existing.categoryId;
+      _locationController.text = existing.location;
       _selectedDeadline = existing.requiredDate;
       _selectedUrgency = _urgencyLevels.contains(existing.urgency)
           ? existing.urgency
@@ -113,26 +93,56 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
           : 'Individual';
       _existingAttachmentUrls.addAll(existing.attachmentUrls);
     } else if (widget.preselectedCategory != null) {
-      _selectedCategory = _normalizeCategoryOption(widget.preselectedCategory!);
+      _selectedCategory = widget.preselectedCategory!;
+    }
+    _loadCategories();
+  }
+
+  Future<void> _loadCategories() async {
+    try {
+      final rows = await CatalogRemoteDataSource().getCategories();
+      if (!mounted) return;
+      final requested =
+          widget.existingRequirement?.categoryId ??
+          widget.preselectedCategory ??
+          _selectedCategory;
+      final lower = requested.trim().toLowerCase();
+      final matches = rows
+          .where(
+            (category) =>
+                category.categoryId == requested ||
+                category.slug.toLowerCase() == lower ||
+                category.name.toLowerCase() == lower,
+          )
+          .toList();
+      setState(() {
+        _categories = rows;
+        _selectedCategory = matches.isNotEmpty
+            ? matches.first.categoryId
+            : rows.isNotEmpty
+            ? rows.first.categoryId
+            : '';
+        _loadingCategories = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _categories = const [];
+        _loadingCategories = false;
+      });
     }
   }
 
-  String _normalizeCategoryOption(String raw) {
-    final direct = CategoryModel.defaultCategories.any(
-      (c) => c.categoryId == raw,
-    );
-    if (direct) return raw;
-
+  String _resolveCategoryOption(String raw) {
     final lower = raw.trim().toLowerCase();
-    for (final cat in CategoryModel.defaultCategories) {
-      if (cat.slug.toLowerCase() == lower ||
-          cat.name.toLowerCase() == lower ||
-          CategoryResolver.displayName(raw).toLowerCase() ==
-              cat.name.toLowerCase()) {
-        return cat.categoryId;
+    for (final category in _categories) {
+      if (category.categoryId == raw ||
+          category.slug.toLowerCase() == lower ||
+          category.name.toLowerCase() == lower) {
+        return category.categoryId;
       }
     }
-    return CategoryModel.defaultCategories.first.categoryId;
+    return _selectedCategory;
   }
 
   @override
@@ -140,6 +150,7 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
     _titleController.dispose();
     _descriptionController.dispose();
     _budgetController.dispose();
+    _locationController.dispose();
     _authController.dispose();
     _reqController.dispose();
     super.dispose();
@@ -185,7 +196,6 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
       if (diag != null && mounted) {
         final catId = diag['category_id'] as String?;
         final title = diag['suggested_title'] as String?;
-        final budget = diag['budget_estimate'];
         final diagSkills =
             (diag['skills'] as List?)
                 ?.map((e) => e.toString().trim())
@@ -203,15 +213,10 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
           _lastAiAnalysis = diag;
           _candidateSkills = diagSkills;
           if (catId != null && catId.trim().isNotEmpty) {
-            _selectedCategory = _normalizeCategoryOption(catId);
+            _selectedCategory = _resolveCategoryOption(catId);
           }
           if (title != null && title.isNotEmpty) {
             _titleController.text = title;
-          }
-          if (budget != null) {
-            _budgetController.text = (budget is num)
-                ? budget.toStringAsFixed(0)
-                : budget.toString();
           }
         });
 
@@ -250,6 +255,19 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
     if (!_formKey.currentState!.validate()) return;
     if (_isSubmitting) return;
 
+    if (!_categories.any(
+      (category) => category.categoryId == _selectedCategory,
+    )) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'No active service category is available. Please try again later.',
+          ),
+        ),
+      );
+      return;
+    }
+
     final user = _authController.user;
     if (user == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -277,11 +295,9 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
     setState(() => _isSubmitting = true);
 
     try {
-      final budget =
-          double.tryParse(_budgetController.text.trim()) ??
-          _representativeBudgetForRange(_selectedBudgetRange);
+      final budget = double.tryParse(_budgetController.text.trim()) ?? 0;
       if (budget <= 0) {
-        throw StateError('Choose a valid budget range before posting.');
+        throw StateError('Enter the actual budget for this request.');
       }
       final normalizedType = CategoryResolver.normalizeRequirementType(
         _requirementType,
@@ -293,7 +309,7 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
         title: _titleController.text.trim(),
         description: _descriptionController.text.trim(),
         categoryId: _selectedCategory,
-        location: _selectedLocation,
+        location: _locationController.text.trim(),
         budget: budget,
         isComplex: _requirementType == 'Team Project',
         urgency: _selectedUrgency,
@@ -333,7 +349,7 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
         requirementId: resultId,
         title: _titleController.text.trim(),
         budget: budget,
-        selectedLocation: _selectedLocation,
+        selectedLocation: _locationController.text.trim(),
         requirementType: normalizedType,
         categoryId: _selectedCategory,
         requiredSkills: _candidateSkills,
@@ -355,7 +371,10 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
     final tokens = context.skavia;
-    final safeSelectedCategory = _normalizeCategoryOption(_selectedCategory);
+    final safeSelectedCategory =
+        _categories.any((category) => category.categoryId == _selectedCategory)
+        ? _selectedCategory
+        : null;
 
     return Scaffold(
       backgroundColor: colorScheme.surface,
@@ -402,6 +421,8 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
 
                       // Trade Category Picker
                       PostRequirementCategoryPicker(
+                        categories: _categories,
+                        isLoading: _loadingCategories,
                         selectedCategory: safeSelectedCategory,
                         onCategoryChanged: (val) {
                           setState(() => _selectedCategory = val);
@@ -455,21 +476,8 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
 
                       // Budget & Location Selector Section
                       PostRequirementLocationBudgetPicker(
-                        selectedBudgetRange: _selectedBudgetRange,
-                        budgetRangeOptions: _budgetRangeOptions,
-                        onBudgetRangeChanged: (val) {
-                          setState(() {
-                            _selectedBudgetRange = val;
-                            _budgetController.text =
-                                _representativeBudgetForRange(val)
-                                    .toStringAsFixed(0);
-                          });
-                        },
-                        selectedLocation: _selectedLocation,
-                        dhakaZones: _dhakaZones,
-                        onLocationChanged: (val) {
-                          setState(() => _selectedLocation = val);
-                        },
+                        budgetController: _budgetController,
+                        locationController: _locationController,
                       ),
 
                       const SizedBox(height: 16),

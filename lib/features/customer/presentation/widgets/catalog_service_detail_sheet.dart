@@ -106,7 +106,13 @@ class CatalogServiceDetailSheet extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          isBn ? 'প্রারম্ভিক মূল্য' : 'Base Service Rate',
+                          service.isPricePublic
+                              ? (isBn
+                                    ? 'প্রকাশিত বেস মূল্য'
+                                    : 'Published Base Price')
+                              : (isBn
+                                    ? 'মূল্য কোট অনুযায়ী'
+                                    : 'Price quote required'),
                           style: theme.textTheme.labelMedium?.copyWith(
                             color: tokens.secondaryText,
                           ),
@@ -114,8 +120,8 @@ class CatalogServiceDetailSheet extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           isBn
-                              ? 'SKAVIA ওটিপি সুরক্ষিত বুকিং'
-                              : 'OTP-verified booking protection',
+                              ? 'চূড়ান্ত মূল্য ও কাজের পরিধি রিকোয়েস্টে নিশ্চিত হবে'
+                              : 'Final scope and quote are confirmed for each request',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: tokens.mutedText,
                           ),
@@ -139,22 +145,15 @@ class CatalogServiceDetailSheet extends StatelessWidget {
             ),
             const SizedBox(height: 20),
             AppButton(
-              text: isBn
-                  ? 'বুকিং ও শিডিউল নিশ্চিত করুন'
-                  : 'Continue to Booking',
+              text: isBn ? 'এই সার্ভিস রিকোয়েস্ট করুন' : 'Request this service',
               onPressed: () {
                 Navigator.pop(context);
                 Navigator.of(context).pushNamed(
-                  AppRoutes.bookingConfirmation,
+                  AppRoutes.postRequirement,
                   arguments: {
-                    'workerProfileId': '',
-                    'workerName': isBn
-                        ? 'যাচাইকৃত কর্মী নির্ধারিত হবে'
-                        : 'Assigned After Matching',
-                    'tradeTitle': service.name,
-                    'hourlyRate': service.basePrice,
-                    'jobTitle': service.name,
-                    'location': 'Dhaka, Bangladesh',
+                    'categoryId': service.categoryId,
+                    'initialTitle': service.name,
+                    'initialDescription': service.description,
                   },
                 );
               },

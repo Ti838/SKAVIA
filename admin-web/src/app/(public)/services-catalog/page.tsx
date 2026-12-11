@@ -5,9 +5,9 @@ import { getPublicLiveSnapshot } from '@/server/public/public-live-snapshot';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Services Directory — Transparent Trade Solutions & Pricing | SKAVIA',
+  title: 'Published Services | SKAVIA',
   description:
-    'Browse the current SKAVIA service catalog and review available service descriptions, prices, and booking details.',
+    'Browse current SKAVIA service listings. Prices are shown only when approved for public display.',
 };
 
 export default async function ServicesCatalogPage() {

@@ -7,7 +7,7 @@ export async function GET() {
   const snapshot = await getPublicLiveSnapshot();
   return NextResponse.json(snapshot, {
     headers: {
-      'Cache-Control': 's-maxage=60, stale-while-revalidate=300',
+      'Cache-Control': 'no-store',
     },
   });
 }

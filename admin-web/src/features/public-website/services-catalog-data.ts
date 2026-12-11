@@ -10,6 +10,7 @@ export interface PublicServiceDetail {
   priceRangeEn: string;
   priceRangeBn: string;
   basePriceBdt: number;
+  isPricePublic: boolean;
   slaEn: string;
   slaBn: string;
   summaryEn: string;
@@ -48,6 +49,7 @@ export interface DbServiceRow {
   name: string;
   description?: string | null;
   base_price?: number | string | null;
+  is_price_public?: boolean | null;
 }
 
 export function slugifyServiceName(name: string): string {
@@ -78,18 +80,17 @@ export function mapDbCatalogToPublicServices(
     if (!branchCode) return [];
     const branchNameEn = branch.name;
     const categoryNameEn = category.name;
-    const numericPrice = Number(svc.base_price ?? 0);
+    const isPricePublic = svc.is_price_public === true;
+    const numericPrice = isPricePublic ? Number(svc.base_price ?? 0) : 0;
     const basePriceBdt = Number.isFinite(numericPrice) && numericPrice > 0 ? numericPrice : 0;
     const formattedPrice = basePriceBdt > 0
       ? `৳ ${basePriceBdt.toLocaleString('en-US')}`
-      : 'Custom Quote';
+      : 'Quote required';
 
-    const priceRangeEn = basePriceBdt > 0 ? `From ${formattedPrice}` : 'Custom Quote';
-    const priceRangeBn = basePriceBdt > 0 ? `${formattedPrice} থেকে` : 'কাস্টম কোট';
-    const summaryEn =
-      svc.description?.trim() ||
-      category?.description?.trim() ||
-      `${svc.name} is listed in the SKAVIA service catalog. Confirm the booking scope and final terms before work begins.`;
+    const priceRangeEn = formattedPrice;
+    const priceRangeBn = basePriceBdt > 0 ? formattedPrice : 'কোট প্রয়োজন';
+    const summaryEn = svc.description?.trim();
+    if (!summaryEn || summaryEn.length < 20) return [];
 
     return [{
       slug: slugifyServiceName(svc.name) || svc.service_id,
@@ -103,66 +104,17 @@ export function mapDbCatalogToPublicServices(
       priceRangeEn,
       priceRangeBn,
       basePriceBdt,
+      isPricePublic: isPricePublic && basePriceBdt > 0,
       slaEn: 'Confirm availability',
       slaBn: 'প্রাপ্যতা নিশ্চিত করুন',
       summaryEn,
       summaryBn: summaryEn,
-      featuresEn: [
-        'Service request and assignment status where supported',
-        'Arrival or completion confirmation flow where supported',
-        'Payment and refund status recorded according to the selected method',
-      ],
-      featuresBn: [
-        'সমর্থিত ক্ষেত্রে সার্ভিস রিকোয়েস্ট ও অ্যাসাইনমেন্ট স্ট্যাটাস',
-        'সমর্থিত ক্ষেত্রে আগমন বা কাজ সম্পন্নের কনফার্মেশন',
-        'নির্বাচিত পদ্ধতি অনুযায়ী পেমেন্ট ও রিফান্ড স্ট্যাটাস',
-      ],
-      toolsEn: [
-        'Booking status records',
-        'Arrival/completion confirmation where supported',
-        'Payment receipt where issued',
-      ],
-      toolsBn: [
-        'বুকিং স্ট্যাটাস রেকর্ড',
-        'সমর্থিত ক্ষেত্রে আগমন/সমাপ্তির কনফার্মেশন',
-        'ইস্যু হলে পেমেন্ট রসিদ',
-      ],
-      processStepsEn: [
-        {
-          title: 'Submit Request in SKAVIA App',
-          desc: 'Describe the service need and review the catalog information and available price.',
-        },
-        {
-          title: 'Specialist assignment',
-          desc: 'Assignment depends on service availability and the recorded booking status.',
-        },
-        {
-          title: '4-Digit Arrival Handshake OTP',
-          desc: 'Use the in-app confirmation flow when it is provided for the booking.',
-        },
-        {
-          title: 'Completion & payment record',
-          desc: 'Review the completion and payment status shown for the booking. Tax documents are issued only when applicable.',
-        },
-      ],
-      processStepsBn: [
-        {
-          title: 'SKAVIA অ্যাপে রিকোয়েস্ট দিন',
-          desc: 'সমস্যার বিবরণ লিখুন অথবা SKAVIA AI দিয়ে প্রয়োজনীয়তা যাচাই করুন।',
-        },
-        {
-          title: 'কর্মী অ্যাসাইনমেন্ট',
-          desc: 'সার্ভিসের প্রাপ্যতা ও বুকিং স্ট্যাটাস অনুযায়ী অ্যাসাইনমেন্ট হবে।',
-        },
-        {
-          title: '৪-সংখ্যার আগমন ওটিপি',
-          desc: 'বুকিংয়ে অ্যাপের কনফার্মেশন থাকলে সেটি ব্যবহার করুন।',
-        },
-        {
-          title: 'কাজ সম্পন্ন ও পেমেন্ট রেকর্ড',
-          desc: 'বুকিংয়ে দেখানো কাজের সমাপ্তি ও পেমেন্ট স্ট্যাটাস দেখুন। প্রযোজ্য হলে করের নথি দেওয়া হয়।',
-        },
-      ],
+      featuresEn: [],
+      featuresBn: [],
+      toolsEn: [],
+      toolsBn: [],
+      processStepsEn: [],
+      processStepsBn: [],
       serviceNotesEn:
         'This catalog describes available service information. Confirm the final scope, availability, price, payment and applicable terms before accepting a booking.',
       serviceNotesBn:

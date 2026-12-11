@@ -16,7 +16,7 @@ abstract class DatabaseTables {
 
   // Taxonomy & Catalog
   static const String categories = 'categories';
-  static const String services = 'services';
+  static const String services = 'published_services';
   static const String skills = 'skills';
 
   // Worker Profile, Skills & Verification

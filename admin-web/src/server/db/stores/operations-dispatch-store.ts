@@ -518,7 +518,7 @@ export class SupabaseOperationsDispatchStore {
         .order('name'),
       this.db
         .from('services')
-        .select('service_id, category_id, name, description, base_price')
+        .select('service_id, category_id, name, description, base_price, is_published, is_price_public')
         .order('name'),
       this.db.from('skills').select('skill_id, category_id, service_id, name').order('name'),
     ]);
@@ -542,6 +542,8 @@ export class SupabaseOperationsDispatchStore {
         name: s.name,
         description: s.description ?? null,
         base_price: Number(s.base_price ?? 0),
+        is_published: Boolean(s.is_published),
+        is_price_public: Boolean(s.is_price_public),
       })),
       skills: (sks.data ?? []).map((k) => ({
         skill_id: k.skill_id,
@@ -591,16 +593,26 @@ export class SupabaseOperationsDispatchStore {
           name: input.name,
           description: input.description ?? null,
           base_price: input.basePrice ?? 0,
+          is_published: Boolean(input.isPublished),
+          is_price_public: Boolean(input.isPricePublic),
         });
         if (error) throw new Error(error.message);
       } else if (action === 'update' && input.id) {
+        const changes: Record<string, unknown> = {
+          name: input.name,
+          description: input.description,
+        };
+        if (input.basePrice !== undefined) changes.base_price = input.basePrice;
+        if (input.isPricePublic !== undefined) changes.is_price_public = input.isPricePublic;
         const { error } = await this.db
           .from('services')
-          .update({
-            name: input.name,
-            description: input.description,
-            base_price: input.basePrice,
-          })
+          .update(changes)
+          .eq('service_id', input.id);
+        if (error) throw new Error(error.message);
+      } else if (action === 'toggle' && input.id) {
+        const { error } = await this.db
+          .from('services')
+          .update({ is_published: Boolean(input.isPublished) })
           .eq('service_id', input.id);
         if (error) throw new Error(error.message);
       }

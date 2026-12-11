@@ -132,6 +132,8 @@ abstract class AppRouter {
           settings,
           (_) => PostRequirementScreen(
             preselectedCategory: args?['categoryId'] as String?,
+            initialTitle: args?['initialTitle'] as String?,
+            initialDescription: args?['initialDescription'] as String?,
             existingRequirement:
                 args?['existingRequirement'] as RequirementEntity?,
           ),
@@ -375,7 +377,8 @@ abstract class AppRouter {
                 AppRoutes.invoice,
                 arguments: {
                   'invoiceNumber':
-                      args?['invoiceNumber'] as String? ?? 'AWAITING-SETTLEMENT',
+                      args?['invoiceNumber'] as String? ??
+                      'AWAITING-SETTLEMENT',
                   'serviceTitle': jobTitle,
                   'clientName': args?['clientName'] as String? ?? 'Client',
                   'clientPhone': args?['clientPhone'] as String? ?? '',
@@ -427,8 +430,9 @@ abstract class AppRouter {
 
       case AppRoutes.editDetailedProfile:
         final arg = settings.arguments;
-        final controller =
-            arg is ProfileController ? arg : ProfileController.shared;
+        final controller = arg is ProfileController
+            ? arg
+            : ProfileController.shared;
         return _page(
           settings,
           (_) => EditDetailedProfileScreen(controller: controller),
@@ -436,8 +440,9 @@ abstract class AppRouter {
 
       case AppRoutes.savedAddresses:
         final arg = settings.arguments;
-        final controller =
-            arg is ProfileController ? arg : ProfileController.shared;
+        final controller = arg is ProfileController
+            ? arg
+            : ProfileController.shared;
         return _page(
           settings,
           (_) => SavedAddressesScreen(controller: controller),
@@ -445,8 +450,9 @@ abstract class AppRouter {
 
       case AppRoutes.notificationPreferences:
         final arg = settings.arguments;
-        final controller =
-            arg is ProfileController ? arg : ProfileController.shared;
+        final controller = arg is ProfileController
+            ? arg
+            : ProfileController.shared;
         return _page(
           settings,
           (_) => NotificationPreferencesScreen(controller: controller),
@@ -454,8 +460,9 @@ abstract class AppRouter {
 
       case AppRoutes.privacySecurity:
         final arg = settings.arguments;
-        final controller =
-            arg is ProfileController ? arg : ProfileController.shared;
+        final controller = arg is ProfileController
+            ? arg
+            : ProfileController.shared;
         return _page(
           settings,
           (_) => PrivacySecurityScreen(controller: controller),
@@ -463,8 +470,9 @@ abstract class AppRouter {
 
       case AppRoutes.nidVerification:
         final arg = settings.arguments;
-        final controller =
-            arg is ProfileController ? arg : ProfileController.shared;
+        final controller = arg is ProfileController
+            ? arg
+            : ProfileController.shared;
         return _page(
           settings,
           (_) => NidVerificationScreen(controller: controller),

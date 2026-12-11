@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../app/config/app_config.dart';
+import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/utils/formatters.dart';
@@ -100,7 +101,8 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
 
   // Option A pricing: agreed quote has 0% client surcharge;
   // 15% platform commission is included and deducted from specialist payout.
-  double get _basePrice => widget.hourlyRate > 0 ? widget.hourlyRate : 1500.0;
+  double get _basePrice => widget.hourlyRate > 0 ? widget.hourlyRate : 0.0;
+  bool get _hasAgreedPrice => _basePrice > 0;
   double get _platformFee => _basePrice * AppConfig.skaviaPlatformFeePercent;
   double get _workerShare => _basePrice - _platformFee;
   double get _totalPrice => _basePrice;
@@ -115,6 +117,13 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
 
   Future<void> _submitBooking() async {
     if (_isSubmitting) return;
+    if (!_hasAgreedPrice) {
+      UiFeedbackHelper.showError(
+        context,
+        'A real quote must be agreed before confirming a booking or payment.',
+      );
+      return;
+    }
     final user = _safeCurrentUser();
     if (user == null) {
       UiFeedbackHelper.showError(
@@ -262,10 +271,9 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
     final displayServiceTitle = widget.jobTitle.isNotEmpty
         ? widget.jobTitle
         : (isBn ? 'যাচাইকৃত কারিগরি সেবা' : 'Certified Trade Service');
-    final displayAmount = Formatters.formatCurrency(
-      _totalPrice,
-      useBnDigits: isBn,
-    );
+    final displayAmount = _hasAgreedPrice
+        ? Formatters.formatCurrency(_totalPrice, useBnDigits: isBn)
+        : (isBn ? 'কোট প্রয়োজন' : 'Quote required');
 
     return Scaffold(
       backgroundColor: tokens.sheetBg,
@@ -300,39 +308,77 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Payment Details Section
-              BookingPaymentDetailsCard(
-                serviceTitle: displayServiceTitle,
-                displayAmount: displayAmount,
-                baseAmount: _workerShare,
-                platformFee: _platformFee,
-                totalAmount: _totalPrice,
-              ),
-              const SizedBox(height: 24),
-
-              // Payment Method Section
-              BookingPaymentMethodList(
-                paymentOptions: _paymentOptions,
-                selectedPaymentMethod: _selectedPaymentMethod,
-                onMethodSelected: (id) =>
-                    setState(() => _selectedPaymentMethod = id),
-              ),
-              const SizedBox(height: 12),
-
-              // Service Address & Notes Section
-              BookingAddressNotesCard(
-                addressController: _addressController,
-                notesController: _notesController,
-              ),
-              const SizedBox(height: 28),
-
-              // Pay Now Action Button
-              BookingActionButton(
-                isSubmitting: _isSubmitting,
-                selectedPaymentMethod: _selectedPaymentMethod,
-                displayAmount: displayAmount,
-                onPressed: _submitBooking,
-              ),
+              if (!_hasAgreedPrice) ...[
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: tokens.subtleCardBg,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: tokens.border),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        isBn
+                            ? 'চূড়ান্ত মূল্য এখনো নিশ্চিত হয়নি'
+                            : 'The final price is not confirmed yet',
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        isBn
+                            ? 'কোনো অনুমানভিত্তিক মূল্য দেখানো বা চার্জ করা হবে না। কাজের বিবরণ ও আপনার প্রকৃত বাজেট দিয়ে রিকোয়েস্ট পাঠান, তারপর কোট নিশ্চিত করুন।'
+                            : 'No estimated price will be shown or charged. Submit the work details and your actual budget, then confirm a quote before booking.',
+                        style: Theme.of(context).textTheme.bodyMedium
+                            ?.copyWith(color: tokens.secondaryText),
+                      ),
+                      const SizedBox(height: 16),
+                      FilledButton.icon(
+                        onPressed: () => Navigator.of(context).pushNamed(
+                          AppRoutes.postRequirement,
+                          arguments: {'initialTitle': displayServiceTitle},
+                        ),
+                        icon: const Icon(Icons.request_quote_outlined),
+                        label: Text(
+                          isBn
+                              ? 'কোটের জন্য রিকোয়েস্ট করুন'
+                              : 'Request a quote',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ] else ...[
+                BookingPaymentDetailsCard(
+                  serviceTitle: displayServiceTitle,
+                  displayAmount: displayAmount,
+                  baseAmount: _workerShare,
+                  platformFee: _platformFee,
+                  totalAmount: _totalPrice,
+                ),
+                const SizedBox(height: 24),
+                BookingPaymentMethodList(
+                  paymentOptions: _paymentOptions,
+                  selectedPaymentMethod: _selectedPaymentMethod,
+                  onMethodSelected: (id) =>
+                      setState(() => _selectedPaymentMethod = id),
+                ),
+                const SizedBox(height: 12),
+                BookingAddressNotesCard(
+                  addressController: _addressController,
+                  notesController: _notesController,
+                ),
+                const SizedBox(height: 28),
+                BookingActionButton(
+                  isSubmitting: _isSubmitting,
+                  selectedPaymentMethod: _selectedPaymentMethod,
+                  displayAmount: displayAmount,
+                  onPressed: _submitBooking,
+                ),
+              ],
             ],
           ),
         ),

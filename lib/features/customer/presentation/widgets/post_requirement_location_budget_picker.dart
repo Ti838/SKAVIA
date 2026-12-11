@@ -1,24 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
 
 class PostRequirementLocationBudgetPicker extends StatelessWidget {
-  final String selectedBudgetRange;
-  final List<String> budgetRangeOptions;
-  final ValueChanged<String> onBudgetRangeChanged;
-  final String selectedLocation;
-  final List<String> dhakaZones;
-  final ValueChanged<String> onLocationChanged;
+  final TextEditingController budgetController;
+  final TextEditingController locationController;
 
   const PostRequirementLocationBudgetPicker({
     super.key,
-    required this.selectedBudgetRange,
-    required this.budgetRangeOptions,
-    required this.onBudgetRangeChanged,
-    required this.selectedLocation,
-    required this.dhakaZones,
-    required this.onLocationChanged,
+    required this.budgetController,
+    required this.locationController,
   });
 
   @override
@@ -26,61 +19,28 @@ class PostRequirementLocationBudgetPicker extends StatelessWidget {
     final colorScheme = context.colorScheme;
     final tokens = context.skavia;
 
+    InputDecoration decoration(String label, String hint, IconData icon) =>
+        InputDecoration(
+          labelText: label,
+          hintText: hint,
+          prefixIcon: Icon(icon),
+          filled: true,
+          fillColor: tokens.subtleCardBg,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide(color: tokens.border),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide(color: tokens.border),
+          ),
+        );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Budget Range
         Text(
-          'Budget Range',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-            color: colorScheme.onSurface,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: BoxDecoration(
-            color: tokens.subtleCardBg,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: tokens.border),
-          ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-              value: budgetRangeOptions.contains(selectedBudgetRange)
-                  ? selectedBudgetRange
-                  : budgetRangeOptions.first,
-              isExpanded: true,
-              dropdownColor: tokens.cardBg,
-              icon: Icon(
-                Icons.arrow_drop_down_rounded,
-                color: colorScheme.onSurfaceVariant,
-              ),
-              items: budgetRangeOptions.map((opt) {
-                return DropdownMenuItem<String>(
-                  value: opt,
-                  child: Text(
-                    opt,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: colorScheme.onSurface,
-                    ),
-                  ),
-                );
-              }).toList(),
-              onChanged: (val) {
-                if (val != null) onBudgetRangeChanged(val);
-              },
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-
-        // Service Location in Dhaka
-        Text(
-          'Service Location',
+          'Your budget (BDT)',
           style: TextStyle(
             fontFamily: AppTypography.headingFont,
             fontSize: 14,
@@ -89,45 +49,53 @@ class PostRequirementLocationBudgetPicker extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: BoxDecoration(
-            color: tokens.subtleCardBg,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: tokens.border),
+        TextFormField(
+          controller: budgetController,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: [
+            FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+          ],
+          decoration: decoration(
+            'Budget amount',
+            'Enter the amount you can pay',
+            Icons.payments_outlined,
           ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-              value: dhakaZones.contains(selectedLocation)
-                  ? selectedLocation
-                  : dhakaZones.first,
-              isExpanded: true,
-              dropdownColor: tokens.cardBg,
-              icon: Icon(
-                Icons.location_on_outlined,
-                color: tokens.brandAccent,
-                size: 20,
-              ),
-              items: dhakaZones.map((loc) {
-                return DropdownMenuItem<String>(
-                  value: loc,
-                  child: Text(
-                    loc,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: AppTypography.bodyFont,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: colorScheme.onSurface,
-                    ),
-                  ),
-                );
-              }).toList(),
-              onChanged: (val) {
-                if (val != null) onLocationChanged(val);
-              },
-            ),
+          validator: (value) {
+            final amount = double.tryParse(value?.trim() ?? '');
+            if (amount == null || amount <= 0) {
+              return 'Enter your actual budget.';
+            }
+            return null;
+          },
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'This is the budget you enter for the request; it is not a SKAVIA service price or quote.',
+          style: TextStyle(fontSize: 12, color: tokens.secondaryText),
+        ),
+        const SizedBox(height: 18),
+        Text(
+          'Service location',
+          style: TextStyle(
+            fontFamily: AppTypography.headingFont,
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: colorScheme.onSurface,
           ),
+        ),
+        const SizedBox(height: 8),
+        TextFormField(
+          controller: locationController,
+          textCapitalization: TextCapitalization.words,
+          maxLength: 250,
+          decoration: decoration(
+            'Address or area',
+            'Enter the real service address or area',
+            Icons.location_on_outlined,
+          ),
+          validator: (value) => value == null || value.trim().isEmpty
+              ? 'Enter the service location.'
+              : null,
         ),
       ],
     );
