@@ -261,6 +261,8 @@ export interface ServiceTaxonomyDto {
     name: string;
     description: string | null;
     base_price: number;
+    is_published: boolean;
+    is_price_public: boolean;
   }>;
   skills: Array<{
     skill_id: string;

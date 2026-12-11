@@ -115,24 +115,26 @@ class JobRequirementItem {
       category: map['category']?.toString() ?? 'General',
       categoryId: map['category_id']?.toString() ?? '',
       description: cleanDesc,
-      location: map['location']?.toString() ?? 'Dhaka',
-      budgetMin: (map['budget_min'] as num?)?.toDouble() ??
+      location: map['location']?.toString() ?? '',
+      budgetMin:
+          (map['budget_min'] as num?)?.toDouble() ??
           (map['budget'] as num?)?.toDouble() ??
-          500.0,
-      budgetMax: (map['budget_max'] as num?)?.toDouble() ??
+          0.0,
+      budgetMax:
+          (map['budget_max'] as num?)?.toDouble() ??
           (map['budget'] as num?)?.toDouble() ??
-          1500.0,
-      urgency: map['urgency']?.toString() ?? 'Standard',
-      timeAgo: map['created_at'] != null ? 'Recently' : 'Just now',
+          0.0,
+      urgency: map['urgency']?.toString() ?? 'Not specified',
+      timeAgo: map['created_at'] != null ? 'Recently' : 'Time unavailable',
       clientName: map['client_name']?.toString() ?? 'SKAVIA Member',
-      isVerifiedClient: map['is_verified'] as bool? ?? true,
+      isVerifiedClient: map['is_verified'] as bool? ?? false,
       likesCount: (map['likes_count'] as num?)?.toInt() ?? 0,
       isLikedByMe: map['is_liked'] as bool? ?? false,
       commentsCount: (map['comments_count'] as num?)?.toInt() ?? 0,
       isSavedByMe: map['is_saved'] as bool? ?? false,
       authorRole: map['author_role']?.toString() ?? 'Client',
       postType: map['post_type']?.toString() ?? 'Job',
-      status: map['status']?.toString() ?? 'Open',
+      status: map['status']?.toString() ?? 'Status unavailable',
       skills: (map['skills'] as List?)?.map((e) => e.toString()).toList() ?? [],
       submittedBy: map['submitted_by']?.toString(),
       mediaUrl: parsedMediaUrl,

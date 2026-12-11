@@ -428,8 +428,11 @@ export const ServiceManageSchema = z.object({
   name: z.string().trim().min(2).max(150).optional(),
   slug: z.string().trim().min(2).max(100).optional(),
   iconName: z.string().trim().min(1).max(50).optional(),
-  description: z.string().max(500).optional(),
+  description: z.string().max(2000).optional(),
   basePrice: z.number().nonnegative().optional(),
+  isPublished: z.boolean().optional(),
+  isPricePublic: z.boolean().optional(),
+  publicationConfirmed: z.boolean().optional(),
   isActive: z.boolean().optional(),
 });
 

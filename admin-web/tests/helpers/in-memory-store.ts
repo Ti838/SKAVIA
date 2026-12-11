@@ -574,6 +574,8 @@ export class InMemoryAdminRepository implements AdminRepository {
           name: 'Chiller Annual Maintenance',
           description: null,
           base_price: 15000,
+          is_published: false,
+          is_price_public: false,
         },
       ],
       skills: [
@@ -1278,9 +1280,22 @@ export class InMemoryAdminRepository implements AdminRepository {
         service_id: randomUUID(),
         category_id: String(input.categoryId),
         name: String(input.name),
-        description: null,
+        description: typeof input.description === 'string' ? input.description : null,
         base_price: Number(input.basePrice ?? 0),
+        is_published: Boolean(input.isPublished),
+        is_price_public: Boolean(input.isPricePublic),
       });
+    } else if (input.type === 'service' && input.action === 'update' && input.id) {
+      const service = this.taxonomy.services.find((item) => item.service_id === String(input.id));
+      if (service) {
+        if (typeof input.name === 'string') service.name = input.name;
+        if (typeof input.description === 'string') service.description = input.description;
+        if (typeof input.basePrice === 'number') service.base_price = input.basePrice;
+        if (typeof input.isPricePublic === 'boolean') service.is_price_public = input.isPricePublic;
+      }
+    } else if (input.type === 'service' && input.action === 'toggle' && input.id) {
+      const service = this.taxonomy.services.find((item) => item.service_id === String(input.id));
+      if (service) service.is_published = Boolean(input.isPublished);
     } else if (input.type === 'skill' && input.action === 'create') {
       this.taxonomy.skills.push({
         skill_id: randomUUID(),

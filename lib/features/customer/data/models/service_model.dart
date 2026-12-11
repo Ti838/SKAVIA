@@ -6,6 +6,7 @@ class ServiceModel {
   final String name;
   final String description;
   final double basePrice;
+  final bool isPricePublic;
   final String estimatedDuration;
   final double ratingAverage;
   final int totalBookings;
@@ -17,6 +18,7 @@ class ServiceModel {
     required this.name,
     this.description = '',
     required this.basePrice,
+    this.isPricePublic = false,
     this.estimatedDuration = '',
     this.ratingAverage = 0.0,
     this.totalBookings = 0,
@@ -29,7 +31,12 @@ class ServiceModel {
       categoryId: json['category_id']?.toString() ?? '',
       name: json['name'] as String? ?? 'General Service',
       description: json['description'] as String? ?? '',
-      basePrice: (json['base_price'] as num?)?.toDouble() ?? 0.0,
+      basePrice: json['is_price_public'] == true
+          ? (json['base_price'] as num?)?.toDouble() ?? 0.0
+          : 0.0,
+      isPricePublic:
+          json['is_price_public'] == true &&
+          ((json['base_price'] as num?)?.toDouble() ?? 0) > 0,
       estimatedDuration: (json['duration_est'] as String?)?.trim() ?? '',
       ratingAverage: (json['rating_avg'] as num?)?.toDouble() ?? 0.0,
       totalBookings: (json['total_bookings'] as num?)?.toInt() ?? 0,
@@ -44,6 +51,7 @@ class ServiceModel {
       'name': name,
       'description': description,
       'base_price': basePrice,
+      'is_price_public': isPricePublic,
       'duration_est': estimatedDuration,
       'rating_avg': ratingAverage,
       'total_bookings': totalBookings,

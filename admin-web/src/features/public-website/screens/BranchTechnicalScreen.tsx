@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import {
   ArrowRight,
-  CheckCircle2,
   Clock,
   Cpu,
   Smartphone,
@@ -172,14 +171,6 @@ export function BranchTechnicalScreen({
                           {service.summaryEn}
                         </p>
 
-                        <ul className="space-y-1.5 text-xs">
-                          {service.featuresEn.slice(0, 3).map((f, i) => (
-                            <li key={i} className={`flex items-start gap-2 ${t.textSecondary}`}>
-                              <CheckCircle2 className="h-3.5 w-3.5 text-blue-500 shrink-0 mt-0.5" />
-                              <span>{f}</span>
-                            </li>
-                          ))}
-                        </ul>
                       </div>
 
                       <div className="pt-4 border-t flex items-center justify-between" style={{ borderColor: 'var(--border-subtle)' }}>

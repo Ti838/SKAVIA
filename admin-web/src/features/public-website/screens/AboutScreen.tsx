@@ -37,7 +37,7 @@ export function AboutScreen({ liveBranches = [] }: { liveBranches?: DbBranchRow[
               </h1>
 
               <p className="mt-4 text-base sm:text-lg leading-relaxed max-w-2xl mx-auto text-neutral-600 dark:text-neutral-400">
-                SKAVIA is not an unvetted gig marketplace or broker directory. We are Bangladesh&apos;s single accountable service enterprise, executing complex trade solutions through 8 internal specialization branches.
+                SKAVIA provides a platform for publishing service listings and submitting service requirements. Listings and availability depend on the current catalog and operating coverage.
               </p>
 
               <div className="pt-2 flex flex-wrap items-center justify-center gap-4">

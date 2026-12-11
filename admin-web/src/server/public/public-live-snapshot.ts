@@ -98,7 +98,8 @@ export async function getPublicLiveSnapshot(): Promise<PublicLiveSnapshot> {
         .order('name', { ascending: true }),
       supabase
         .from('services')
-        .select('service_id, category_id, name, description, base_price')
+        .select('service_id, category_id, name, description, base_price, is_price_public')
+        .eq('is_published', true)
         .order('name', { ascending: true }),
       supabase
         .from('commission_rules')
