@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Data class representing a verified technician on the live radar map
+/// Public specialist profile shown at an approximate service-area location.
 class RadarTechnician {
   final String id;
   final String name;
@@ -15,6 +15,7 @@ class RadarTechnician {
   final double longitude;
   final String zone;
   final bool isVerified;
+  final bool distanceIsApproximate;
 
   const RadarTechnician({
     required this.id,
@@ -30,9 +31,9 @@ class RadarTechnician {
     required this.longitude,
     required this.zone,
     this.isVerified = false,
+    this.distanceIsApproximate = false,
   });
 
-  /// Verified technicians registry (Zero Hardcoded / Fake Data Enforcement).
-  /// Technicians are loaded dynamically from Supabase marketplace and live GPS pings.
+  /// No seeded specialist records. Public profiles come from Supabase.
   static const List<RadarTechnician> seedTechnicians = [];
 }

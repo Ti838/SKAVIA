@@ -49,6 +49,7 @@ class _LiveJobFeedScreenState extends State<LiveJobFeedScreen> {
   bool _isLoadingMore = false;
   bool _hasMore = false;
   bool _hasError = false;
+  String? _errorMessage;
 
   List<JobRequirementItem> _jobs = [];
 
@@ -92,6 +93,7 @@ class _LiveJobFeedScreenState extends State<LiveJobFeedScreen> {
     setState(() {
       _isLoading = true;
       _hasError = false;
+      _errorMessage = null;
     });
     try {
       final fetched = await _dataSource.fetchOpenRequirements(
@@ -106,11 +108,15 @@ class _LiveJobFeedScreenState extends State<LiveJobFeedScreen> {
           _isLoading = false;
         });
       }
-    } catch (_) {
+    } catch (error, stackTrace) {
+      debugPrint('[Live Feed] Load failed: $error\n$stackTrace');
       if (mounted) {
         setState(() {
           _isLoading = false;
           _hasError = true;
+          _errorMessage = context.isBengali
+              ? 'ফিডে পৌঁছানো যায়নি। সাইন-ইন বা ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।'
+              : 'The live feed is unavailable. Check your sign-in or connection and try again.';
         });
       }
     }
@@ -123,6 +129,7 @@ class _LiveJobFeedScreenState extends State<LiveJobFeedScreen> {
       final more = await _dataSource.fetchOpenRequirements(
         limit: _pageSize,
         offset: _jobs.length,
+        currentUserId: _safeCurrentUser()?.uid,
       );
       if (mounted) {
         setState(() {
@@ -310,7 +317,11 @@ class _LiveJobFeedScreenState extends State<LiveJobFeedScreen> {
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          l10n.feedActivePostsCount(filtered.length),
+                          _hasError
+                              ? (isBn
+                                    ? 'ফিড পাওয়া যাচ্ছে না'
+                                    : 'Feed unavailable')
+                              : l10n.feedActivePostsCount(filtered.length),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.labelMedium?.copyWith(
@@ -347,7 +358,7 @@ class _LiveJobFeedScreenState extends State<LiveJobFeedScreen> {
                     child: ErrorView(
                       scrollable: false,
                       title: l10n.feedErrorTitle,
-                      message: l10n.commonConnectionError,
+                      message: _errorMessage ?? l10n.commonConnectionError,
                       retryText: l10n.commonRetry,
                       onRetry: _fetchLiveRequirements,
                     ),

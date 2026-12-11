@@ -55,9 +55,7 @@ class RadarMapHeader extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      isBn
-                          ? 'লাইভ স্ট্রিট ম্যাপ ও রাডার'
-                          : 'Live Street Map & Radar',
+                      isBn ? 'সার্ভিস এরিয়া ম্যাপ' : 'Service Area Map',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -68,8 +66,8 @@ class RadarMapHeader extends StatelessWidget {
                     ),
                     Text(
                       isBn
-                          ? 'দেশব্যাপী যাচাইকৃত টেকনিশিয়ান • $locationZone'
-                          : 'Nationwide Verified Technicians • $locationZone',
+                          ? 'বিশেষজ্ঞের সার্ভিস এরিয়া • $locationZone'
+                          : 'Specialist service areas • $locationZone',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(

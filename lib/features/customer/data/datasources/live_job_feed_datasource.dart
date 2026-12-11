@@ -5,6 +5,7 @@ import '../../../../core/utils/category_resolver.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/utils/uuid_util.dart';
+import '../../../authentication/data/datasources/auth_remote_datasource.dart';
 import '../../presentation/screens/live_job_feed_screen.dart';
 
 class LiveJobFeedDataSource {
@@ -77,14 +78,29 @@ class LiveJobFeedDataSource {
     String? currentUserId,
   }) async {
     final client = _supabase;
-    if (client == null) return const [];
+    if (client == null) {
+      throw StateError('The live feed service is not configured.');
+    }
+    if (currentUserId == null || currentUserId.isEmpty) {
+      throw StateError('Sign in to load the live service feed.');
+    }
+
+    // The feed's RLS policies require the Firebase custom `authenticated`
+    // claim. On a cold launch, wait until the account-to-Postgres bridge has
+    // restored that claim instead of racing the first request as `anon`.
+    final claimsReady = await AuthRemoteDataSource().ensureSessionClaimsReady();
+    if (!claimsReady) {
+      throw StateError(
+        'Your secure sign-in is still syncing. Please retry in a moment.',
+      );
+    }
 
     final res = await client
         .from('requirements')
         .select(
           'requirement_id, title, description, location, budget, status, created_at, '
           'category_id, requirement_type, urgency, submitted_by, '
-          'categories(name, slug), users(full_name)',
+          'categories(name, slug), users!submitted_by(full_name)',
         )
         .eq('status', 'Open')
         .order('created_at', ascending: false)
@@ -113,7 +129,7 @@ class LiveJobFeedDataSource {
           final rid = lr['requirement_id']?.toString() ?? '';
           if (rid.isEmpty) continue;
           likeCounts[rid] = (likeCounts[rid] ?? 0) + 1;
-          if (currentUserId != null && lr['user_id']?.toString() == currentUserId) {
+          if (lr['user_id']?.toString() == currentUserId) {
             remoteLikedByMe.add(rid);
           }
         }
@@ -160,7 +176,9 @@ class LiveJobFeedDataSource {
           (catId.isNotEmpty ? CategoryResolver.displayName(catId) : 'General');
       final authorObj = row['users'] as Map<String, dynamic>?;
       final parsedAuthor = authorObj?['full_name']?.toString().trim() ?? '';
-      final clientName = parsedAuthor.isNotEmpty ? parsedAuthor : 'Client Member';
+      final clientName = parsedAuthor.isNotEmpty
+          ? parsedAuthor
+          : 'Client Member';
       final status = row['status']?.toString() ?? 'Open';
       final urgency = row['urgency']?.toString() ?? 'Medium';
       final reqType = (row['requirement_type']?.toString() ?? 'Simple')

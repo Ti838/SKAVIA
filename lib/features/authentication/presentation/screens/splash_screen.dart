@@ -75,8 +75,15 @@ class _SplashScreenState extends State<SplashScreen>
     bool isReturningUser = false;
 
     try {
-      // 2. Synchronous local auth check (already in memory from AppBootstrap)
-      final firebaseUser = FirebaseAuth.instance.currentUser;
+      // 2. Wait for Firebase's persisted-auth snapshot before treating a cold
+      // launch as signed out. `currentUser` can briefly be null while the SDK
+      // restores the device session from disk.
+      final firebaseAuth = FirebaseAuth.instance;
+      await firebaseAuth.authStateChanges().first.timeout(
+        const Duration(seconds: 8),
+        onTimeout: () => firebaseAuth.currentUser,
+      );
+      final firebaseUser = firebaseAuth.currentUser;
       final supabaseSession = Supabase.instance.client.auth.currentSession;
       final supabaseUser = Supabase.instance.client.auth.currentUser;
 
@@ -97,8 +104,9 @@ class _SplashScreenState extends State<SplashScreen>
           if (activeMode == null || activeMode.isEmpty) {
             try {
               final prefs = await SharedPreferences.getInstance();
-              activeMode =
-                  prefs.getString('${AppConstants.userModeStorageKey}_$uid');
+              activeMode = prefs.getString(
+                '${AppConstants.userModeStorageKey}_$uid',
+              );
             } catch (_) {}
           }
 

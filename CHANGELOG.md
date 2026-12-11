@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.10] - 2026-12-11
+
+### Fixed
+- Restore the persisted Firebase account before routing on cold launch, and synchronize Firebase authorization claims before the first Supabase RLS feed request.
+- Stop treating missing Supabase configuration as an empty Feed; show an actionable sign-in/connection error instead.
+- Use OpenStreetMap tiles when no registered CARTO basemap key is configured, with visible attribution and an app-identifying User-Agent.
+- Describe worker map pins and distances as approximate service-area information, and remove unsupported nationwide, online-presence, OTP-security, and escrow guarantees from onboarding.
+- Align app version fallbacks and release metadata with Android build `1.0.10+2010`.
+
 ## [1.2.0] - 2026-12-04
 
 ### Added

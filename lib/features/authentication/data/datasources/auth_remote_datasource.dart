@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:firebase_auth/firebase_auth.dart' as fb;
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -166,19 +167,21 @@ class AuthRemoteDataSource {
 
   /// Ensures an already-signed-in Firebase session carries `role: "authenticated"`
   /// before PostgREST queries run on cold start.
-  Future<void> ensureSessionClaimsReady() async {
+  Future<bool> ensureSessionClaimsReady() async {
     final user = _firebaseAuth?.currentUser;
-    if (user == null) return;
+    if (user == null) return false;
     try {
       final currentToken = await user.getIdToken();
-      if (jwtHasAuthenticatedRole(currentToken)) return;
+      if (jwtHasAuthenticatedRole(currentToken)) return true;
       await _callFirebaseAuthSync(
         user: user,
         idToken: currentToken,
         syncProfile: true,
       );
+      return jwtHasAuthenticatedRole(await user.getIdToken());
     } catch (e) {
       debugPrint('[Firebase Claim Bootstrap Notice]: $e');
+      return false;
     }
   }
 
@@ -210,10 +213,8 @@ class AuthRemoteDataSource {
             'syncProfile': syncProfile,
             if (fullName != null && fullName.trim().isNotEmpty)
               'fullName': fullName.trim(),
-            if (email != null && email.trim().isNotEmpty)
-              'email': email.trim(),
-            if (phone != null && phone.trim().isNotEmpty)
-              'phone': phone.trim(),
+            if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
+            if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
             'primaryRole': primaryRole,
           }),
         )
@@ -262,9 +263,8 @@ class AuthRemoteDataSource {
 
       final supabase = _supabase;
       if (supabase != null) {
-        await ProfileRemoteDataSource(
-          supabase: supabase,
-        ).registerCurrentSession(userId);
+        await ProfileRemoteDataSource(supabase: supabase)
+            .registerCurrentSession(userId);
       }
     } catch (e) {
       debugPrint('[Supabase Sync Error]: $e');
@@ -337,8 +337,7 @@ class AuthRemoteDataSource {
       onVerificationFailed(
         fb.FirebaseAuthException(
           code: 'network-request-failed',
-          message:
-              'Unable to reach verification server. Please check your internet connection and try again.',
+          message: 'Unable to reach verification server. Please check your internet connection and try again.',
         ),
       );
     }
@@ -396,8 +395,7 @@ class AuthRemoteDataSource {
       onVerificationFailed(
         fb.FirebaseAuthException(
           code: 'network-request-failed',
-          message:
-              'Unable to reach verification server. Please check your internet connection.',
+          message: 'Unable to reach verification server. Please check your internet connection.',
         ),
       );
     }
@@ -481,12 +479,12 @@ class AuthRemoteDataSource {
     if (customToken == null || customToken.isEmpty) {
       throw fb.FirebaseAuthException(
         code: 'invalid-credential',
-        message:
-            'Verification token missing from server response. Please request a new OTP.',
+        message: 'Verification token missing from server response. Please request a new OTP.',
       );
     }
-    final fb.UserCredential credential =
-        await auth.signInWithCustomToken(customToken);
+    final fb.UserCredential credential = await auth.signInWithCustomToken(
+      customToken,
+    );
 
     latestDeliveryChannel = null;
     latestTargetEmail = null;

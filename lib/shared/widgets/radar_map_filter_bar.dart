@@ -39,8 +39,8 @@ class RadarMapFilterBar extends StatelessWidget {
             spacing: 6,
             runSpacing: 6,
             children: [
-              _buildRadiusChip(context, 3, '3 km'),
-              _buildRadiusChip(context, 5, '5 km'),
+              _buildRadiusChip(context, 3, '~3 km'),
+              _buildRadiusChip(context, 5, '~5 km'),
               _buildRadiusChip(context, 10, isBn ? '১০+ কিমি' : '10+ km'),
             ],
           ),
@@ -133,23 +133,28 @@ class RadarMapFilterBar extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final tokens = context.skavia;
     final isSelected = selectedRadiusKm == km;
-    return GestureDetector(
-      onTap: () => onRadiusChanged(km),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: isSelected ? AppColors.primaryRoyal : colorScheme.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isSelected ? AppColors.primaryRoyal : tokens.border,
+    return Tooltip(
+      message: isBn
+          ? 'প্রোফাইলের সার্ভিস এরিয়া থেকে আনুমানিক দূরত্ব'
+          : 'Approximate distance from the profile service area',
+      child: GestureDetector(
+        onTap: () => onRadiusChanged(km),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: isSelected ? AppColors.primaryRoyal : colorScheme.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: isSelected ? AppColors.primaryRoyal : tokens.border,
+            ),
           ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-            color: isSelected ? Colors.white : colorScheme.onSurface,
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+              color: isSelected ? Colors.white : colorScheme.onSurface,
+            ),
           ),
         ),
       ),

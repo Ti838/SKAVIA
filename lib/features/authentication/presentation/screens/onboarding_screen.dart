@@ -175,7 +175,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
                         // 3. Typography: Headline & Description
                         Text(
-                          'Everything You Need,\nAll in One Place.',
+                          'Find help for\nyour next job.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: isSmallScreen ? 24 : 28,
@@ -189,7 +189,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
                           child: Text(
-                            'Your trusted platform for professional services and everyday solutions.',
+                            'Browse available service options, review real profiles, and request help where specialists are available.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 13.5,

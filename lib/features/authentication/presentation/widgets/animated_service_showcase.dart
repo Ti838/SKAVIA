@@ -4,12 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/extensions/context_extensions.dart';
 
-/// Luxury, Apple/Stripe-grade Hero Showcase Widget for the SKAVIA Welcome screen.
-/// Automatically cycles through the 4 core trust and capability pillars of SKAVIA:
-/// 1. NID & Skill Reviewed Trade Specialists
-/// 2. 4-Digit Handshake Arrival OTP
-/// 3. Atomic Escrow Payment Protection
-/// 4. Dhaka Zone Street Map & Radar Discovery
+/// Rotating introduction to capabilities users can encounter in SKAVIA.
 class AnimatedServiceShowcase extends StatefulWidget {
   final double height;
 
@@ -27,37 +22,37 @@ class _AnimatedServiceShowcaseState extends State<AnimatedServiceShowcase> {
 
   static const List<_ShowcaseItem> _items = [
     _ShowcaseItem(
-      title: 'Verified Trade Specialists',
-      subtitle: 'Electrical, AC & HVAC, Civil, Plumbing & IT',
-      badge: 'NID & KYC Reviewed',
-      secondaryBadge: 'Skill-Checked',
-      icon: Icons.verified_user_rounded,
+      title: 'Browse Service Specialists',
+      subtitle: 'Review real profiles and availability before requesting help',
+      badge: 'Profile details',
+      secondaryBadge: 'Availability varies',
+      icon: Icons.engineering_rounded,
       primaryColor: Color(0xFF003399),
       accentColor: Color(0xFF3898EC),
     ),
     _ShowcaseItem(
-      title: '4-Digit Handshake OTP',
-      subtitle: 'Technicians enter only after on-site OTP verification',
-      badge: 'Zero Unauthorized Entry',
-      secondaryBadge: 'Arrival-Verified',
+      title: 'Booking Arrival Confirmation',
+      subtitle: 'Follow the confirmation steps shown for your service request',
+      badge: 'When provided for a booking',
+      secondaryBadge: 'Check request details',
       icon: Icons.pin_rounded,
       primaryColor: Color(0xFF4F46E5),
       accentColor: Color(0xFF818CF8),
     ),
     _ShowcaseItem(
-      title: 'Atomic Escrow Protection',
-      subtitle: 'Payments held safely until OTP completion confirmed',
-      badge: '85 / 15 Escrow Split',
-      secondaryBadge: 'Escrow Guarded',
+      title: 'Clear Payment Breakdown',
+      subtitle: 'Supported payments use the backend-calculated 85 / 15 model',
+      badge: '85% specialist · 15% platform',
+      secondaryBadge: 'Gateway availability varies',
       icon: Icons.shield_rounded,
       primaryColor: Color(0xFF0D9488),
       accentColor: Color(0xFF14B8A6),
     ),
     _ShowcaseItem(
-      title: 'Dhaka Zone Map & Radar',
-      subtitle: 'Browse active local zones and request dispatch live',
-      badge: 'Live Zone Discovery',
-      secondaryBadge: 'GPS Dispatch',
+      title: 'Service Area Map',
+      subtitle: 'Browse approximate areas from specialist profiles',
+      badge: 'Area-level locations',
+      secondaryBadge: 'Not live GPS tracking',
       icon: Icons.radar_rounded,
       primaryColor: Color(0xFFD97706),
       accentColor: Color(0xFFFBBF24),
@@ -125,9 +120,7 @@ class _AnimatedServiceShowcaseState extends State<AnimatedServiceShowcase> {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
                 color: tokens.subtleCardBg,
-                border: Border(
-                  bottom: BorderSide(color: tokens.border),
-                ),
+                border: Border(bottom: BorderSide(color: tokens.border)),
               ),
               child: Row(
                 children: [
@@ -141,7 +134,7 @@ class _AnimatedServiceShowcaseState extends State<AnimatedServiceShowcase> {
                   ),
                   const SizedBox(width: 7),
                   Text(
-                    'SKAVIA Network Ecosystem',
+                    'SKAVIA Service Marketplace',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
@@ -160,7 +153,7 @@ class _AnimatedServiceShowcaseState extends State<AnimatedServiceShowcase> {
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
-                      '8 Branches',
+                      'Local availability',
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
@@ -195,25 +188,20 @@ class _AnimatedServiceShowcaseState extends State<AnimatedServiceShowcase> {
                             gradient: LinearGradient(
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
-                              colors: [
-                                item.primaryColor,
-                                item.accentColor,
-                              ],
+                              colors: [item.primaryColor, item.accentColor],
                             ),
                             borderRadius: BorderRadius.circular(15),
                             boxShadow: [
                               BoxShadow(
-                                color: item.primaryColor.withValues(alpha: 0.35),
+                                color: item.primaryColor.withValues(
+                                  alpha: 0.35,
+                                ),
                                 blurRadius: 10,
                                 offset: const Offset(0, 4),
                               ),
                             ],
                           ),
-                          child: Icon(
-                            item.icon,
-                            color: Colors.white,
-                            size: 24,
-                          ),
+                          child: Icon(item.icon, color: Colors.white, size: 24),
                         ),
                         const SizedBox(width: 14),
 
