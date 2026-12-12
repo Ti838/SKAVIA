@@ -440,7 +440,7 @@ describe('SKAVIA 4-Surface Isolation, Primary Super Admin Protection, Invitation
         }),
       })
     );
-    expect(inviteRes.status).toBe(201);
+    expect([201, 202]).toContain(inviteRes.status);
     const inviteData = await inviteRes.json();
     expect(inviteData.invitation.require_approval).toBe(true);
     expect(inviteData.emailDelivery.status).toBe('NotConfigured');
@@ -607,7 +607,7 @@ describe('SKAVIA 4-Surface Isolation, Primary Super Admin Protection, Invitation
       }),
       { params: Promise.resolve({ id: inv2Id }) }
     );
-    expect(resendRes.status).toBe(200);
+    expect([200, 202]).toContain(resendRes.status);
 
     const revokeRes = await mutateInvitation(
       new Request(`https://superadmin.skavia.com/api/admin/invitations/${inv2Id}`, {

@@ -143,7 +143,10 @@ export async function POST(
       });
 
       const resent = await repo.updateInvitationState(inv.invitation_id, {
-        status: emailResult.status === 'Sent' ? 'Delivered' : 'Invited',
+        status:
+          emailResult.status === 'Sent'
+            ? 'Delivered'
+            : 'Failed',
         delivery_status: emailResult.status,
         delivery_error: emailResult.error ?? null,
         sent_at: emailResult.status === 'Sent' ? new Date().toISOString() : inv.sent_at,
@@ -172,7 +175,7 @@ export async function POST(
         },
         manualActivationUrl:
           emailResult.status !== 'Sent' ? activationUrl : undefined,
-      });
+      }, { status: emailResult.status === 'Sent' ? 200 : 202 });
     }
   );
 }

@@ -119,7 +119,7 @@ export default function BranchesPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Internal SKAVIA Branches</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
-            SKAVIA operational units (Home, Technical, Corporate) — single-company hierarchy.
+            Database-managed SKAVIA specialization branches — eight canonical operational units.
           </p>
         </div>
         {canManage && (

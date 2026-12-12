@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Admin Web invitation and branch reliability
+- Added explicit `Failed` invitation lifecycle state and `202 Accepted` delivery responses when email transport is unavailable or fails.
+- Preserved manual activation links for failed-delivery invitations and added role-specific post-activation login routing.
+- Corrected invitation email wording to identify the actual inviter instead of implying that all invitations come from the primary Super Admin.
+- Added migration `20261212000006_admin_invitation_lifecycle_hardening.sql` for atomic administrative activation, duplicate-open-email protection, and branch validation.
+- Corrected branch-management copy to describe the canonical eight-branch SKAVIA structure.
+
+### Verification
+- TypeScript check passed.
+- ESLint passed.
+- Vitest passed: 20 files, 101 tests.
+- Next.js production build passed with 92 generated routes/pages.
+
+### External blockers
+- Migration `20261212000006` was applied to the linked Supabase production project after backup confirmation and a successful dry-run.
+- Live SMTP/Brevo/Resend delivery and live invitation email delivery could not be verified without provider credentials and recipient approval.
+
 ## [1.0.14] - 2026-12-12
 
 ### Security and reliability

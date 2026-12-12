@@ -215,7 +215,7 @@ export class SupabaseInvitationsStore {
         updated_at: now,
       })
       .eq('invitation_id', invitationId)
-      .in('status', ['Draft', 'Invited', 'Delivered', 'Opened'])
+      .in('status', ['Draft', 'Invited', 'Delivered', 'Opened', 'Failed'])
       .gt('expires_at', now)
       .select('invitation_id')
       .maybeSingle();
@@ -232,101 +232,14 @@ export class SupabaseInvitationsStore {
     fullName: string;
     status: 'PendingApproval' | 'Active';
   }): Promise<void> {
-    const inv = await this.getInvitationById(input.invitationId);
-    if (!inv) throw new Error('Invitation not found');
-
-    const active = input.status === 'Active';
-    const [, roleRes] = await Promise.all([
-      this.db.from('users').upsert(
-        {
-          user_id: input.userId,
-          full_name: input.fullName,
-          email: input.email.toLowerCase(),
-          status: active ? 'Active' : 'Inactive',
-          account_status: active ? 'active' : 'pending_approval',
-          verification_status: 'Verified',
-          active_mode: 'admin',
-        },
-        { onConflict: 'user_id' }
-      ),
-      this.db.from('roles').select('role_id').eq('role_name', inv.role_name).single(),
-    ]);
-
-    const role = roleRes.data;
-    if (!role) throw new Error(`Role not found: ${inv.role_name}`);
-
-    const existingAdminProf = await this.db
-      .from('admin_profiles')
-      .select('permission_version')
-      .eq('user_id', input.userId)
-      .maybeSingle();
-
-    const now = new Date().toISOString();
-    await Promise.all([
-      this.db
-        .from('user_roles')
-        .upsert({ user_id: input.userId, role_id: role.role_id }, { onConflict: 'user_id,role_id' }),
-      this.db.from('admin_profiles').upsert(
-        {
-          user_id: input.userId,
-          mfa_enforced: true,
-          permission_version: (existingAdminProf.data?.permission_version ?? 0) + 1,
-          is_primary_super_admin: false,
-        },
-        { onConflict: 'user_id' }
-      ),
-      this.db.from('admin_branch_assignments').delete().eq('user_id', input.userId),
-    ]);
-
-    const postTasks: PromiseLike<unknown>[] = [
-      this.updateInvitationState(input.invitationId, {
-        status: input.status,
-        activated_user_id: input.userId,
-        activated_at: active ? now : null,
-        setup_started_at: inv.setup_started_at ?? now,
-      }),
-      this.db.from('admin_workspace_assignments').delete().eq('user_id', input.userId),
-    ];
-
-    postTasks.push(this.db.from('admin_workspace_assignments').insert(
-      inv.assigned_workspace_keys.map((workspaceKey) => ({
-        user_id: input.userId,
-        workspace_key: workspaceKey,
-        is_default: workspaceKey === inv.default_workspace_key,
-        is_active: true,
-        assigned_by: inv.invited_by,
-      }))
-    ));
-
-    if (inv.assigned_branch_ids.length > 0) {
-      postTasks.push(
-        this.db.from('admin_branch_assignments').insert(
-          inv.assigned_branch_ids.map((bid, idx) => ({
-            user_id: input.userId,
-            branch_id: bid,
-            is_primary: idx === 0,
-            is_active: true,
-            assigned_by: inv.invited_by,
-          }))
-        )
-      );
-    }
-
-    if (inv.permission_profile.length > 0) {
-      postTasks.push(
-        this.db.from('user_permission_overrides').insert(
-          inv.permission_profile.map((ov) => ({
-            user_id: input.userId,
-            permission_key: ov.permissionKey,
-            effect: ov.effect,
-            reason: `Invited profile (${inv.invitation_id})`,
-            granted_by: inv.invited_by,
-          }))
-        )
-      );
-    }
-
-    await Promise.all(postTasks);
+    const { error: rpcError } = await this.db.rpc('activate_admin_invitation_atomic', {
+      p_invitation_id: input.invitationId,
+      p_user_id: input.userId,
+      p_email: input.email,
+      p_full_name: input.fullName,
+    });
+    if (!rpcError) return;
+    throw new Error(`Atomic invitation activation failed: ${rpcError.message}`);
   }
 }
 

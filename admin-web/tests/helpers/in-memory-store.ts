@@ -1695,7 +1695,7 @@ export class InMemoryAdminRepository implements AdminRepository {
     const idx = this.invitations.findIndex((x) => x.invitation_id === invitationId);
     const existing = idx !== -1 ? this.refreshExpiredStatus(this.invitations[idx]!) : undefined;
     if (!existing) return false;
-    if (!['Draft', 'Invited', 'Delivered', 'Opened'].includes(existing.status)) {
+    if (!['Draft', 'Invited', 'Delivered', 'Opened', 'Failed'].includes(existing.status)) {
       return false;
     }
     const now = new Date().toISOString();

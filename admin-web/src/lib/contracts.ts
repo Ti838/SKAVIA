@@ -69,6 +69,7 @@ export const INVITATION_STATUSES = [
   'Expired',
   'Revoked',
   'Suspended',
+  'Failed',
 ] as const;
 
 export type InvitationStatus = (typeof INVITATION_STATUSES)[number];

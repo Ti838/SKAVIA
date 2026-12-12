@@ -54,6 +54,7 @@ function ActivateInvitationContent() {
   const [activationResult, setActivationResult] = useState<{
     status: string;
     message: string;
+    roleName?: 'Company Admin' | 'Branch Manager';
   } | null>(null);
 
   useEffect(() => {
@@ -156,7 +157,11 @@ function ActivateInvitationContent() {
         idToken = loginRes.idToken;
       }
 
-      const res = await apiFetch<{ status: string; message: string }>(
+      const res = await apiFetch<{
+        status: string;
+        message: string;
+        roleName?: 'Company Admin' | 'Branch Manager';
+      }>(
         '/api/public/invitations/activate',
         {
           method: 'POST',
@@ -257,7 +262,13 @@ function ActivateInvitationContent() {
               <p className="text-xs leading-relaxed text-emerald-100">{activationResult.message}</p>
               <div className="pt-2">
                 <Link
-                  href="/login"
+                  href={
+                    activationResult.roleName === 'Company Admin'
+                      ? '/company-admin-login'
+                      : activationResult.roleName === 'Branch Manager'
+                        ? '/branch-manager-login'
+                        : '/login'
+                  }
                   className="sakuga-spring-tap inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-semibold text-[var(--on-brand-primary)] bg-[var(--brand-primary)] hover:brightness-110 shadow-md transition"
                 >
                   <ShieldCheck className="h-4 w-4" />

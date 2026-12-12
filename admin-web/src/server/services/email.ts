@@ -372,7 +372,7 @@ export async function sendAdminInvitationEmail(params: {
       </div>
       <div style="padding: 28px; color: #0f172a; line-height: 1.6;">
         <p>Hello <strong>${escapeHtml(params.fullName)}</strong>,</p>
-        <p>The primary SKAVIA Super Admin (<strong>${escapeHtml(params.invitedByName)}</strong>) has invited you to activate an internal administrative account.</p>
+        <p><strong>${escapeHtml(params.invitedByName)}</strong> has invited you to activate an internal SKAVIA administrative account.</p>
         <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 16px; margin: 18px 0; font-size: 13px;">
           <div><strong>Assigned Role:</strong> ${escapeHtml(params.roleName)}</div>
           <div><strong>Operational Branch Scope:</strong> ${escapeHtml(scopeText)}</div>
@@ -391,7 +391,7 @@ export async function sendAdminInvitationEmail(params: {
   const text = [
     `Hello ${params.fullName},`,
     '',
-    `You have been invited by SKAVIA Super Admin (${params.invitedByName}) as ${params.roleName}.`,
+    `You have been invited by ${params.invitedByName} as ${params.roleName}.`,
     `Branch Scope: ${scopeText}`,
     ...(params.workspaceNames?.length ? [`Assigned Workspaces: ${params.workspaceNames.join(', ')}`] : []),
     ...(params.defaultWorkspace ? [`Default Workspace: ${params.defaultWorkspace}`] : []),

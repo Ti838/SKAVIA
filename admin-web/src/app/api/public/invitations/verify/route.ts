@@ -83,7 +83,7 @@ export async function GET(req: Request) {
       );
     }
 
-    if (inv.status === 'Invited' || inv.status === 'Delivered' || inv.status === 'Draft') {
+    if (inv.status === 'Invited' || inv.status === 'Delivered' || inv.status === 'Draft' || inv.status === 'Failed') {
       await repo.updateInvitationState(inv.invitation_id, {
         status: 'Opened',
         opened_at: inv.opened_at ?? new Date().toISOString(),
@@ -100,7 +100,10 @@ export async function GET(req: Request) {
         assigned_branch_names: inv.assigned_branch_names,
         require_approval: inv.require_approval,
         expires_at: inv.expires_at,
-        status: inv.status === 'Invited' || inv.status === 'Delivered' ? 'Opened' : inv.status,
+        status:
+          inv.status === 'Invited' || inv.status === 'Delivered' || inv.status === 'Failed'
+            ? 'Opened'
+            : inv.status,
       },
     });
   } catch (error) {

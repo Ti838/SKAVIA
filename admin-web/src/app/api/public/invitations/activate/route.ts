@@ -32,6 +32,12 @@ export async function POST(req: Request) {
     if (inv.status === 'Expired') {
       throw new AuthorizationError('INVITATION_EXPIRED', 'This invitation has expired.', 410);
     }
+    if (new Date(inv.expires_at).getTime() <= Date.now()) {
+      await repo.updateInvitationState(inv.invitation_id, {
+        status: 'Expired',
+      });
+      throw new AuthorizationError('INVITATION_EXPIRED', 'This invitation has expired.', 410);
+    }
     if (
       inv.status === 'Active' ||
       inv.status === 'PendingApproval' ||

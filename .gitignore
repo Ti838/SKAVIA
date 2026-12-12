@@ -69,3 +69,5 @@ supabase/.temp/
 *.tsbuildinfo
 !.env.example
 
+.vercel
+.env*
