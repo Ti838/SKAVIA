@@ -198,40 +198,55 @@ export class SupabaseSupportStore {
     branchFilter?: string[] | null;
     status?: string;
   }): Promise<ContactInquiryItem[]> {
+    const branchCodes = await this.resolveBranchCodes(filters.branchFilter);
+    if (branchCodes?.length === 0) return [];
+
     let q = this.db
       .from('contact_inquiries')
       .select('inquiry_id, name, contact, inquiry_type, branch_code, message, status, created_at')
       .order('created_at', { ascending: false })
       .limit(200);
     if (filters.status) q = q.eq('status', filters.status);
+    if (branchCodes) q = q.in('branch_code', branchCodes);
 
     const { data, error } = await q;
     if (error) throw new Error(`Failed reading contact inquiries: ${error.message}`);
 
-    let allowedBranchCodes: Set<string> | null = null;
-    if (filters.branchFilter && filters.branchFilter.length > 0) {
-      const { data: branches } = await this.db
-        .from('branches')
-        .select('code')
-        .in('branch_id', filters.branchFilter);
-      allowedBranchCodes = new Set((branches ?? []).map((b) => String(b.code)));
-    }
-
-    return ((data ?? []) as ContactInquiryItem[]).filter(
-      (inq) => !allowedBranchCodes || allowedBranchCodes.has(inq.branch_code)
-    );
+    return (data ?? []) as ContactInquiryItem[];
   }
 
-  async updateContactInquiryStatus(inquiryId: string, status: string): Promise<ContactInquiryItem> {
-    const { data, error } = await this.db
+  async updateContactInquiryStatus(
+    inquiryId: string,
+    status: string,
+    branchFilter?: string[] | null
+  ): Promise<ContactInquiryItem | null> {
+    const branchCodes = await this.resolveBranchCodes(branchFilter);
+    if (branchCodes?.length === 0) return null;
+
+    let q = this.db
       .from('contact_inquiries')
       .update({ status })
-      .eq('inquiry_id', inquiryId)
+      .eq('inquiry_id', inquiryId);
+    if (branchCodes) q = q.in('branch_code', branchCodes);
+
+    const { data, error } = await q
       .select('inquiry_id, name, contact, inquiry_type, branch_code, message, status, created_at')
-      .single();
-    if (error || !data) {
-      throw new Error(`Failed updating contact inquiry: ${error?.message ?? 'unknown'}`);
-    }
-    return data as ContactInquiryItem;
+      .maybeSingle();
+    if (error) throw new Error(`Failed updating contact inquiry: ${error.message}`);
+    return data ? (data as ContactInquiryItem) : null;
+  }
+
+  private async resolveBranchCodes(
+    branchFilter?: string[] | null
+  ): Promise<string[] | null> {
+    if (branchFilter == null) return null;
+    if (branchFilter.length === 0) return [];
+
+    const { data, error } = await this.db
+      .from('branches')
+      .select('code')
+      .in('branch_id', branchFilter);
+    if (error) throw new Error(`Failed resolving inquiry branch scope: ${error.message}`);
+    return (data ?? []).map((branch) => String(branch.code));
   }
 }

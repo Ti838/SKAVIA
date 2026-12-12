@@ -116,6 +116,7 @@ export async function POST(req: Request) {
       verifiedEmail: null,
       mfaVerified: true,
       mfaMethod: 'webauthn',
+      recentAuthenticationTime: Math.floor(Date.now() / 1000),
       explicitSurface: input.surface ?? null,
       deviceLabel: input.deviceLabel || cred.friendly_name,
       correlationId,

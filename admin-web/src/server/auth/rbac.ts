@@ -134,6 +134,27 @@ export interface GuardRequirement {
   disallowSelfAction?: boolean;
 }
 
+export function assertStepUp(
+  ctx: AdminSessionContext,
+  now = new Date()
+): void {
+  if (!ctx.stepUpExpiresAt) {
+    throw new AuthorizationError(
+      'STEP_UP_REQUIRED',
+      'Recent MFA step-up verification is required before completing this sensitive operation.',
+      401
+    );
+  }
+  const exp = new Date(ctx.stepUpExpiresAt);
+  if (Number.isNaN(exp.getTime()) || exp <= now) {
+    throw new AuthorizationError(
+      'STEP_UP_REQUIRED',
+      'Step-up verification window expired. Please re-authenticate to continue.',
+      401
+    );
+  }
+}
+
 export function assertAuthorized(
   ctx: AdminSessionContext,
   req: GuardRequirement,
@@ -178,21 +199,7 @@ export function assertAuthorized(
   const needsStepUp =
     req.requireStepUp ?? STEP_UP_REQUIRED_PERMISSIONS.has(req.permission);
   if (needsStepUp) {
-    if (!ctx.stepUpExpiresAt) {
-      throw new AuthorizationError(
-        'STEP_UP_REQUIRED',
-        'Recent MFA step-up verification is required before completing this sensitive operation.',
-        401
-      );
-    }
-    const exp = new Date(ctx.stepUpExpiresAt);
-    if (Number.isNaN(exp.getTime()) || exp <= now) {
-      throw new AuthorizationError(
-        'STEP_UP_REQUIRED',
-        'Step-up verification window expired. Please re-authenticate to continue.',
-        401
-      );
-    }
+    assertStepUp(ctx, now);
   }
 }
 

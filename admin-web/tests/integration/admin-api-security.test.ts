@@ -6,6 +6,9 @@ import { InMemoryAdminRepository, TEST_IDS } from '../helpers/in-memory-store';
 // API Route Handlers under test
 import { POST as loginExchange, GET as getSession } from '@/app/api/admin/auth/session/route';
 import { POST as stepUpRoute } from '@/app/api/admin/auth/step-up/route';
+import { POST as registerPasskeyOptionsRoute } from '@/app/api/admin/auth/passkey/register-options/route';
+import { POST as registerPasskeyVerifyRoute } from '@/app/api/admin/auth/passkey/register-verify/route';
+import { PATCH as updateContactInquiryRoute } from '@/app/api/admin/support/inquiries/route';
 import { GET as dashboardRoute } from '@/app/api/admin/dashboard/route';
 import { GET as financeRoute } from '@/app/api/admin/finance/route';
 import {
@@ -30,10 +33,16 @@ import { GET as publicDistributionRoute } from '@/app/api/public/distribution/ro
 
 const TEST_SECRET = 'vitest-admin-session-secret-minimum-32-chars-ok';
 
-async function makeTestFirebaseToken(uid: string, email: string, mfaMethod?: string) {
+async function makeTestFirebaseToken(
+  uid: string,
+  email: string,
+  mfaMethod?: string,
+  authTime = Math.floor(Date.now() / 1000)
+) {
   const key = new TextEncoder().encode(TEST_SECRET);
   const jwt = await new SignJWT({
     email,
+    auth_time: authTime,
     ...(mfaMethod ? { mfa_method: mfaMethod } : {}),
   })
     .setProtectedHeader({ alg: 'HS256' })
@@ -123,6 +132,137 @@ describe('Admin Portal API Security, RBAC/ABAC & End-to-End Workflows', () => {
     );
     expect(suspRes.status).toBe(403);
     expect(repo.loginEvents.some((e) => e.outcome === 'Blocked_Suspended')).toBe(true);
+  });
+
+  it('requires recent authentication for step-up and passkey enrollment', async () => {
+    const superAdmin = await loginAs(
+      TEST_IDS.users.superAdmin,
+      'superadmin@skavia.com',
+      'totp'
+    );
+
+    await repo.refreshSessionStepUp(
+      superAdmin.session.sessionId,
+      new Date(Date.now() - 1000).toISOString()
+    );
+
+    for (const registerRoute of [
+      registerPasskeyOptionsRoute,
+      registerPasskeyVerifyRoute,
+    ]) {
+      const response = await registerRoute(
+        new Request('http://localhost:3001/api/admin/auth/passkey/register', {
+          method: 'POST',
+          headers: {
+            cookie: superAdmin.cookie,
+            'content-type': 'application/json',
+          },
+          body: JSON.stringify({}),
+        })
+      );
+      expect(response.status).toBe(401);
+      expect((await response.json()).error.code).toBe('STEP_UP_REQUIRED');
+    }
+    expect(repo.webauthnChallenges.size).toBe(0);
+
+    const staleToken = await makeTestFirebaseToken(
+      TEST_IDS.users.superAdmin,
+      'superadmin@skavia.com',
+      'totp',
+      Math.floor(Date.now() / 1000) - 6 * 60
+    );
+    const staleStepUp = await stepUpRoute(
+      new Request('http://localhost:3001/api/admin/auth/step-up', {
+        method: 'POST',
+        headers: {
+          cookie: superAdmin.cookie,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ idToken: staleToken }),
+      })
+    );
+    expect(staleStepUp.status).toBe(401);
+    expect((await staleStepUp.json()).error.code).toBe('RECENT_AUTH_REQUIRED');
+  });
+
+  it('does not create a step-up window from a stale MFA token during session exchange', async () => {
+    const staleToken = await makeTestFirebaseToken(
+      TEST_IDS.users.superAdmin,
+      'superadmin@skavia.com',
+      'totp',
+      Math.floor(Date.now() / 1000) - 6 * 60
+    );
+    const response = await loginExchange(
+      new Request('http://localhost:3001/api/admin/auth/session', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ idToken: staleToken }),
+      })
+    );
+
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.session.stepUpExpiresAt).toBeNull();
+  });
+
+  it('prevents a Branch Manager from changing another branch contact inquiry', async () => {
+    const homeInquiryId = '123e4567-e89b-42d3-a456-426614174000';
+    const techInquiryId = '123e4567-e89b-42d3-a456-426614174001';
+    repo.addContactInquiry({
+      inquiry_id: homeInquiryId,
+      name: 'Home customer',
+      contact: 'customer@example.com',
+      inquiry_type: 'general',
+      branch_code: 'HOME',
+      message: 'Home inquiry',
+      status: 'New',
+      created_at: new Date().toISOString(),
+    });
+    repo.addContactInquiry({
+      inquiry_id: techInquiryId,
+      name: 'Technical customer',
+      contact: 'customer@example.com',
+      inquiry_type: 'general',
+      branch_code: 'TECH',
+      message: 'Technical inquiry',
+      status: 'New',
+      created_at: new Date().toISOString(),
+    });
+    const branchManager = await loginAs(
+      TEST_IDS.users.branchManagerTech,
+      'tech.manager@skavia.com',
+      'totp'
+    );
+
+    const denied = await updateContactInquiryRoute(
+      new Request('http://localhost:3001/api/admin/support/inquiries', {
+        method: 'PATCH',
+        headers: {
+          cookie: branchManager.cookie,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ inquiryId: homeInquiryId, status: 'Closed' }),
+      })
+    );
+    expect(denied.status).toBe(404);
+    expect((await denied.json()).error.code).toBe('INQUIRY_NOT_FOUND');
+
+    const allowed = await updateContactInquiryRoute(
+      new Request('http://localhost:3001/api/admin/support/inquiries', {
+        method: 'PATCH',
+        headers: {
+          cookie: branchManager.cookie,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ inquiryId: techInquiryId, status: 'Closed' }),
+      })
+    );
+    expect(allowed.status).toBe(200);
+    const inquiries = await repo.listContactInquiries({ branchFilter: null });
+    expect(inquiries.find((inquiry) => inquiry.inquiry_id === homeInquiryId)?.status).toBe('New');
+    expect(inquiries.find((inquiry) => inquiry.inquiry_id === techInquiryId)?.status).toBe(
+      'Closed'
+    );
   });
 
   it('strictly enforces Branch Manager branch isolation and blocks cross-branch IDOR', async () => {

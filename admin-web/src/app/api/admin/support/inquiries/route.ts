@@ -1,7 +1,10 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { recordAdminAudit } from '@/server/audit/logger';
-import { resolveAuthorizedBranchFilter } from '@/server/auth/rbac';
+import {
+  AuthorizationError,
+  resolveAuthorizedBranchFilter,
+} from '@/server/auth/rbac';
 import { withAdminRoute } from '@/server/http/guard';
 
 export async function GET(req: Request) {
@@ -26,7 +29,18 @@ export async function PATCH(req: Request) {
     { permission: 'complaint.manage' },
     async ({ session, repo, correlationId, ipAddress }) => {
       const input = UpdateInquirySchema.parse(await req.json());
-      const inquiry = await repo.updateContactInquiryStatus(input.inquiryId, input.status);
+      const inquiry = await repo.updateContactInquiryStatus(
+        input.inquiryId,
+        input.status,
+        resolveAuthorizedBranchFilter(session, null)
+      );
+      if (!inquiry) {
+        throw new AuthorizationError(
+          'INQUIRY_NOT_FOUND',
+          'Contact inquiry not found within your authorized branch scope.',
+          404
+        );
+      }
 
       await recordAdminAudit(repo, {
         userId: session.userId,

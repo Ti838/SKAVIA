@@ -1,7 +1,10 @@
 import { NextResponse } from 'next/server';
 import { StepUpInputSchema } from '@/lib/contracts';
 import { STEP_UP_WINDOW_MS } from '@/server/auth/session';
-import { verifyFirebaseIdToken } from '@/server/auth/firebase-jwt';
+import {
+  isRecentAuthentication,
+  verifyFirebaseIdToken,
+} from '@/server/auth/firebase-jwt';
 import { AuthorizationError } from '@/server/auth/rbac';
 import { getServerEnvConfig } from '@/server/config/env';
 import { recordAdminAudit } from '@/server/audit/logger';
@@ -26,6 +29,14 @@ export async function POST(req: Request) {
         'USER_MISMATCH',
         'Step-up identity does not match the active administrator session.',
         403
+      );
+    }
+
+    if (!isRecentAuthentication(verified.authTime)) {
+      throw new AuthorizationError(
+        'RECENT_AUTH_REQUIRED',
+        'Recent re-authentication is required to refresh step-up authorization.',
+        401
       );
     }
 

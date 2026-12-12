@@ -19,7 +19,7 @@ const RegisterVerifySchema = z.object({
 });
 
 export async function POST(req: Request) {
-  return withAdminRoute(req, {}, async ({ session, repo, correlationId, ipAddress }) => {
+  return withAdminRoute(req, { requireStepUp: true }, async ({ session, repo, correlationId, ipAddress }) => {
     const input = RegisterVerifySchema.parse(await req.json());
     const challengeRec = await repo.consumeWebAuthnChallenge(input.challengeId, 'register');
     if (!challengeRec || challengeRec.user_id !== session.userId) {

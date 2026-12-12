@@ -9,6 +9,7 @@ import {
   computeEffectivePermissions,
   pickPrimaryAdminRole,
 } from './rbac';
+import { isRecentAuthentication } from './firebase-jwt';
 import {
   ADMIN_SESSION_COOKIE,
   SESSION_MAX_AGE_SECONDS,
@@ -28,6 +29,7 @@ export async function issueVerifiedAdminSessionResponse(params: {
   verifiedEmail: string | null;
   mfaVerified: boolean;
   mfaMethod: string | null;
+  recentAuthenticationTime: number | null;
   explicitSurface?: PortalSurface | null;
   deviceLabel?: string;
   correlationId: string;
@@ -42,6 +44,7 @@ export async function issueVerifiedAdminSessionResponse(params: {
     verifiedEmail,
     mfaVerified,
     mfaMethod,
+    recentAuthenticationTime,
     explicitSurface,
     deviceLabel,
     correlationId,
@@ -201,7 +204,7 @@ export async function issueVerifiedAdminSessionResponse(params: {
 
   const nowMs = Date.now();
   const expiresAt = new Date(nowMs + SESSION_MAX_AGE_SECONDS * 1000).toISOString();
-  const stepUpExpiresAt = mfaVerified
+  const stepUpExpiresAt = mfaVerified && isRecentAuthentication(recentAuthenticationTime, nowMs)
     ? new Date(nowMs + STEP_UP_WINDOW_MS).toISOString()
     : null;
 

@@ -19,17 +19,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Moved anonymous mobile worker discovery to the active-profile view and revoked anonymous reads from the `worker_profiles` base table with migration `20261212000008_worker_profile_public_read_hardening.sql`.
 - Corrected stale portal-routing, email-service, and API-reference documentation; refreshed desktop/mobile portal E2E assertions and added Staff login coverage.
 
+### Admin Web authorization hardening
+- Scoped payment receipt and credit-note exports to the administrator's authorized payment branches.
+- Enforced branch scope atomically when updating contact-inquiry status.
+- Required recent Firebase authentication before issuing a step-up window, including during session exchange.
+- Required a valid step-up window before passkey enrollment and enforced step-up options even on routes without a separate permission key.
+
 ### Verification
-- Admin Web: TypeScript, ESLint, Vitest (20 files / 101 tests), Playwright (10 desktop/mobile cases), and Next.js production build (92 generated routes/pages) passed.
+- Admin Web: TypeScript, ESLint, Vitest (21 files / 106 tests), Playwright (10 desktop/mobile cases), and Next.js production build (92 generated routes/pages) passed.
+- Reviewed all 59 Admin Web API route files; fixed four concrete branch-scope and recent-authentication issues with regression tests.
 - Flutter: static analysis passed and all 232 tests passed.
 - Production Supabase: migrations `20261212000006`–`20261212000008` are recorded; no duplicate open invitation email groups; the eight expected active branch codes remain present.
 - Production health check returned `status=ok` and `checks.database=ok`; the performance advisor reported no issues.
 
 ### External blockers
-- The production security advisor still flags two intentional security-definer public views and reports callable security-definer functions for authenticated users. The view projections and representative helper guards were reviewed; a complete function-by-function authorization review remains open.
-- Live SMTP/Brevo/Resend delivery and live invitation email delivery have not been tested; an approved recipient is required.
-- Vercel's automation bypass was revoked, but protection settings were not independently rechecked because the Vercel CLI is unavailable in this environment.
-- This latest local application change set has not yet been committed, pushed, or deployed.
+- The production security advisor still flags two security-definer public views and 32 authenticated-callable security-definer functions. Source review covered 33 such RPCs and found no concrete authorization vulnerability; the source count and production warning count do not reconcile.
+- A live invitation email test has not been sent: although a recipient is approved, no staging URL was supplied and the staging email-delivery mode is unknown.
+- Live finance/escrow/support workflows need an isolated staging URL and test records; no production financial mutations were attempted.
+- Five-sample production response timings were collected for `/` and `/api/health`; these are smoke measurements, not a representative performance benchmark.
+- The commit-specific Vercel deployment redirects unauthenticated requests to SSO; Vercel project settings were not directly inspected.
 
 ## [1.0.14] - 2026-12-12
 

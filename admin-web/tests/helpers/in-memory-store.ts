@@ -2365,14 +2365,49 @@ export class InMemoryAdminRepository implements AdminRepository {
     return updated;
   }
 
-  async listContactInquiries(): Promise<ContactInquiryItem[]> {
-    return this.contactInquiriesList;
+  addContactInquiry(inquiry: ContactInquiryItem): void {
+    this.contactInquiriesList.push(inquiry);
   }
 
-  async updateContactInquiryStatus(inquiryId: string, status: string): Promise<ContactInquiryItem> {
-    const idx = this.contactInquiriesList.findIndex((c) => c.inquiry_id === inquiryId);
+  async listContactInquiries(filters: {
+    branchFilter?: string[] | null;
+    status?: string;
+  } = {}): Promise<ContactInquiryItem[]> {
+    const allowedCodes =
+      filters.branchFilter == null
+        ? null
+        : new Set(
+            this.branches
+              .filter((branch) => filters.branchFilter?.includes(branch.branch_id))
+              .map((branch) => branch.code)
+          );
+    return this.contactInquiriesList.filter(
+      (inquiry) =>
+        (!allowedCodes || allowedCodes.has(inquiry.branch_code)) &&
+        (!filters.status || inquiry.status === filters.status)
+    );
+  }
+
+  async updateContactInquiryStatus(
+    inquiryId: string,
+    status: string,
+    branchFilter?: string[] | null
+  ): Promise<ContactInquiryItem | null> {
+    const allowedCodes =
+      branchFilter == null
+        ? null
+        : new Set(
+            this.branches
+              .filter((branch) => branchFilter.includes(branch.branch_id))
+              .map((branch) => branch.code)
+          );
+    const idx = this.contactInquiriesList.findIndex(
+      (inquiry) =>
+        inquiry.inquiry_id === inquiryId &&
+        (!allowedCodes || allowedCodes.has(inquiry.branch_code))
+    );
     const existing = idx !== -1 ? this.contactInquiriesList[idx] : undefined;
-    if (!existing) throw new Error('Contact inquiry not found');
+    if (!existing) return null;
     const updated = { ...existing, status };
     this.contactInquiriesList[idx] = updated;
     return updated;

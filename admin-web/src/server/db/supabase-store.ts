@@ -607,8 +607,12 @@ export class SupabaseAdminRepository implements AdminRepository {
   listContactInquiries(filters: Parameters<SupabaseSupportStore['listContactInquiries']>[0]) {
     return this.support.listContactInquiries(filters);
   }
-  updateContactInquiryStatus(inquiryId: string, status: string) {
-    return this.support.updateContactInquiryStatus(inquiryId, status);
+  updateContactInquiryStatus(
+    inquiryId: string,
+    status: string,
+    branchFilter?: string[] | null
+  ) {
+    return this.support.updateContactInquiryStatus(inquiryId, status, branchFilter);
   }
 
   // HR & Internal Staff

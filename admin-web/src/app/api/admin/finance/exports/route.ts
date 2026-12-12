@@ -2,6 +2,10 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { resolveAuthorizedBranchFilter } from '@/server/auth/rbac';
 import { getServerEnvConfig } from '@/server/config/env';
+import {
+  listCreditNotesForExport,
+  listReceiptsForExport,
+} from '@/server/finance/export-store';
 import { withAdminRoute } from '@/server/http/guard';
 
 function csvCell(value: unknown): string {
@@ -86,11 +90,7 @@ export async function GET(req: Request) {
           auth: { persistSession: false, autoRefreshToken: false },
         });
         if (dataset === 'receipts') {
-          const { data: receipts } = await db
-            .from('payment_receipts')
-            .select('receipt_number, payment_id, client_id, amount_bdt, currency, payment_method, gateway_tx_id, status, paid_at')
-            .order('paid_at', { ascending: false })
-            .limit(500);
+          const receipts = await listReceiptsForExport(db, branchFilter);
           const csv = toCsv(
             ['receipt_number', 'payment_id', 'client_id', 'amount_bdt', 'currency', 'payment_method', 'gateway_tx_id', 'status', 'paid_at'],
             (receipts ?? []).map((r) => [
@@ -114,11 +114,7 @@ export async function GET(req: Request) {
             },
           });
         }
-        const { data: notes } = await db
-          .from('credit_notes')
-          .select('credit_note_number, refund_request_id, payment_id, client_id, refund_amount, currency, gateway_refund_id, reason, issued_at')
-          .order('issued_at', { ascending: false })
-          .limit(500);
+        const notes = await listCreditNotesForExport(db, branchFilter);
         const csv = toCsv(
           ['credit_note_number', 'refund_request_id', 'payment_id', 'client_id', 'refund_amount', 'currency', 'gateway_refund_id', 'reason', 'issued_at'],
           (notes ?? []).map((n) => [

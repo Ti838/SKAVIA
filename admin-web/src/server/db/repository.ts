@@ -995,7 +995,11 @@ export interface AdminRepository {
     isInternalNote?: boolean;
   }): Promise<SupportTicketItem>;
   listContactInquiries(filters: { branchFilter?: string[] | null; status?: string }): Promise<ContactInquiryItem[]>;
-  updateContactInquiryStatus(inquiryId: string, status: string): Promise<ContactInquiryItem>;
+  updateContactInquiryStatus(
+    inquiryId: string,
+    status: string,
+    branchFilter?: string[] | null
+  ): Promise<ContactInquiryItem | null>;
 
   // Services & Finance
   getServiceTaxonomy(): Promise<ServiceTaxonomyItem>;

@@ -45,6 +45,7 @@ export async function POST(req: Request) {
       verifiedEmail: verified.email,
       mfaVerified: verified.mfaVerified,
       mfaMethod: verified.mfaMethod,
+      recentAuthenticationTime: verified.authTime,
       explicitSurface: input.surface ?? null,
       deviceLabel: input.deviceLabel,
       correlationId,

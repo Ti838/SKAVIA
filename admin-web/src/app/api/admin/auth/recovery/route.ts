@@ -131,6 +131,7 @@ export async function PUT(req: Request) {
       verifiedEmail: verified.email,
       mfaVerified: true,
       mfaMethod: 'recovery_code',
+      recentAuthenticationTime: Math.floor(Date.now() / 1000),
       explicitSurface: input.surface ?? null,
       deviceLabel: input.deviceLabel,
       correlationId,

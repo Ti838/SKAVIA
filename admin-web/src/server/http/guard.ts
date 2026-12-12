@@ -8,6 +8,7 @@ import {
   AuthorizationError,
   assertAuthorized,
   assertPrimarySuperAdminOnly,
+  assertStepUp,
 } from '../auth/rbac';
 import { resolveVerifiedAdminSession } from '../auth/session';
 import { extractClientIp } from '../audit/logger';
@@ -163,6 +164,8 @@ export async function withAdminRoute(
         requireStepUp: options.requireStepUp,
         targetBranchId: options.targetBranchId,
       });
+    } else if (options.requireStepUp) {
+      assertStepUp(session);
     }
 
     const res = await handler({

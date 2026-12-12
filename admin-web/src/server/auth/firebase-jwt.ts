@@ -13,6 +13,24 @@ export interface VerifiedFirebaseToken {
   emailVerified: boolean;
   mfaVerified: boolean;
   mfaMethod: string | null;
+  authTime: number | null;
+}
+
+const MAX_RECENT_AUTH_AGE_MS = 5 * 60 * 1000;
+const MAX_AUTH_TIME_CLOCK_SKEW_MS = 60 * 1000;
+
+export function isRecentAuthentication(
+  authTime: number | null,
+  nowMs = Date.now()
+): boolean {
+  if (authTime === null) return false;
+  const authTimeMs = authTime * 1000;
+  const ageMs = nowMs - authTimeMs;
+  return (
+    Number.isFinite(authTimeMs) &&
+    ageMs <= MAX_RECENT_AUTH_AGE_MS &&
+    ageMs >= -MAX_AUTH_TIME_CLOCK_SKEW_MS
+  );
 }
 
 export async function verifyFirebaseIdToken(
@@ -38,6 +56,11 @@ export async function verifyFirebaseIdToken(
       emailVerified: payload.email_verified !== false,
       mfaVerified: Boolean(secondFactor),
       mfaMethod: secondFactor,
+      authTime:
+        typeof payload.auth_time === 'number' &&
+        Number.isSafeInteger(payload.auth_time)
+          ? payload.auth_time
+          : null,
     };
   }
 
@@ -66,6 +89,11 @@ export async function verifyFirebaseIdToken(
     emailVerified: payload.email_verified === true,
     mfaVerified: Boolean(secondFactor),
     mfaMethod: secondFactor,
+    authTime:
+      typeof payload.auth_time === 'number' &&
+      Number.isSafeInteger(payload.auth_time)
+        ? payload.auth_time
+        : null,
   };
 }
 

@@ -35,6 +35,7 @@ async function makeTestFirebaseToken(
   const jwt = await new SignJWT({
     email,
     email_verified: emailVerified,
+    auth_time: Math.floor(Date.now() / 1000),
     ...(mfaMethod ? { mfa_method: mfaMethod } : {}),
   })
     .setProtectedHeader({ alg: 'HS256' })
