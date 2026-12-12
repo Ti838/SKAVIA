@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { revalidateTag, unstable_cache } from 'next/cache';
 import { getServerEnvConfig } from '@/server/config/env';
 import { SKAVIA_SUPPORT_PHONE_DISPLAY } from '@/lib/public-contact';
 import {
@@ -49,7 +50,7 @@ export const FALLBACK_PUBLIC_LIVE_SNAPSHOT: PublicLiveSnapshot = {
   fetchedAt: new Date(0).toISOString(),
 };
 
-export async function getPublicLiveSnapshot(): Promise<PublicLiveSnapshot> {
+async function loadPublicLiveSnapshot(): Promise<PublicLiveSnapshot> {
   const configuredSupportEmail = process.env.SKAVIA_SUPPORT_EMAIL?.trim() || null;
 
   let cfg: ReturnType<typeof getServerEnvConfig> | null = null;
@@ -163,5 +164,34 @@ export async function getPublicLiveSnapshot(): Promise<PublicLiveSnapshot> {
       supportEmail: configuredSupportEmail,
       fetchedAt: new Date().toISOString(),
     };
+  }
+}
+
+const getCachedPublicLiveSnapshot = unstable_cache(
+  loadPublicLiveSnapshot,
+  ['public-live-snapshot-v1'],
+  { revalidate: 30, tags: ['public-live-snapshot'] }
+);
+
+export async function getPublicLiveSnapshot(): Promise<PublicLiveSnapshot> {
+  try {
+    return await getCachedPublicLiveSnapshot();
+  } catch {
+    return {
+      ...FALLBACK_PUBLIC_LIVE_SNAPSHOT,
+      supportEmail: process.env.SKAVIA_SUPPORT_EMAIL?.trim() || null,
+      fetchedAt: new Date().toISOString(),
+    };
+  }
+}
+
+export function invalidatePublicLiveSnapshotCache(): void {
+  try {
+    revalidateTag('public-live-snapshot');
+  } catch (error) {
+    console.warn(
+      '[PublicLiveSnapshot] cache invalidation failed:',
+      error instanceof Error ? error.message : 'unknown error'
+    );
   }
 }

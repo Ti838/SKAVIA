@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { BranchCreateSchema } from '@/lib/contracts';
 import { resolveAuthorizedBranchFilter } from '@/server/auth/rbac';
 import { recordAdminAudit } from '@/server/audit/logger';
+import { invalidatePublicLiveSnapshotCache } from '@/server/public/public-live-snapshot';
 import { withAdminRoute } from '@/server/http/guard';
 
 export async function GET(req: Request) {
@@ -23,6 +24,7 @@ export async function POST(req: Request) {
     async ({ session, repo, correlationId, ipAddress }) => {
       const input = BranchCreateSchema.parse(await req.json());
       const branch = await repo.createBranch(input);
+      invalidatePublicLiveSnapshotCache();
 
       await recordAdminAudit(repo, {
         userId: session.userId,
