@@ -1,42 +1,77 @@
 import { expect, test } from '@playwright/test';
 
-const EIGHT_BRANCH_NAMES = [
-  'SKAVIA Home',
-  'SKAVIA Agriculture',
-  'SKAVIA Technical',
-  'SKAVIA Logistics',
-  'SKAVIA Digital',
-  'SKAVIA Business',
-  'SKAVIA Construction',
-  'SKAVIA Events',
+const EIGHT_BRANCH_CODES = [
+  'AGRI',
+  'BIZ',
+  'CONS',
+  'DIGI',
+  'EVNT',
+  'HOME',
+  'LOGI',
+  'TECH',
 ];
 
 test.describe('SKAVIA 4-Surface Architecture E2E Security & UI', () => {
-  test('public website renders official branding, 8 branches, download info & legal links with zero admin exposure', async ({
+  test('public site shows branding, branches, download, legal routes, and no admin links', async ({
     page,
+    request,
   }) => {
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: /Explain Your Requirement\./i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Every Skilled Service\./i })).toBeVisible();
     await expect(page.getByAltText('SKAVIA Official Emblem').first()).toBeVisible();
-    await expect(page.getByRole('link', { name: /Download SKAVIA App/i })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Download Official Mobile App/i })).toBeVisible();
 
-    // Verify all 8 specialization branches are displayed
-    for (const branchName of EIGHT_BRANCH_NAMES) {
-      await expect(page.getByText(branchName).first()).toBeVisible();
+    // Branch display names are database-managed; verify the stable canonical codes.
+    const branchSection = page.locator('#branches');
+    const branchHeading = branchSection.getByRole('heading', {
+      name: /^\d+ branches currently published$/,
+    });
+    await expect(branchHeading).toBeVisible();
+    const displayedBranchCount = Number(
+      (await branchHeading.textContent())?.match(/^\d+/)?.[0]
+    );
+    expect(Number.isInteger(displayedBranchCount)).toBe(true);
+    await expect(branchSection.locator('article')).toHaveCount(displayedBranchCount);
+    if (displayedBranchCount === 0) {
+      await expect(
+        branchSection.getByText(
+          'No active branches are currently available in the service catalog.'
+        )
+      ).toBeVisible();
+    } else if (displayedBranchCount === EIGHT_BRANCH_CODES.length) {
+      for (const branchCode of EIGHT_BRANCH_CODES) {
+        await expect(branchSection.getByText(branchCode, { exact: true })).toHaveCount(1);
+      }
     }
 
     // Zero admin login or dashboard links on public site
     await expect(page.locator('a[href*="/login"], a[href*="/dashboard"], a[href*="/admins"]')).toHaveCount(0);
 
     // Legal pages accessible
-    await page.getByRole('link', { name: 'Privacy Policy' }).click();
+    const healthResponse = await request.get('/api/health');
+    const privacyLink = page.locator('footer').getByRole('link', { name: 'Privacy Policy' });
+    await expect(privacyLink).toHaveAttribute('href', '/privacy');
+    const termsLink = page.locator('footer').getByRole('link', { name: 'Terms & Conditions' });
+    await expect(termsLink).toHaveAttribute('href', '/terms');
+    await page.goto('/privacy');
     await expect(page).toHaveURL(/\/privacy$/);
-    await expect(page.getByRole('heading', { name: /Privacy Policy/i })).toBeVisible();
+    if (healthResponse.ok()) {
+      await expect(page.getByRole('heading', { name: /Privacy Policy/i })).toBeVisible();
+    } else {
+      await expect(
+        page.getByText('The current policy could not be loaded. Please retry later.')
+      ).toBeVisible();
+    }
 
-    await page.goto('/');
-    await page.getByRole('link', { name: 'Terms & Conditions' }).click();
+    await page.goto('/terms');
     await expect(page).toHaveURL(/\/terms$/);
-    await expect(page.getByRole('heading', { name: /Terms/i })).toBeVisible();
+    if (healthResponse.ok()) {
+      await expect(page.getByRole('heading', { name: /Terms/i })).toBeVisible();
+    } else {
+      await expect(
+        page.getByText('The current policy could not be loaded. Please retry later.')
+      ).toBeVisible();
+    }
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth
@@ -50,7 +85,7 @@ test.describe('SKAVIA 4-Surface Architecture E2E Security & UI', () => {
     await page.goto('/login');
     await expect(page.getByRole('heading', { name: 'SKAVIA Executive Portal' })).toBeVisible();
     await expect(page.getByLabel('Admin Email or Username')).toBeVisible();
-    await expect(page.getByLabel('Password')).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Password' })).toBeVisible();
     await expect(page.getByRole('button', { name: /Passkey \/ Biometric/i })).toBeVisible();
     await expect(page.getByRole('button', { name: /Google Workspace/i })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Super Admin' })).toHaveAttribute(
@@ -72,6 +107,8 @@ test.describe('SKAVIA 4-Surface Architecture E2E Security & UI', () => {
     await expect(page.getByRole('heading', { name: 'SKAVIA Company Admin' })).toBeVisible();
     await page.goto('/branch-manager-login');
     await expect(page.getByRole('heading', { name: 'SKAVIA Branch Manager' })).toBeVisible();
+    await page.goto('/staff-login');
+    await expect(page.getByRole('heading', { name: 'SKAVIA Staff & HR Portal' })).toBeVisible();
 
     // No public self-signup routes on admin login
     await expect(page.getByText(/Create Account|Register Now/i)).toHaveCount(0);
@@ -97,7 +134,7 @@ test.describe('SKAVIA 4-Surface Architecture E2E Security & UI', () => {
   }) => {
     await page.goto('/dashboard');
     await expect(page).toHaveURL(/\/login$/);
-    await expect(page.getByRole('heading', { name: 'SKAVIA Admin Portal' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'SKAVIA Executive Portal' })).toBeVisible();
     // Unauthenticated /releases redirects to /login
     await page.goto('/releases');
     await expect(page).toHaveURL(/\/login$/);

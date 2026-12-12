@@ -1,11 +1,70 @@
-# SKAVIA API & Edge Functions Reference
+# SKAVIA API Reference
 
-## 1. Supabase Edge Functions (`supabase/functions/`)
-1. `analyze-requirement` (`v1`): Authenticates Firebase/Supabase JWT -> extracts `category_name`, `candidate_skills`, `requirement_type`, `urgency`, `extracted_location`, `estimated_budget`, and `clarifying_questions` via LLM or local rule engine.
-2. `create-sslcommerz-session` (`v1`): Authenticates caller JWT -> validates `service_request_id` or `milestone_id` ownership in PostgreSQL -> computes authoritative `15%` platform fee -> creates pending `payments` record -> initiates SSLCommerz v4 hosted session.
-3. `verify-sslcommerz-ipn` (`v3`): Validates SSLCommerz IPN callback via SSLCommerz Validation API (`val_id`) and executes atomic `complete_payment_transaction` RPC to settle escrow + invoices + commission ledger.
-4. `send-push-notification` (`v1`): Authenticates `service_role` or Firebase JWT -> verifies `users.notification_preferences.push_enabled` -> dispatches FCM v1 pushes across active `fcm_tokens` when `FIREBASE_SERVICE_ACCOUNT_JSON` secret is configured (`unconfigured: true` reported honestly otherwise).
+This is a route-family guide, not a generated OpenAPI contract. Read the
+individual route handler and its tests for the exact payload, permission, and
+error contract; authorization requirements vary by endpoint.
 
-## 2. Next.js API Routes (`admin-web/src/app/api/`)
-- **Admin Surface (`/api/admin/*`):** Enforces `withAdminRoute`, `assertAuthorized`, strict `targetBranchId` non-null checks for Branch Managers, Step-Up MFA (`skavia_admin_session`), Maker != Checker (`approval_requests`), and immutable `audit_logs` on `admins`, `branches`, `services`, `workers`, `verifications`, `bookings`, `teams`, `disputes`, `finance/{approvals,overview,payouts,reconcile,refunds}`, `releases`, `reports`, `security`, `customers`, `notifications`.
-- **Public Surface (`/api/public/*`):** `portal` (non-admin customer/business/worker lookup), `auth/{email,phone,sms}/*`, `invitations/{verify,activate}`, `releases/{latest,check,[id]/download}`, `branches`, `contact`, `health`.
+## Next.js API routes
+
+### Administrative routes: `/api/admin/*`
+
+Admin route families cover dashboards, admins and invitations, branches,
+bookings, customers, workers and verification, services, disputes, finance,
+reports, notifications, releases, and security. Most protected handlers use
+the shared admin-route authorization helpers to verify the admin session and
+enforce endpoint permissions and branch scope. Sensitive operations may also
+require step-up verification or maker-checker approval.
+
+Do not treat the `/api/admin/*` prefix or a hidden UI link as authorization.
+Review each route's handler and tests before relying on its role, permission,
+branch-isolation, or step-up behavior. A full endpoint-by-endpoint authorization
+matrix remains an audit task.
+
+### Marketplace routes: `/api/public/portal`
+
+The portal endpoint requires a Firebase bearer token, validates that the
+account is active, and filters returned records by the caller's role and scope.
+It is a shared endpoint for marketplace portal data, not an unrestricted
+cross-role dataset.
+
+Mobile marketplace discovery uses the public `marketplace_public_profiles`
+view, while the service catalog uses `published_services`. These are
+intentionally public projections: the former returns active worker display
+profiles, and the latter returns published offerings while masking prices that
+are not public. Anonymous direct reads from the `worker_profiles` base table
+are revoked; do not broaden either view without reviewing its selected columns
+and filters.
+
+### Invitation routes
+
+- `POST /api/admin/invitations` creates an administrative invitation.
+- `/api/admin/invitations/[id]` manages an existing invitation according to
+  the caller's permissions.
+- `GET /api/public/invitations/verify` validates an invitation token.
+- `POST /api/public/invitations/activate` checks the stored expiry and uses the
+  atomic activation database operation.
+
+When email delivery fails, invitation creation preserves a manual activation
+link and reports delivery failure rather than claiming successful delivery.
+
+### Other public routes
+
+- `/api/health` reports service and database health without returning
+  credentials.
+- `/api/public/webhooks/email` verifies the configured provider signature
+  before processing supported Resend or Brevo delivery events.
+- `/api/public/distribution` and `/api/public/app-update` expose public app
+  release metadata and update information.
+- `/api/public/contact` accepts public inquiries.
+- `/api/public/platform-stats` provides the public branch, catalog, and
+  platform snapshot.
+
+## Supabase Edge Functions
+
+The source tree contains `analyze-requirement`,
+`create-sslcommerz-session`, `verify-sslcommerz-ipn`, and
+`send-push-notification`. Their deployed versions and runtime secrets are
+environment-specific; inspect the Supabase deployment state before describing
+them as live or available. Current payment, refund, payout, and push behavior
+must be verified against both the function source and the configured provider
+before a production workflow is claimed as end-to-end.

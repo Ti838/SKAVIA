@@ -17,7 +17,12 @@ class WorkerRemoteDataSource {
     try {
       final res = await client
           .from('worker_profiles')
-          .select('*')
+          .select(
+            'worker_profile_id, user_id, branch_id, category_id, title, bio, '
+            'location, working_area, expected_rate, years_experience, '
+            'verification_status, rating_average, total_reviews, completed_jobs, '
+            'is_available, created_at, updated_at',
+          )
           .eq('user_id', userId)
           .maybeSingle();
 

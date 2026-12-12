@@ -1,17 +1,41 @@
-# SKAVIA — Centralized Email Service Architecture (Current vs. Proposed Brevo + Resend Design)
+# SKAVIA Centralized Email Service
 
-## 1. Current State Observed in `admin-web/src/server/services/email.ts`
-- **SMTP (`nodemailer`)**: Attempted first if `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS` are all set.
-- **Resend HTTP API (`fetch('https://api.resend.com/emails')`)**: Attempted fallback if `RESEND_API_KEY` is set; retries once with `onboarding@resend.dev` on unverified domain 403.
-- **Brevo**: **Not yet integrated** anywhere in `D:\SKAVIA`.
-- **Gaps**: No `email_delivery_logs`, no idempotency keys, no email header/template injection sanitization helper, no webhook verification (Resend Svix / Brevo signature), no retry worker (`background_jobs` unused), and only 3 templates exist (`sendAdminInvitationEmail`, `sendNewDeviceSecurityAlert`, `sendUserOtpEmail`).
+## Implemented service
 
-## 2. Proposed Centralized Service Design (For Phase F–G Approval)
-1. **Single Server-Only Layer (`admin-web/src/server/services/email.ts` + Edge helper if needed):**
-   - Route transactional traffic cleanly without duplicating sends:
-     - **Primary Transactional (`Auth OTP`, `Admin/Staff Invitations`, `Security Alerts`, `Receipts`, `Support Updates`):** Configurable routing priority between **Brevo HTTP v3 API** (`BREVO_API_KEY`), **Resend HTTP API** (`RESEND_API_KEY`), and verified **SMTP** (`SMTP_*`), with idempotency key lookup in `email_delivery_logs` before failover so duplicate sends never occur when Provider A already accepted a message.
-2. **Database Tracking & Webhook Security:**
-   - Add `public.email_delivery_logs` (`delivery_id`, `idempotency_key UNIQUE`, `provider`, `provider_message_id`, `template_key`, `recipient_email`, `status`, `error_summary`, `created_at`) with RLS `service_role` only.
-   - Verify signed provider webhooks (`Svix` headers for Resend; token/HMAC/IP allowlist + `webhook_events` idempotency for Brevo) and never mark `"delivered"` without provider 2xx acceptance / webhook confirmation.
-3. **Security Controls:**
-   - Reject CR/LF header injection in subject/recipient, HTML-escape all dynamic template variables, prohibit sending plaintext passwords/tokens/raw secrets in email bodies (link-only expiring hashes), validate `EmailSchema`, apply per-recipient/IP rate limiting, and keep all API keys server-only.
+`admin-web/src/server/services/email.ts` is the server-only transactional email
+entry point. It supports SMTP (Nodemailer), Brevo's SMTP API, and Resend. The
+default configured provider order is `smtp,brevo,resend`; the server-side
+`EMAIL_PROVIDER_PRIORITY` setting can change that order. A failed provider
+attempt falls through to the next configured provider.
+
+The service checks an existing idempotency key against
+`public.email_delivery_logs` before sending, applies a per-recipient hourly
+rate limit in the current process, validates recipient addresses, rejects
+CR/LF in recipient and subject headers, and records provider attempts. Its
+built-in templates HTML-escape dynamic values. Database logging is best effort
+and does not block delivery if unavailable.
+
+The delivery log table is created by the migration
+`20261205000019_security_hotfixes_receipts_and_ticketing.sql`; RLS is enabled.
+Provider acceptance is recorded as `Sent`, not proof that the message reached
+the recipient's inbox.
+
+## Provider webhooks
+
+`/api/public/webhooks/email` verifies Resend Svix signatures (including the
+timestamp window) and Brevo HMAC or configured shared-secret signatures before
+processing events. Events are upserted into `public.webhook_events`, and
+recognized delivery, bounce, and failure events update the matching
+`email_delivery_logs` record by provider message ID. SMTP does not use this
+webhook path.
+
+## Operational limits and validation
+
+- The in-memory rate limit is process-local; it is not a distributed quota.
+- Delivery-log writes are deliberately non-blocking, so operators must check
+  provider status as well as local records when investigating delivery.
+- Provider credentials are configured outside source control. A successful
+  configuration check or HTTP acceptance is not a substitute for an approved,
+  end-to-end recipient delivery test.
+- No live production email test has been sent as part of this audit. Get an
+  approved recipient before initiating one.

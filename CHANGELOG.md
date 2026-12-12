@@ -14,17 +14,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Preserved manual activation links for failed-delivery invitations and added role-specific post-activation login routing.
 - Corrected invitation email wording to identify the actual inviter instead of implying that all invitations come from the primary Super Admin.
 - Added migration `20261212000006_admin_invitation_lifecycle_hardening.sql` for atomic administrative activation, duplicate-open-email protection, and branch validation.
+- Included failed-delivery invitations in duplicate-open-email protection and the security overview; migration `20261212000007_admin_failed_invites_unique_scope.sql` is applied in production.
 - Corrected branch-management copy to describe the canonical eight-branch SKAVIA structure.
+- Moved anonymous mobile worker discovery to the active-profile view and revoked anonymous reads from the `worker_profiles` base table with migration `20261212000008_worker_profile_public_read_hardening.sql`.
+- Corrected stale portal-routing, email-service, and API-reference documentation; refreshed desktop/mobile portal E2E assertions and added Staff login coverage.
 
 ### Verification
-- TypeScript check passed.
-- ESLint passed.
-- Vitest passed: 20 files, 101 tests.
-- Next.js production build passed with 92 generated routes/pages.
+- Admin Web: TypeScript, ESLint, Vitest (20 files / 101 tests), Playwright (10 desktop/mobile cases), and Next.js production build (92 generated routes/pages) passed.
+- Flutter: static analysis passed and all 232 tests passed.
+- Production Supabase: migrations `20261212000006`–`20261212000008` are recorded; no duplicate open invitation email groups; the eight expected active branch codes remain present.
+- Production health check returned `status=ok` and `checks.database=ok`; the performance advisor reported no issues.
 
 ### External blockers
-- Migration `20261212000006` was applied to the linked Supabase production project after backup confirmation and a successful dry-run.
-- Live SMTP/Brevo/Resend delivery and live invitation email delivery could not be verified without provider credentials and recipient approval.
+- The production security advisor still flags two intentional security-definer public views and reports callable security-definer functions for authenticated users. The view projections and representative helper guards were reviewed; a complete function-by-function authorization review remains open.
+- Live SMTP/Brevo/Resend delivery and live invitation email delivery have not been tested; an approved recipient is required.
+- Vercel's automation bypass was revoked, but protection settings were not independently rechecked because the Vercel CLI is unavailable in this environment.
+- This latest local application change set has not yet been committed, pushed, or deployed.
 
 ## [1.0.14] - 2026-12-12
 

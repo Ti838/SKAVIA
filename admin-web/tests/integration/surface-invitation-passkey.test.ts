@@ -444,7 +444,30 @@ describe('SKAVIA 4-Surface Isolation, Primary Super Admin Protection, Invitation
     const inviteData = await inviteRes.json();
     expect(inviteData.invitation.require_approval).toBe(true);
     expect(inviteData.emailDelivery.status).toBe('NotConfigured');
+    expect(inviteData.invitation.status).toBe('Failed');
     expect(inviteData.manualActivationUrl).toContain('/activate?token=');
+
+    const duplicateInviteRes = await createInvitation(
+      new Request('https://admin.skavia.com/api/admin/invitations', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          host: 'admin.skavia.com',
+          cookie: companyAuth.cookie,
+        },
+        body: JSON.stringify({
+          fullName: 'Rashedul Home Manager',
+          email: 'rashedul.home@skavia.com',
+          roleName: 'Branch Manager',
+          branchIds: [TEST_IDS.branches.HOME],
+          workspaceKeys: ['dashboard', 'projects'],
+          defaultWorkspace: 'projects',
+          requireApproval: true,
+          expiresInHours: 24,
+        }),
+      })
+    );
+    expect(duplicateInviteRes.status).toBe(409);
     const invId: string = inviteData.invitation.invitation_id;
     const rawToken = new URL(inviteData.manualActivationUrl).searchParams.get('token')!;
     expect(rawToken.length).toBeGreaterThan(24);

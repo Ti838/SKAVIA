@@ -1603,6 +1603,26 @@ export class InMemoryAdminRepository implements AdminRepository {
     expiresAt: string;
     invitedBy: string;
   }): Promise<AdminInvitationRecord> {
+    const activeStatuses = [
+      'Draft',
+      'Invited',
+      'Delivered',
+      'Opened',
+      'SetupInProgress',
+      'PendingApproval',
+      'Failed',
+    ];
+    const hasOpenInvite = this.invitations.some(
+      (inv) =>
+        inv.email.toLowerCase() === input.email.trim().toLowerCase() &&
+        (inv.status === 'PendingApproval' ||
+          (activeStatuses.includes(inv.status) &&
+            new Date(inv.expires_at).getTime() > Date.now()))
+    );
+    if (hasOpenInvite) {
+      throw new Error('An active or pending invitation already exists for this email address.');
+    }
+
     const inv: AdminInvitationRecord = {
       invitation_id: randomUUID(),
       full_name: input.fullName,

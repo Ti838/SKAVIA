@@ -87,41 +87,19 @@ class MatchingController extends ChangeNotifier {
           client,
           categoryId,
         );
-        List<dynamic> response;
-        if (resolvedCategoryUuid == null || resolvedCategoryUuid.isEmpty) {
-          try {
-            response = await client
-                .from('marketplace_public_profiles')
-                .select(
-                  'worker_profile_id, user_id, display_name, avatar_url, title, '
-                  'bio, location, expected_rate, verification_status, '
-                  'rating_average, completed_jobs, is_available',
-                )
-                .eq('is_available', true)
-                .limit(50);
-          } catch (_) {
-            response = await client
-                .from('worker_profiles')
-                .select(
-                  'worker_profile_id, user_id, title, bio, location, working_area, '
-                  'expected_rate, verification_status, rating_average, total_reviews, '
-                  'completed_jobs, years_experience, is_available, users ( full_name, avatar_url )',
-                )
-                .eq('is_available', true)
-                .limit(50);
-          }
-        } else {
-          response = await client
-              .from('worker_profiles')
-              .select(
-                'worker_profile_id, user_id, title, bio, location, working_area, '
-                'expected_rate, verification_status, rating_average, total_reviews, '
-                'completed_jobs, years_experience, is_available, users ( full_name, avatar_url )',
-              )
-              .eq('is_available', true)
-              .eq('category_id', resolvedCategoryUuid)
-              .limit(50);
+        var profilesQuery = client
+            .from('marketplace_public_profiles')
+            .select(
+              'worker_profile_id, user_id, display_name, avatar_url, title, '
+              'bio, location, working_area, category_id, expected_rate, '
+              'years_experience, verification_status, rating_average, '
+              'total_reviews, completed_jobs, is_available',
+            )
+            .eq('is_available', true);
+        if (resolvedCategoryUuid != null && resolvedCategoryUuid.isNotEmpty) {
+          profilesQuery = profilesQuery.eq('category_id', resolvedCategoryUuid);
         }
+        final response = await profilesQuery.limit(50);
 
         if (response.isNotEmpty) {
           final workerIds = response

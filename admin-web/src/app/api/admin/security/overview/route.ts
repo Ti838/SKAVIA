@@ -30,7 +30,7 @@ export async function GET(req: Request) {
           pendingApproval: invitations.filter((i) => i.status === 'PendingApproval').length,
           active: invitations.filter((i) => i.status === 'Active').length,
           awaitingAcceptance: invitations.filter((i) =>
-            ['Invited', 'Delivered', 'Opened', 'SetupInProgress'].includes(i.status)
+            ['Invited', 'Delivered', 'Opened', 'SetupInProgress', 'Failed'].includes(i.status)
           ).length,
         },
       });

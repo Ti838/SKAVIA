@@ -87,7 +87,7 @@ export class SupabaseInvitationsStore {
       .from('admin_invitations')
       .select('invitation_id, status, expires_at')
       .eq('email', normalizedEmail)
-      .in('status', ['Draft', 'Invited', 'Delivered', 'Opened', 'SetupInProgress', 'PendingApproval']);
+      .in('status', ['Draft', 'Invited', 'Delivered', 'Opened', 'SetupInProgress', 'PendingApproval', 'Failed']);
     const hasOpenInvite = (existingInvites ?? []).some(
       (row) => row.status === 'PendingApproval' || new Date(String(row.expires_at)).getTime() > Date.now()
     );

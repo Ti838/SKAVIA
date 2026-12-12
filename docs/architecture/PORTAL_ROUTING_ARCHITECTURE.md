@@ -1,32 +1,57 @@
-# SKAVIA — Portal Routing & Isolation Architecture (Current vs. Proposed)
+# SKAVIA Portal Routing & Isolation Architecture
 
-**Domain Policy Verified:** No custom `skavia.com` / `.app` domain is owned or configured (`NEXT_PUBLIC_PUBLIC_HOST`, `NEXT_PUBLIC_ADMIN_HOST`, `NEXT_PUBLIC_SUPERADMIN_HOST` are optional/unset; active Vercel deployment is `https://skavia-bd.vercel.app`). All portals must use isolated route-based URLs until custom DNS is acquired.
+## Current routing
 
-## 1. Current Routing Topology (`admin-web/src/app` + `middleware.ts`)
+The public website is served from `/` and public content routes such as `/about`,
+`/business`, `/branches/*`, `/services-catalog`, `/download`, `/terms`, and
+`/privacy`. The active production deployment is
+`https://skavia-bd.vercel.app`; admin and marketplace experiences use distinct
+routes on the deployment rather than implying unverified custom domains.
 
-```
-Public Marketing ((public)/layout.tsx)
-  ├── /, /about, /business, /contact, /download, /experience, /faq, /how-it-works
-  ├── /branches/home, /branches/technical, /services-catalog/[slug], /specialists, /terms, /privacy
+Marketplace portals use `/customer-portal`, `/business-portal`, and
+`/worker-console`, with `/team-leader` as a separate team-leader experience.
+Their shared route-group layout is a UI shell, not the authorization boundary:
+`/api/public/portal` verifies the Firebase bearer token, active-account state,
+role, and permitted data scope before returning caller-filtered records.
 
-Unisolated User Portals ((user-portal)/layout.tsx — NO server auth/role check!)
-  ├── /customer-portal    ──┐
-  ├── /business-portal    ──┼──► Shared /api/public/portal (returns ALL datasets; no role/Active check!)
-  └── /worker-console     ──┘
+Administrative experiences have distinct entry routes:
 
-Shared Auth Entry ((auth)/*)
-  ├── /login (Admin Web Cookie Login)
-  ├── /activate (Admin Invitation Activation)
-  └── /access-denied
+| Experience | Login route |
+| --- | --- |
+| Super Admin | `/super-admin-login` |
+| Company Admin | `/company-admin-login` |
+| Branch Manager | `/branch-manager-login` |
+| Internal Staff / HR | `/staff-login` |
 
-Admin Portal ((portal)/layout.tsx — Global admin cookie check only; NO per-page role check!)
-  ├── /admins, /security, /releases        (Super Admin pages; /api/admin/security/* missing primarySuperAdmin!)
-  ├── /dashboard, /bookings, /branches, /customers, /disputes, /finance, /reports, /services, /settings, /teams, /verifications, /workers
-  └── /notifications                       (MISSING from middleware ADMIN_ROUTES_PREFIXES & robots.ts!)
-```
+`/login` remains the shared admin login and provides links to the role-specific
+entries. `/activate` handles invitation setup. The admin portal uses its
+verified admin session and permission-aware APIs; the Staff/HR experience uses
+its separate staff authentication and permissions. `/hr` may be reached from
+either surface, so its server-side data access must continue to distinguish
+admin and staff sessions.
 
-## 2. Target Separated Portal Architecture (Proposed for Phase C Approval)
-- **Centralized Auth & Split Entry Points:** Shared Firebase Auth + server session verification backed by dedicated route groups and login entries, with strict server-side layout/page RBAC + PostgreSQL RLS:
-  - **Marketplace User Portals:** `/customer` (+ legacy alias `/customer-portal`), `/worker` (+ `/worker-console`), `/business` (portal separated from public marketing `/solutions/business` or `/business-portal`), `/team-leader` -> dedicated `/portal-login` entry + strict role-scoped `/api/portal/{customer,worker,business,team-leader}` routes.
-  - **Administrative Portals:** `/super-admin`, `/company-admin`, `/branch-manager`, `/system-admin` -> `/login` with mandatory server-side per-role layout + API checks + `requirePrimarySuperAdmin` on all `/api/admin/security/*`.
-  - **Department & Internal Staff Portals:** `/staff`, `/hr`, `/finance`, `/support` -> dedicated internal staff login & permission-scoped server layouts (strictly separated from Marketplace Workers and from Admin elevation).
+## Security boundaries
+
+- Portal pages and middleware provide routing and presentation; API handlers
+  must independently authenticate and authorize every data operation.
+- Admin APIs use the shared admin-route authorization helpers and enforce
+  role, permission, and branch scope at the server boundary.
+- Marketplace API responses are filtered to the authenticated caller's role
+  and scope; they are not a shared unrestricted dataset.
+- Public mobile discovery uses the narrow `marketplace_public_profiles` and
+  `published_services` database views. Anonymous direct reads of the
+  `worker_profiles` base table are revoked; authenticated app workflows retain
+  their existing table permissions.
+- Invitation activation is token-based, expires according to the stored
+  invitation record, and uses an atomic database operation for account
+  activation.
+- Keep public marketing pages, marketplace accounts, administrative accounts,
+  and internal Staff/HR identities as separate authorization surfaces.
+
+## Verification notes
+
+The Playwright suite checks the distinct login entries, unauthenticated admin
+redirects, selected protected APIs, public-host restrictions, and public
+branch rendering. Those checks do not replace a complete route-by-route API
+authorization review; production workflows and branch-isolation cases still
+require dedicated tests.
