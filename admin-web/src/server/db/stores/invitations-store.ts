@@ -136,12 +136,14 @@ export class SupabaseInvitationsStore {
     return record;
   }
 
-  async listAdminInvitations(): Promise<AdminInvitationRecord[]> {
-    const { data, error } = await this.db
+  async listAdminInvitations(invitedBy?: string): Promise<AdminInvitationRecord[]> {
+    let query = this.db
       .from('admin_invitations')
       .select(INVITATION_SELECT_COLUMNS)
       .order('created_at', { ascending: false })
       .limit(200);
+    if (invitedBy) query = query.eq('invited_by', invitedBy);
+    const { data, error } = await query;
     if (error) throw new Error(`Failed reading invitations: ${error.message}`);
     return this.hydrateInvitations((data ?? []) as Array<Record<string, unknown>>);
   }

@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SignJWT } from 'jose';
+import { NextRequest } from 'next/server';
+import { middleware } from '@/middleware';
 import { GET as listAdmins, POST as createAdmin } from '@/app/api/admin/admins/route';
 import { PATCH as patchAdmin } from '@/app/api/admin/admins/[id]/route';
 import { POST as resolveIdentifier } from '@/app/api/admin/auth/resolve-identifier/route';
@@ -152,7 +154,7 @@ describe('SKAVIA 4-Surface Isolation, Primary Super Admin Protection, Invitation
     expect(superOnAdmin.body.session.isPrimarySuperAdmin).toBe(true);
     expect(superOnAdmin.body.session.portalSurface).toBe('admin');
 
-    // 4. Company Admin logs in cleanly on admin.skavia.com, but is denied /api/admin/admins & /api/admin/security/overview
+    // 4. Company Admin can view the Branch Manager directory but not security overview.
     const companyOnAdmin = await loginOnSurface({
       uid: TEST_IDS.users.companyAdmin,
       email: 'ops@skavia.com',
@@ -166,7 +168,9 @@ describe('SKAVIA 4-Surface Isolation, Primary Super Admin Protection, Invitation
         headers: { host: 'admin.skavia.com', cookie: companyOnAdmin.cookie },
       })
     );
-    expect(adminsRes.status).toBe(403);
+    expect(adminsRes.status).toBe(200);
+    const companyAdminDirectory = await adminsRes.json();
+    expect(companyAdminDirectory.admins.every((admin: { roles: string[] }) => admin.roles.includes('Branch Manager'))).toBe(true);
 
     const securityRes = await getSecurityOverview(
       new Request('https://admin.skavia.com/api/admin/security/overview', {
@@ -183,6 +187,40 @@ describe('SKAVIA 4-Surface Isolation, Primary Super Admin Protection, Invitation
     });
     expect(wwwLogin.res.status).toBe(403);
     expect(wwwLogin.body.error.code).toBe('WRONG_PORTAL_SURFACE');
+  });
+
+  it('routes each admin host to its own login and keeps the Super Admin login off the internal host', () => {
+    const superAdminRoot = middleware(
+      new NextRequest('https://superadmin.skavia.com/', {
+        headers: { host: 'superadmin.skavia.com' },
+      })
+    );
+    expect(superAdminRoot?.headers.get('location')).toBe(
+      'https://superadmin.skavia.com/super-admin-login'
+    );
+
+    const adminRoot = middleware(
+      new NextRequest('https://admin.skavia.com/', {
+        headers: { host: 'admin.skavia.com' },
+      })
+    );
+    expect(adminRoot?.headers.get('location')).toBe(
+      'https://admin.skavia.com/company-admin-login'
+    );
+
+    const internalHostRootLogin = middleware(
+      new NextRequest('https://admin.skavia.com/super-admin-login', {
+        headers: { host: 'admin.skavia.com' },
+      })
+    );
+    expect(internalHostRootLogin?.headers.get('location')).toContain('/access-denied');
+
+    const publicHostLogin = middleware(
+      new NextRequest('https://www.skavia.com/company-admin-login', {
+        headers: { host: 'www.skavia.com' },
+      })
+    );
+    expect(publicHostLogin?.status).toBe(404);
   });
 
   it('resolves Primary Super Admin username exclusively on superadmin/local surface without leaking internal emails', async () => {
@@ -281,7 +319,7 @@ describe('SKAVIA 4-Surface Isolation, Primary Super Admin Protection, Invitation
   });
 
   it('enforces the full Invitation -> Verify -> Activate -> PendingApproval -> Approve -> Login lifecycle', async () => {
-    // Company Admin cannot invite
+    // Company Admin cannot invite another Company Admin.
     const companyAuth = await loginOnSurface({
       uid: TEST_IDS.users.companyAdmin,
       email: 'ops@skavia.com',
@@ -318,14 +356,40 @@ describe('SKAVIA 4-Surface Isolation, Primary Super Admin Protection, Invitation
       'superadmin@skavia.com'
     );
 
-    // Branch Manager without branchIds rejected with 400
-    const missingBranchInvite = await createInvitation(
+    // Super Admin follows the hierarchy and does not directly invite a Branch Manager.
+    const rootToBranchManager = await createInvitation(
       new Request('https://superadmin.skavia.com/api/admin/invitations', {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
           host: 'superadmin.skavia.com',
           cookie: superAuth.cookie,
+        },
+        body: JSON.stringify({
+          fullName: 'Wrong Hierarchy',
+          email: 'wrong.hierarchy@skavia.com',
+          roleName: 'Branch Manager',
+          branchIds: [TEST_IDS.branches.HOME],
+        }),
+      })
+    );
+    expect(rootToBranchManager.status).toBe(403);
+
+    await performStepUp(
+      companyAuth.cookie,
+      'admin.skavia.com',
+      TEST_IDS.users.companyAdmin,
+      'ops@skavia.com'
+    );
+
+    // Branch Manager without branchIds rejected with 400
+    const missingBranchInvite = await createInvitation(
+      new Request('https://admin.skavia.com/api/admin/invitations', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          host: 'admin.skavia.com',
+          cookie: companyAuth.cookie,
         },
         body: JSON.stringify({
           fullName: 'Unassigned Manager',
@@ -337,14 +401,32 @@ describe('SKAVIA 4-Surface Isolation, Primary Super Admin Protection, Invitation
     );
     expect(missingBranchInvite.status).toBe(400);
 
-    // Valid Branch Manager invitation created (honest NotConfigured email delivery)
-    const inviteRes = await createInvitation(
-      new Request('https://superadmin.skavia.com/api/admin/invitations', {
+    const multipleBranchInvite = await createInvitation(
+      new Request('https://admin.skavia.com/api/admin/invitations', {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
-          host: 'superadmin.skavia.com',
-          cookie: superAuth.cookie,
+          host: 'admin.skavia.com',
+          cookie: companyAuth.cookie,
+        },
+        body: JSON.stringify({
+          fullName: 'Multi-branch Manager',
+          email: 'multi.branch@skavia.com',
+          roleName: 'Branch Manager',
+          branchIds: [TEST_IDS.branches.HOME, TEST_IDS.branches.TECH],
+        }),
+      })
+    );
+    expect(multipleBranchInvite.status).toBe(400);
+
+    // Company Admin invites a single-branch Branch Manager and requires Super Admin approval.
+    const inviteRes = await createInvitation(
+      new Request('https://admin.skavia.com/api/admin/invitations', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          host: 'admin.skavia.com',
+          cookie: companyAuth.cookie,
         },
         body: JSON.stringify({
           fullName: 'Rashedul Home Manager',
@@ -360,6 +442,7 @@ describe('SKAVIA 4-Surface Isolation, Primary Super Admin Protection, Invitation
     );
     expect(inviteRes.status).toBe(201);
     const inviteData = await inviteRes.json();
+    expect(inviteData.invitation.require_approval).toBe(true);
     expect(inviteData.emailDelivery.status).toBe('NotConfigured');
     expect(inviteData.manualActivationUrl).toContain('/activate?token=');
     const invId: string = inviteData.invitation.invitation_id;

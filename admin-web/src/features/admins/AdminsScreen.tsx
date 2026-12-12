@@ -10,7 +10,7 @@ import {
   RefreshCw,
   XCircle,
 } from 'lucide-react';
-import { ADMIN_WORKSPACE_KEYS, type AdminRoleName, type AdminWorkspaceKey, type PermissionKey } from '@/lib/contracts';
+import { ADMIN_WORKSPACE_KEYS, type AdminRoleName, type AdminWorkspaceKey, type InvitableAdminRole, type PermissionKey } from '@/lib/contracts';
 import { AdminApiError, apiFetch } from '@/lib/api-client';
 import { formatDateTime } from '@/lib/formatters';
 import type {
@@ -31,6 +31,14 @@ const AdminInvitePanel = dynamic(
 
 export default function AdminsPage() {
   const { session } = useAdminSession();
+  const isPrimarySuperAdmin = Boolean(session?.isPrimarySuperAdmin);
+  const canInviteBranchManagers = session?.primaryRole === 'Company Admin';
+  const invitableRoles: readonly InvitableAdminRole[] = isPrimarySuperAdmin
+    ? ['Company Admin']
+    : canInviteBranchManagers ? ['Branch Manager'] : [];
+  const allowedInviteWorkspaces: readonly AdminWorkspaceKey[] = isPrimarySuperAdmin
+    ? ADMIN_WORKSPACE_KEYS
+    : ['dashboard', 'branches', 'hr', 'finance', 'payments', 'support', 'verifications', 'services', 'projects', 'reports'];
   const [tab, setTab] = useState<'directory' | 'invitations'>('directory');
 
   const [admins, setAdmins] = useState<AdminAccountDto[]>([]);
@@ -334,7 +342,7 @@ export default function AdminsPage() {
       align: 'right',
       render: (r) => (
         <div className="flex justify-end gap-1.5">
-          {r.status === 'PendingApproval' && (
+          {isPrimarySuperAdmin && r.status === 'PendingApproval' && (
             <button
               type="button"
               disabled={submitting}
@@ -377,21 +385,23 @@ export default function AdminsPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Super Admin Governance &amp; Invitations</h1>
+          <h1 className="text-2xl font-bold tracking-tight">{isPrimarySuperAdmin ? 'Super Admin Governance &amp; Invitations' : 'Branch Manager Invitations'}</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
-            Single primary Super Admin governance for internal Company Admins, Branch Managers, and single-use invitations.
+            {isPrimarySuperAdmin
+              ? 'Invite Company Admins and review organization-wide access governance.'
+              : 'Assign a Branch Manager to one SKAVIA branch and track invitations you created.'}
           </p>
         </div>
 
-        <button
+        {invitableRoles.length > 0 && <button
           type="button"
           onClick={() => setShowInviteForm((v) => !v)}
           className="inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold text-white"
           style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
         >
           <MailPlus className="h-4 w-4" />
-          Invite Internal Admin
-        </button>
+          {isPrimarySuperAdmin ? 'Invite Company Admin' : 'Invite Branch Manager'}
+        </button>}
       </div>
 
       {inviteOutcomeBanner && (
@@ -416,6 +426,9 @@ export default function AdminsPage() {
       {showInviteForm && (
         <AdminInvitePanel
           branches={branches}
+          invitableRoles={invitableRoles}
+          allowedWorkspaces={allowedInviteWorkspaces}
+          forceApproval={!isPrimarySuperAdmin}
           onCreated={handleInvitationCreated}
           onError={(msg) => setError(msg)}
         />
@@ -453,12 +466,12 @@ export default function AdminsPage() {
           columns={adminColumns}
           rows={admins}
           rowKey={(r) => r.user_id}
-          onRowClick={(r) => {
+          onRowClick={isPrimarySuperAdmin ? (r) => {
             setSelected(r);
             setWorkspaceKeys(r.assignedWorkspaces ?? []);
             setDefaultWorkspace(r.defaultWorkspace ?? '');
             setEditRole(r.roles[0] || 'Branch Manager');
-          }}
+          } : undefined}
         />
       ) : (
         <DataTable
@@ -466,12 +479,16 @@ export default function AdminsPage() {
           rows={invitations}
           rowKey={(r) => r.invitation_id}
           emptyTitle="No invitations issued yet"
-          emptyDescription="Use Invite Internal Admin to onboard a verified Company Admin or Branch Manager."
+          emptyDescription={
+            isPrimarySuperAdmin
+              ? 'Use Invite Company Admin to begin the internal delegation hierarchy.'
+              : 'Use Invite Branch Manager to assign a branch and create an approval-ready invitation.'
+          }
         />
       )}
 
       <AdminDetailDrawer
-        selected={selected}
+        selected={isPrimarySuperAdmin ? selected : null}
         currentUserId={session.userId}
         submitting={submitting}
         editRole={editRole}

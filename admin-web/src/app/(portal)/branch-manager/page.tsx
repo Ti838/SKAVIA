@@ -4,6 +4,7 @@ import { requireAdminPortalAccess } from '@/server/auth/portal-guard';
 export default async function BranchManagerPortalPage() {
   await requireAdminPortalAccess({
     permission: 'branch.analytics.view',
+    allowedRoles: ['Branch Manager'],
   });
 
   return (

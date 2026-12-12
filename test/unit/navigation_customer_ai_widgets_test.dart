@@ -158,7 +158,7 @@ void main() {
       );
       expect(acDiag, isNotNull);
       expect(acDiag!['category_id'], 'cat_ac_hvac');
-      expect((acDiag['budget_estimate'] as num).toDouble(), greaterThan(0));
+      expect(acDiag['budget_estimate'], isNull);
       expect(acDiag['urgency'], 'Emergency');
 
       final plumbingDiag = await ai.diagnoseRequirement(

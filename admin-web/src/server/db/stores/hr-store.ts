@@ -3,6 +3,8 @@ import {
   sendRecruitmentUpdateEmail,
   sendStaffInvitationEmail,
 } from '@/server/services/email';
+import type { EmployeeCategory, StaffPermissionKey } from '@/lib/contracts';
+import { STAFF_PERMISSION_KEYS } from '@/lib/contracts';
 import type {
   DepartmentItem,
   HrOverviewSnapshot,
@@ -24,6 +26,7 @@ export class SupabaseHrStore {
       appRes,
       invRes,
       staffRes,
+      staffPermissionRes,
       leaveRes,
       attRes,
       schedRes,
@@ -50,17 +53,22 @@ export class SupabaseHrStore {
       this.db
         .from('staff_invitations')
         .select(
-          'invitation_id, application_id, full_name, email, department_id, branch_id, designation, staff_role, employment_type, status, delivery_status, delivery_error, expires_at, sent_at, opened_at, activated_at, revoked_at, created_at, departments(name)'
+          'invitation_id, application_id, full_name, email, department_id, branch_id, designation, staff_role, employee_category, permission_keys, employment_type, status, delivery_status, delivery_error, expires_at, sent_at, opened_at, activated_at, revoked_at, created_at, departments(name)'
         )
         .order('created_at', { ascending: false })
         .limit(150),
       this.db
         .from('staff_profiles')
         .select(
-          'staff_id, user_id, employee_code, department_id, branch_id, designation, staff_role, employment_type, employment_status, joined_at, terminated_at, termination_reason, departments(name), users!staff_profiles_user_id_fkey(full_name, email, phone)'
+          'staff_id, user_id, employee_code, department_id, branch_id, designation, staff_role, employee_category, employment_type, employment_status, joined_at, terminated_at, termination_reason, departments(name), users!staff_profiles_user_id_fkey(full_name, email, phone)'
         )
         .order('created_at', { ascending: false })
         .limit(200),
+      this.db
+        .from('staff_permission_assignments')
+        .select('staff_id, permission_key')
+        .is('revoked_at', null)
+        .limit(5000),
       this.db
         .from('staff_leave_requests')
         .select(
@@ -88,6 +96,14 @@ export class SupabaseHrStore {
     ]);
 
     const nowMs = Date.now();
+    const staffPermissions = new Map<string, StaffPermissionKey[]>();
+    for (const row of staffPermissionRes.data ?? []) {
+      const permissionKey = String(row.permission_key);
+      if (!(STAFF_PERMISSION_KEYS as readonly string[]).includes(permissionKey)) continue;
+      const existing = staffPermissions.get(String(row.staff_id)) ?? [];
+      existing.push(permissionKey as StaffPermissionKey);
+      staffPermissions.set(String(row.staff_id), existing);
+    }
 
     return {
       departments: (deptRes.data ?? []) as DepartmentItem[],
@@ -139,6 +155,13 @@ export class SupabaseHrStore {
           branch_id: inv.branch_id ? String(inv.branch_id) : null,
           designation: String(inv.designation),
           staff_role: String(inv.staff_role),
+          employee_category: String(inv.employee_category),
+          permission_keys: Array.isArray(inv.permission_keys)
+            ? (inv.permission_keys as string[]).filter(
+                (key): key is StaffPermissionKey =>
+                  (STAFF_PERMISSION_KEYS as readonly string[]).includes(key)
+              )
+            : [],
           employment_type: String(inv.employment_type),
           status: expired ? 'Expired' : st,
           delivery_status: String(inv.delivery_status),
@@ -168,6 +191,8 @@ export class SupabaseHrStore {
           branch_id: s.branch_id ? String(s.branch_id) : null,
           designation: String(s.designation),
           staff_role: String(s.staff_role),
+          employee_category: String(s.employee_category),
+          permission_keys: staffPermissions.get(String(s.staff_id)) ?? [],
           employment_type: String(s.employment_type),
           employment_status: String(s.employment_status),
           joined_at: String(s.joined_at),
@@ -326,6 +351,8 @@ export class SupabaseHrStore {
     departmentId?: string | null;
     branchId?: string | null;
     designation: string;
+    employeeCategory: EmployeeCategory;
+    permissionKeys: StaffPermissionKey[];
     staffRole: 'Staff' | 'HR Manager' | 'Support Agent' | 'Finance Officer' | 'Operations Coordinator' | 'Team Leader';
     employmentType: 'FullTime' | 'PartTime' | 'Contract' | 'Intern';
     expiresInHours: number;
@@ -371,6 +398,8 @@ export class SupabaseHrStore {
         branch_id: input.branchId ?? null,
         designation: input.designation.trim(),
         staff_role: input.staffRole,
+        employee_category: input.employeeCategory,
+        permission_keys: input.permissionKeys,
         employment_type: input.employmentType,
         token_hash: tokenHash,
         status: 'Invited',
@@ -379,7 +408,7 @@ export class SupabaseHrStore {
         invited_by: input.invitedBy,
       })
       .select(
-        'invitation_id, application_id, full_name, email, department_id, branch_id, designation, staff_role, employment_type, status, delivery_status, delivery_error, expires_at, sent_at, activated_at, created_at'
+        'invitation_id, application_id, full_name, email, department_id, branch_id, designation, staff_role, employee_category, permission_keys, employment_type, status, delivery_status, delivery_error, expires_at, sent_at, activated_at, created_at'
       )
       .single();
 
@@ -421,6 +450,23 @@ export class SupabaseHrStore {
       emailStatus: emailResult.status,
       manualActivationUrl: emailResult.status !== 'Sent' ? activationUrl : undefined,
     };
+  }
+
+  async replaceStaffPermissions(input: {
+    staffId: string;
+    permissionKeys: StaffPermissionKey[];
+    actorUserId: string;
+    reason: string;
+  }): Promise<void> {
+    const { error } = await this.db.rpc('replace_staff_permission_assignments', {
+      p_staff_id: input.staffId,
+      p_permission_keys: input.permissionKeys,
+      p_actor_user_id: input.actorUserId,
+      p_reason: input.reason.trim(),
+    });
+    if (error) {
+      throw new Error('Failed updating staff permissions: ' + error.message);
+    }
   }
 
   async decideLeaveRequest(input: {

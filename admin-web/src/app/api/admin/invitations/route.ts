@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
-import { AdminInviteCreateSchema } from '@/lib/contracts';
+import { AdminInviteCreateSchema, INVITABLE_ROLE_WORKSPACE_CEILINGS } from '@/lib/contracts';
 import { recordAdminAudit } from '@/server/audit/logger';
 import {
   generateSecureToken,
   hashToken,
 } from '@/server/auth/crypto-tokens';
-import { AuthorizationError } from '@/server/auth/rbac';
+import { AuthorizationError, DEFAULT_ROLE_PERMISSION_TEMPLATES } from '@/server/auth/rbac';
 import { getServerEnvConfig } from '@/server/config/env';
 import { withAdminRoute } from '@/server/http/guard';
 import { resolveActivationOrigin } from '@/server/http/origin';
@@ -14,9 +14,14 @@ import { sendAdminInvitationEmail } from '@/server/services/email';
 export async function GET(req: Request) {
   return withAdminRoute(
     req,
-    { permission: 'admin.view', requirePrimarySuperAdmin: true },
-    async ({ repo }) => {
-      const invitations = await repo.listAdminInvitations();
+    { permission: 'admin.view' },
+    async ({ session, repo }) => {
+      if (!session.isPrimarySuperAdmin && session.primaryRole !== 'Company Admin') {
+        throw new AuthorizationError('INVITATION_ACCESS_DENIED', 'Only Super Admin and Company Admin can view administrative invitations.', 403);
+      }
+      const invitations = await repo.listAdminInvitations(
+        session.isPrimarySuperAdmin ? undefined : session.userId
+      );
       return NextResponse.json({
         invitations: invitations.map((inv) => ({
           ...inv,
@@ -30,10 +35,45 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   return withAdminRoute(
     req,
-    { permission: 'admin.invite', requireStepUp: true, requirePrimarySuperAdmin: true },
+    { permission: 'admin.invite', requireStepUp: true },
     async ({ session, repo, correlationId, ipAddress }) => {
       const body = (await req.json()) as Record<string, unknown>;
       const input = AdminInviteCreateSchema.parse(body);
+      const canInviteRole =
+        (session.isPrimarySuperAdmin && input.roleName === 'Company Admin') ||
+        (session.primaryRole === 'Company Admin' && input.roleName === 'Branch Manager');
+      if (!canInviteRole) {
+        throw new AuthorizationError(
+          'INVITATION_HIERARCHY_VIOLATION',
+          session.isPrimarySuperAdmin
+            ? 'Super Admin invitations are for Company Admins. Company Admins invite Branch Managers.'
+            : 'Company Admins may invite Branch Managers only.',
+          403
+        );
+      }
+      const allowedRoleWorkspaces = INVITABLE_ROLE_WORKSPACE_CEILINGS[input.roleName];
+      if (input.workspaceKeys.some((key) => !allowedRoleWorkspaces.includes(key))) {
+        throw new AuthorizationError(
+          'INVITATION_WORKSPACE_ESCALATION',
+          'The invited role cannot be assigned Super Admin-only workspaces.',
+          403
+        );
+      }
+      const rolePermissionCeiling = new Set(
+        DEFAULT_ROLE_PERMISSION_TEMPLATES[input.roleName].permissions
+      );
+      if (input.permissionProfile.some(
+        (item) =>
+          item.effect === 'ALLOW' &&
+          (!rolePermissionCeiling.has(item.permissionKey) ||
+            !session.effectivePermissions.includes(item.permissionKey))
+      )) {
+        throw new AuthorizationError(
+          'INVITATION_PERMISSION_ESCALATION',
+          'Invitations may grant only permissions available to both the target role and inviter.',
+          403
+        );
+      }
       const ttlHours =
         typeof body.expiresInHours === 'number'
           ? input.expiresInHours
@@ -54,7 +94,7 @@ export async function POST(req: Request) {
           permissionProfile: input.permissionProfile,
           note: input.note,
           tokenHash,
-          requireApproval: input.requireApproval,
+          requireApproval: session.isPrimarySuperAdmin ? input.requireApproval : true,
           expiresAt,
           invitedBy: session.userId,
         });

@@ -1,8 +1,8 @@
 # SKAVIA Production Launch Readiness
 
-**Review date:** 11 December 2026
+**Review date:** 12 December 2026
 
-**Decision:** The Android artifact is built, but the app is not cleared for full customer launch. Super Admin publication, physical-device checks, provider transaction validation, recovery evidence, and independent assurance remain open.
+**Decision:** Hold full customer launch. The Android artifact exists and this checkout has fresh local Admin Web verification, but Super Admin publication, new Admin/HR schema rollout, physical-device checks, provider transaction validation, recovery evidence, and independent assurance remain open.
 
 ## Current verification
 
@@ -10,7 +10,10 @@
 - The production [app-update API](https://skavia-bd.vercel.app/api/public/app-update?platform=android&channel=stable&build=2009&version=1.0.9) returned HTTP 200 on 11 December but still reports published stable version `1.0.6+7`. GitHub upload does not publish the release registry. Super Admin must inspect and publish `1.0.12+2012` before the website or existing app will offer it.
 - Production aggregate checks show `0` open service requirements and `0` available specialist profiles. The Feed and map must therefore show genuine empty states until real work and approved specialist profiles exist. No demo records were inserted.
 - A separate aggregate check on 10 December recorded 2 users, 2 customer profiles, 5 sessions, 71 audit logs, 6 releases, and 117 release events. Those counts mean the database is not empty even though the marketplace counts above are zero. No individual production records were read.
-- Supabase migration history through `20261205000025` and the five changed Edge Function deployments were verified in the earlier provider check. This app release changes no database schema and applies no migrations.
+- Supabase migration history through `20261205000025` and the five changed Edge Function deployments were verified in the earlier provider check. The GitHub Android artifact `v1.0.12` did not change database schema; the current checkout adds two Admin/HR migrations which are not deployed.
+- On 12 December, the local Admin Web suite passed 101/101 tests; TypeScript typecheck, ESLint, and optimized Next.js production build passed. The build generated 86 static pages. These results cover the current checkout only; no Vercel deployment or production source SHA was verified.
+- The current checkout adds migrations `20261212000001` and `20261212000002` for admin invitation workspaces and employee-category/permission records. They have only received source-level review; they have not been applied or tested against local, staging, or production Supabase.
+- Admin portal login entry points now include `/super-admin-login`, `/company-admin-login`, and `/branch-manager-login`; the Branch Manager home route checks that role on the server. The portals still share the AdminShell structure and authentication implementation.
 - Dart analysis for the changed map, authentication, Feed, and catalog files reports no issues. The GitHub release workflow compiled and signed the APK. Physical-device sign-in persistence, map rendering, and Feed behavior have not been exercised in this review.
 
 ## Fixes included in the Android source
@@ -27,8 +30,8 @@ These changes improve the visible and client-side behavior. They do not create m
 
 | Area | Evidence | Current status |
 |---|---|---|
-| Web and public API | Production Vercel health/distribution routes returned HTTP 200 in provider checks | Reachable; authenticated workflows, deployment rollback, and complete user journeys still need smoke evidence |
-| Supabase | Migrations through `20261205000025` and five changed function deployments were previously checked | No schema migration in this app release; PITR/managed backup and restore drill remain unverified |
+| Web and public API | Production Vercel health/distribution routes returned HTTP 200 in earlier provider checks; local current checkout passed build/typecheck/tests | Reachable previously; local source changes are not deployed; authenticated workflows, rollback and production source SHA still need evidence |
+| Supabase | Migrations through `20261205000025` and five changed function deployments were checked earlier; two additive Admin/HR migrations are now in the local checkout | New migrations have not been applied; backup/restore evidence and staging validation remain required |
 | Authentication | Firebase restore ordering and claims synchronization are addressed in source | Real device/browser login, Google provider configuration, and session persistence after restart still require verification |
 | Feed and map | Honest loading/error/empty behavior; no active request/profile rows in the checked aggregate | Real results appear only when valid production records exist; map also depends on internet and external tile services |
 | Service catalog | Only approved published database content and approved public prices should be exposed | Do not advertise a service or fixed price until an administrator publishes verified data |
@@ -41,13 +44,15 @@ These changes improve the visible and client-side behavior. They do not create m
 
 ## Required next steps
 
-1. In Super Admin Release Management, import the detected GitHub `v1.0.12+2012` build. Review package ID, version/build, APK checksum, and the actual signing-certificate fingerprint. Publish to the intended stable channel only when the certificate matches the pinned production lineage.
-2. Recheck the public app-update API and website download metadata. They must return `1.0.12+2012` and the APK checksum above. If not, users still receive the old published version.
-3. Install the APK on a physical Android device. Sign in once, fully close and reopen the app, and confirm it restores the same account. Then check Feed loading/error/empty states, light/dark map tiles, retry behavior, and language switching.
-4. Publish only real verified services, public prices, specialist profiles, and open requirements through authorized admin workflows. Do not seed illustrative customer-facing records to make screens look populated.
-5. Confirm the legal entity, domain ownership, support operation, Android store identity, payment merchant status, and required privacy/consumer/tax obligations with the appropriate owners and advisers.
-6. Before future database migrations, establish a backup/restore path and execute a restore drill. The current release made no database changes. Earlier inspection found existing user and audit/release data; the marketplace being empty does not mean the database is empty.
-7. Complete provider sandbox/live transaction checks, refund idempotency/reconciliation, security assessment and retest, accessibility review, incident runbook, alert delivery, and signed go/no-go decision.
+1. Review and commit the intended source changes. Confirm CI passes and record the source SHA before deployment.
+2. Validate both new Admin/HR migrations in a non-production Supabase project. Establish a verified production backup and restore path before applying them to the live project; existing aggregate evidence shows production data exists.
+3. Deploy compatible Admin Web code and apply the approved additive migrations. Smoke-test Super Admin → Company Admin → Branch Manager → Staff invitations, activation, branch scope, and permission revocation.
+4. In Super Admin Release Management, import the detected GitHub `v1.0.12+2012` build. Review package ID, version/build, APK checksum, and the actual signing-certificate fingerprint. Publish to the intended stable channel only when the certificate matches the pinned production lineage.
+5. Recheck the public app-update API and website download metadata. They must return `1.0.12+2012` and the APK checksum above. If not, users still receive the old published version.
+6. Install the APK on a physical Android device. Sign in once, fully close and reopen the app, and confirm it restores the same account. Then check Feed loading/error/empty states, light/dark map tiles, retry behavior, and language switching.
+7. Publish only real verified services, public prices, specialist profiles, and open requirements through authorized admin workflows. Do not seed illustrative customer-facing records to make screens look populated.
+8. Confirm the legal entity, domain ownership, support operation, Android store identity, payment merchant status, and required privacy/consumer/tax obligations with the appropriate owners and advisers.
+9. Complete provider sandbox/live transaction checks, refund idempotency/reconciliation, security assessment and retest, accessibility review, incident runbook, alert delivery, and signed go/no-go decision.
 
 ## Certification and launch claims
 

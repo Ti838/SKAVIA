@@ -6,17 +6,19 @@ const REPO_ROOT = path.resolve(__dirname, '..', '..', '..');
 const MIGRATIONS_DIR = path.join(REPO_ROOT, 'supabase', 'migrations');
 
 describe('SKAVIA Phase 10 Stage 2 - Migrations, Seed, RLS & Backend Docs Verification', () => {
-  it('organizes supabase/migrations cleanly with strict 01..25 dependency numbering', () => {
+  it('keeps the original 01..25 core migration chain and appends timestamped additive migrations', () => {
     const files = fs
       .readdirSync(MIGRATIONS_DIR)
       .filter((name) => name.endsWith('.sql'))
       .sort();
 
-    expect(files.length).toBe(25);
+    expect(files.length).toBeGreaterThanOrEqual(25);
     for (let i = 1; i <= 25; i += 1) {
       const expectedSeq = `${String(i).padStart(6, '0')}_`;
       expect(files[i - 1]?.slice(8).startsWith(expectedSeq)).toBe(true);
     }
+    expect(files).toContain('20261212000001_admin_invitation_hierarchy.sql');
+    expect(files).toContain('20261212000002_staff_categories_and_permissions.sql');
 
     const mig18 = fs.readFileSync(
       path.join(MIGRATIONS_DIR, '20261205000018_chat_scoping_and_review_integrity.sql'),
@@ -101,6 +103,24 @@ describe('SKAVIA Phase 10 Stage 2 - Migrations, Seed, RLS & Backend Docs Verific
     expect(mig25).toContain('content_sha256');
     expect(mig25).toContain('append-only');
     expect(mig25).toContain('owner and qualified counsel approval');
+
+    const invitationHierarchy = fs.readFileSync(
+      path.join(MIGRATIONS_DIR, '20261212000001_admin_invitation_hierarchy.sql'),
+      'utf8'
+    );
+    expect(invitationHierarchy).toContain("'admin.invite'");
+    expect(invitationHierarchy).toContain("CROSS JOIN (VALUES ('admins'), ('hr'))");
+    expect(invitationHierarchy).toContain("r.role_name = 'Branch Manager'");
+
+    const staffPermissionMigration = fs.readFileSync(
+      path.join(MIGRATIONS_DIR, '20261212000002_staff_categories_and_permissions.sql'),
+      'utf8'
+    );
+    expect(staffPermissionMigration).toContain('CREATE TABLE IF NOT EXISTS public.staff_permission_assignments');
+    expect(staffPermissionMigration).toContain('CREATE OR REPLACE FUNCTION public.replace_staff_permission_assignments');
+    expect(staffPermissionMigration).toContain('CREATE OR REPLACE FUNCTION public.activate_staff_invitation');
+    expect(staffPermissionMigration).toContain('REVOKE ALL ON FUNCTION public.activate_staff_invitation');
+    expect(staffPermissionMigration).toContain('Staff permission history is immutable');
   });
 
   it('requires an idempotency key and a milestone for project checkout', () => {

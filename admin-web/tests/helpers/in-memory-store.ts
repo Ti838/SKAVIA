@@ -126,8 +126,8 @@ interface InternalUserState {
 
 const LEGACY_WORKSPACES_BY_ROLE: Record<AdminRoleName, AdminWorkspaceKey[]> = {
   'Super Admin': [...ADMIN_WORKSPACE_KEYS],
-  'Company Admin': ['dashboard', 'companies', 'branches', 'finance', 'payments', 'support', 'verifications', 'services', 'projects', 'reports'],
-  'Branch Manager': ['dashboard', 'branches', 'support', 'verifications', 'services', 'projects'],
+  'Company Admin': ['dashboard', 'companies', 'branches', 'admins', 'hr', 'finance', 'payments', 'support', 'verifications', 'services', 'projects', 'reports'],
+  'Branch Manager': ['dashboard', 'branches', 'hr', 'support', 'verifications', 'services', 'projects'],
 };
 
 export class InMemoryAdminRepository implements AdminRepository {
@@ -1646,8 +1646,10 @@ export class InMemoryAdminRepository implements AdminRepository {
     return isExpired ? { ...inv, status: 'Expired' } : inv;
   }
 
-  async listAdminInvitations(): Promise<AdminInvitationRecord[]> {
-    return this.invitations.map((inv) => this.refreshExpiredStatus(inv));
+  async listAdminInvitations(invitedBy?: string): Promise<AdminInvitationRecord[]> {
+    return this.invitations
+      .filter((inv) => !invitedBy || inv.invited_by === invitedBy)
+      .map((inv) => this.refreshExpiredStatus(inv));
   }
 
   async getInvitationById(invitationId: string): Promise<AdminInvitationRecord | null> {
@@ -2440,6 +2442,8 @@ export class InMemoryAdminRepository implements AdminRepository {
     departmentId?: string | null;
     branchId?: string | null;
     designation: string;
+    employeeCategory: import('@/lib/contracts').EmployeeCategory;
+    permissionKeys: import('@/lib/contracts').StaffPermissionKey[];
     staffRole: 'Staff' | 'HR Manager' | 'Support Agent' | 'Finance Officer' | 'Operations Coordinator' | 'Team Leader';
     employmentType: 'FullTime' | 'PartTime' | 'Contract' | 'Intern';
     expiresInHours: number;
@@ -2457,6 +2461,8 @@ export class InMemoryAdminRepository implements AdminRepository {
       branch_id: input.branchId ?? null,
       designation: input.designation,
       staff_role: input.staffRole,
+      employee_category: input.employeeCategory,
+      permission_keys: input.permissionKeys,
       employment_type: input.employmentType,
       status: 'Invited',
       delivery_status: 'NotConfigured',
@@ -2468,6 +2474,17 @@ export class InMemoryAdminRepository implements AdminRepository {
     };
     this.hrInvitations.unshift(row);
     return { invitation: row, emailStatus: 'NotConfigured', manualActivationUrl: `${input.activationOrigin}/staff-activate?token=test` };
+  }
+
+  async replaceStaffPermissions(input: {
+    staffId: string;
+    permissionKeys: import('@/lib/contracts').StaffPermissionKey[];
+    actorUserId: string;
+    reason: string;
+  }): Promise<void> {
+    const staff = this.hrStaff.find((item) => item.staff_id === input.staffId);
+    if (!staff) throw new Error('Staff profile not found');
+    staff.permission_keys = [...input.permissionKeys];
   }
 
   async decideLeaveRequest(input: {

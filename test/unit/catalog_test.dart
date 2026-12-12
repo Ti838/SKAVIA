@@ -57,6 +57,7 @@ void main() {
           name: 'AC Gas Refill',
           description: 'Eco refrigerant top-up with leak check',
           basePrice: 1500.0,
+          isPricePublic: true,
           estimatedDuration: '2 Hours',
           ratingAverage: 4.9,
           totalBookings: 250,

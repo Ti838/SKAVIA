@@ -3,11 +3,13 @@ import type {
   AdminSessionContext,
   AdminWorkspaceKey,
   BranchSummary,
+  EmployeeCategory,
   InvitationDeliveryStatus,
   InvitationStatus,
   InvitableAdminRole,
   PermissionKey,
   PermissionOverrideRecord,
+  StaffPermissionKey,
 } from './contracts';
 
 export type {
@@ -15,11 +17,13 @@ export type {
   AdminSessionContext,
   AdminWorkspaceKey,
   BranchSummary,
+  EmployeeCategory,
   InvitationDeliveryStatus,
   InvitationStatus,
   InvitableAdminRole,
   PermissionKey,
   PermissionOverrideRecord,
+  StaffPermissionKey,
 };
 
 export interface AdminAccountDto {
@@ -621,6 +625,8 @@ export interface HrOverviewDto {
     branch_id: string | null;
     designation: string;
     staff_role: string;
+    employee_category: EmployeeCategory;
+    permission_keys: StaffPermissionKey[];
     employment_type: string;
     status: string;
     delivery_status: string;
@@ -642,6 +648,8 @@ export interface HrOverviewDto {
     branch_id: string | null;
     designation: string;
     staff_role: string;
+    employee_category: EmployeeCategory;
+    permission_keys: StaffPermissionKey[];
     employment_type: string;
     employment_status: string;
     joined_at: string;

@@ -3,7 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
-enum SkaviaMapStyle { street, satellite, dark }
+enum SkaviaMapStyle { street, dark }
 
 /// OpenFreeMap styles plus a clearly attributed raster fallback and the
 /// service-area centroids used when a specialist profile has no GPS point.
@@ -32,9 +32,11 @@ abstract class SkaviaMapTiles {
 
   static NetworkTileProvider _createTileProvider() => NetworkTileProvider(
     httpClient: _sharedHttpClient,
-    headers: kIsWeb
-        ? const {}
-        : const {'User-Agent': 'SKAVIA-Mobile (https://skavia-bd.vercel.app)'},
+    // flutter_map adds default headers to this map during TileLayer setup.
+    // Keep it mutable; const maps throw while the map widget is being built.
+    headers: <String, String>{
+      if (!kIsWeb) 'User-Agent': 'SKAVIA-Mobile (https://skavia-bd.vercel.app)',
+    },
   );
 
   static String styleUri(SkaviaMapStyle style) =>

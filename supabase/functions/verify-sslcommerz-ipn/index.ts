@@ -510,7 +510,7 @@ Deno.serve(async (req: Request) => {
 
     const { data: expectedPayment, error: expectedPaymentErr } = await supabase
       .from("payments")
-      .select("payment_id, tran_id, client_id, status")
+      .select("payment_id, tran_id, client_id, status, total_amount")
       .eq("payment_id", targetPaymentId)
       .maybeSingle();
 
@@ -529,6 +529,26 @@ Deno.serve(async (req: Request) => {
           message: "Payment record was not found.",
         }),
         { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Bind the gateway-validated amount to the exact server-created checkout.
+    // The settlement RPC is intentionally service-role-only, but its historic
+    // tolerance is wider for legacy callers; this public callback must reject
+    // even a one-taka mismatch before it can request settlement.
+    const expectedAmount = Number(expectedPayment.total_amount);
+    if (
+      !Number.isFinite(expectedAmount) ||
+      expectedAmount <= 0 ||
+      Math.abs(expectedAmount - verifiedAmount) > 0.005
+    ) {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: "AMOUNT_MISMATCH",
+          message: "Verified gateway amount does not match the server-created payment amount.",
+        }),
+        { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 

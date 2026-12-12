@@ -55,7 +55,9 @@ describe('RBAC & ABAC Authorization Engine', () => {
   });
 
   it('computes effective permissions with explicit DENY precedence and expiry checks', () => {
-    const base = [...DEFAULT_ROLE_PERMISSION_TEMPLATES['Company Admin'].permissions];
+    const base = DEFAULT_ROLE_PERMISSION_TEMPLATES['Company Admin'].permissions.filter(
+      (permission) => permission !== 'admin.view'
+    );
     const effective = computeEffectivePermissions(base, [
       { permission_key: 'payout.approve', effect: 'ALLOW', expires_at: null },
       { permission_key: 'worker.verify', effect: 'DENY', expires_at: null },

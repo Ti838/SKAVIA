@@ -7,10 +7,36 @@ import { formatDateTime } from '@/lib/formatters';
 import type { HrOverviewDto } from '@/lib/types';
 import { EmptyPanel, ErrorPanel, LoadingPanel } from '@/components/ui/StatePanels';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { AdminApiError, apiFetch } from '@/lib/api-client';
+import {
+  EMPLOYEE_CATEGORIES,
+  STAFF_PERMISSION_KEYS,
+  type EmployeeCategory,
+  type StaffPermissionKey,
+} from '@/lib/contracts';
 
-export default function HrPortalScreen({ actorLabel, canInviteStaff }: {
+export default function HrPortalScreen({
+  actorLabel,
+  canInviteStaff,
+  canManageDepartments,
+  canManageRecruitment,
+  canManageLeave,
+  canOffboardStaff,
+  canManageStaffPermissions,
+  staffPermissionKeys,
+  branchManager,
+  assignedBranchId,
+}: {
   actorLabel: string;
   canInviteStaff: boolean;
+  canManageDepartments: boolean;
+  canManageRecruitment: boolean;
+  canManageLeave: boolean;
+  canOffboardStaff: boolean;
+  canManageStaffPermissions: boolean;
+  staffPermissionKeys: StaffPermissionKey[];
+  branchManager: boolean;
+  assignedBranchId: string | null;
 }) {
   const [data, setData] = useState<HrOverviewDto | null>(null);
   const [loading, setLoading] = useState(true);
@@ -32,6 +58,8 @@ export default function HrPortalScreen({ actorLabel, canInviteStaff }: {
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteDeptId, setInviteDeptId] = useState('');
   const [inviteDesignation, setInviteDesignation] = useState('');
+  const [inviteCategory, setInviteCategory] = useState<EmployeeCategory>('Operations');
+  const [invitePermissionKeys, setInvitePermissionKeys] = useState<StaffPermissionKey[]>(['staff.self']);
   const [inviteRole, setInviteRole] = useState<
     'Staff' | 'HR Manager' | 'Support Agent' | 'Finance Officer' | 'Operations Coordinator'
   >('Staff');
@@ -65,16 +93,12 @@ export default function HrPortalScreen({ actorLabel, canInviteStaff }: {
     setError(null);
     setNotice(null);
     try {
-      const res = await fetch('/api/hr/overview', {
+      const body = await apiFetch<{
+        manualActivationUrl?: string;
+      }>('/api/hr/overview', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      const body = (await res.json().catch(() => ({}))) as {
-        error?: string;
-        manualActivationUrl?: string;
-      };
-      if (!res.ok) throw new Error(body.error || 'HR action failed');
       setNotice(
         body.manualActivationUrl
           ? `${successMsg} Onboarding Link: ${body.manualActivationUrl}`
@@ -82,7 +106,7 @@ export default function HrPortalScreen({ actorLabel, canInviteStaff }: {
       );
       await loadOverview();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'HR action failed.');
+      setError(err instanceof AdminApiError ? err.message : err instanceof Error ? err.message : 'HR action failed.');
     } finally {
       setBusy(false);
     }
@@ -96,7 +120,7 @@ export default function HrPortalScreen({ actorLabel, canInviteStaff }: {
             {actorLabel}
           </span>
           <h1 className="text-2xl font-bold tracking-tight mt-2">
-            SKAVIA HR, Recruitment &amp; Internal Staff Portal
+            {branchManager ? 'Branch Staff Operations' : 'SKAVIA HR, Recruitment & Internal Staff Portal'}
           </h1>
           <p className="text-xs text-neutral-500 dark:text-neutral-400">
             Manage internal departments, job postings, candidate pipeline, single-use staff onboarding invitations, leave approvals, attendance, and offboarding.
@@ -143,7 +167,7 @@ export default function HrPortalScreen({ actorLabel, canInviteStaff }: {
       ) : (
         <div className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-            <form
+            {canManageDepartments && <form
               onSubmit={(e) => {
                 e.preventDefault();
                 void postHrAction(
@@ -181,9 +205,9 @@ export default function HrPortalScreen({ actorLabel, canInviteStaff }: {
               >
                 Add Department
               </button>
-            </form>
+            </form>}
 
-            <form
+            {canManageRecruitment && <form
               onSubmit={(e) => {
                 e.preventDefault();
                 void postHrAction(
@@ -241,7 +265,7 @@ export default function HrPortalScreen({ actorLabel, canInviteStaff }: {
               >
                 Publish Opening
               </button>
-            </form>
+            </form>}
 
             {canInviteStaff && (
               <form
@@ -255,6 +279,9 @@ export default function HrPortalScreen({ actorLabel, canInviteStaff }: {
                       departmentId: inviteDeptId || null,
                       designation: inviteDesignation,
                       staffRole: inviteRole,
+                      employeeCategory: inviteCategory,
+                      permissionKeys: invitePermissionKeys,
+                      branchId: assignedBranchId,
                     },
                     `Staff onboarding invitation issued to ${inviteEmail}.`
                   ).then(() => {
@@ -298,12 +325,47 @@ export default function HrPortalScreen({ actorLabel, canInviteStaff }: {
                   className="rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface)] px-2 py-2"
                 >
                   <option value="Staff">Staff</option>
-                  <option value="HR Manager">HR Manager</option>
-                  <option value="Support Agent">Support Agent</option>
-                  <option value="Finance Officer">Finance Officer</option>
-                  <option value="Operations Coordinator">Operations Coordinator</option>
+                  {!branchManager && <option value="HR Manager">HR Manager</option>}
+                  {!branchManager && <option value="Support Agent">Support Agent</option>}
+                  {!branchManager && <option value="Finance Officer">Finance Officer</option>}
+                  {!branchManager && <option value="Operations Coordinator">Operations Coordinator</option>}
                 </select>
               </div>
+              <label className="block">
+                Employee category
+                <select
+                  value={inviteCategory}
+                  onChange={(e) => setInviteCategory(e.target.value as EmployeeCategory)}
+                  className="mt-1 w-full rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface)] px-3 py-2"
+                >
+                  {EMPLOYEE_CATEGORIES.map((category) => (
+                    <option key={category} value={category}>{category}</option>
+                  ))}
+                </select>
+              </label>
+              <fieldset className="rounded-xl border border-[var(--border-subtle)] p-3 space-y-2">
+                <legend className="px-1 font-semibold">Explicit permissions</legend>
+                <p className="text-[11px] text-neutral-500">
+                  Category labels do not grant access. Select each permission explicitly.
+                </p>
+                {STAFF_PERMISSION_KEYS
+                  .filter((permission) => !branchManager || permission === 'staff.self')
+                  .map((permission) => (
+                    <label key={permission} className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={invitePermissionKeys.includes(permission)}
+                        disabled={permission === 'staff.self'}
+                        onChange={(e) => setInvitePermissionKeys((current) =>
+                          e.target.checked
+                            ? [...current, permission]
+                            : current.filter((item) => item !== permission)
+                        )}
+                      />
+                      <span>{permission}</span>
+                    </label>
+                  ))}
+              </fieldset>
               <select
                 value={inviteDeptId}
                 onChange={(e) => setInviteDeptId(e.target.value)}
@@ -339,8 +401,8 @@ export default function HrPortalScreen({ actorLabel, canInviteStaff }: {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {data.staff.map((s) => (
+                  <div key={s.staff_id} className="space-y-2">
                   <div
-                    key={s.staff_id}
                     className="rounded-2xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface)] p-4 flex items-center justify-between gap-3 text-xs"
                   >
                     <div>
@@ -351,12 +413,19 @@ export default function HrPortalScreen({ actorLabel, canInviteStaff }: {
                         {s.full_name}
                       </p>
                       <p className="text-neutral-500 dark:text-neutral-400 mt-0.5">
-                        {s.designation} ({s.staff_role}) &middot; {s.department_name || 'Corporate'} &middot; {s.email}
+                        {s.designation} ({s.staff_role}) &middot; {s.employee_category} &middot; {s.department_name || 'Corporate'} &middot; {s.email}
                       </p>
+                      <div className="mt-2 flex flex-wrap gap-1">
+                        {s.permission_keys.map((permission) => (
+                          <span key={permission} className="rounded-md bg-blue-50 dark:bg-blue-950/40 px-2 py-1 text-[10px] font-mono-code">
+                            {permission}
+                          </span>
+                        ))}
+                      </div>
                     </div>
                     <div className="flex items-center gap-2">
                       <StatusBadge status={s.employment_status} />
-                      {s.employment_status === 'Active' && (
+                      {canOffboardStaff && s.employment_status === 'Active' && (
                         <button
                           type="button"
                           disabled={busy}
@@ -378,13 +447,35 @@ export default function HrPortalScreen({ actorLabel, canInviteStaff }: {
                       )}
                     </div>
                   </div>
+                  {canManageStaffPermissions && (
+                    <StaffPermissionEditor
+                      key={s.staff_id}
+                      staffId={s.staff_id}
+                      currentPermissions={s.permission_keys}
+                      availablePermissions={
+                        branchManager
+                          ? ['staff.self']
+                          : staffPermissionKeys.length > 0
+                            ? staffPermissionKeys
+                            : STAFF_PERMISSION_KEYS
+                      }
+                      busy={busy}
+                      onSave={(permissionKeys, reason) =>
+                        postHrAction(
+                          { action: 'set_staff_permissions', staffId: s.staff_id, permissionKeys, reason },
+                          s.employee_code + ' permissions updated.'
+                        )
+                      }
+                    />
+                  )}
+                  </div>
                 ))}
               </div>
             )}
           </section>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <section className="space-y-3">
+            {canManageRecruitment && <section className="space-y-3">
               <h2 className="text-base font-semibold">
                 Job Applications ({data.applications.length})
               </h2>
@@ -438,7 +529,7 @@ export default function HrPortalScreen({ actorLabel, canInviteStaff }: {
                   ))}
                 </div>
               )}
-            </section>
+            </section>}
 
             <section className="space-y-3">
               <h2 className="text-base font-semibold">
@@ -466,7 +557,7 @@ export default function HrPortalScreen({ actorLabel, canInviteStaff }: {
                       </div>
                       <div className="flex items-center gap-1.5">
                         <StatusBadge status={lv.status} />
-                        {lv.status === 'Pending' && (
+                        {canManageLeave && lv.status === 'Pending' && (
                           <>
                             <button
                               type="button"
@@ -506,5 +597,78 @@ export default function HrPortalScreen({ actorLabel, canInviteStaff }: {
         </div>
       )}
     </div>
+  );
+}
+
+function StaffPermissionEditor({
+  staffId,
+  currentPermissions,
+  availablePermissions,
+  busy,
+  onSave,
+}: {
+  staffId: string;
+  currentPermissions: StaffPermissionKey[];
+  availablePermissions: readonly StaffPermissionKey[];
+  busy: boolean;
+  onSave: (permissions: StaffPermissionKey[], reason: string) => Promise<void>;
+}) {
+  const [selected, setSelected] = useState<StaffPermissionKey[]>(
+    currentPermissions.filter((permission) => availablePermissions.includes(permission))
+  );
+  const [reason, setReason] = useState('');
+
+  useEffect(() => {
+    setSelected(currentPermissions.filter((permission) => availablePermissions.includes(permission)));
+  }, [staffId, currentPermissions, availablePermissions]);
+
+  return (
+    <form
+      onSubmit={async (event) => {
+        event.preventDefault();
+        await onSave(selected, reason.trim());
+        setReason('');
+      }}
+      className="rounded-xl border border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface)] p-3 space-y-2 text-xs"
+    >
+      <p className="font-semibold">Assigned permissions</p>
+      <div className="flex flex-wrap gap-x-4 gap-y-2">
+        {availablePermissions.map((permission) => (
+          <label key={permission} className="inline-flex items-center gap-1.5">
+            <input
+              type="checkbox"
+              checked={selected.includes(permission)}
+              disabled={permission === 'staff.self'}
+              onChange={(event) =>
+                setSelected((current) =>
+                  event.target.checked
+                    ? Array.from(new Set([...current, permission]))
+                    : current.filter((item) => item !== permission)
+                )
+              }
+            />
+            {permission}
+          </label>
+        ))}
+      </div>
+      <div className="flex flex-col sm:flex-row gap-2">
+        <input
+          required
+          minLength={5}
+          maxLength={500}
+          value={reason}
+          onChange={(event) => setReason(event.target.value)}
+          placeholder="Reason for changing access"
+          className="min-w-0 flex-1 rounded-lg border border-[var(--border-subtle)] bg-transparent px-3 py-2"
+        />
+        <button
+          type="submit"
+          disabled={busy || reason.trim().length < 5}
+          className="rounded-lg bg-blue-600 px-3 py-2 font-semibold text-white disabled:opacity-50"
+        >
+          Save Permissions
+        </button>
+      </div>
+    </form>
   );
 }

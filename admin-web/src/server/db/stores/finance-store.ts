@@ -693,14 +693,19 @@ export class SupabaseFinanceStore {
     // Consume outstanding Cash-job commission due via immutable EARNINGS_OFFSET_APPLIED
     const { data: ledgerRows } = await this.db
       .from('worker_commission_ledger')
-      .select('entry_type, amount_bdt')
+      .select('entry_type, amount_bdt, commission_percent_snapshot')
       .eq('worker_profile_id', payout.worker_profile_id);
 
     let dueTotal = 0;
     let offsetTotal = 0;
+    let dueRateWeightedTotal = 0;
     for (const entry of ledgerRows ?? []) {
       const amt = Number(entry.amount_bdt ?? 0);
-      if (entry.entry_type === 'CASH_COMMISSION_DUE') dueTotal += amt;
+      if (entry.entry_type === 'CASH_COMMISSION_DUE') {
+        dueTotal += amt;
+        dueRateWeightedTotal +=
+          amt * Number(entry.commission_percent_snapshot ?? 0.15);
+      }
       if (entry.entry_type === 'EARNINGS_OFFSET_APPLIED') offsetTotal += amt;
     }
     let outstandingCommissionDue = Math.max(0, Number((dueTotal - offsetTotal).toFixed(2)));
@@ -749,7 +754,10 @@ export class SupabaseFinanceStore {
           payout_id: input.payoutId,
           entry_type: 'EARNINGS_OFFSET_APPLIED',
           amount_bdt: Number(appliedCommissionOffset.toFixed(2)),
-          commission_percent_snapshot: 0.15,
+          commission_percent_snapshot:
+            dueTotal > 0
+              ? Number((dueRateWeightedTotal / dueTotal).toFixed(4))
+              : 0.15,
           notes: `Automatic Cash-commission offset applied during payout ${input.payoutId}`,
           created_by: input.actorUserId,
           created_at: now,

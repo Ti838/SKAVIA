@@ -1,16 +1,18 @@
 # Production Evidence Register
 
-**Review date:** 11 December 2026
+**Review date:** 12 December 2026
 
 **Evidence boundary:** Repository state, GitHub Actions/release metadata, production public endpoints, and aggregate database counts only. No individual production records, secrets, or credentials were retrieved.
 
 | Claim or control | Evidence | Status | Evidence still needed |
 |---|---|---|---|
 | Android APK build | [GitHub Actions run 48742574755](https://github.com/Ti838/SKAVIA/actions/runs/48742574755) passed. Release [v1.0.12](https://github.com/Ti838/SKAVIA/releases/tag/v1.0.12), package `com.example.skavia`, version/build `1.0.12+2012`, size `50,980,699` bytes, SHA-256 `8d4e8e1348c585ca89754208d6e7a5e9fe4d63c75ba8148edad2c73baa22fea8` | Signed universal GitHub artifact exists | Super Admin inspection of APK metadata and actual signer against the pinned production signer; physical device install/upgrade |
+| Current Admin Web checkout | On 12 Dec, 101/101 tests passed; TypeScript typecheck, ESLint and Next.js production build passed; 86 static pages generated | Local source checks passed | Changes are not recorded as deployed; production source SHA and live authenticated smoke journeys remain unverified |
+| Admin/HR migrations | `20261212000001_admin_invitation_hierarchy.sql` and `20261212000002_staff_categories_and_permissions.sql` are present in the checkout | Source review only; not applied to any Supabase project | Validate on staging, inspect existing production schema/data, establish backup/restore, then schedule controlled production migration |
 | Android release publication | Production app-update API returned HTTP 200 on 11 Dec and reported stable `1.0.6+7` | `v1.0.12` is not yet in the customer distribution registry | Import, validate, and publish in Super Admin; recheck website metadata and update API |
 | App identity and signer pin | Release registry reports package `com.example.skavia` and pinned signer `a6c6ad658e258775d27e56e280f75c61f707aa8c27de62274e3ebd0a6f0c02c1` | Existing production lineage known; new artifact signer not independently extracted in this review | Release inspector must confirm signer equality before publication; owner must confirm Play Console identity |
 | Web/API reachability | Production public distribution route and health checks returned HTTP 200 in provider checks | Reachable; this does not prove every authenticated user journey | Authenticated workflow smoke tests, deployment source SHA, alert delivery, rollback exercise |
-| Supabase migrations | Earlier read-only provider check showed migrations through `20261205000025` applied | Confirmed at that check; current Android release adds no migration | Record new migration/source mapping only when a database change is actually deployed |
+| Supabase migrations | Earlier read-only provider check showed migrations through `20261205000025` applied | Confirmed at that earlier check; current checkout adds two new Admin/HR migrations which are not applied | Recheck current migration history and record source mapping only after controlled deployment |
 | Edge Functions | Earlier provider check found five changed functions active: `analyze-requirement` v12, `create-sslcommerz-session` v10, `send-push-notification` v10, `sync-firebase-auth` v4, and `verify-sslcommerz-ipn` v12 | Deployment versions confirmed; no live transaction was performed | Function smoke evidence, source SHA mapping, and rollback versions |
 | Marketplace activity | Aggregate production query on 11 Dec found `0` open requirements and `0` available specialist profiles | Feed/map have no genuine matching records to show at that time; no demo rows were inserted | Recheck after authorized real listings and profiles are published |
 | Other production data | Aggregate query on 10 Dec recorded 2 users, 2 customer profiles, 5 sessions, 71 audit logs, 6 releases, and 117 release events | Database is not empty; no individual records were read | Reconcile fresh aggregate counts before a later data migration |

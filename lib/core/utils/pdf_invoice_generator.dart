@@ -35,6 +35,10 @@ class PdfInvoiceGenerator {
   }) {
     final issuedDate =
         '${paidAt.year.toString().padLeft(4, '0')}-${paidAt.month.toString().padLeft(2, '0')}-${paidAt.day.toString().padLeft(2, '0')}';
+    final platformPercent = totalAmount > 0
+        ? (platformFee / totalAmount * 100)
+        : 0.0;
+    final specialistPercent = 100 - platformPercent;
     final lines = <String>[
       'BT',
       '/F2 18 Tf 50 770 Td (${_escapePdfText("SKAVIA OFFICIAL INVOICE")}) Tj',
@@ -49,8 +53,8 @@ class PdfInvoiceGenerator {
       '0 -15 Td (${_escapePdfText("Service / Milestone: $serviceTitle")}) Tj',
       '0 -24 Td (${_escapePdfText("--------------------------------------------------------------------------")}) Tj',
       '/F2 12 Tf 0 -18 Td (${_escapePdfText("Financial Breakdown (BDT)")}) Tj',
-      '/F1 10 Tf 0 -16 Td (${_escapePdfText("Specialist Net Share (85%): BDT ${baseAmount.toStringAsFixed(2)}")}) Tj',
-      '0 -15 Td (${_escapePdfText("SKAVIA Platform & Trust Escrow (15% incl.): BDT ${platformFee.toStringAsFixed(2)}")}) Tj',
+      '/F1 10 Tf 0 -16 Td (${_escapePdfText("Specialist Net Share (${specialistPercent.toStringAsFixed(1)}%): BDT ${baseAmount.toStringAsFixed(2)}")}) Tj',
+      '0 -15 Td (${_escapePdfText("SKAVIA Platform & Trust Escrow (${platformPercent.toStringAsFixed(1)}%): BDT ${platformFee.toStringAsFixed(2)}")}) Tj',
       '0 -15 Td (${_escapePdfText("Client Booking Surcharge (0%): BDT 0.00")}) Tj',
       '/F2 12 Tf 0 -20 Td (${_escapePdfText("Total Paid ($paymentMethod): BDT ${totalAmount.toStringAsFixed(2)}")}) Tj',
       '/F1 10 Tf 0 -20 Td (${_escapePdfText("Transaction Ref: ${transactionId.isNotEmpty ? transactionId : 'N/A'}")}) Tj',
