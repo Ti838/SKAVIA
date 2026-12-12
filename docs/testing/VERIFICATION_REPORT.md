@@ -2,9 +2,9 @@
 
 ## Production checks
 
-- The production application is deployed from commit
-  `e829d62be521512a083b8abc9eb84f1c0fa62cfc`; Vercel reported the deployment
-  complete.
+- The production deployment contains the application changes from commit
+  `e829d62be521512a083b8abc9eb84f1c0fa62cfc`; the latest Vercel deployment,
+  including the documentation-only follow-up, completed successfully.
 - Production `/api/health` returned `status: ok` and
   `checks.database: ok`.
 - The commit-specific Vercel deployment URL redirects unauthenticated requests
