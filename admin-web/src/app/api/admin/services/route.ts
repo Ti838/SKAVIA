@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { ServiceManageSchema } from '@/lib/contracts';
 import { assertAuthorized, resolveAuthorizedBranchFilter } from '@/server/auth/rbac';
 import { recordAdminAudit } from '@/server/audit/logger';
+import { invalidatePublicLiveSnapshotCache } from '@/server/public/public-live-snapshot';
 import type { ServiceTaxonomyItem } from '@/server/db/repository';
 import { withAdminRoute } from '@/server/http/guard';
 
@@ -151,6 +152,7 @@ export async function POST(req: Request) {
     }
 
     await repo.mutateServiceTaxonomy(input);
+    invalidatePublicLiveSnapshotCache();
 
     await recordAdminAudit(repo, {
       userId: session.userId,
