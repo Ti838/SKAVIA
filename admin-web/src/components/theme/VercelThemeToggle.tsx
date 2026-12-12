@@ -7,6 +7,7 @@ export type ThemeMode = 'system' | 'light' | 'dark';
 interface VercelThemeToggleProps {
   themeMode: ThemeMode;
   onSelectTheme: (mode: ThemeMode) => void;
+  labels?: Record<ThemeMode, string>;
   compact?: boolean;
   className?: string;
 }
@@ -18,13 +19,14 @@ interface VercelThemeToggleProps {
 export function VercelThemeToggle({
   themeMode,
   onSelectTheme,
+  labels,
   compact = false,
   className = '',
 }: VercelThemeToggleProps) {
   const options: Array<{ mode: ThemeMode; label: string; icon: typeof Laptop }> = [
-    { mode: 'system', label: 'System', icon: Laptop },
-    { mode: 'light', label: 'Light', icon: Sun },
-    { mode: 'dark', label: 'Dark', icon: Moon },
+    { mode: 'system', label: labels?.system ?? 'System', icon: Laptop },
+    { mode: 'light', label: labels?.light ?? 'Light', icon: Sun },
+    { mode: 'dark', label: labels?.dark ?? 'Dark', icon: Moon },
   ];
 
   return (
@@ -42,8 +44,9 @@ export function VercelThemeToggle({
             type="button"
             role="radio"
             aria-checked={isSelected}
+            aria-label={label}
             onClick={() => onSelectTheme(mode)}
-            title={`Select ${label} theme`}
+            title={labels ? label : `Select ${label} theme`}
             className={`relative flex items-center justify-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-full transition-all duration-150 select-none ${
               isSelected ? 'shadow-xs' : 'hover:opacity-80'
             }`}

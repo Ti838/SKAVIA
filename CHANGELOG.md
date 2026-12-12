@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Corrected branch-management copy to describe the canonical eight-branch SKAVIA structure.
 - Moved anonymous mobile worker discovery to the active-profile view and revoked anonymous reads from the `worker_profiles` base table with migration `20261212000008_worker_profile_public_read_hardening.sql`.
 - Corrected stale portal-routing, email-service, and API-reference documentation; refreshed desktop/mobile portal E2E assertions and added Staff login coverage.
+- Unified language and theme controls across the four portal entry experiences; improved Staff/HR login and workspace accessibility, responsive layouts, and Bengali localization, including Staff TOTP MFA handling.
+- Bundled the Bengali font locally to avoid the external-font CSP violation; expanded portal E2E coverage for desktop and mobile.
 
 ### Admin Web authorization hardening
 - Scoped payment receipt and credit-note exports to the administrator's authorized payment branches.
@@ -26,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Required a valid step-up window before passkey enrollment and enforced step-up options even on routes without a separate permission key.
 
 ### Verification
-- Admin Web: TypeScript, ESLint, Vitest (21 files / 106 tests), Playwright (10 desktop/mobile cases), and Next.js production build (92 generated routes/pages) passed.
+- Admin Web: TypeScript, ESLint, Vitest (21 files / 106 tests), Playwright (12 desktop/mobile executions), and Next.js production build (92 routes/pages) passed. Local Firebase configuration is unavailable, so real authentication and MFA were not exercised.
 - Reviewed all 59 Admin Web API route files; fixed four concrete branch-scope and recent-authentication issues with regression tests.
 - Flutter: static analysis passed and all 232 tests passed.
 - Production Supabase: migrations `20261212000006`–`20261212000008` are recorded; no duplicate open invitation email groups; the eight expected active branch codes remain present.

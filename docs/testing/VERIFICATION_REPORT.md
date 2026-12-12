@@ -46,7 +46,9 @@
 - Admin Web ESLint: passed with zero warnings.
 - Admin Web Vitest: 21 files and 106 tests passed.
 - Admin Web production build: passed; 92 routes/pages generated.
-- Admin Web Playwright: 10 desktop/mobile cases passed.
+- Admin Web Playwright: 12 desktop/mobile executions passed, covering the four portal login entries and unauthenticated workspace redirects.
+- Portal UI: shared theme/language controls, responsive Staff/HR login and workspace, Bengali localization, and local font assets were manually inspected. At 390px viewport width, the Staff login had no horizontal overflow.
+- Local Firebase configuration is unavailable; real login and MFA flows were not exercised.
 - Flutter static analysis: no issues found.
 - Flutter tests: 232 passed.
 

@@ -100,15 +100,47 @@ test.describe('SKAVIA 4-Surface Architecture E2E Security & UI', () => {
       'href',
       '/branch-manager-login'
     );
+    await expect(page.getByRole('link', { name: 'Staff & HR' })).toHaveAttribute(
+      'href',
+      '/staff-login'
+    );
+    await expect(page.getByRole('radio', { name: 'System' })).toBeVisible();
+    await page.getByRole('button', { name: 'Switch language to Bengali' }).click();
+    await expect(page.getByRole('heading', { name: 'স্ক্যাভিয়া এক্সিকিউটিভ পোর্টাল' })).toBeVisible();
+    await page.getByRole('button', { name: 'Switch language to English' }).click();
+    await expect(page.getByRole('heading', { name: 'SKAVIA Executive Portal' })).toBeVisible();
 
     await page.goto('/super-admin-login');
     await expect(page.getByRole('heading', { name: 'SKAVIA Super Admin Governance' })).toBeVisible();
+    await page.getByRole('button', { name: 'Switch language to Bengali' }).click();
+    await expect(page.getByRole('heading', { name: 'স্ক্যাভিয়া সুপার অ্যাডমিন গভর্ন্যান্স' })).toBeVisible();
+    await page.getByRole('button', { name: 'Switch language to English' }).click();
     await page.goto('/company-admin-login');
     await expect(page.getByRole('heading', { name: 'SKAVIA Company Admin' })).toBeVisible();
+    await page.getByRole('button', { name: 'Switch language to Bengali' }).click();
+    await expect(page.getByRole('heading', { name: 'স্ক্যাভিয়া কোম্পানি অ্যাডমিন' })).toBeVisible();
+    await page.getByRole('button', { name: 'Switch language to English' }).click();
     await page.goto('/branch-manager-login');
     await expect(page.getByRole('heading', { name: 'SKAVIA Branch Manager' })).toBeVisible();
+    await page.getByRole('button', { name: 'Switch language to Bengali' }).click();
+    await expect(page.getByRole('heading', { name: 'স্ক্যাভিয়া ব্রাঞ্চ ম্যানেজার' })).toBeVisible();
+    await page.getByRole('button', { name: 'Switch language to English' }).click();
     await page.goto('/staff-login');
     await expect(page.getByRole('heading', { name: 'SKAVIA Staff & HR Portal' })).toBeVisible();
+    await expect(page.getByLabel('Staff email')).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Password' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Admin portals' })).toHaveAttribute(
+      'href',
+      '/login'
+    );
+    await expect(page.getByRole('radio', { name: 'System' })).toBeVisible();
+    await page.getByRole('button', { name: 'Show password' }).click();
+    await expect(page.getByRole('textbox', { name: 'Password' })).toHaveAttribute('type', 'text');
+    await page.getByRole('button', { name: 'Hide password' }).click();
+    await expect(page.getByRole('textbox', { name: 'Password' })).toHaveAttribute('type', 'password');
+    await page.getByRole('button', { name: 'Switch language to Bengali' }).click();
+    await expect(page.getByRole('heading', { name: 'স্ক্যাভিয়া স্টাফ ও এইচআর পোর্টাল' })).toBeVisible();
+    await page.getByRole('button', { name: 'Switch language to English' }).click();
 
     // No public self-signup routes on admin login
     await expect(page.getByText(/Create Account|Register Now/i)).toHaveCount(0);
@@ -138,6 +170,19 @@ test.describe('SKAVIA 4-Surface Architecture E2E Security & UI', () => {
     // Unauthenticated /releases redirects to /login
     await page.goto('/releases');
     await expect(page).toHaveURL(/\/login$/);
+  });
+
+  test('all four portal workspaces reject unauthenticated visitors', async ({ page }) => {
+    for (const [workspace, login] of [
+      ['/super-admin', '/login'],
+      ['/company-admin', '/login'],
+      ['/branch-manager', '/login'],
+      ['/staff', '/staff-login'],
+      ['/hr', '/staff-login'],
+    ] as const) {
+      await page.goto(workspace);
+      await expect(page).toHaveURL(new RegExp(`${login.replace('/', '\\/')}$`));
+    }
   });
 
   test('protected API routes fail closed and www.skavia.com blocks admin surfaces', async ({

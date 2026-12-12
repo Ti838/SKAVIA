@@ -2,38 +2,47 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Building2, LogOut, Menu, Moon, Search, ShieldCheck, Sun } from 'lucide-react';
+import { Building2, LogOut, Menu, Search, ShieldCheck } from 'lucide-react';
 import { signOutFirebaseClient } from '@/lib/firebase-client';
 import { useAdminSession } from './SessionProvider';
 import { CommandPalette } from './CommandPalette';
 import { useTranslation } from '@/lib/l10n/LanguageContext';
+import { VercelThemeToggle, type ThemeMode } from '@/components/theme/VercelThemeToggle';
 
 export function TopBar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
   const router = useRouter();
   const { session, availableBranches, selectedBranchId, setSelectedBranchId, openStepUp } =
     useAdminSession();
-  const { isBengali } = useTranslation();
+  const { isBengali, toggleLanguage } = useTranslation();
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [dark, setDark] = useState(false);
+  const [themeMode, setThemeMode] = useState<ThemeMode>('system');
+  const [systemDark, setSystemDark] = useState(true);
 
   useEffect(() => {
-    const saved =
-      window.localStorage.getItem('skavia-theme') ||
-      window.localStorage.getItem('skavia_admin_theme');
-    const prefersDark =
-      window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-    const isDarkActive = saved === 'dark' || ((!saved || saved === 'system') && prefersDark);
+    let saved: string | null = null;
+    try {
+      saved = window.localStorage.getItem('skavia-theme') || window.localStorage.getItem('skavia_admin_theme');
+    } catch {}
+    if (saved === 'system' || saved === 'light' || saved === 'dark') setThemeMode(saved);
 
-    if (isDarkActive) {
+    const mediaQuery = window.matchMedia?.('(prefers-color-scheme: dark)');
+    setSystemDark(mediaQuery?.matches ?? false);
+    const handleChange = (event: MediaQueryListEvent) => setSystemDark(event.matches);
+    mediaQuery?.addEventListener('change', handleChange);
+    return () => mediaQuery?.removeEventListener('change', handleChange);
+  }, []);
+
+  const dark = themeMode === 'dark' || (themeMode === 'system' && systemDark);
+
+  useEffect(() => {
+    if (dark) {
       document.documentElement.setAttribute('data-theme', 'dark');
       document.documentElement.classList.add('dark');
-      setDark(true);
     } else {
       document.documentElement.setAttribute('data-theme', 'light');
       document.documentElement.classList.remove('dark');
-      setDark(false);
     }
-  }, []);
+  }, [dark]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -46,20 +55,12 @@ export function TopBar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  function toggleTheme() {
-    const next = !dark;
-    setDark(next);
-    if (next) {
-      document.documentElement.setAttribute('data-theme', 'dark');
-      document.documentElement.classList.add('dark');
-      window.localStorage.setItem('skavia-theme', 'dark');
-      window.localStorage.setItem('skavia_admin_theme', 'dark');
-    } else {
-      document.documentElement.setAttribute('data-theme', 'light');
-      document.documentElement.classList.remove('dark');
-      window.localStorage.setItem('skavia-theme', 'light');
-      window.localStorage.setItem('skavia_admin_theme', 'light');
-    }
+  function handleThemeChange(mode: ThemeMode) {
+    setThemeMode(mode);
+    try {
+      window.localStorage.setItem('skavia-theme', mode);
+      window.localStorage.setItem('skavia_admin_theme', mode);
+    } catch {}
   }
 
   async function handleLogout() {
@@ -169,14 +170,25 @@ export function TopBar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
               : isBengali ? 'স্টেপ-আপ যাচাই' : 'Verify Step-Up'}
           </button>
 
+          <VercelThemeToggle
+            themeMode={themeMode}
+            onSelectTheme={handleThemeChange}
+            labels={{
+              system: isBengali ? 'সিস্টেম' : 'System',
+              light: isBengali ? 'লাইট' : 'Light',
+              dark: isBengali ? 'ডার্ক' : 'Dark',
+            }}
+            compact
+          />
+
           <button
             type="button"
-            onClick={toggleTheme}
-            aria-label="Toggle color theme"
-            className="rounded-lg p-2 border hover:bg-slate-100 dark:hover:bg-slate-800"
+            onClick={toggleLanguage}
+            aria-label={isBengali ? 'Switch language to English' : 'Switch language to Bengali'}
+            className="rounded-lg border px-2.5 py-1.5 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800"
             style={{ borderColor: 'var(--border-subtle)' }}
           >
-            {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            {isBengali ? 'EN' : 'বাংলা'}
           </button>
 
           <button

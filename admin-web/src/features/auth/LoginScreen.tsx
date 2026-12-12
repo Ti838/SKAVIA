@@ -13,15 +13,13 @@ import {
   EyeOff,
   Fingerprint,
   KeyRound,
-  Laptop,
   Lock,
-  Moon,
   ShieldAlert,
   ShieldCheck,
-  Sun,
   UserCheck,
 } from 'lucide-react';
 import { SkaviaBrandMark } from '@/components/brand/SkaviaBrandMark';
+import { VercelThemeToggle, type ThemeMode } from '@/components/theme/VercelThemeToggle';
 import { useTranslation } from '@/lib/l10n/LanguageContext';
 import { MfaChallengeForm } from '@/features/auth/MfaChallengeForm';
 import {
@@ -39,7 +37,9 @@ export type SurfaceView = 'superadmin' | 'admin';
 export interface LoginScreenProps {
   forcedSurface?: SurfaceView;
   portalTitle?: string;
+  portalTitleBn?: string;
   portalSubtitle?: string;
+  portalSubtitleBn?: string;
 }
 
 function workspaceRoute(session: AdminSessionContext): string {
@@ -59,11 +59,13 @@ function workspaceRoute(session: AdminSessionContext): string {
 function LoginPortalContent({
   forcedSurface,
   portalTitle,
+  portalTitleBn,
   portalSubtitle,
+  portalSubtitleBn,
 }: LoginScreenProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { isBengali } = useTranslation();
+  const { isBengali, toggleLanguage } = useTranslation();
   const firebaseConfigured = isFirebaseWebConfigured();
 
   const [surfaceView, setSurfaceView] = useState<SurfaceView>(forcedSurface ?? 'admin');
@@ -80,7 +82,7 @@ function LoginPortalContent({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Theme support
-  const [themePreference, setThemePreference] = useState<'system' | 'light' | 'dark'>('system');
+  const [themePreference, setThemePreference] = useState<ThemeMode>('system');
   const [isSystemDark, setIsSystemDark] = useState<boolean>(true);
 
   useEffect(() => {
@@ -118,15 +120,7 @@ function LoginPortalContent({
     } catch {}
   }, [effectiveDark]);
 
-  const handleCycleTheme = () => {
-    let nextPreference: 'system' | 'light' | 'dark';
-    if (themePreference === 'system') {
-      nextPreference = 'light';
-    } else if (themePreference === 'light') {
-      nextPreference = 'dark';
-    } else {
-      nextPreference = 'system';
-    }
+  const handleThemeChange = (nextPreference: ThemeMode) => {
     setThemePreference(nextPreference);
     try {
       localStorage.setItem('skavia-theme', nextPreference);
@@ -431,24 +425,28 @@ function LoginPortalContent({
 
         {/* Right utility buttons */}
         <div className="flex items-center gap-2">
+          <VercelThemeToggle
+            themeMode={themePreference}
+            onSelectTheme={handleThemeChange}
+            labels={{
+              system: isBengali ? 'সিস্টেম' : 'System',
+              light: isBengali ? 'লাইট' : 'Light',
+              dark: isBengali ? 'ডার্ক' : 'Dark',
+            }}
+            compact
+          />
           <button
             type="button"
-            onClick={handleCycleTheme}
-            aria-label="Toggle theme"
-            className="inline-flex items-center justify-center h-8 w-8 rounded-full border text-xs transition hover:scale-105"
+            onClick={toggleLanguage}
+            aria-label={isBengali ? 'Switch language to English' : 'Switch language to Bengali'}
+            className="rounded-full border px-2.5 py-1.5 text-xs font-semibold transition hover:border-[#3898EC]"
             style={{
               backgroundColor: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',
               color: 'var(--text-secondary)',
             }}
           >
-            {themePreference === 'system' ? (
-              <Laptop className="h-3.5 w-3.5 text-[#3898EC]" />
-            ) : themePreference === 'light' ? (
-              <Sun className="h-3.5 w-3.5 text-amber-500" />
-            ) : (
-              <Moon className="h-3.5 w-3.5 text-indigo-400" />
-            )}
+            {isBengali ? 'EN' : 'বাংলা'}
           </button>
         </div>
       </header>
@@ -485,12 +483,12 @@ function LoginPortalContent({
               </div>
 
               <h1 className="font-heading text-2xl font-extrabold tracking-tight" style={{ color: 'var(--text-primary)' }}>
-                {portalTitle ??
+                {(isBengali ? portalTitleBn : portalTitle) ??
                   (isBengali ? 'স্ক্যাভিয়া এক্সিকিউটিভ পোর্টাল' : 'SKAVIA Executive Portal')}
               </h1>
 
               <p className="text-xs max-w-sm mx-auto leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                {portalSubtitle ??
+                {(isBengali ? portalSubtitleBn : portalSubtitle) ??
                   (isBengali
                     ? 'সুপার এডমিন গভর্ন্যান্স, শাখা ব্যবস্থাপনা, কেওয়াইসি ভেরিফিকেশন ও রিলিজ ম্যানেজমেন্ট'
                     : 'Platform Governance, Operations, KYC Verification & Release Dispatch')}
@@ -599,7 +597,7 @@ function LoginPortalContent({
                     autoComplete="username"
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
-                    placeholder="timonbiswas33@gmail.com or admin username"
+                    placeholder="name@company.com or admin username"
                     className="w-full rounded-xl border px-4 py-2.5 text-sm outline-none transition focus:ring-2 focus:ring-[var(--brand-primary)]/40"
                     style={{
                       backgroundColor: 'var(--bg-canvas)',
@@ -708,6 +706,7 @@ function LoginPortalContent({
             </div>
           ) : (
             <MfaChallengeForm
+              isBengali={isBengali}
               hintLabel={mfaHintLabel}
               totpCode={totpCode}
               loading={loading}
@@ -742,22 +741,25 @@ function LoginPortalContent({
           >
             <p className="font-semibold flex items-center gap-1.5" style={{ color: 'var(--text-primary)' }}>
               <UserCheck className="h-3.5 w-3.5 text-blue-500" />
-              <span>{isBengali ? 'অ্যাডমিন পোর্টাল' : 'Admin Portal Sign-In'}</span>
+              <span>{isBengali ? 'স্ক্যাভিয়া পোর্টাল প্রবেশ' : 'Choose a SKAVIA Portal'}</span>
             </p>
             <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
               {isBengali
-                ? 'প্রতিটি প্রশাসনিক ভূমিকার আলাদা প্রবেশপথ আছে। সার্ভার আপনার আসল ভূমিকা ও অনুমতি যাচাই করে।'
-                : 'Each administrative role has a dedicated entry point. The server verifies your actual role and permissions.'}
+                ? 'আপনার কাজের জন্য সঠিক পোর্টাল বেছে নিন। সার্ভার আপনার পরিচয় ও অনুমতি যাচাই করবে।'
+                : 'Choose the portal for your role. The server verifies your identity and permissions.'}
             </p>
             <div className="flex flex-wrap gap-3 pt-1 text-[11px] font-semibold">
               <Link className="text-blue-700 dark:text-sky-400 hover:underline" href="/super-admin-login">
-                Super Admin
+                {isBengali ? 'সুপার অ্যাডমিন' : 'Super Admin'}
               </Link>
               <Link className="text-blue-700 dark:text-sky-400 hover:underline" href="/company-admin-login">
-                Company Admin
+                {isBengali ? 'কোম্পানি অ্যাডমিন' : 'Company Admin'}
               </Link>
               <Link className="text-blue-700 dark:text-sky-400 hover:underline" href="/branch-manager-login">
-                Branch Manager
+                {isBengali ? 'ব্রাঞ্চ ম্যানেজার' : 'Branch Manager'}
+              </Link>
+              <Link className="text-blue-700 dark:text-sky-400 hover:underline" href="/staff-login">
+                {isBengali ? 'স্টাফ ও এইচআর' : 'Staff & HR'}
               </Link>
             </div>
           </div>
