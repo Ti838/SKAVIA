@@ -261,7 +261,7 @@ export const translations: Record<LanguageCode, TranslationDictionary> = {
     footerLegalTitle: 'Governance & Legal',
     footerPrivacy: 'Privacy Policy',
     footerTerms: 'Terms of Service',
-    footerRights: 'All rights reserved. SKAVIA Platform (bita-studio).',
+    footerRights: 'All rights reserved. A BITA STUDIO product.',
   },
   bn: {
     brandName: 'স্ক্যাভিয়া',
@@ -384,6 +384,6 @@ export const translations: Record<LanguageCode, TranslationDictionary> = {
     footerLegalTitle: 'নীতিমালা ও আইনি তথ্য',
     footerPrivacy: 'গোপনীয়তা নীতি',
     footerTerms: 'ব্যবহারের শর্তাবলী',
-    footerRights: 'সর্বস্বত্ব সংরক্ষিত। স্ক্যাভিয়া টেকনোলজিস লিমিটেড।',
+    footerRights: 'সর্বস্বত্ব সংরক্ষিত। BITA STUDIO-এর একটি পণ্য।',
   },
 };

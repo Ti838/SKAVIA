@@ -31,6 +31,7 @@ import { useTranslation } from '@/lib/l10n/LanguageContext';
 import type { TranslationDictionary } from '@/lib/l10n/translations';
 import { useAdminSession } from './SessionProvider';
 import { TopBar } from './TopBar';
+import { PlatformFooter } from '@/components/navigation/PlatformFooter';
 
 interface NavItemDef {
   key: keyof TranslationDictionary;
@@ -365,6 +366,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         <main className="flex-1 p-4 lg:p-6 max-w-[1480px] w-full mx-auto">
           {children}
         </main>
+        <PlatformFooter />
       </div>
     </div>
   );

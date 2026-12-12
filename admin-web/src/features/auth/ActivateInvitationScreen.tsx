@@ -12,6 +12,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/l10n/LanguageContext';
+import { PlatformFooter } from '@/components/navigation/PlatformFooter';
 import {
   createInvitedAdminFirebaseAccount,
   isFirebaseWebConfigured,
@@ -414,9 +415,7 @@ function ActivateInvitationContent() {
         </div>
       </main>
 
-      <footer className="relative z-10 w-full max-w-4xl mx-auto py-3 text-center text-xs text-slate-500">
-        <p>© {new Date().getFullYear()} SKAVIA Platform (bita-studio) &middot; Accountable Workforce Platform</p>
-      </footer>
+      <PlatformFooter />
     </div>
   );
 }

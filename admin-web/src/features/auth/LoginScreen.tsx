@@ -18,6 +18,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { SkaviaBrandMark } from '@/components/brand/SkaviaBrandMark';
+import { PlatformFooter } from '@/components/navigation/PlatformFooter';
 import { VercelThemeToggle, type ThemeMode } from '@/components/theme/VercelThemeToggle';
 import { useTranslation } from '@/lib/l10n/LanguageContext';
 import { MfaChallengeForm } from '@/features/auth/MfaChallengeForm';
@@ -375,6 +376,20 @@ function LoginPortalContent({
   }
 
   const isSuperAdminView = surfaceView === 'superadmin';
+  const defaultPortalTitle = isSuperAdminView
+    ? isBengali
+      ? 'স্ক্যাভিয়া সুপার অ্যাডমিন পোর্টাল'
+      : 'SKAVIA Super Admin Portal'
+    : isBengali
+      ? 'স্ক্যাভিয়া অ্যাডমিন পোর্টাল'
+      : 'SKAVIA Admin Portal';
+  const defaultPortalSubtitle = isSuperAdminView
+    ? isBengali
+      ? 'প্ল্যাটফর্ম পরিচালনা, নিরাপত্তা, অর্থ অনুমোদন ও রিলিজ নিয়ন্ত্রণের জন্য মালিক-নির্দিষ্ট প্রবেশাধিকার।'
+      : 'Owner-only access for platform governance, security, finance approvals and release control.'
+    : isBengali
+      ? 'কোম্পানি অ্যাডমিন ও ব্রাঞ্চ ম্যানেজারদের জন্য অনুমোদিত কার্যক্রম।'
+      : 'Authorized operations for company administrators and branch managers.';
 
   return (
     <div
@@ -482,15 +497,11 @@ function LoginPortalContent({
               </div>
 
               <h1 className="font-heading text-2xl font-extrabold tracking-tight" style={{ color: 'var(--text-primary)' }}>
-                {(isBengali ? portalTitleBn : portalTitle) ??
-                  (isBengali ? 'স্ক্যাভিয়া এক্সিকিউটিভ পোর্টাল' : 'SKAVIA Executive Portal')}
+                {(isBengali ? portalTitleBn : portalTitle) ?? defaultPortalTitle}
               </h1>
 
               <p className="text-xs max-w-sm mx-auto leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                {(isBengali ? portalSubtitleBn : portalSubtitle) ??
-                  (isBengali
-                    ? 'সুপার এডমিন গভর্ন্যান্স, শাখা ব্যবস্থাপনা, কেওয়াইসি ভেরিফিকেশন ও রিলিজ ম্যানেজমেন্ট'
-                    : 'Platform Governance, Operations, KYC Verification & Release Dispatch')}
+                {(isBengali ? portalSubtitleBn : portalSubtitle) ?? defaultPortalSubtitle}
               </p>
             </div>
           </div>
@@ -734,9 +745,7 @@ function LoginPortalContent({
       </main>
 
       {/* Footer */}
-      <footer className="relative z-10 w-full max-w-5xl mx-auto py-3 text-center text-xs text-slate-500">
-        <p>© {new Date().getFullYear()} SKAVIA Platform (bita-studio) &middot; Accountable Workforce Platform</p>
-      </footer>
+      <PlatformFooter />
     </div>
   );
 }

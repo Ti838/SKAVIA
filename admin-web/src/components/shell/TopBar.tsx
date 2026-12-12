@@ -154,6 +154,31 @@ export function TopBar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
             </kbd>
           </button>
 
+          <span
+            data-testid="portal-identity"
+            aria-label={
+              session.isPrimarySuperAdmin
+                ? (isBengali ? 'সুপার অ্যাডমিন পোর্টাল' : 'Super Admin Portal')
+                : session.primaryRole === 'Company Admin'
+                  ? (isBengali ? 'কোম্পানি অ্যাডমিন পোর্টাল' : 'Company Admin Portal')
+                  : session.primaryRole === 'Branch Manager'
+                    ? (isBengali ? 'ব্রাঞ্চ ম্যানেজার পোর্টাল' : 'Branch Manager Portal')
+                    : (isBengali ? 'অ্যাডমিন পোর্টাল' : 'Admin Portal')
+            }
+            className="inline-flex max-w-[2rem] items-center gap-1.5 rounded-full border border-blue-500/20 bg-blue-500/10 px-2.5 py-1.5 text-[10px] font-semibold text-blue-800 dark:text-blue-200 sm:max-w-none"
+          >
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+            <span className="hidden sm:inline">
+              {session.isPrimarySuperAdmin
+                ? (isBengali ? 'সুপার অ্যাডমিন পোর্টাল' : 'SUPER ADMIN PORTAL')
+                : session.primaryRole === 'Company Admin'
+                  ? (isBengali ? 'কোম্পানি অ্যাডমিন পোর্টাল' : 'COMPANY ADMIN PORTAL')
+                  : session.primaryRole === 'Branch Manager'
+                    ? (isBengali ? 'ব্রাঞ্চ ম্যানেজার পোর্টাল' : 'BRANCH MANAGER PORTAL')
+                    : (isBengali ? 'অ্যাডমিন পোর্টাল' : 'ADMIN PORTAL')}
+            </span>
+          </span>
+
           <button
             type="button"
             onClick={openStepUp}
