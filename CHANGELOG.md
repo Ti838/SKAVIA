@@ -20,8 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Invalidate release metadata caches after publish, suspend, rollback, or archive actions.
 
 ### Release status
-- Android build `1.0.14+2014` is pending the GitHub Actions signed build and Super Admin publication.
-- Database migration `20261212000005` is source staged but not applied; apply only after the updated mandatory app release is published.
+- Signed Android build `1.0.14+2014` is published at [GitHub Releases](https://github.com/Ti838/SKAVIA/releases/tag/v1.0.14); Super Admin stable publication remains pending.
+- Database migration `20261212000005` is source staged but not applied; apply only after the mandatory app release is published and verified by the public distribution API.
 
 ## [1.0.10] - 2026-12-11
 
