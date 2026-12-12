@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, CreditCard, RefreshCw, ShieldCheck, XCircle } from 'lucide-react';
 import { AdminApiError, apiFetch } from '@/lib/api-client';
+import type { PermissionKey } from '@/lib/contracts';
 import { formatBdt, formatDateTime } from '@/lib/formatters';
 import type { FinanceLedgerDto } from '@/lib/types';
 import { useAdminSession } from '@/components/shell/SessionProvider';
@@ -10,6 +11,21 @@ import { KpiCard } from '@/components/ui/KpiCard';
 import { DataTable, type TableColumn } from '@/components/ui/DataTable';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ErrorPanel, LoadingPanel } from '@/components/ui/StatePanels';
+
+function approvalArchivePermission(actionType: string): PermissionKey | null {
+  switch (actionType) {
+    case 'PAYOUT_APPROVAL':
+      return 'payout.approve';
+    case 'REFUND_APPROVAL':
+      return 'payment.refund.approve';
+    case 'COMMISSION_CHANGE':
+      return 'commission.manage';
+    case 'SYSTEM_CONFIG':
+      return 'system.settings.manage';
+    default:
+      return null;
+  }
+}
 
 export default function FinancePage() {
   const { session, selectedBranchId } = useAdminSession();
@@ -23,6 +39,7 @@ export default function FinancePage() {
   const [reason, setReason] = useState('');
   const [checkerNotes, setCheckerNotes] = useState('');
   const [payoutRefById, setPayoutRefById] = useState<Record<string, string>>({});
+  const [archivedRequestsOnly, setArchivedRequestsOnly] = useState(false);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -38,13 +55,22 @@ export default function FinancePage() {
     session.effectivePermissions.includes('commission.manage');
   const canRequestRefund = session.effectivePermissions.includes('payment.refund.request');
   const canApproveRefund = session.effectivePermissions.includes('payment.refund.approve');
+  const canArchiveRequests = ([
+    'payout.approve',
+    'payment.refund.approve',
+    'commission.manage',
+    'system.settings.manage',
+  ] as PermissionKey[]).some((permission) => session.effectivePermissions.includes(permission));
   const commissionScopeReady = !session.branchScoped || Boolean(selectedBranchId);
 
   const loadFinance = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const qs = selectedBranchId ? `?branchId=${encodeURIComponent(selectedBranchId)}` : '';
+      const params = new URLSearchParams();
+      if (selectedBranchId) params.set('branchId', selectedBranchId);
+      if (archivedRequestsOnly) params.set('archived', 'true');
+      const qs = params.toString() ? `?${params.toString()}` : '';
       const res = await apiFetch<{ finance: FinanceLedgerDto }>(`/api/admin/finance${qs}`);
       setFinance(res.finance);
     } catch (err) {
@@ -52,7 +78,7 @@ export default function FinancePage() {
     } finally {
       setLoading(false);
     }
-  }, [selectedBranchId]);
+  }, [selectedBranchId, archivedRequestsOnly]);
 
   useEffect(() => {
     void loadFinance();
@@ -203,6 +229,7 @@ export default function FinancePage() {
                 : `${decision} after financial ledger & receipt verification.`,
           }),
         }
+
       );
       setCheckerNotes('');
       setStatusMessage(res.approval.executionDetail || `Approval marked ${decision}.`);
@@ -231,6 +258,32 @@ export default function FinancePage() {
       await loadFinance();
     } catch (err) {
       setError(err instanceof AdminApiError ? err.message : 'Reconciliation failed.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function archiveFinanceRequest(
+    requestType: 'approval' | 'payout' | 'refund',
+    entityId: string,
+    action: 'archive' | 'restore'
+  ) {
+    setSubmitting(true);
+    setError(null);
+    setStatusMessage(null);
+    try {
+      await apiFetch('/api/admin/finance/requests/archive', {
+        method: 'POST',
+        body: JSON.stringify({ requestType, entityId, action }),
+      });
+      setStatusMessage(
+        action === 'archive'
+          ? 'Finance request archived. It remains in pending totals and can be restored.'
+          : 'Finance request restored to the active queue.'
+      );
+      await loadFinance();
+    } catch (err) {
+      setError(err instanceof AdminApiError ? err.message : 'Could not update finance request archive.');
     } finally {
       setSubmitting(false);
     }
@@ -447,7 +500,20 @@ export default function FinancePage() {
 
             <div className={`${canRequest ? 'lg:col-span-7' : 'lg:col-span-12'} space-y-3`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-base font-semibold">Dual-Control Approvals Queue</h2>
+                <h2 className="text-base font-semibold">
+                  Dual-Control Approvals Queue{archivedRequestsOnly ? ' — Archived' : ''}
+                </h2>
+                {canArchiveRequests && (
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => setArchivedRequestsOnly((value) => !value)}
+                    className="rounded-lg border px-3 py-1.5 text-xs font-semibold"
+                    style={{ borderColor: 'var(--border-subtle)' }}
+                  >
+                    {archivedRequestsOnly ? 'Show Active Requests' : 'Show Archived Requests'}
+                  </button>
+                )}
                 {canApprove && (
                   <input
                     type="text"
@@ -459,6 +525,11 @@ export default function FinancePage() {
                   />
                 )}
               </div>
+              {archivedRequestsOnly && (
+                <p className="rounded-lg border px-3 py-2 text-xs" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}>
+                  Archived requests are hidden from active queues, not deleted. Their pending amounts remain in the KPIs; restore a request to process it again.
+                </p>
+              )}
 
               <div className="space-y-3">
                 {finance.approvals.length === 0 ? (
@@ -471,6 +542,10 @@ export default function FinancePage() {
                 ) : (
                   finance.approvals.map((app) => {
                     const isSelfMaker = app.maker_user_id === session.userId;
+                    const archivePermission = approvalArchivePermission(app.action_type);
+                    const canArchiveApproval =
+                      archivePermission !== null &&
+                      session.effectivePermissions.includes(archivePermission);
                     return (
                       <div
                         key={app.approval_id}
@@ -499,7 +574,19 @@ export default function FinancePage() {
                             Maker: {app.maker_user_id} &middot; {formatDateTime(app.created_at)}
                           </span>
 
-                          {app.status === 'Pending' && canApprove && (
+                          {archivedRequestsOnly ? (
+                            canArchiveApproval && (
+                              <button
+                                type="button"
+                                disabled={submitting}
+                                onClick={() => void archiveFinanceRequest('approval', app.approval_id, 'restore')}
+                                className="rounded-lg border px-3 py-1.5 text-xs font-semibold"
+                                style={{ borderColor: 'var(--border-subtle)' }}
+                              >
+                                Restore
+                              </button>
+                            )
+                          ) : app.status === 'Pending' && canApprove && (
                             isSelfMaker ? (
                               <span className="font-semibold text-amber-700">
                                 Self-Approval Blocked (Maker != Checker)
@@ -527,6 +614,17 @@ export default function FinancePage() {
                               </div>
                             )
                           )}
+                          {!archivedRequestsOnly && app.status === 'Pending' && canArchiveApproval && (
+                            <button
+                              type="button"
+                              disabled={submitting}
+                              onClick={() => void archiveFinanceRequest('approval', app.approval_id, 'archive')}
+                              className="rounded-lg border px-3 py-1.5 text-xs font-semibold"
+                              style={{ borderColor: 'var(--border-subtle)' }}
+                            >
+                              Archive
+                            </button>
+                          )}
                         </div>
                       </div>
                     );
@@ -537,7 +635,9 @@ export default function FinancePage() {
           </div>
 
           <section className="space-y-3">
-            <h2 className="text-base font-semibold">Specialist Payout Requests & Disbursement</h2>
+            <h2 className="text-base font-semibold">
+              Specialist Payout Requests &amp; Disbursement{archivedRequestsOnly ? ' — Archived' : ''}
+            </h2>
             {finance.payoutRequests.length === 0 ? (
               <div
                 className="rounded-xl border p-5 text-xs"
@@ -564,7 +664,17 @@ export default function FinancePage() {
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <StatusBadge status={p.status} />
-                      {p.status === 'Requested' && canRequest && (
+                      {archivedRequestsOnly && session.effectivePermissions.includes('payout.approve') ? (
+                        <button
+                          type="button"
+                          disabled={submitting}
+                          onClick={() => void archiveFinanceRequest('payout', p.payout_id, 'restore')}
+                          className="rounded-lg border px-3 py-1.5 text-xs font-semibold"
+                          style={{ borderColor: 'var(--border-subtle)' }}
+                        >
+                          Restore
+                        </button>
+                      ) : !archivedRequestsOnly && p.status === 'Requested' && canRequest && (
                         <button
                           type="button"
                           disabled={submitting}
@@ -575,7 +685,7 @@ export default function FinancePage() {
                           Queue Maker Approval
                         </button>
                       )}
-                      {p.status === 'Approved' && canApprove && (
+                      {!archivedRequestsOnly && p.status === 'Approved' && canApprove && (
                         <>
                           <input
                             type="text"
@@ -600,6 +710,32 @@ export default function FinancePage() {
                           </button>
                         </>
                       )}
+                      {!archivedRequestsOnly &&
+                        session.effectivePermissions.includes('payout.approve') &&
+                        ['Requested', 'PendingApproval', 'Approved'].includes(p.status) &&
+                        finance.approvals.some(
+                          (approval) => approval.entity_id === p.payout_id && approval.status === 'Pending'
+                        ) && (
+                          <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                            Archive the linked approval first
+                          </span>
+                        )}
+                      {!archivedRequestsOnly &&
+                        session.effectivePermissions.includes('payout.approve') &&
+                        ['Requested', 'PendingApproval', 'Approved'].includes(p.status) &&
+                        !finance.approvals.some(
+                          (approval) => approval.entity_id === p.payout_id && approval.status === 'Pending'
+                        ) && (
+                          <button
+                            type="button"
+                            disabled={submitting}
+                            onClick={() => void archiveFinanceRequest('payout', p.payout_id, 'archive')}
+                            className="rounded-lg border px-3 py-1.5 text-xs font-semibold"
+                            style={{ borderColor: 'var(--border-subtle)' }}
+                          >
+                            Archive
+                          </button>
+                        )}
                     </div>
                   </div>
                 ))}
@@ -608,7 +744,9 @@ export default function FinancePage() {
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-base font-semibold">Customer Refund Requests</h2>
+            <h2 className="text-base font-semibold">
+              Customer Refund Requests{archivedRequestsOnly ? ' — Archived' : ''}
+            </h2>
             {finance.refundRequests.length === 0 ? (
               <div
                 className="rounded-xl border p-5 text-xs"
@@ -635,12 +773,44 @@ export default function FinancePage() {
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <StatusBadge status={r.status} />
+                      {archivedRequestsOnly && canApproveRefund ? (
+                        <button
+                          type="button"
+                          disabled={submitting}
+                          onClick={() => void archiveFinanceRequest('refund', r.refund_id, 'restore')}
+                          className="rounded-lg border px-3 py-1.5 text-xs font-semibold"
+                          style={{ borderColor: 'var(--border-subtle)' }}
+                        >
+                          Restore
+                        </button>
+                      ) : null}
+                      {!archivedRequestsOnly &&
+                        canApproveRefund &&
+                        ['Requested', 'Approved', 'Processing'].includes(r.status) && (
+                          finance.approvals.some(
+                            (approval) => approval.entity_id === r.refund_id && approval.status === 'Pending'
+                          ) ? (
+                            <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                              Archive the linked approval first
+                            </span>
+                          ) : (
+                          <button
+                            type="button"
+                            disabled={submitting}
+                            onClick={() => void archiveFinanceRequest('refund', r.refund_id, 'archive')}
+                            className="rounded-lg border px-3 py-1.5 text-xs font-semibold"
+                            style={{ borderColor: 'var(--border-subtle)' }}
+                          >
+                            Archive
+                          </button>
+                          )
+                        )}
                       {(r.gateway_refund_id || r.refund_trans_id) && (
                         <span className="text-[11px] font-mono-code" style={{ color: 'var(--text-muted)' }}>
                           Ref {r.gateway_refund_id ?? r.refund_trans_id}
                         </span>
                       )}
-                      {(
+                      {!archivedRequestsOnly && (
                         r.status === 'Processing' ||
                         (r.status === 'Requested' &&
                           finance.approvals.some(
@@ -657,7 +827,7 @@ export default function FinancePage() {
                           Check gateway status
                         </button>
                       )}
-                      {r.status === 'Requested' && !r.approval_id && canRequestRefund && (
+                      {!archivedRequestsOnly && r.status === 'Requested' && !r.approval_id && canRequestRefund && (
                         <button
                           type="button"
                           disabled={submitting}

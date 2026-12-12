@@ -53,6 +53,14 @@ export async function POST(req: Request) {
           : null
       );
     } else if (input.actionType === 'PAYOUT_APPROVAL') {
+      const payoutTarget = await repo.getFinanceRequestArchiveTarget('payout', input.entityId);
+      if (payoutTarget?.archivedAt) {
+        throw new AuthorizationError(
+          'PAYOUT_ARCHIVED',
+          'Restore the archived payout request before creating an approval.',
+          409
+        );
+      }
       const fin = await repo.getFinanceSnapshot(null);
       const payout = fin.payoutRequests.find((p) => p.payout_id === input.entityId);
       if (payout) {
@@ -65,6 +73,14 @@ export async function POST(req: Request) {
         throw new AuthorizationError('NOT_FOUND', 'Payout request not found in branch scope.', 404);
       }
     } else if (input.actionType === 'REFUND_APPROVAL') {
+      const refundRequest = await repo.getFinanceRequestArchiveTarget('refund', input.entityId);
+      if (refundRequest?.archivedAt) {
+        throw new AuthorizationError(
+          'REFUND_ARCHIVED',
+          'Restore the archived refund request before creating an approval.',
+          409
+        );
+      }
       const refundTarget = await repo.getRefundAuthorizationTarget(input.entityId);
       if (refundTarget) {
         authoritativeBranchId = refundTarget.branchId;
@@ -123,6 +139,13 @@ export async function PATCH(req: Request) {
 
     if (!approval) {
       throw new AuthorizationError('NOT_FOUND', 'Approval request not found.', 404);
+    }
+    if (approval.archived_at) {
+      throw new AuthorizationError(
+        'APPROVAL_ARCHIVED',
+        'Restore this approval before making a decision.',
+        409
+      );
     }
 
     const requiredCheckerPerm = checkerPermissionForAction(approval.action_type);

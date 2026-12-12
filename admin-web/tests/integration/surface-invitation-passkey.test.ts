@@ -619,6 +619,20 @@ describe('SKAVIA 4-Surface Isolation, Primary Super Admin Protection, Invitation
     const inv2Body = await inv2Res.json();
     const inv2Id: string = inv2Body.invitation.invitation_id;
 
+    const activeTokenArchiveRes = await mutateInvitation(
+      new Request(`https://superadmin.skavia.com/api/admin/invitations/${inv2Id}`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          host: 'superadmin.skavia.com',
+          cookie: superAuth.cookie,
+        },
+        body: JSON.stringify({ action: 'archive' }),
+      }),
+      { params: Promise.resolve({ id: inv2Id }) }
+    );
+    expect(activeTokenArchiveRes.status).toBe(409);
+
     const resendRes = await mutateInvitation(
       new Request(`https://superadmin.skavia.com/api/admin/invitations/${inv2Id}`, {
         method: 'POST',
@@ -658,6 +672,69 @@ describe('SKAVIA 4-Surface Isolation, Primary Super Admin Protection, Invitation
     const listBody = await listRes.json();
     expect(listBody.invitations.length).toBe(2);
     expect(listBody.invitations[0].token_hash).toBeUndefined();
+
+    await repo.updateInvitationState(inv2Id, {
+      status: 'Failed',
+      expires_at: new Date(Date.now() - 60_000).toISOString(),
+    });
+    const archiveRes = await mutateInvitation(
+      new Request(`https://superadmin.skavia.com/api/admin/invitations/${inv2Id}`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          host: 'superadmin.skavia.com',
+          cookie: superAuth.cookie,
+        },
+        body: JSON.stringify({ action: 'archive' }),
+      }),
+      { params: Promise.resolve({ id: inv2Id }) }
+    );
+    expect(archiveRes.status).toBe(200);
+    expect((await repo.getInvitationById(inv2Id))?.archived_at).toBeTruthy();
+
+    const archivedResendRes = await mutateInvitation(
+      new Request(`https://superadmin.skavia.com/api/admin/invitations/${inv2Id}`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          host: 'superadmin.skavia.com',
+          cookie: superAuth.cookie,
+        },
+        body: JSON.stringify({ action: 'resend' }),
+      }),
+      { params: Promise.resolve({ id: inv2Id }) }
+    );
+    expect(archivedResendRes.status).toBe(409);
+    expect((await archivedResendRes.json()).error.code).toBe('INVITATION_ARCHIVED');
+
+    const activeList = await listInvitations(
+      new Request('https://superadmin.skavia.com/api/admin/invitations', {
+        headers: { host: 'superadmin.skavia.com', cookie: superAuth.cookie },
+      })
+    );
+    expect((await activeList.json()).invitations).toHaveLength(1);
+
+    const archivedList = await listInvitations(
+      new Request('https://superadmin.skavia.com/api/admin/invitations?archived=true', {
+        headers: { host: 'superadmin.skavia.com', cookie: superAuth.cookie },
+      })
+    );
+    expect((await archivedList.json()).invitations).toHaveLength(1);
+
+    const restoreRes = await mutateInvitation(
+      new Request(`https://superadmin.skavia.com/api/admin/invitations/${inv2Id}`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          host: 'superadmin.skavia.com',
+          cookie: superAuth.cookie,
+        },
+        body: JSON.stringify({ action: 'restore' }),
+      }),
+      { params: Promise.resolve({ id: inv2Id }) }
+    );
+    expect(restoreRes.status).toBe(200);
+    expect((await repo.getInvitationById(inv2Id))?.archived_at).toBeNull();
   });
 
   it('generates and single-use consumes emergency recovery codes with replay rejection', async () => {

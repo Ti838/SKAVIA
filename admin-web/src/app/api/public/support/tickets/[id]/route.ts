@@ -39,12 +39,18 @@ export async function POST(
 
     const { data: ticket } = await db
       .from('support_tickets')
-      .select('ticket_id, requester_id, requester_role, status, reopened_count')
+      .select('ticket_id, requester_id, requester_role, status, reopened_count, archived_at')
       .eq('ticket_id', id)
       .maybeSingle();
 
     if (!ticket || ticket.requester_id !== verified.uid) {
       return NextResponse.json({ error: 'Support ticket not found' }, { status: 404 });
+    }
+    if (ticket.archived_at) {
+      return NextResponse.json(
+        { error: 'This ticket is archived. Contact support to restore it before replying.' },
+        { status: 409 }
+      );
     }
 
     const now = new Date().toISOString();

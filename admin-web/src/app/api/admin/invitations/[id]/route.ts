@@ -11,7 +11,7 @@ import { resolveActivationOrigin } from '@/server/http/origin';
 import { sendAdminInvitationEmail } from '@/server/services/email';
 
 const InvitationMutationSchema = z.object({
-  action: z.enum(['resend', 'revoke', 'approve']),
+  action: z.enum(['resend', 'revoke', 'approve', 'archive', 'restore']),
   expiresInHours: z.number().int().min(1).max(168).default(24),
 });
 
@@ -34,6 +34,63 @@ export async function POST(
       }
 
       const input = InvitationMutationSchema.parse(await req.json());
+      if (inv.archived_at && input.action !== 'restore') {
+        throw new AuthorizationError(
+          'INVITATION_ARCHIVED',
+          'Restore this invitation before changing its lifecycle.',
+          409
+        );
+      }
+
+      if (input.action === 'archive' || input.action === 'restore') {
+        const archived = input.action === 'archive';
+        if (archived) {
+          const eligible =
+            inv.status === 'Revoked' ||
+            inv.status === 'Expired' ||
+            inv.status === 'Suspended' ||
+            (inv.status === 'Active' && Boolean(inv.activated_user_id));
+          if (!eligible || inv.archived_at) {
+            throw new AuthorizationError(
+              'INVITATION_NOT_ARCHIVABLE',
+              'Only revoked, expired, suspended, or activated invitations can be archived.',
+              409
+            );
+          }
+        } else if (!inv.archived_at) {
+          throw new AuthorizationError(
+            'INVITATION_NOT_ARCHIVED',
+            'Invitation is not archived.',
+            409
+          );
+        }
+
+        const updated = await repo.archiveAdminInvitation({
+          invitationId: inv.invitation_id,
+          actorUserId: session.userId,
+          archived,
+          expectedStatus: inv.status,
+        });
+        if (!updated) {
+          throw new AuthorizationError(
+            'INVITATION_CHANGED',
+            'Invitation changed before the archive action completed. Refresh and try again.',
+            409
+          );
+        }
+        await recordAdminAudit(repo, {
+          userId: session.userId,
+          action: archived ? 'admin.invitation.archived' : 'admin.invitation.restored',
+          entityType: 'admin_invitation',
+          entityId: inv.invitation_id,
+          details: { invited_email: inv.email, status: inv.status },
+          ipAddress,
+          correlationId,
+        });
+        return NextResponse.json({
+          invitation: { ...updated, token_hash: undefined },
+        });
+      }
 
       if (input.action === 'revoke') {
         if (inv.status === 'Active') {

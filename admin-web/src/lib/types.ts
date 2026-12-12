@@ -76,6 +76,8 @@ export interface AdminInvitationDto {
   approved_at: string | null;
   activated_at: string | null;
   revoked_at: string | null;
+  archived_at: string | null;
+  archived_by: string | null;
   created_at: string;
 }
 
@@ -313,6 +315,8 @@ export interface FinanceLedgerDto {
     checker_user_id: string | null;
     maker_reason: string;
     checker_notes: string | null;
+    archived_at: string | null;
+    archived_by: string | null;
     created_at: string;
     decided_at: string | null;
   }>;
@@ -335,6 +339,9 @@ export interface FinanceLedgerDto {
     status: string;
     approval_id: string | null;
     gateway_payout_ref: string | null;
+    branch_id: string | null;
+    archived_at: string | null;
+    archived_by: string | null;
     created_at: string;
     processed_at: string | null;
   }>;
@@ -350,6 +357,8 @@ export interface FinanceLedgerDto {
     status: string;
     approval_id: string | null;
     gateway_refund_id: string | null;
+    archived_at: string | null;
+    archived_by: string | null;
     created_at: string;
     refunded_at: string | null;
   }>;
@@ -418,6 +427,8 @@ export interface SupportTicketDto {
   resolved_at: string | null;
   closed_at: string | null;
   reopened_count: number;
+  archived_at: string | null;
+  archived_by: string | null;
   created_at: string;
   updated_at: string;
   messages: Array<{

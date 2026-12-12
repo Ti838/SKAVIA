@@ -43,6 +43,7 @@ const API_WORKSPACE_PREFIXES: Array<[string, AdminWorkspaceKey]> = [
   ['/api/admin/support', 'support'],
   ['/api/admin/finance/payouts', 'payments'],
   ['/api/admin/finance/approvals', 'payments'],
+  ['/api/admin/finance/requests', 'payments'],
   ['/api/admin/finance', 'finance'],
   ['/api/admin/reports', 'reports'],
   ['/api/admin/security', 'security'],

@@ -1,4 +1,9 @@
-import type { FinanceLedgerSnapshot } from '../repository';
+import type {
+  FinanceLedgerSnapshot,
+  FinanceRequestArchiveFilter,
+  FinanceRequestArchiveTarget,
+  FinanceRequestArchiveType,
+} from '../repository';
 import { prepareWorkerPayoutDisbursement } from '@/server/payments/payout-adapter';
 import { executeSslCommerzRefund, querySslCommerzRefundStatus } from '@/server/payments/sslcommerz-refund';
 import { sendRefundCreditNoteEmail } from '@/server/services/email';
@@ -7,7 +12,28 @@ import { firstJoined, type StoreDbClient } from './base';
 export class SupabaseFinanceStore {
   constructor(private readonly db: StoreDbClient) {}
 
-  async getFinanceSnapshot(branchFilter: string[] | null): Promise<FinanceLedgerSnapshot> {
+  private async getPendingApprovalId(
+    entityId: string,
+    actionType: 'PAYOUT_APPROVAL' | 'REFUND_APPROVAL'
+  ): Promise<string | null> {
+    const { data, error } = await this.db
+      .from('maker_checker_approvals')
+      .select('approval_id')
+      .eq('entity_id', entityId)
+      .eq('action_type', actionType)
+      .eq('status', 'Pending')
+      .is('archived_at', null)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw new Error(`Failed reading linked finance approval: ${error.message}`);
+    return data?.approval_id ? String(data.approval_id) : null;
+  }
+
+  async getFinanceSnapshot(
+    branchFilter: string[] | null,
+    archiveFilter: FinanceRequestArchiveFilter = 'active'
+  ): Promise<FinanceLedgerSnapshot> {
     const paymentsQuery = this.db
       .from('payments')
       .select('payment_id, branch_id, client_id, total_amount, skavia_fee, commission_percent_snapshot, status, paid_at, created_at, users(full_name), transactions(gateway_name, gateway_tx_id), invoices(invoice_number)')
@@ -16,7 +42,7 @@ export class SupabaseFinanceStore {
     const approvalsQuery = this.db
       .from('maker_checker_approvals')
       .select(
-        'approval_id, action_type, entity_type, entity_id, branch_id, payload, idempotency_key, status, maker_user_id, checker_user_id, maker_reason, checker_notes, created_at, decided_at'
+        'approval_id, action_type, entity_type, entity_id, branch_id, payload, idempotency_key, status, maker_user_id, checker_user_id, maker_reason, checker_notes, archived_at, archived_by, created_at, decided_at'
       )
       .order('created_at', { ascending: false })
       .limit(100);
@@ -35,12 +61,12 @@ export class SupabaseFinanceStore {
       this.db.from('worker_earnings').select('amount, status, worker_profiles(branch_id)'),
       this.db
         .from('payout_requests')
-        .select('payout_id, worker_profile_id, amount, channel, destination_masked, status, approval_id, gateway_payout_ref, created_at, processed_at, worker_profiles(branch_id, users(full_name))')
+        .select('payout_id, worker_profile_id, amount, channel, destination_masked, status, approval_id, gateway_payout_ref, archived_at, archived_by, created_at, processed_at, worker_profiles(branch_id, users(full_name))')
         .order('created_at', { ascending: false })
         .limit(100),
       this.db
         .from('refund_requests')
-        .select('refund_id, payment_id, dispute_id, refund_amount, approved_refund_amount, refund_trans_id, reason, status, approval_id, gateway_refund_id, created_at, refunded_at, payments(branch_id)')
+        .select('refund_id, payment_id, dispute_id, refund_amount, approved_refund_amount, refund_trans_id, reason, status, approval_id, gateway_refund_id, archived_at, archived_by, created_at, refunded_at, payments(branch_id)')
         .order('created_at', { ascending: false })
         .limit(100),
       this.db
@@ -84,11 +110,16 @@ export class SupabaseFinanceStore {
       });
 
     const completedPayments = payments.filter((p) => p.status === 'Completed');
-    const approvals = (appRes.data ?? []).filter(
+    const allApprovals = (appRes.data ?? []).filter(
       (a) => !branchFilter || !a.branch_id || branchFilter.includes(a.branch_id)
     );
+    const filterArchiveState = <T extends { archived_at: string | null }>(rows: T[]) =>
+      archiveFilter === 'all'
+        ? rows
+        : rows.filter((row) => Boolean(row.archived_at) === (archiveFilter === 'archived'));
+    const approvals = filterArchiveState(allApprovals);
 
-    const payoutRequests = (payoutsRes.data ?? [])
+    const allPayoutRequests = (payoutsRes.data ?? [])
       .filter((r) => {
         if (!branchFilter) return true;
         const wp = firstJoined(r.worker_profiles) as { branch_id?: string | null } | null;
@@ -96,6 +127,7 @@ export class SupabaseFinanceStore {
       })
       .map((r) => {
         const wp = firstJoined(r.worker_profiles) as {
+          branch_id?: string | null;
           users?: { full_name?: string } | Array<{ full_name?: string }>;
         } | null;
         const wu = wp?.users ? (Array.isArray(wp.users) ? wp.users[0] : wp.users) : null;
@@ -109,12 +141,16 @@ export class SupabaseFinanceStore {
           status: r.status,
           approval_id: r.approval_id ?? null,
           gateway_payout_ref: r.gateway_payout_ref ?? null,
+          branch_id: wp?.branch_id ?? null,
+          archived_at: r.archived_at ?? null,
+          archived_by: r.archived_by ?? null,
           created_at: r.created_at,
           processed_at: r.processed_at ?? null,
         };
       });
+    const payoutRequests = filterArchiveState(allPayoutRequests);
 
-    const refundRequests = (refundsRes.data ?? [])
+    const allRefundRequests = (refundsRes.data ?? [])
       .filter((r) => {
         if (!branchFilter) return true;
         const pay = firstJoined(r.payments) as { branch_id?: string | null } | null;
@@ -135,10 +171,13 @@ export class SupabaseFinanceStore {
           status: r.status,
           approval_id: r.approval_id ?? null,
           gateway_refund_id: r.gateway_refund_id ?? null,
+          archived_at: r.archived_at ?? null,
+          archived_by: r.archived_by ?? null,
           created_at: r.created_at,
           refunded_at: r.refunded_at ?? null,
         };
       });
+    const refundRequests = filterArchiveState(allRefundRequests);
 
     const earningsFiltered = (earnRes.data ?? []).filter((e) => {
       if (!branchFilter) return true;
@@ -146,11 +185,11 @@ export class SupabaseFinanceStore {
       return Boolean(wp?.branch_id && branchFilter.includes(wp.branch_id));
     });
 
-    const pendingPayoutsAmount = payoutRequests
+    const pendingPayoutsAmount = allPayoutRequests
       .filter((r) => r.status === 'Requested' || r.status === 'PendingApproval' || r.status === 'Approved')
       .reduce((s, r) => s + r.amount, 0);
 
-    const pendingRefundsAmount = refundRequests
+    const pendingRefundsAmount = allRefundRequests
       .filter((r) => r.status === 'Requested' || r.status === 'Approved' || r.status === 'Processing')
       .reduce((s, r) => s + (r.approved_refund_amount ?? r.refund_amount), 0);
 
@@ -161,7 +200,7 @@ export class SupabaseFinanceStore {
         workerEarningsTotal: earningsFiltered
           .filter((e) => e.status !== 'Reversed')
           .reduce((s, e) => s + Number(e.amount ?? 0), 0),
-        pendingApprovalsCount: approvals.filter((a) => a.status === 'Pending').length,
+        pendingApprovalsCount: allApprovals.filter((a) => a.status === 'Pending').length,
         pendingPayoutsAmount,
         pendingRefundsAmount,
       },
@@ -222,13 +261,119 @@ export class SupabaseFinanceStore {
     const { data, error } = await this.db
       .from('maker_checker_approvals')
       .select(
-        'approval_id, action_type, entity_type, entity_id, branch_id, payload, idempotency_key, status, maker_user_id, checker_user_id, maker_reason, checker_notes, created_at, decided_at'
+        'approval_id, action_type, entity_type, entity_id, branch_id, payload, idempotency_key, status, maker_user_id, checker_user_id, maker_reason, checker_notes, archived_at, archived_by, created_at, decided_at'
       )
       .eq('approval_id', approvalId)
       .maybeSingle();
 
     if (error || !data) return null;
     return data as FinanceLedgerSnapshot['approvals'][number];
+  }
+
+  async getFinanceRequestArchiveTarget(
+    requestType: FinanceRequestArchiveType,
+    entityId: string
+  ): Promise<FinanceRequestArchiveTarget | null> {
+    if (requestType === 'approval') {
+      const { data, error } = await this.db
+        .from('maker_checker_approvals')
+        .select('approval_id, action_type, status, branch_id, archived_at')
+        .eq('approval_id', entityId)
+        .maybeSingle();
+      if (error) throw new Error(`Failed reading approval archive target: ${error.message}`);
+      if (!data) return null;
+      return {
+        requestType,
+        entityId,
+        status: String(data.status),
+        branchId: data.branch_id ? String(data.branch_id) : null,
+        actionType: data.action_type ? String(data.action_type) : null,
+        relatedApprovalId: null,
+        archivedAt: data.archived_at ? String(data.archived_at) : null,
+      };
+    }
+
+    if (requestType === 'payout') {
+      const { data, error } = await this.db
+        .from('payout_requests')
+        .select('payout_id, status, approval_id, archived_at, worker_profiles(branch_id)')
+        .eq('payout_id', entityId)
+        .maybeSingle();
+      if (error) throw new Error(`Failed reading payout archive target: ${error.message}`);
+      if (!data) return null;
+      const worker = firstJoined(data.worker_profiles) as { branch_id?: string | null } | null;
+      const activeApprovalId = await this.getPendingApprovalId(entityId, 'PAYOUT_APPROVAL');
+      return {
+        requestType,
+        entityId,
+        status: String(data.status),
+        branchId: worker?.branch_id ?? null,
+        actionType: null,
+        relatedApprovalId:
+          activeApprovalId ?? (data.approval_id ? String(data.approval_id) : null),
+        archivedAt: data.archived_at ? String(data.archived_at) : null,
+      };
+    }
+
+    const { data, error } = await this.db
+      .from('refund_requests')
+      .select('refund_id, status, approval_id, archived_at, payments(branch_id)')
+      .eq('refund_id', entityId)
+      .maybeSingle();
+    if (error) throw new Error(`Failed reading refund archive target: ${error.message}`);
+    if (!data) return null;
+    const payment = firstJoined(data.payments) as { branch_id?: string | null } | null;
+    const activeApprovalId = await this.getPendingApprovalId(entityId, 'REFUND_APPROVAL');
+    return {
+      requestType,
+      entityId,
+      status: String(data.status),
+      branchId: payment?.branch_id ?? null,
+      actionType: null,
+      relatedApprovalId:
+        activeApprovalId ?? (data.approval_id ? String(data.approval_id) : null),
+      archivedAt: data.archived_at ? String(data.archived_at) : null,
+    };
+  }
+
+  async archiveFinanceRequest(input: {
+    requestType: FinanceRequestArchiveType;
+    entityId: string;
+    actorUserId: string;
+    archived: boolean;
+    expectedStatus: string;
+  }): Promise<boolean> {
+    const config =
+      input.requestType === 'approval'
+        ? { table: 'maker_checker_approvals', key: 'approval_id' }
+        : input.requestType === 'payout'
+          ? { table: 'payout_requests', key: 'payout_id' }
+          : { table: 'refund_requests', key: 'refund_id' };
+
+    if (input.archived) {
+      const eligibleStatuses =
+        input.requestType === 'approval'
+          ? ['Pending']
+          : input.requestType === 'payout'
+            ? ['Requested', 'PendingApproval', 'Approved']
+            : ['Requested', 'Approved', 'Processing'];
+      if (!eligibleStatuses.includes(input.expectedStatus)) return false;
+    }
+
+    let query = this.db
+      .from(config.table)
+      .update({
+        archived_at: input.archived ? new Date().toISOString() : null,
+        archived_by: input.archived ? input.actorUserId : null,
+      })
+      .eq(config.key, input.entityId)
+      .eq('status', input.expectedStatus);
+    query = input.archived
+      ? query.is('archived_at', null)
+      : query.not('archived_at', 'is', null);
+    const { data, error } = await query.select(config.key).maybeSingle();
+    if (error) throw new Error(`Failed updating finance request archive: ${error.message}`);
+    return Boolean(data);
   }
 
   async getRefundAuthorizationTarget(refundId: string) {
@@ -484,10 +629,13 @@ export class SupabaseFinanceStore {
   async reconcileApprovedRefund(refundId: string): Promise<string> {
     const { data: refund, error } = await this.db
       .from('refund_requests')
-      .select('refund_id, status, approval_id')
+      .select('refund_id, status, approval_id, archived_at')
       .eq('refund_id', refundId)
       .maybeSingle();
     if (error || !refund) throw new Error(error?.message ?? 'Refund request not found.');
+    if (refund.archived_at) {
+      throw new Error('Restore the archived refund request before gateway reconciliation.');
+    }
     if (refund.status === 'Refunded') return 'Refund is already settled.';
     if ((refund.status !== 'Processing' && refund.status !== 'Requested') || !refund.approval_id) {
       throw new Error('Only a linked, approved refund that needs gateway reconciliation can be retried.');
@@ -629,17 +777,20 @@ export class SupabaseFinanceStore {
   }) {
     const { data: payout, error: pErr } = await this.db
       .from('payout_requests')
-      .select('payout_id, worker_profile_id, amount, channel, destination_masked, status')
+      .select('payout_id, worker_profile_id, amount, channel, destination_masked, status, archived_at')
       .eq('payout_id', input.payoutId)
       .single();
 
     if (pErr || !payout) throw new Error('Payout request not found.');
+    if (payout.archived_at) {
+      throw new Error('Restore the archived payout request before settlement.');
+    }
     if (payout.status !== 'Approved') {
       throw new Error(`Payout must be Approved by Maker-Checker before settlement (current: ${payout.status}).`);
     }
 
     const now = new Date().toISOString();
-    const { error: updErr } = await this.db
+    const { data: updatedPayout, error: updErr } = await this.db
       .from('payout_requests')
       .update({
         status: 'Disbursed',
@@ -647,8 +798,13 @@ export class SupabaseFinanceStore {
         processed_at: now,
       })
       .eq('payout_id', input.payoutId)
-      .eq('status', 'Approved');
+      .eq('status', 'Approved')
+      .is('archived_at', null)
+      .select('payout_id')
+      .maybeSingle();
+
     if (updErr) throw new Error(updErr.message);
+    if (!updatedPayout) throw new Error('Payout changed before settlement; refresh and try again.');
 
     // FIFO transition of Available worker_earnings up to payout.amount
     let remaining = Number(payout.amount);

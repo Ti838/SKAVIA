@@ -17,6 +17,7 @@ export default function SupportDeskScreen() {
   const [inquiries, setInquiries] = useState<ContactInquiryDto[]>([]);
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [roleFilter, setRoleFilter] = useState<string>('');
+  const [archivedTicketsOnly, setArchivedTicketsOnly] = useState(false);
   const [search, setSearch] = useState<string>('');
   const [replyTextById, setReplyTextById] = useState<Record<string, string>>({});
   const [internalModeById, setInternalModeById] = useState<Record<string, boolean>>({});
@@ -35,6 +36,7 @@ export default function SupportDeskScreen() {
       if (statusFilter) qs.set('status', statusFilter);
       if (roleFilter) qs.set('requesterRole', roleFilter);
       if (search.trim()) qs.set('search', search.trim());
+      if (archivedTicketsOnly) qs.set('archived', 'true');
 
       const [tRes, iRes] = await Promise.all([
         apiFetch<{ tickets: SupportTicketDto[] }>(`/api/admin/support/tickets?${qs.toString()}`),
@@ -47,11 +49,28 @@ export default function SupportDeskScreen() {
     } finally {
       setLoading(false);
     }
-  }, [selectedBranchId, statusFilter, roleFilter, search]);
+
+  }, [selectedBranchId, statusFilter, roleFilter, search, archivedTicketsOnly]);
 
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  async function archiveTicket(ticketId: string, action: 'archive' | 'restore') {
+    setBusyId(ticketId);
+    setError(null);
+    try {
+      await apiFetch(`/api/admin/support/tickets/${ticketId}/archive`, {
+        method: 'POST',
+        body: JSON.stringify({ action }),
+      });
+      await loadData();
+    } catch (err) {
+      setError(err instanceof AdminApiError ? err.message : 'Unable to update ticket archive.');
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   async function mutateTicket(
     ticketId: string,
@@ -143,12 +162,28 @@ export default function SupportDeskScreen() {
           <option value="staff">Internal Staff</option>
         </select>
         <div className="rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] px-3 py-2 text-xs flex items-center justify-between">
-          <span>Active Open / Escalated</span>
-          <strong className="font-mono-code">
-            {tickets.filter((t) => t.status !== 'CLOSED' && t.status !== 'RESOLVED').length}
-          </strong>
+          <span>{archivedTicketsOnly ? 'Archived' : 'Open / Escalated'}</span>
+          <div className="flex items-center gap-2">
+            <strong className="font-mono-code">
+              {tickets.filter((t) => t.status !== 'CLOSED' && t.status !== 'RESOLVED').length}
+            </strong>
+            <button
+              type="button"
+              disabled={loading || Boolean(busyId)}
+              onClick={() => setArchivedTicketsOnly((value) => !value)}
+              className="rounded-lg border px-2.5 py-1 font-semibold"
+            >
+              {archivedTicketsOnly ? 'Active' : 'Archived'}
+            </button>
+          </div>
         </div>
       </div>
+
+      {archivedTicketsOnly && (
+        <p className="rounded-lg border px-3 py-2 text-xs text-neutral-600 dark:text-neutral-300">
+          Archived conversations remain available here with their full message history. Restore a ticket to return it to the active desk.
+        </p>
+      )}
 
       {error && <ErrorPanel message={error} onRetry={() => void loadData()} />}
 
@@ -221,6 +256,17 @@ export default function SupportDeskScreen() {
 
                     {canManage && (
                       <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] dark:border-[var(--border-subtle)] pt-3">
+                        {archivedTicketsOnly ? (
+                          <button
+                            type="button"
+                            disabled={busyId === t.ticket_id}
+                            onClick={() => void archiveTicket(t.ticket_id, 'restore')}
+                            className="rounded-xl border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold"
+                          >
+                            Restore Ticket
+                          </button>
+                        ) : (
+                          <>
                         <input
                           value={replyTextById[t.ticket_id] ?? ''}
                           onChange={(e) =>
@@ -301,6 +347,18 @@ export default function SupportDeskScreen() {
                           >
                             Escalate
                           </button>
+                        )}
+                        {(t.status === 'RESOLVED' || t.status === 'CLOSED') && (
+                          <button
+                            type="button"
+                            disabled={busyId === t.ticket_id}
+                            onClick={() => void archiveTicket(t.ticket_id, 'archive')}
+                            className="rounded-xl border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold"
+                          >
+                            Archive Ticket
+                          </button>
+                        )}
+                          </>
                         )}
                       </div>
                     )}

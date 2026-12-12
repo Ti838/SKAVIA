@@ -11,15 +11,19 @@ export class SupabaseSupportStore {
     priority?: string;
     requesterRole?: string;
     search?: string;
+    archivedOnly?: boolean;
   }): Promise<SupportTicketItem[]> {
     let q = this.db
       .from('support_tickets')
       .select(
-        'ticket_id, ticket_number, requester_id, requester_role, category, priority, subject, description, attachment_urls, status, assigned_to, branch_id, service_request_id, project_id, escalated_to_admin, first_response_at, resolved_at, closed_at, reopened_count, created_at, updated_at, requester:users!support_tickets_requester_id_fkey(full_name, email), assignee:users!support_tickets_assigned_to_fkey(full_name), ticket_messages(message_id, ticket_id, sender_id, sender_role, is_internal_note, body, attachment_urls, created_at)'
+        'ticket_id, ticket_number, requester_id, requester_role, category, priority, subject, description, attachment_urls, status, assigned_to, branch_id, service_request_id, project_id, escalated_to_admin, first_response_at, resolved_at, closed_at, reopened_count, archived_at, archived_by, created_at, updated_at, requester:users!support_tickets_requester_id_fkey(full_name, email), assignee:users!support_tickets_assigned_to_fkey(full_name), ticket_messages(message_id, ticket_id, sender_id, sender_role, is_internal_note, body, attachment_urls, created_at)'
       )
       .order('created_at', { ascending: false })
       .limit(200);
 
+    q = filters.archivedOnly
+      ? q.not('archived_at', 'is', null)
+      : q.is('archived_at', null);
     if (filters.branchFilter && filters.branchFilter.length > 0) {
       q = q.in('branch_id', filters.branchFilter);
     }
@@ -79,6 +83,8 @@ export class SupabaseSupportStore {
         resolved_at: row.resolved_at ? String(row.resolved_at) : null,
         closed_at: row.closed_at ? String(row.closed_at) : null,
         reopened_count: Number(row.reopened_count ?? 0),
+        archived_at: row.archived_at ? String(row.archived_at) : null,
+        archived_by: row.archived_by ? String(row.archived_by) : null,
         created_at: String(row.created_at),
         updated_at: String(row.updated_at),
         messages: msgs,
@@ -96,11 +102,12 @@ export class SupabaseSupportStore {
     escalate?: boolean;
     replyBody?: string;
     isInternalNote?: boolean;
+    archive?: boolean;
   }): Promise<SupportTicketItem> {
     const { data: existing, error: readErr } = await this.db
       .from('support_tickets')
       .select(
-        'ticket_id, ticket_number, requester_id, status, assigned_to, first_response_at, reopened_count, users!support_tickets_requester_id_fkey(email, full_name)'
+        'ticket_id, ticket_number, requester_id, status, assigned_to, first_response_at, reopened_count, archived_at, users!support_tickets_requester_id_fkey(email, full_name)'
       )
       .eq('ticket_id', input.ticketId)
       .maybeSingle();
@@ -111,6 +118,17 @@ export class SupabaseSupportStore {
 
     const now = new Date().toISOString();
     const update: Record<string, unknown> = { updated_at: now };
+
+    if (input.archive !== undefined) {
+      if (input.archive && (!['RESOLVED', 'CLOSED'].includes(existing.status) || existing.archived_at)) {
+        throw new Error('Only unarchived resolved or closed support tickets can be archived.');
+      }
+      if (!input.archive && !existing.archived_at) {
+        throw new Error('Support ticket is not archived.');
+      }
+      update.archived_at = input.archive ? now : null;
+      update.archived_by = input.archive ? input.actorUserId : null;
+    }
 
     if (input.assignedTo !== undefined) {
       update.assigned_to = input.assignedTo;
@@ -142,11 +160,23 @@ export class SupabaseSupportStore {
       update.first_response_at = now;
     }
 
-    const { error: upErr } = await this.db
+    let updateQuery = this.db
       .from('support_tickets')
       .update(update)
       .eq('ticket_id', input.ticketId);
+    if (input.archive !== undefined) {
+      updateQuery = updateQuery.eq('status', existing.status);
+      updateQuery = input.archive
+        ? updateQuery.is('archived_at', null)
+        : updateQuery.not('archived_at', 'is', null);
+    }
+    const { data: updatedRows, error: upErr } = await updateQuery
+      .select('ticket_id')
+      .limit(1);
     if (upErr) throw new Error(`Failed updating support ticket: ${upErr.message}`);
+    if (input.archive !== undefined && !updatedRows?.length) {
+      throw new Error('Support ticket changed before the archive action completed.');
+    }
 
     if (input.replyBody?.trim()) {
       const { error: msgErr } = await this.db.from('ticket_messages').insert({
@@ -188,7 +218,10 @@ export class SupabaseSupportStore {
       }
     }
 
-    const refreshed = await this.listSupportTickets({ branchFilter: null });
+    const refreshed = await this.listSupportTickets({
+      branchFilter: null,
+      archivedOnly: input.archive === true,
+    });
     const match = refreshed.find((t) => t.ticket_id === input.ticketId);
     if (!match) throw new Error('Support ticket not found after update.');
     return match;

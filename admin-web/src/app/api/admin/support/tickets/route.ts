@@ -16,6 +16,7 @@ export async function GET(req: Request) {
       priority: url.searchParams.get('priority') || undefined,
       requesterRole: url.searchParams.get('requesterRole') || undefined,
       search: url.searchParams.get('search') || undefined,
+      archivedOnly: url.searchParams.get('archived') === 'true',
     });
 
     return NextResponse.json({ tickets });

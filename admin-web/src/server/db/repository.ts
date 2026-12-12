@@ -75,6 +75,8 @@ export interface AdminInvitationRecord {
   approved_at: string | null;
   activated_at: string | null;
   revoked_at: string | null;
+  archived_at: string | null;
+  archived_by: string | null;
   created_at: string;
 }
 
@@ -340,6 +342,8 @@ export interface FinanceLedgerSnapshot {
     checker_user_id: string | null;
     maker_reason: string;
     checker_notes: string | null;
+    archived_at: string | null;
+    archived_by: string | null;
     created_at: string;
     decided_at: string | null;
   }>;
@@ -362,6 +366,9 @@ export interface FinanceLedgerSnapshot {
     status: string;
     approval_id: string | null;
     gateway_payout_ref: string | null;
+    branch_id: string | null;
+    archived_at: string | null;
+    archived_by: string | null;
     created_at: string;
     processed_at: string | null;
   }>;
@@ -377,6 +384,8 @@ export interface FinanceLedgerSnapshot {
     status: string;
     approval_id: string | null;
     gateway_refund_id: string | null;
+    archived_at: string | null;
+    archived_by: string | null;
     created_at: string;
     refunded_at: string | null;
   }>;
@@ -422,6 +431,19 @@ export interface FinanceLedgerSnapshot {
   }>;
 }
 
+export type FinanceRequestArchiveType = 'approval' | 'payout' | 'refund';
+export type FinanceRequestArchiveFilter = 'active' | 'archived' | 'all';
+
+export interface FinanceRequestArchiveTarget {
+  requestType: FinanceRequestArchiveType;
+  entityId: string;
+  status: string;
+  branchId: string | null;
+  actionType: string | null;
+  relatedApprovalId: string | null;
+  archivedAt: string | null;
+}
+
 export interface SupportTicketItem {
   ticket_id: string;
   ticket_number: string;
@@ -445,6 +467,8 @@ export interface SupportTicketItem {
   resolved_at: string | null;
   closed_at: string | null;
   reopened_count: number;
+  archived_at: string | null;
+  archived_by: string | null;
   created_at: string;
   updated_at: string;
   messages: Array<{
@@ -799,7 +823,13 @@ export interface AdminRepository {
     expiresAt: string;
     invitedBy: string;
   }): Promise<AdminInvitationRecord>;
-  listAdminInvitations(invitedBy?: string): Promise<AdminInvitationRecord[]>;
+  listAdminInvitations(invitedBy?: string, archivedOnly?: boolean): Promise<AdminInvitationRecord[]>;
+  archiveAdminInvitation(input: {
+    invitationId: string;
+    actorUserId: string;
+    archived: boolean;
+    expectedStatus: InvitationStatus;
+  }): Promise<AdminInvitationRecord | null>;
   getInvitationById(invitationId: string): Promise<AdminInvitationRecord | null>;
   getInvitationByTokenHash(tokenHash: string): Promise<AdminInvitationRecord | null>;
   updateInvitationState(
@@ -983,6 +1013,7 @@ export interface AdminRepository {
     priority?: string;
     requesterRole?: string;
     search?: string;
+    archivedOnly?: boolean;
   }): Promise<SupportTicketItem[]>;
   mutateSupportTicket(input: {
     ticketId: string;
@@ -993,6 +1024,7 @@ export interface AdminRepository {
     escalate?: boolean;
     replyBody?: string;
     isInternalNote?: boolean;
+    archive?: boolean;
   }): Promise<SupportTicketItem>;
   listContactInquiries(filters: { branchFilter?: string[] | null; status?: string }): Promise<ContactInquiryItem[]>;
   updateContactInquiryStatus(
@@ -1004,7 +1036,21 @@ export interface AdminRepository {
   // Services & Finance
   getServiceTaxonomy(): Promise<ServiceTaxonomyItem>;
   mutateServiceTaxonomy(input: Record<string, unknown>): Promise<void>;
-  getFinanceSnapshot(branchFilter: string[] | null): Promise<FinanceLedgerSnapshot>;
+  getFinanceSnapshot(
+    branchFilter: string[] | null,
+    archiveFilter?: FinanceRequestArchiveFilter
+  ): Promise<FinanceLedgerSnapshot>;
+  getFinanceRequestArchiveTarget(
+    requestType: FinanceRequestArchiveType,
+    entityId: string
+  ): Promise<FinanceRequestArchiveTarget | null>;
+  archiveFinanceRequest(input: {
+    requestType: FinanceRequestArchiveType;
+    entityId: string;
+    actorUserId: string;
+    archived: boolean;
+    expectedStatus: string;
+  }): Promise<boolean>;
   getRefundAuthorizationTarget(refundId: string): Promise<{ branchId: string | null } | null>;
   getPaymentAuthorizationTarget(paymentId: string): Promise<{ branchId: string | null } | null>;
   getApprovalRequestById(approvalId: string): Promise<FinanceLedgerSnapshot['approvals'][number] | null>;

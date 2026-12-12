@@ -41,6 +41,9 @@ import type {
   DepartmentItem,
   DisputeItem,
   FinanceLedgerSnapshot,
+  FinanceRequestArchiveFilter,
+  FinanceRequestArchiveTarget,
+  FinanceRequestArchiveType,
   HrOverviewSnapshot,
   JobApplicationItem,
   JobPostingItem,
@@ -1247,6 +1250,8 @@ export class InMemoryAdminRepository implements AdminRepository {
         checker_user_id: null,
         maker_reason: input.resolution,
         checker_notes: null,
+        archived_at: null,
+        archived_by: null,
         created_at: new Date().toISOString(),
         decided_at: null,
       });
@@ -1310,13 +1315,29 @@ export class InMemoryAdminRepository implements AdminRepository {
   private readonly refundRequestsList: FinanceLedgerSnapshot['refundRequests'] = [];
   private readonly reconciliationRunsList: FinanceLedgerSnapshot['reconciliationRuns'] = [];
 
-  async getFinanceSnapshot(branchFilter: string[] | null): Promise<FinanceLedgerSnapshot> {
+  async getFinanceSnapshot(
+    branchFilter: string[] | null,
+    archiveFilter: FinanceRequestArchiveFilter = 'active'
+  ): Promise<FinanceLedgerSnapshot> {
     const payments = branchFilter
       ? this.payments.filter((p) => p.branch_id && branchFilter.includes(p.branch_id))
       : this.payments;
-    const approvals = branchFilter
+    const allApprovals = branchFilter
       ? this.approvals.filter((a) => !a.branch_id || branchFilter.includes(a.branch_id))
       : this.approvals;
+    const filterArchiveState = <T extends { archived_at: string | null }>(rows: T[]) =>
+      archiveFilter === 'all'
+        ? rows
+        : rows.filter((row) => Boolean(row.archived_at) === (archiveFilter === 'archived'));
+    const approvals = filterArchiveState(allApprovals);
+    const allPayouts = this.payoutRequestsList.filter(
+      (request) => !branchFilter || !request.branch_id || branchFilter.includes(request.branch_id)
+    );
+    const payoutRequests = filterArchiveState(allPayouts);
+    const allRefunds = this.refundRequestsList.filter(
+      (request) => !branchFilter || !request.branch_id || branchFilter.includes(request.branch_id)
+    );
+    const refundRequests = filterArchiveState(allRefunds);
     const completedTotal = payments.reduce((s, p) => s + p.total_amount, 0);
     const feeTotal = payments.reduce((s, p) => s + p.skavia_fee, 0);
     return {
@@ -1324,19 +1345,19 @@ export class InMemoryAdminRepository implements AdminRepository {
         completedPaymentsTotal: completedTotal,
         skaviaFeeTotal: feeTotal,
         workerEarningsTotal: completedTotal - feeTotal,
-        pendingApprovalsCount: approvals.filter((a) => a.status === 'Pending').length,
-        pendingPayoutsAmount: this.payoutRequestsList
+        pendingApprovalsCount: allApprovals.filter((a) => a.status === 'Pending').length,
+        pendingPayoutsAmount: allPayouts
           .filter((r) => r.status === 'Requested' || r.status === 'PendingApproval' || r.status === 'Approved')
           .reduce((s, r) => s + r.amount, 0),
-        pendingRefundsAmount: this.refundRequestsList
+        pendingRefundsAmount: allRefunds
           .filter((r) => r.status === 'Requested' || r.status === 'Approved')
           .reduce((s, r) => s + r.refund_amount, 0),
       },
       payments,
       approvals,
       commissionRules: this.commissionRules,
-      payoutRequests: this.payoutRequestsList,
-      refundRequests: this.refundRequestsList,
+      payoutRequests,
+      refundRequests,
       reconciliationRuns: this.reconciliationRunsList,
       receipts: [],
       creditNotes: [],
@@ -1355,8 +1376,114 @@ export class InMemoryAdminRepository implements AdminRepository {
     return { branchId: payment.branch_id };
   }
 
-  seedTestPayout(row: FinanceLedgerSnapshot['payoutRequests'][number]) {
-    this.payoutRequestsList.unshift(row);
+  seedTestPayout(
+    row: Omit<
+      FinanceLedgerSnapshot['payoutRequests'][number],
+      'branch_id' | 'archived_at' | 'archived_by'
+    > &
+      Partial<
+        Pick<
+          FinanceLedgerSnapshot['payoutRequests'][number],
+          'branch_id' | 'archived_at' | 'archived_by'
+        >
+      >
+  ) {
+    this.payoutRequestsList.unshift({
+      branch_id: null,
+      archived_at: null,
+      archived_by: null,
+      ...row,
+    });
+  }
+
+  async getFinanceRequestArchiveTarget(
+    requestType: FinanceRequestArchiveType,
+    entityId: string
+  ): Promise<FinanceRequestArchiveTarget | null> {
+    if (requestType === 'approval') {
+      const approval = this.approvals.find((item) => item.approval_id === entityId);
+      return approval
+        ? {
+            requestType,
+            entityId,
+            status: approval.status,
+            branchId: approval.branch_id,
+            actionType: approval.action_type,
+            relatedApprovalId: null,
+            archivedAt: approval.archived_at,
+          }
+        : null;
+    }
+    if (requestType === 'payout') {
+      const payout = this.payoutRequestsList.find((item) => item.payout_id === entityId);
+      return payout
+        ? {
+            requestType,
+            entityId,
+            status: payout.status,
+            branchId: payout.branch_id,
+            actionType: null,
+            relatedApprovalId:
+              this.approvals.find(
+                (approval) =>
+                  approval.entity_id === entityId &&
+                  approval.action_type === 'PAYOUT_APPROVAL' &&
+                  approval.status === 'Pending' &&
+                  !approval.archived_at
+              )?.approval_id ?? payout.approval_id,
+            archivedAt: payout.archived_at,
+          }
+        : null;
+    }
+    const refund = this.refundRequestsList.find((item) => item.refund_id === entityId);
+    return refund
+      ? {
+          requestType,
+          entityId,
+          status: refund.status,
+          branchId: refund.branch_id,
+          actionType: null,
+          relatedApprovalId:
+            this.approvals.find(
+              (approval) =>
+                approval.entity_id === entityId &&
+                approval.action_type === 'REFUND_APPROVAL' &&
+                approval.status === 'Pending' &&
+                !approval.archived_at
+            )?.approval_id ?? refund.approval_id,
+          archivedAt: refund.archived_at,
+        }
+      : null;
+  }
+
+  async archiveFinanceRequest(input: {
+    requestType: FinanceRequestArchiveType;
+    entityId: string;
+    actorUserId: string;
+    archived: boolean;
+    expectedStatus: string;
+  }): Promise<boolean> {
+    const row =
+      input.requestType === 'approval'
+        ? this.approvals.find((item) => item.approval_id === input.entityId)
+        : input.requestType === 'payout'
+          ? this.payoutRequestsList.find((item) => item.payout_id === input.entityId)
+          : this.refundRequestsList.find((item) => item.refund_id === input.entityId);
+    if (!row || row.status !== input.expectedStatus) return false;
+    if (input.archived) {
+      const eligible =
+        input.requestType === 'approval'
+          ? row.status === 'Pending'
+          : input.requestType === 'payout'
+            ? ['Requested', 'PendingApproval', 'Approved'].includes(row.status)
+            : ['Requested', 'Approved', 'Processing'].includes(row.status);
+      if (!eligible || row.archived_at) return false;
+    } else if (!row.archived_at) {
+      return false;
+    }
+    row.archived_at = input.archived ? new Date().toISOString() : null;
+    row.archived_by = input.archived ? input.actorUserId : null;
+    return true;
   }
 
   async getApprovalRequestById(approvalId: string) {
@@ -1390,6 +1517,8 @@ export class InMemoryAdminRepository implements AdminRepository {
       checker_user_id: null,
       maker_reason: input.makerReason,
       checker_notes: null,
+      archived_at: null,
+      archived_by: null,
       created_at: new Date().toISOString(),
       decided_at: null,
     });
@@ -1651,6 +1780,8 @@ export class InMemoryAdminRepository implements AdminRepository {
       approved_at: null,
       activated_at: null,
       revoked_at: null,
+      archived_at: null,
+      archived_by: null,
       created_at: new Date().toISOString(),
     };
     this.invitations.unshift(inv);
@@ -1666,10 +1797,46 @@ export class InMemoryAdminRepository implements AdminRepository {
     return isExpired ? { ...inv, status: 'Expired' } : inv;
   }
 
-  async listAdminInvitations(invitedBy?: string): Promise<AdminInvitationRecord[]> {
+  async listAdminInvitations(
+    invitedBy?: string,
+    archivedOnly = false
+  ): Promise<AdminInvitationRecord[]> {
     return this.invitations
-      .filter((inv) => !invitedBy || inv.invited_by === invitedBy)
+      .filter(
+        (inv) =>
+          (!invitedBy || inv.invited_by === invitedBy) &&
+          Boolean(inv.archived_at) === archivedOnly
+      )
       .map((inv) => this.refreshExpiredStatus(inv));
+  }
+
+  async archiveAdminInvitation(input: {
+    invitationId: string;
+    actorUserId: string;
+    archived: boolean;
+    expectedStatus: InvitationStatus;
+  }): Promise<AdminInvitationRecord | null> {
+    const idx = this.invitations.findIndex((inv) => inv.invitation_id === input.invitationId);
+    const current = idx === -1 ? undefined : this.refreshExpiredStatus(this.invitations[idx]!);
+    if (!current || current.status !== input.expectedStatus) return null;
+    if (input.archived) {
+      const eligible =
+        current.status === 'Revoked' ||
+        current.status === 'Expired' ||
+        current.status === 'Suspended' ||
+        (current.status === 'Active' && Boolean(current.activated_user_id));
+      if (!eligible || current.archived_at) return null;
+    } else if (!current.archived_at) {
+      return null;
+    }
+
+    const updated: AdminInvitationRecord = {
+      ...current,
+      archived_at: input.archived ? new Date().toISOString() : null,
+      archived_by: input.archived ? input.actorUserId : null,
+    };
+    this.invitations[idx] = updated;
+    return this.refreshExpiredStatus(updated);
   }
 
   async getInvitationById(invitationId: string): Promise<AdminInvitationRecord | null> {
@@ -2321,8 +2488,33 @@ export class InMemoryAdminRepository implements AdminRepository {
   private supportTicketsList: SupportTicketItem[] = [];
   private contactInquiriesList: ContactInquiryItem[] = [];
 
-  async listSupportTickets(): Promise<SupportTicketItem[]> {
-    return this.supportTicketsList;
+  seedTestSupportTicket(ticket: SupportTicketItem): void {
+    this.supportTicketsList.push(ticket);
+  }
+
+  async listSupportTickets(filters: {
+    branchFilter: string[] | null;
+    status?: string;
+    priority?: string;
+    requesterRole?: string;
+    search?: string;
+    archivedOnly?: boolean;
+  }): Promise<SupportTicketItem[]> {
+    const needle = filters.search?.trim().toLowerCase();
+    return this.supportTicketsList.filter(
+      (ticket) =>
+        Boolean(ticket.archived_at) === Boolean(filters.archivedOnly) &&
+        (!filters.branchFilter ||
+          !ticket.branch_id ||
+          filters.branchFilter.includes(ticket.branch_id)) &&
+        (!filters.status || ticket.status === filters.status) &&
+        (!filters.priority || ticket.priority === filters.priority) &&
+        (!filters.requesterRole || ticket.requester_role === filters.requesterRole) &&
+        (!needle ||
+          `${ticket.ticket_number} ${ticket.subject} ${ticket.category} ${ticket.requester_name} ${ticket.requester_email ?? ''}`
+            .toLowerCase()
+            .includes(needle))
+    );
   }
 
   async mutateSupportTicket(input: {
@@ -2334,17 +2526,39 @@ export class InMemoryAdminRepository implements AdminRepository {
     escalate?: boolean;
     replyBody?: string;
     isInternalNote?: boolean;
+    archive?: boolean;
   }): Promise<SupportTicketItem> {
     const idx = this.supportTicketsList.findIndex((t) => t.ticket_id === input.ticketId);
     const existing = idx !== -1 ? this.supportTicketsList[idx] : undefined;
     if (!existing) throw new Error('Support ticket not found');
     const now = new Date().toISOString();
+    if (
+      input.archive === true &&
+      (existing.archived_at || !['RESOLVED', 'CLOSED'].includes(existing.status))
+    ) {
+      throw new Error('Only unarchived resolved or closed support tickets can be archived.');
+    }
+    if (input.archive === false && !existing.archived_at) {
+      throw new Error('Support ticket is not archived.');
+    }
     const updated: SupportTicketItem = {
       ...existing,
       status: input.status ?? existing.status,
       priority: input.priority ?? existing.priority,
       assigned_to: input.assignedTo !== undefined ? input.assignedTo : existing.assigned_to,
       escalated_to_admin: input.escalate ?? existing.escalated_to_admin,
+      archived_at:
+        input.archive === undefined
+          ? existing.archived_at
+          : input.archive
+            ? now
+            : null,
+      archived_by:
+        input.archive === undefined
+          ? existing.archived_by
+          : input.archive
+            ? input.actorUserId
+            : null,
       updated_at: now,
       messages: input.replyBody
         ? [

@@ -9,7 +9,7 @@ import type { AdminInvitationRecord } from '../repository';
 import type { StoreDbClient } from './base';
 
 const INVITATION_SELECT_COLUMNS =
-  'invitation_id, full_name, email, role_name, assigned_branch_ids, assigned_workspace_keys, default_workspace_key, permission_profile, note, token_hash, status, delivery_status, delivery_error, require_approval, invited_by, approved_by, activated_user_id, expires_at, sent_at, opened_at, setup_started_at, approved_at, activated_at, revoked_at, created_at';
+  'invitation_id, full_name, email, role_name, assigned_branch_ids, assigned_workspace_keys, default_workspace_key, permission_profile, note, token_hash, status, delivery_status, delivery_error, require_approval, invited_by, approved_by, activated_user_id, expires_at, sent_at, opened_at, setup_started_at, approved_at, activated_at, revoked_at, archived_at, archived_by, created_at';
 
 export class SupabaseInvitationsStore {
   constructor(private readonly db: StoreDbClient) {}
@@ -63,6 +63,8 @@ export class SupabaseInvitationsStore {
         approved_at: (r.approved_at as string | null) ?? null,
         activated_at: (r.activated_at as string | null) ?? null,
         revoked_at: (r.revoked_at as string | null) ?? null,
+        archived_at: (r.archived_at as string | null) ?? null,
+        archived_by: (r.archived_by as string | null) ?? null,
         created_at: String(r.created_at),
       };
     });
@@ -136,16 +138,75 @@ export class SupabaseInvitationsStore {
     return record;
   }
 
-  async listAdminInvitations(invitedBy?: string): Promise<AdminInvitationRecord[]> {
+  async listAdminInvitations(
+    invitedBy?: string,
+    archivedOnly = false
+  ): Promise<AdminInvitationRecord[]> {
     let query = this.db
       .from('admin_invitations')
       .select(INVITATION_SELECT_COLUMNS)
       .order('created_at', { ascending: false })
       .limit(200);
     if (invitedBy) query = query.eq('invited_by', invitedBy);
+    query = archivedOnly ? query.not('archived_at', 'is', null) : query.is('archived_at', null);
     const { data, error } = await query;
     if (error) throw new Error(`Failed reading invitations: ${error.message}`);
     return this.hydrateInvitations((data ?? []) as Array<Record<string, unknown>>);
+  }
+
+  async archiveAdminInvitation(input: {
+    invitationId: string;
+    actorUserId: string;
+    archived: boolean;
+    expectedStatus: InvitationStatus;
+  }): Promise<AdminInvitationRecord | null> {
+    const { data: current, error: readError } = await this.db
+      .from('admin_invitations')
+      .select('status, expires_at, activated_user_id, archived_at')
+      .eq('invitation_id', input.invitationId)
+      .maybeSingle();
+    if (readError) throw new Error(`Failed validating invitation archive: ${readError.message}`);
+    if (!current) return null;
+
+    const rawStatus = String(current.status || 'Draft') as InvitationStatus;
+    const isExpired =
+      rawStatus !== 'Active' &&
+      rawStatus !== 'PendingApproval' &&
+      rawStatus !== 'Revoked' &&
+      rawStatus !== 'Suspended' &&
+      new Date(String(current.expires_at)).getTime() <= Date.now();
+    const currentStatus = isExpired ? 'Expired' : rawStatus;
+    if (currentStatus !== input.expectedStatus) return null;
+
+    if (input.archived) {
+      const safelyInactive =
+        currentStatus === 'Revoked' ||
+        currentStatus === 'Expired' ||
+        currentStatus === 'Suspended' ||
+        (currentStatus === 'Active' && Boolean(current.activated_user_id));
+      if (!safelyInactive || current.archived_at) return null;
+    } else if (!current.archived_at) {
+      return null;
+    }
+
+    let update = this.db
+      .from('admin_invitations')
+      .update({
+        archived_at: input.archived ? new Date().toISOString() : null,
+        archived_by: input.archived ? input.actorUserId : null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('invitation_id', input.invitationId)
+      .eq('status', rawStatus)
+      .eq('expires_at', current.expires_at);
+    update = input.archived
+      ? update.is('archived_at', null)
+      : update.not('archived_at', 'is', null);
+    const { data, error } = await update.select(INVITATION_SELECT_COLUMNS).maybeSingle();
+    if (error) throw new Error(`Failed updating invitation archive: ${error.message}`);
+    if (!data) return null;
+    const hydrated = await this.hydrateInvitations([data as Record<string, unknown>]);
+    return hydrated[0] ?? null;
   }
 
   async getInvitationById(invitationId: string): Promise<AdminInvitationRecord | null> {

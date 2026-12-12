@@ -226,6 +226,28 @@ describe('SKAVIA Phase 10 Stage 2 - Migrations, Seed, RLS & Backend Docs Verific
     expect(fnSql).toContain('CREATE OR REPLACE FUNCTION public.save_requirement_matches(');
   });
 
+  it('adds reversible archive metadata and protects archived support ticket fields', () => {
+    const archiveSql = fs.readFileSync(
+      path.join(MIGRATIONS_DIR, '20261212000009_reversible_archive_controls.sql'),
+      'utf8'
+    );
+
+    for (const table of [
+      'admin_invitations',
+      'support_tickets',
+      'maker_checker_approvals',
+      'payout_requests',
+      'refund_requests',
+    ]) {
+      expect(archiveSql).toContain(`ALTER TABLE public.${table}`);
+      expect(archiveSql).toContain(`idx_${table}_archived`);
+    }
+
+    expect(archiveSql).toContain('NEW.archived_at IS DISTINCT FROM OLD.archived_at');
+    expect(archiveSql).toContain('NEW.archived_by IS DISTINCT FROM OLD.archived_by');
+    expect(archiveSql).toContain('OLD.archived_at IS NOT NULL');
+  });
+
   it('creates all structured Phase 10 domain Storage buckets and path-scoped RLS policies', () => {
     const storageSql = fs.readFileSync(
       path.join(MIGRATIONS_DIR, '20261204000013_storage_buckets_and_policies.sql'),

@@ -11,6 +11,8 @@ import {
   POST as requestApprovalRoute,
 } from '@/app/api/admin/finance/approvals/route';
 import { POST as settlePayoutRoute } from '@/app/api/admin/finance/payouts/[id]/settle/route';
+import { POST as archiveFinanceRequestRoute } from '@/app/api/admin/finance/requests/archive/route';
+import { POST as archiveSupportTicketRoute } from '@/app/api/admin/support/tickets/[id]/archive/route';
 import { POST as reconcileRoute } from '@/app/api/admin/finance/reconcile/route';
 
 const TEST_SECRET = 'vitest-admin-session-secret-minimum-32-chars-ok';
@@ -136,6 +138,236 @@ describe('Phase 4 — Financial Execution, Refunds, Payouts & Disputes', () => {
     expect(result.success).toBe(true);
     expect(result.gatewayStatus).toBe('refunded');
   });
+
+    it('archives pending payout requests reversibly without changing pending totals or terminal status', async () => {
+      const payoutId = '55555555-5555-4555-8555-555555555555';
+      const completedPayoutId = '66666666-6666-4666-8666-666666666666';
+      repo.seedTestPayout({
+        payout_id: payoutId,
+        worker_profile_id: 'wp-archive-test',
+        worker_name: 'Archive Test Worker',
+        amount: 1250,
+        channel: 'bKash',
+        destination_masked: '017****555',
+        status: 'Requested',
+        approval_id: null,
+        gateway_payout_ref: null,
+        created_at: new Date().toISOString(),
+        processed_at: null,
+      });
+      repo.seedTestPayout({
+        payout_id: completedPayoutId,
+        worker_profile_id: 'wp-archive-completed',
+        worker_name: 'Completed Worker',
+        amount: 500,
+        channel: 'Bank',
+        destination_masked: '****1234',
+        status: 'Disbursed',
+        approval_id: null,
+        gateway_payout_ref: 'BANK-DONE-1234',
+        created_at: new Date().toISOString(),
+        processed_at: new Date().toISOString(),
+      });
+      const superAdmin = await loginAs(
+        TEST_IDS.users.superAdmin,
+        'superadmin@skavia.com',
+        'passkey'
+      );
+
+      const archiveRes = await archiveFinanceRequestRoute(
+        new Request('http://localhost:3001/api/admin/finance/requests/archive', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', cookie: superAdmin.cookie },
+          body: JSON.stringify({ requestType: 'payout', entityId: payoutId, action: 'archive' }),
+        })
+      );
+      expect(archiveRes.status).toBe(200);
+      const newApprovalForArchivedPayout = await requestApprovalRoute(
+        new Request('http://localhost:3001/api/admin/finance/approvals', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', cookie: superAdmin.cookie },
+          body: JSON.stringify({
+            actionType: 'PAYOUT_APPROVAL',
+            entityId: payoutId,
+            reason: 'Archived payouts cannot be approved until restored.',
+            idempotencyKey: `archive-test-new-approval-${payoutId}`,
+          }),
+        })
+      );
+      expect(newApprovalForArchivedPayout.status).toBe(409);
+      const activeSnapshot = await repo.getFinanceSnapshot(null);
+      expect(activeSnapshot.payoutRequests.some((request) => request.payout_id === payoutId)).toBe(false);
+      expect(activeSnapshot.summary.pendingPayoutsAmount).toBe(1250);
+
+      const archivedSnapshot = await repo.getFinanceSnapshot(null, 'archived');
+      expect(archivedSnapshot.payoutRequests).toHaveLength(1);
+      expect(archivedSnapshot.payoutRequests[0]?.archived_at).toBeTruthy();
+      expect(
+        (await repo.getFinanceSnapshot(null, 'all')).payoutRequests.map((payout) => payout.payout_id)
+      ).toContain(payoutId);
+
+      const restoreRes = await archiveFinanceRequestRoute(
+        new Request('http://localhost:3001/api/admin/finance/requests/archive', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', cookie: superAdmin.cookie },
+          body: JSON.stringify({ requestType: 'payout', entityId: payoutId, action: 'restore' }),
+        })
+      );
+      expect(restoreRes.status).toBe(200);
+      expect((await repo.getFinanceSnapshot(null)).payoutRequests.map((payout) => payout.payout_id)).toContain(payoutId);
+
+      const terminalArchiveRes = await archiveFinanceRequestRoute(
+        new Request('http://localhost:3001/api/admin/finance/requests/archive', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', cookie: superAdmin.cookie },
+          body: JSON.stringify({ requestType: 'payout', entityId: completedPayoutId, action: 'archive' }),
+        })
+      );
+      expect(terminalArchiveRes.status).toBe(409);
+
+      const approval = await repo.createApprovalRequest({
+        actionType: 'PAYOUT_APPROVAL',
+        entityType: 'payout_request',
+        entityId: payoutId,
+        branchId: null,
+        payload: { amount: 1250 },
+        idempotencyKey: `archive-test-${payoutId}`,
+        makerUserId: TEST_IDS.users.companyAdmin,
+        makerReason: 'Archive workflow security test request.',
+      });
+      const archiveLinkedPayoutRes = await archiveFinanceRequestRoute(
+        new Request('http://localhost:3001/api/admin/finance/requests/archive', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', cookie: superAdmin.cookie },
+          body: JSON.stringify({ requestType: 'payout', entityId: payoutId, action: 'archive' }),
+        })
+      );
+      expect(archiveLinkedPayoutRes.status).toBe(409);
+      expect((await archiveLinkedPayoutRes.json()).error.code).toBe('LINKED_APPROVAL_ACTIVE');
+
+      const archiveApprovalRes = await archiveFinanceRequestRoute(
+        new Request('http://localhost:3001/api/admin/finance/requests/archive', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', cookie: superAdmin.cookie },
+          body: JSON.stringify({
+            requestType: 'approval',
+            entityId: approval.approval_id,
+            action: 'archive',
+          }),
+        })
+      );
+      expect(archiveApprovalRes.status).toBe(200);
+      const decideArchivedApprovalRes = await decideApprovalRoute(
+        new Request('http://localhost:3001/api/admin/finance/approvals', {
+          method: 'PATCH',
+          headers: { 'content-type': 'application/json', cookie: superAdmin.cookie },
+          body: JSON.stringify({
+            approvalId: approval.approval_id,
+            decision: 'Approved',
+            checkerNotes: 'This archived approval must not execute.',
+          }),
+        })
+      );
+      expect(decideArchivedApprovalRes.status).toBe(409);
+      expect((await decideArchivedApprovalRes.json()).error.code).toBe('APPROVAL_ARCHIVED');
+    });
+
+    it('archives only resolved support tickets and preserves their threaded history for restore', async () => {
+      const ticketId = '77777777-7777-4777-8777-777777777777';
+      const openTicketId = '88888888-8888-4888-8888-888888888888';
+      const now = new Date().toISOString();
+      const closedTicket = {
+        ticket_id: ticketId,
+        ticket_number: 'SKV-SUP-ARCH-1',
+        requester_id: TEST_IDS.users.companyAdmin,
+        requester_name: 'Test Requester',
+        requester_email: 'requester@skavia.com',
+        requester_role: 'customer',
+        category: 'Payment',
+        priority: 'Medium',
+        subject: 'Payment status question',
+        description: 'Please check the status of the payment.',
+        attachment_urls: [],
+        status: 'CLOSED',
+        assigned_to: null,
+        assigned_to_name: null,
+        branch_id: null,
+        service_request_id: null,
+        project_id: null,
+        escalated_to_admin: false,
+        first_response_at: now,
+        resolved_at: now,
+        closed_at: now,
+        reopened_count: 0,
+        archived_at: null,
+        archived_by: null,
+        created_at: now,
+        updated_at: now,
+        messages: [
+          {
+            message_id: 'ticket-message-archive-1',
+            sender_id: TEST_IDS.users.companyAdmin,
+            sender_role: 'customer',
+            is_internal_note: false,
+            body: 'Please check the status of the payment.',
+            attachment_urls: [],
+            created_at: now,
+          },
+        ],
+      };
+      repo.seedTestSupportTicket(closedTicket);
+      repo.seedTestSupportTicket({
+        ...closedTicket,
+        ticket_id: openTicketId,
+        ticket_number: 'SKV-SUP-OPEN-1',
+        status: 'OPEN',
+        resolved_at: null,
+        closed_at: null,
+        messages: [],
+      });
+
+      const superAdmin = await loginAs(
+        TEST_IDS.users.superAdmin,
+        'superadmin@skavia.com',
+        'passkey'
+      );
+      const archiveRes = await archiveSupportTicketRoute(
+        new Request(`http://localhost:3001/api/admin/support/tickets/${ticketId}/archive`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', cookie: superAdmin.cookie },
+          body: JSON.stringify({ action: 'archive' }),
+        }),
+        { params: Promise.resolve({ id: ticketId }) }
+      );
+      expect(archiveRes.status).toBe(200);
+      expect(
+        (await repo.listSupportTickets({ branchFilter: null })).some((ticket) => ticket.ticket_id === ticketId)
+      ).toBe(false);
+      const archived = await repo.listSupportTickets({ branchFilter: null, archivedOnly: true });
+      expect(archived.find((ticket) => ticket.ticket_id === ticketId)?.messages[0]?.body).toBe(
+        'Please check the status of the payment.'
+      );
+
+      const restoreRes = await archiveSupportTicketRoute(
+        new Request(`http://localhost:3001/api/admin/support/tickets/${ticketId}/archive`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', cookie: superAdmin.cookie },
+          body: JSON.stringify({ action: 'restore' }),
+        }),
+        { params: Promise.resolve({ id: ticketId }) }
+      );
+      expect(restoreRes.status).toBe(200);
+
+      const openArchiveRes = await archiveSupportTicketRoute(
+        new Request(`http://localhost:3001/api/admin/support/tickets/${openTicketId}/archive`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', cookie: superAdmin.cookie },
+          body: JSON.stringify({ action: 'archive' }),
+        }),
+        { params: Promise.resolve({ id: openTicketId }) }
+      );
+      expect(openArchiveRes.status).toBe(409);
+    });
 
   it('enforces dual-control Maker-Checker approval and MFS/Bank disbursement settlement on worker payouts', async () => {
     const payoutId = '44444444-4444-4444-8444-444444444444';

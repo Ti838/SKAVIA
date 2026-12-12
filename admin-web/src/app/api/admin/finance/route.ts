@@ -9,7 +9,10 @@ export async function GET(req: Request) {
       session,
       url.searchParams.get('branchId')
     );
-    const finance = await repo.getFinanceSnapshot(branchFilter);
+    const finance = await repo.getFinanceSnapshot(
+      branchFilter,
+      url.searchParams.get('archived') === 'true' ? 'archived' : 'active'
+    );
     return NextResponse.json({ finance });
   });
 }

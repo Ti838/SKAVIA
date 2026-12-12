@@ -23,6 +23,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bundled the Bengali font locally to avoid the external-font CSP violation; expanded portal E2E coverage for desktop and mobile.
 - Fixed the primary Super Admin workspace-assignment drawer so its protection notice and responsive checkbox form no longer compete for horizontal space.
 
+### Admin Web record retention
+- Added reversible archive/restore controls for inactive invitations, resolved support tickets, and pending approval, payout, and refund requests; archive actions retain audit history and ticket messages.
+- Kept archived pending finance requests in KPI totals and payout/refund exports; completed payments, receipts, credit notes, and immutable audit records remain untouched.
+- Required permission, branch scope, and recent step-up authentication for archive actions; archived invitation links and support conversations cannot be reactivated or replied to without restoration.
+- Added migration `20261212000009_reversible_archive_controls.sql` for archive metadata, indexes, and support-ticket requester protections.
+
 ### Admin Web authorization hardening
 - Scoped payment receipt and credit-note exports to the administrator's authorized payment branches.
 - Enforced branch scope atomically when updating contact-inquiry status.

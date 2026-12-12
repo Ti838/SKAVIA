@@ -27,6 +27,9 @@ import type {
   DashboardMetrics,
   DisputeItem,
   FinanceLedgerSnapshot,
+  FinanceRequestArchiveFilter,
+  FinanceRequestArchiveTarget,
+  FinanceRequestArchiveType,
   LoginEventOutcome,
   ProjectSummaryItem,
   SecurityIncidentItem,
@@ -184,8 +187,11 @@ export class SupabaseAdminRepository implements AdminRepository {
   }): Promise<AdminInvitationRecord> {
     return this.invitations.createAdminInvitation(input);
   }
-  listAdminInvitations(invitedBy?: string): Promise<AdminInvitationRecord[]> {
-    return this.invitations.listAdminInvitations(invitedBy);
+  listAdminInvitations(invitedBy?: string, archivedOnly?: boolean): Promise<AdminInvitationRecord[]> {
+    return this.invitations.listAdminInvitations(invitedBy, archivedOnly);
+  }
+  archiveAdminInvitation(input: Parameters<AdminRepository['archiveAdminInvitation']>[0]) {
+    return this.invitations.archiveAdminInvitation(input);
   }
   getInvitationById(invitationId: string): Promise<AdminInvitationRecord | null> {
     return this.invitations.getInvitationById(invitationId);
@@ -467,8 +473,20 @@ export class SupabaseAdminRepository implements AdminRepository {
   }
 
   // Finance & Reconciliation
-  getFinanceSnapshot(branchFilter: string[] | null): Promise<FinanceLedgerSnapshot> {
-    return this.finance.getFinanceSnapshot(branchFilter);
+  getFinanceSnapshot(
+    branchFilter: string[] | null,
+    archiveFilter?: FinanceRequestArchiveFilter
+  ): Promise<FinanceLedgerSnapshot> {
+    return this.finance.getFinanceSnapshot(branchFilter, archiveFilter);
+  }
+  getFinanceRequestArchiveTarget(
+    requestType: FinanceRequestArchiveType,
+    entityId: string
+  ): Promise<FinanceRequestArchiveTarget | null> {
+    return this.finance.getFinanceRequestArchiveTarget(requestType, entityId);
+  }
+  archiveFinanceRequest(input: Parameters<AdminRepository['archiveFinanceRequest']>[0]) {
+    return this.finance.archiveFinanceRequest(input);
   }
   getRefundAuthorizationTarget(refundId: string) {
     return this.finance.getRefundAuthorizationTarget(refundId);

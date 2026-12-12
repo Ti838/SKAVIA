@@ -20,7 +20,8 @@ export async function GET(req: Request) {
         throw new AuthorizationError('INVITATION_ACCESS_DENIED', 'Only Super Admin and Company Admin can view administrative invitations.', 403);
       }
       const invitations = await repo.listAdminInvitations(
-        session.isPrimarySuperAdmin ? undefined : session.userId
+        session.isPrimarySuperAdmin ? undefined : session.userId,
+        new URL(req.url).searchParams.get('archived') === 'true'
       );
       return NextResponse.json({
         invitations: invitations.map((inv) => ({

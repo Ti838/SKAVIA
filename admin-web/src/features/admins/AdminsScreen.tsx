@@ -40,6 +40,7 @@ export default function AdminsPage() {
     ? ADMIN_WORKSPACE_KEYS
     : ['dashboard', 'branches', 'hr', 'finance', 'payments', 'support', 'verifications', 'services', 'projects', 'reports'];
   const [tab, setTab] = useState<'directory' | 'invitations'>('directory');
+  const [archivedInvitationsOnly, setArchivedInvitationsOnly] = useState(false);
 
   const [admins, setAdmins] = useState<AdminAccountDto[]>([]);
   const [invitations, setInvitations] = useState<AdminInvitationDto[]>([]);
@@ -72,7 +73,9 @@ export default function AdminsPage() {
       const [aRes, bRes, iRes] = await Promise.all([
         apiFetch<{ admins: AdminAccountDto[] }>('/api/admin/admins'),
         apiFetch<{ branches: BranchSummary[] }>('/api/admin/branches'),
-        apiFetch<{ invitations: AdminInvitationDto[] }>('/api/admin/invitations'),
+        apiFetch<{ invitations: AdminInvitationDto[] }>(
+          `/api/admin/invitations${archivedInvitationsOnly ? '?archived=true' : ''}`
+        ),
       ]);
       setAdmins(aRes.admins);
       setBranches(bRes.branches);
@@ -86,7 +89,7 @@ export default function AdminsPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [archivedInvitationsOnly]);
 
   useEffect(() => {
     void loadData();
@@ -105,7 +108,7 @@ export default function AdminsPage() {
 
   async function handleInvitationAction(
     invitationId: string,
-    action: 'resend' | 'revoke' | 'approve'
+    action: 'resend' | 'revoke' | 'approve' | 'archive' | 'restore'
   ) {
     setSubmitting(true);
     setError(null);
@@ -342,7 +345,7 @@ export default function AdminsPage() {
       align: 'right',
       render: (r) => (
         <div className="flex justify-end gap-1.5">
-          {isPrimarySuperAdmin && r.status === 'PendingApproval' && (
+          {!archivedInvitationsOnly && isPrimarySuperAdmin && r.status === 'PendingApproval' && (
             <button
               type="button"
               disabled={submitting}
@@ -353,7 +356,7 @@ export default function AdminsPage() {
               Approve
             </button>
           )}
-          {r.status !== 'Active' && r.status !== 'Revoked' && (
+          {!archivedInvitationsOnly && r.status !== 'Active' && r.status !== 'Revoked' && (
             <button
               type="button"
               disabled={submitting}
@@ -365,7 +368,7 @@ export default function AdminsPage() {
               Resend
             </button>
           )}
-          {r.status !== 'Active' && r.status !== 'Revoked' && (
+          {!archivedInvitationsOnly && r.status !== 'Active' && r.status !== 'Revoked' && (
             <button
               type="button"
               disabled={submitting}
@@ -375,6 +378,32 @@ export default function AdminsPage() {
               <XCircle className="h-3 w-3" />
               Revoke
             </button>
+          )}
+          {archivedInvitationsOnly ? (
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => void handleInvitationAction(r.invitation_id, 'restore')}
+              className="rounded-md border px-2.5 py-1 text-[11px] font-semibold"
+              style={{ borderColor: 'var(--border-subtle)' }}
+            >
+              Restore
+            </button>
+          ) : (
+            (r.status === 'Revoked' ||
+              r.status === 'Expired' ||
+              r.status === 'Suspended' ||
+              (r.status === 'Active' && Boolean(r.activated_user_id))) && (
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => void handleInvitationAction(r.invitation_id, 'archive')}
+                className="rounded-md border px-2 py-1 text-[11px] font-semibold"
+                style={{ borderColor: 'var(--border-subtle)' }}
+              >
+                Archive
+              </button>
+            )
           )}
         </div>
       ),
@@ -456,6 +485,29 @@ export default function AdminsPage() {
           Invitations &amp; Approvals ({invitations.length})
         </button>
       </div>
+
+      {tab === 'invitations' && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-xs" style={{ borderColor: 'var(--border-subtle)' }}>
+          <p style={{ color: 'var(--text-secondary)' }}>
+            Archived invitations are hidden here, not deleted. Only inactive or already activated invitations can be archived.
+          </p>
+          <button
+            type="button"
+            disabled={loading || submitting}
+            onClick={() => setArchivedInvitationsOnly((value) => !value)}
+            className="rounded-lg border px-3 py-1.5 font-semibold"
+            style={{ borderColor: 'var(--border-subtle)' }}
+          >
+            {archivedInvitationsOnly ? 'Show Active Invitations' : 'Show Archived Invitations'}
+          </button>
+        </div>
+      )}
+
+      {tab === 'invitations' && archivedInvitationsOnly && (
+        <div className="rounded-lg border px-3 py-2 text-xs" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}>
+          Archived invitations ({invitations.length}) — restore any record to return it to the active list.
+        </div>
+      )}
 
       {error && <ErrorPanel message={error} onRetry={() => void loadData()} />}
 

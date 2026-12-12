@@ -32,11 +32,11 @@ export async function GET(req: Request) {
       url.searchParams.get('branchId')
     );
 
-    const snap = await repo.getFinanceSnapshot(branchFilter);
+    const snap = await repo.getFinanceSnapshot(branchFilter, 'all');
 
     if (dataset === 'payouts') {
       const csv = toCsv(
-        ['payout_id', 'worker_name', 'channel', 'destination_masked', 'amount', 'status', 'created_at', 'processed_at'],
+        ['payout_id', 'worker_name', 'channel', 'destination_masked', 'amount', 'status', 'archived_at', 'created_at', 'processed_at'],
         snap.payoutRequests.map((p) => [
           p.payout_id,
           p.worker_name,
@@ -44,6 +44,7 @@ export async function GET(req: Request) {
           p.destination_masked,
           p.amount,
           p.status,
+          p.archived_at,
           p.created_at,
           p.processed_at,
         ])
@@ -60,7 +61,7 @@ export async function GET(req: Request) {
 
     if (dataset === 'refunds') {
       const csv = toCsv(
-        ['refund_id', 'payment_id', 'requested_refund_amount', 'approved_refund_amount', 'reason', 'status', 'gateway_refund_id', 'created_at', 'refunded_at'],
+        ['refund_id', 'payment_id', 'requested_refund_amount', 'approved_refund_amount', 'reason', 'status', 'archived_at', 'gateway_refund_id', 'created_at', 'refunded_at'],
         snap.refundRequests.map((r) => [
           r.refund_id,
           r.payment_id,
@@ -68,6 +69,7 @@ export async function GET(req: Request) {
           r.approved_refund_amount,
           r.reason,
           r.status,
+          r.archived_at,
           r.gateway_refund_id,
           r.created_at,
           r.refunded_at,
