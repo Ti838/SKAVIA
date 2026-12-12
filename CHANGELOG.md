@@ -21,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Release status
 - Signed Android build `1.0.14+2014` is published at [GitHub Releases](https://github.com/Ti838/SKAVIA/releases/tag/v1.0.14); Super Admin stable publication remains pending.
-- Database migration `20261212000005` is source staged but not applied; apply only after the mandatory app release is published and verified by the public distribution API.
+- Database migration `20261212000005` was applied to production after `1.0.14+2014` was verified current, stable, and mandatory; post-migration table, column, RLS, and RPC permission checks passed.
 
 ## [1.0.10] - 2026-12-11
 
