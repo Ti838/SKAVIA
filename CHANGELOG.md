@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Mobile privacy and release readiness
+- Use the scoped public marketplace profile projection for anonymous specialist discovery and quick booking.
+- Select explicit worker-profile columns for authenticated customer and worker reads.
+- Reserve Android build `1.0.15+2015` for these post-`1.0.14` changes so the in-app updater can deliver them as a distinct release.
+
 ### Admin Web invitation and branch reliability
 - Added explicit `Failed` invitation lifecycle state and `202 Accepted` delivery responses when email transport is unavailable or fails.
 - Preserved manual activation links for failed-delivery invitations and added role-specific post-activation login routing.
@@ -36,18 +41,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Required a valid step-up window before passkey enrollment and enforced step-up options even on routes without a separate permission key.
 
 ### Verification
-- Admin Web: TypeScript, ESLint, Vitest (21 files / 106 tests), Playwright (12 desktop/mobile executions), and Next.js production build (92 routes/pages) passed. Local Firebase configuration is unavailable, so real authentication and MFA were not exercised.
+- Admin Web: TypeScript, ESLint, Vitest (21 files / 109 tests), Playwright (12 desktop/mobile executions), and Next.js production build (93 routes/pages) passed. Real authentication and MFA were not exercised.
 - Reviewed all 59 Admin Web API route files; fixed four concrete branch-scope and recent-authentication issues with regression tests.
 - Flutter: static analysis passed and all 232 tests passed.
-- Production Supabase: migrations `20261212000006`–`20261212000008` are recorded; no duplicate open invitation email groups; the eight expected active branch codes remain present.
-- Production health check returned `status=ok` and `checks.database=ok`; the performance advisor reported no issues.
+- Production Supabase: local and remote migration history match through `20261212000009_reversible_archive_controls.sql`.
+- Production health, Android distribution, and app-update endpoints returned HTTP 200; health reports `status=ok` and `checks.database=ok`.
+- Signed Android `1.0.15+2015` candidate built locally with the production signer; physical-device verification and stable publication remain pending.
 
 ### External blockers
-- The production security advisor still flags two security-definer public views and 32 authenticated-callable security-definer functions. Source review covered 33 such RPCs and found no concrete authorization vulnerability; the source count and production warning count do not reconcile.
-- A live invitation email test has not been sent: although a recipient is approved, no staging URL was supplied and the staging email-delivery mode is unknown.
-- Live finance/escrow/support workflows need an isolated staging URL and test records; no production financial mutations were attempted.
-- Five-sample production response timings were collected for `/` and `/api/health`; these are smoke measurements, not a representative performance benchmark.
-- The commit-specific Vercel deployment redirects unauthenticated requests to SSO; Vercel project settings were not directly inspected.
+- Physical Android upgrade and runtime behavior have not been tested; no phone or emulator was connected.
+- iOS is not published and has no configured App Store URL.
+- SSLCommerz sandbox/live transactions, callback/refund reconciliation, backup restore, uptime alert delivery, and legal/independent assurance remain unverified.
 
 ## [1.0.14] - 2026-12-12
 
@@ -62,7 +66,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Invalidate release metadata caches after publish, suspend, rollback, or archive actions.
 
 ### Release status
-- Signed Android build `1.0.14+2014` is published at [GitHub Releases](https://github.com/Ti838/SKAVIA/releases/tag/v1.0.14); Super Admin stable publication remains pending.
+- Signed Android build `1.0.14+2014` is published at [GitHub Releases](https://github.com/Ti838/SKAVIA/releases/tag/v1.0.14) and remains the current stable production version. Signed candidate `1.0.15+2015` is prepared locally; physical-device checks and production registry publication are still pending.
 - Database migration `20261212000005` was applied to production after `1.0.14+2014` was verified current, stable, and mandatory; post-migration table, column, RLS, and RPC permission checks passed.
 
 ## [1.0.10] - 2026-12-11

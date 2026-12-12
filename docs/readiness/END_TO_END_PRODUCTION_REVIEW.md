@@ -1,66 +1,42 @@
 # SKAVIA End-to-End Production Review
 
-**Review date:** 12 December 2026
+**Review date:** 13 December 2026
 
 **Environment:** Production Vercel project and linked Supabase project `mfsrvtvgjrwrwapkmlxg`
 
-**Decision:** The signed Android release is published as current, stable, and mandatory in the production release registry. Migration `20261212000005` has been applied and its key permission checks passed. This review still does not certify full launch readiness because device, payment, and external availability checks remain.
+**Decision:** Web checks pass and Android `1.0.15+2015` has a locally signed release candidate whose signer matches production. The public Android registry remains on `1.0.14+2014`; do not publish the candidate as stable until it is installed and exercised on a physical Android device. iOS is not published. Payment transactions and several operational launch gates are also unverified, so this is not a full customer-launch approval.
 
 ## Scope and evidence
 
-This review covers the checked-out web, Flutter, database migration, public release, and deployment configuration. It uses provider metadata and read-only production schema/release metadata queries; no customer records, secret values, or payment credentials were read. No production rows were deleted or changed during the review.
+This review covers the current web and Flutter source, Android release candidate metadata, Supabase migration history, and public production endpoints. It did not read or change customer records, retrieve secret values, run payment transactions, or mutate production release records.
 
 | Area | Verified evidence | Status |
 |---|---|---|
-| Web source and deployment | ESLint, TypeScript typecheck, and optimized Next.js build pass. Build prerenders 92 pages; six high-traffic public pages use 30-second ISR. Vercel reports success for commit `e6174ec`. | Code is deployed; live route timings still need measurement. |
-| Web speed | Public release snapshots cache for 30 seconds. Publish, suspend, rollback, and archive actions invalidate that cache. | Cache and ISR changes are deployed; no production timing benchmark was captured. |
-| Mobile source and release | Targeted Dart analyzer, GitHub Flutter analyze, and Flutter tests pass. GitHub built and published signed Android `1.0.14+2014` (48.62 MB), SHA-256 `dda6cc30f4e3ae993b2905899aad7b2502e4c6a4799a6efde5fb5ad207fde1f9`. | [GitHub release](https://github.com/Ti838/SKAVIA/releases/tag/v1.0.14) is available. |
-| Current Android distribution | Production `app_releases` reports `1.0.14+2014`, `stable`, `published`, `is_current=true`, and `is_mandatory=true`; package, checksum, and signer fingerprint match the build and prior production signer. | Registry verified by a read-only production DB query. Direct Vercel API request from this workstation could not resolve DNS, so the public route itself was not rechecked here. |
-| Supabase schema and permissions | Migration history is applied through `20261212000005`. Production checks confirmed RLS enabled on `public.users`, no anon/authenticated table-level SELECT, authenticated SELECT on `user_id`, `full_name`, and `avatar_url`, and execute access to the private-profile/contact RPCs only for authenticated. | Migration applied successfully. Marketplace view remains readable through its scoped projection. |
-| Supabase functions | The earlier production check saw the auth sync, payment, AI, and push functions deployed. | Provider versions must be rechecked after rollout. |
-| Payments | SSLCommerz sandbox store-creation email was supplied. Secret names are configured, but secret values/mode were not read and no transaction was run. | Sandbox/live merchant setup and callback verification remain unproven. |
-| Sign-in persistence | Source waits for Firebase's restored auth state before routing. | Must be verified by force-closing and reopening the published app on a real phone. |
-| Maps/feed | The current Android source uses OpenFreeMap vector styles and a keyless, attributed OpenStreetMap raster fallback. Earlier screenshots show the CARTO “API KEY REQUIRED” tiles from an older installed build. | The new source removes that CARTO dependency, but map tiles, feed behavior, and real specialist availability still need physical-device verification. |
-| Certifications | No third-party certificate or audit evidence was supplied. | Do not claim ISO, PCI DSS, SOC 2, or other certification. |
-| Monitoring | No UptimeRobot or equivalent probe was verified. | Availability alerting remains a manual operational setup. |
+| Admin Web source | ESLint, TypeScript typecheck, 109 Vitest tests, and optimized Next.js build pass; build generated 93 routes. | Source checks pass. |
+| Browser journeys | Playwright passed all 12 desktop/mobile executions covering public pages, role-specific sign-in, portal branding, activation failure states, protected routes, and mobile overflow. | Local browser E2E passes. |
+| Production web/API | `/api/health`, `/api/public/distribution`, and Android `/api/public/app-update` returned HTTP 200; health reports database `ok`. | Public endpoints reachable. Authenticated business transactions were not performed. |
+| Android source | `flutter analyze` reports no issues; all 232 Flutter tests pass. The source includes post-1.0.14 scoped profile-read changes. | Static and automated checks pass. |
+| Android candidate | Signed universal APK `1.0.15+2015`, package `com.example.skavia`, min SDK 24, target SDK 36. Local SHA-256: `5660498594e38b601486df3fd01875166ec897e876785b3ac7782bef133b9cc6`. Signer SHA-256: `a6c6ad658e258775d27e56e280f75c61f707aa8c27de62274e3ebd0a6f0c02c1`, matching the production pin. | Built locally; not uploaded or published. |
+| Current Android distribution | Public distribution and update endpoints report stable `1.0.14+2014`, mandatory, with its published checksum and signer. Installed build `2014` reports up to date. | Production remains on `1.0.14`; the `1.0.15` candidate needs physical-device testing and Super Admin publication. |
+| Supabase migrations | Local and remote history match through `20261212000009_reversible_archive_controls.sql`. | Current migration set is applied. |
+| iOS distribution | Public distribution reports `published=false` and no App Store URL. No signed iOS build or store record was verified. | Not launch-ready for iOS. |
+| Device testing | No Android phone or emulator was connected to this workstation. | Sign-in persistence, update installation, push, maps, and device permissions remain unverified on hardware. |
+| Payments and operations | No SSLCommerz checkout, callback, refund, restore drill, or alert-routing exercise was run. | External operational gates remain open. |
 
-## Changes prepared
+## Changes and checks completed
 
-- Public home, about, branch, download, and service-catalog routes use 30-second ISR; public release metadata uses a shared 30-second cache.
-- Release mutations invalidate the public release cache so a published or rolled-back release becomes visible without waiting for expiry.
-- Mobile private profile reads now use `get_my_private_profile()`; booking phone access is scoped to accepted/in-progress requests and the counterpart's sharing preference.
-- Migration `20261212000005` narrows client reads on `public.users`, introduces the private profile/contact RPCs, tightens membership helper RPCs, and hardens the advisor findings. It is a schema/permission change, not a data cleanup.
-- The Android version is `1.0.14+2014`. The `v1.0.14` GitHub Actions run completed successfully, published the signed APK, and the production Super Admin registry now reports it current, stable, and mandatory.
+- Updated portal E2E assertions to match the explicit Super Admin portal label and verify BITA STUDIO footer branding.
+- Added browser checks for the dedicated Customer, Worker, Business, and Team Leader login labels and removed chooser.
+- Reserved Android version/build `1.0.15+2015` so post-release mobile privacy fixes can be delivered through the app updater instead of reusing build `2014`.
+- Built and verified the signed Android candidate without exposing or changing signing credentials.
+- Verified production health, current Android distribution metadata, app-update behavior, and Supabase migration parity.
 
-## Rollout map
+## Required before declaring full production readiness
 
-```mermaid
-flowchart LR
-  Web[Customer and admin web] --> Vercel[Vercel pages and API]
-  App[Android app] --> Vercel
-  Vercel --> Supabase[Supabase Auth, Postgres, Edge Functions]
-  Supabase --> Pay[SSLCommerz]
-  Source[GitHub source tag] --> Actions[Signed Android build]
-  Actions --> Registry[Super Admin release registry]
-  Registry --> Update[Website download and app update API]
-  Update --> App
-```
+1. Install the `1.0.15+2015` candidate on a physical Android device; test upgrade from `1.0.14`, account restore after force-close, profile/booking access, feed, maps, push permissions, and mandatory-update behavior.
+2. Confirm `com.example.skavia` matches the intended Play Console listing and verify the candidate checksum and signer in the release-management workflow. Only then create/publish the GitHub release and publish it in the production release registry.
+3. Configure and verify the iOS bundle identity, Firebase/provider configuration, Apple signing, privacy declarations, TestFlight build, and App Store URL before advertising iOS availability.
+4. Run documented SSLCommerz sandbox checkout, IPN signature/duplicate callback, refund, and reconciliation tests before live merchant activation.
+5. Verify managed backups and a restore drill, uptime alert delivery, support ownership, legal review, and any required independent security/accessibility assessment.
 
-## Required order
-
-1. **Complete:** Push the reviewed source and confirm Vercel deploys commit `e6174ec`.
-2. **Complete:** Create the `v1.0.14` tag; GitHub Actions passed Flutter analyze/tests, built the signed APK, computed its checksum, and published the GitHub release.
-3. **Complete:** Production registry reports package `com.example.skavia`, version/build `1.0.14+2014`, current stable, mandatory update, and an APK checksum matching the GitHub release. The signer fingerprint matches the existing production signer.
-4. **Complete:** Apply only migration `20261212000005`; remote history and effective table/column/RPC grants were verified. No seeds or role changes ran.
-5. **Network check pending:** Recheck the public distribution/update HTTP routes from a network that can resolve `skavia-bd.vercel.app`; this workstation's DNS lookup failed, but the production release row is confirmed.
-6. On a physical Android device, verify sign-in survives force-close/reopen, profile/NID view, booking contact consent, chat, feed, map tiles, and mandatory update flow.
-7. Verify SSLCommerz sandbox checkout, IPN validation, duplicate callback behavior, and refund reconciliation with documented test transactions before enabling live merchant keys.
-
-## Remaining launch gates
-
-- Actual install/upgrade verification on a physical phone, including the mandatory-update screen and the sign-in session after force-close/reopen.
-- Direct HTTP verification of the public distribution/update route; DNS resolution failed from this workstation during this review.
-- Real device testing for authentication persistence, feed, map, profile, contact-sharing, and update flows.
-- SSLCommerz transaction, callback, refund, and reconciliation verification; confirm whether credentials are sandbox or live without exposing their values.
-- Uptime monitoring and alert routing.
-- Legal review and evidence for any certification claim. An app can follow security controls without being certified.
+Do not claim full launch approval or third-party certification from source checks alone. Empty marketplace states are correct until verified real services, specialists, and requests are published.
