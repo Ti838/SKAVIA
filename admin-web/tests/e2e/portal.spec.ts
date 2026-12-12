@@ -44,22 +44,34 @@ test.describe('SKAVIA 4-Surface Architecture E2E Security & UI', () => {
     expect(overflow).toBe(false);
   });
 
-  test('/login renders surface-aware Super Admin & Internal Admin modes without public signup', async ({
+  test('/login exposes the role-specific admin entry points without public signup', async ({
     page,
   }) => {
     await page.goto('/login');
-    await expect(page.getByRole('heading', { name: 'SKAVIA Admin Portal' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Super Admin Portal' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Internal Admin Portal' })).toBeVisible();
-    await expect(page.getByLabel('Invited Admin Email')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'SKAVIA Executive Portal' })).toBeVisible();
+    await expect(page.getByLabel('Admin Email or Username')).toBeVisible();
     await expect(page.getByLabel('Password')).toBeVisible();
     await expect(page.getByRole('button', { name: /Passkey \/ Biometric/i })).toBeVisible();
     await expect(page.getByRole('button', { name: /Google Workspace/i })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Super Admin' })).toHaveAttribute(
+      'href',
+      '/super-admin-login'
+    );
+    await expect(page.getByRole('link', { name: 'Company Admin' })).toHaveAttribute(
+      'href',
+      '/company-admin-login'
+    );
+    await expect(page.getByRole('link', { name: 'Branch Manager' })).toHaveAttribute(
+      'href',
+      '/branch-manager-login'
+    );
 
-    // Toggle to Super Admin surface view locally
-    await page.getByRole('button', { name: 'Super Admin Portal' }).click();
-    await expect(page.getByRole('heading', { name: 'SKAVIA Super Admin' })).toBeVisible();
-    await expect(page.getByLabel('Super Admin Username or Email')).toBeVisible();
+    await page.goto('/super-admin-login');
+    await expect(page.getByRole('heading', { name: 'SKAVIA Super Admin Governance' })).toBeVisible();
+    await page.goto('/company-admin-login');
+    await expect(page.getByRole('heading', { name: 'SKAVIA Company Admin' })).toBeVisible();
+    await page.goto('/branch-manager-login');
+    await expect(page.getByRole('heading', { name: 'SKAVIA Branch Manager' })).toBeVisible();
 
     // No public self-signup routes on admin login
     await expect(page.getByText(/Create Account|Register Now/i)).toHaveCount(0);

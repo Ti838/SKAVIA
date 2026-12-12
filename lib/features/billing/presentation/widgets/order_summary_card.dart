@@ -5,13 +5,14 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/utils/formatters.dart';
 
-/// Card displaying order breakdown: specialist details, base amount, 15% platform commission, and total payable.
+/// Displays the booking's platform/specialist split and amount payable.
 class OrderSummaryCard extends StatelessWidget {
   final String title;
   final String specialistName;
   final double baseAmount;
   final double platformFee;
   final double totalPayable;
+  final bool serverConfirmed;
 
   const OrderSummaryCard({
     super.key,
@@ -20,12 +21,17 @@ class OrderSummaryCard extends StatelessWidget {
     required this.baseAmount,
     required this.platformFee,
     required this.totalPayable,
+    this.serverConfirmed = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final tokens = context.skavia;
     final colorScheme = context.colorScheme;
+    final platformPercent = totalPayable > 0
+        ? (platformFee / totalPayable * 100)
+        : 0.0;
+    final specialistPercent = 100 - platformPercent;
 
     return Container(
       padding: const EdgeInsets.all(AppDimensions.paddingLarge),
@@ -78,14 +84,16 @@ class OrderSummaryCard extends StatelessWidget {
           Divider(height: 28, color: tokens.border),
           _buildCostRow(
             context,
-            'Specialist Payout (85%)',
+            'Specialist Payout (${specialistPercent.toStringAsFixed(1)}%)',
             Formatters.formatCurrency(baseAmount),
-            subtitle: 'Released after delivery & OTP confirmation',
+            subtitle: serverConfirmed
+                ? 'This booking’s server-approved share; released after delivery & OTP confirmation.'
+                : 'Estimate at the default rate. The server confirms this booking’s rate before payment.',
           ),
           const SizedBox(height: 8),
           _buildCostRow(
             context,
-            'SKAVIA Platform Fee (15%)',
+            'SKAVIA Platform Fee (${platformPercent.toStringAsFixed(1)}%)',
             Formatters.formatCurrency(platformFee),
             subtitle: '0% client surcharge • Escrow & 24/7 protection',
           ),

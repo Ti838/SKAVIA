@@ -59,6 +59,12 @@ jobs:
       - name: Install Flutter dependencies
         run: flutter pub get
 
+      - name: Analyze Flutter sources
+        run: flutter analyze
+
+      - name: Run Flutter tests
+        run: flutter test
+
       - name: Build universal signed ARM (32-bit + 64-bit) release APK
         env:
           SKAVIA_KEYSTORE_FILE: skavia-release.jks

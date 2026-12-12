@@ -16,12 +16,47 @@ export const INVITABLE_ADMIN_ROLES = ['Company Admin', 'Branch Manager'] as cons
 
 export type InvitableAdminRole = (typeof INVITABLE_ADMIN_ROLES)[number];
 
+export const EMPLOYEE_CATEGORIES = [
+  'Customer Support',
+  'Finance and Accounts',
+  'Operations',
+  'HR and Recruitment',
+  'Technical Support',
+  'Marketing',
+] as const;
+
+export type EmployeeCategory = (typeof EMPLOYEE_CATEGORIES)[number];
+
+export const STAFF_PERMISSION_KEYS = [
+  'staff.self',
+  'hr.directory.view',
+  'hr.recruitment.manage',
+  'hr.leave.manage',
+  'hr.staff.manage',
+] as const;
+
+export type StaffPermissionKey = (typeof STAFF_PERMISSION_KEYS)[number];
+
 export const ADMIN_WORKSPACE_KEYS = [
   'dashboard', 'companies', 'branches', 'admins', 'hr', 'finance', 'payments',
   'support', 'verifications', 'services', 'projects', 'emails', 'security',
   'reports', 'settings',
 ] as const;
 export type AdminWorkspaceKey = (typeof ADMIN_WORKSPACE_KEYS)[number];
+
+export const INVITABLE_ROLE_WORKSPACE_CEILINGS: Record<
+  InvitableAdminRole,
+  readonly AdminWorkspaceKey[]
+> = {
+  'Company Admin': [
+    'dashboard', 'companies', 'branches', 'admins', 'hr', 'finance', 'payments',
+    'support', 'verifications', 'services', 'projects', 'reports',
+  ],
+  'Branch Manager': [
+    'dashboard', 'branches', 'hr', 'finance', 'payments', 'support',
+    'verifications', 'services', 'projects', 'reports',
+  ],
+};
 
 export const INVITATION_STATUSES = [
   'Draft',
@@ -178,8 +213,13 @@ export const AdminInviteCreateSchema = z
     fullName: z.string().trim().min(2).max(150),
     email: z.string().trim().email().max(150),
     roleName: z.enum(INVITABLE_ADMIN_ROLES),
-    branchIds: z.array(z.string().uuid()).default([]),
-    workspaceKeys: z.array(z.enum(ADMIN_WORKSPACE_KEYS)).min(1).default(['dashboard']),
+    branchIds: z.array(z.string().uuid()).default([]).refine((ids) => new Set(ids).size === ids.length, {
+      message: 'Branch assignments must be unique.',
+    }),
+    workspaceKeys: z.array(z.enum(ADMIN_WORKSPACE_KEYS)).min(1).default(['dashboard']).refine(
+      (keys) => new Set(keys).size === keys.length,
+      { message: 'Workspace assignments must be unique.' }
+    ),
     defaultWorkspace: z.enum(ADMIN_WORKSPACE_KEYS).default('dashboard'),
     permissionProfile: z
       .array(
@@ -188,18 +228,22 @@ export const AdminInviteCreateSchema = z
           effect: z.enum(['ALLOW', 'DENY']),
         })
       )
-      .default([]),
+      .default([])
+      .refine((items) => new Set(items.map((item) => item.permissionKey)).size === items.length, {
+        message: 'Permission overrides must be unique.',
+      }),
     note: z.string().trim().max(500).optional(),
     expiresInHours: z.number().int().min(1).max(168).default(24),
     requireApproval: z.boolean().default(true),
   })
-  .refine(
-    (data) => data.roleName !== 'Branch Manager' || data.branchIds.length >= 1,
-    {
-      message: 'Branch Manager invitations require at least one assigned branch.',
-      path: ['branchIds'],
-    }
-  )
+  .refine((data) => data.roleName !== 'Branch Manager' || data.branchIds.length === 1, {
+    message: 'Branch Manager invitations require exactly one assigned branch.',
+    path: ['branchIds'],
+  })
+  .refine((data) => data.roleName !== 'Company Admin' || data.branchIds.length === 0, {
+    message: 'Company Admin invitations are company-scoped and cannot be branch-assigned.',
+    path: ['branchIds'],
+  })
   .refine((data) => data.workspaceKeys.includes(data.defaultWorkspace), {
     message: 'Default workspace must be included in the assigned workspaces.',
     path: ['defaultWorkspace'],

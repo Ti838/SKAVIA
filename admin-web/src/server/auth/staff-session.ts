@@ -5,6 +5,7 @@ import { getServerEnvConfig } from '@/server/config/env';
 import { AuthorizationError } from './rbac';
 import { ADMIN_SESSION_COOKIE, resolveVerifiedAdminSession } from './session';
 import { getAdminRepository } from '@/server/db/store-factory';
+import type { StaffPermissionKey } from '@/lib/contracts';
 
 export const STAFF_SESSION_COOKIE = 'skavia_staff_session';
 
@@ -16,6 +17,8 @@ export interface StaffSessionContext {
   email: string;
   designation: string;
   staffRole: string;
+  employeeCategory: string;
+  permissionKeys: StaffPermissionKey[];
   departmentId: string | null;
   departmentName: string | null;
   branchId: string | null;
@@ -85,7 +88,7 @@ export async function resolveVerifiedStaffSession(): Promise<StaffSessionContext
   const { data: staff } = await db
     .from('staff_profiles')
     .select(
-      'staff_id, user_id, employee_code, department_id, branch_id, designation, staff_role, employment_status, departments(name), users!staff_profiles_user_id_fkey(full_name, email, status, account_status)'
+      'staff_id, user_id, employee_code, department_id, branch_id, designation, staff_role, employee_category, employment_status, departments(name), users!staff_profiles_user_id_fkey(full_name, email, status, account_status)'
     )
     .eq('staff_id', parsed.sid)
     .eq('user_id', parsed.uid)
@@ -114,6 +117,19 @@ export async function resolveVerifiedStaffSession(): Promise<StaffSessionContext
     );
   }
 
+  const { data: permissionRows, error: permissionError } = await db
+    .from('staff_permission_assignments')
+    .select('permission_key')
+    .eq('staff_id', parsed.sid)
+    .is('revoked_at', null);
+  if (permissionError) {
+    throw new AuthorizationError(
+      'STAFF_PERMISSIONS_UNAVAILABLE',
+      'Staff permissions could not be verified.',
+      503
+    );
+  }
+
   const deptRel = staff.departments as { name?: string } | Array<{ name?: string }> | null;
   const deptObj = Array.isArray(deptRel) ? deptRel[0] : deptRel;
 
@@ -125,6 +141,10 @@ export async function resolveVerifiedStaffSession(): Promise<StaffSessionContext
     email: String(userObj.email || ''),
     designation: String(staff.designation),
     staffRole: String(staff.staff_role),
+    employeeCategory: String(staff.employee_category),
+    permissionKeys: (permissionRows ?? []).map(
+      (row) => String(row.permission_key) as StaffPermissionKey
+    ),
     departmentId: staff.department_id ? String(staff.department_id) : null,
     departmentName: deptObj?.name ?? null,
     branchId: staff.branch_id ? String(staff.branch_id) : null,
@@ -138,6 +158,15 @@ export interface HrActorContext {
   roleLabel: string;
   canManage: boolean;
   canInviteStaff: boolean;
+  canManageDepartments: boolean;
+  canManageRecruitment: boolean;
+  canManageLeave: boolean;
+  canOffboardStaff: boolean;
+  canManageStaffPermissions: boolean;
+  portalRole: 'super_admin' | 'company_admin' | 'branch_manager' | 'staff';
+  scopeBranchIds: string[] | null;
+  stepUpExpiresAt: string | null;
+  staffPermissionKeys: StaffPermissionKey[];
 }
 
 export async function resolveHrActor(requireManage = false): Promise<HrActorContext> {
@@ -150,13 +179,39 @@ export async function resolveHrActor(requireManage = false): Promise<HrActorCont
       const canManage =
         admin.isPrimarySuperAdmin || admin.effectivePermissions.includes('hr.manage');
       const hasWorkspace = admin.isPrimarySuperAdmin || admin.assignedWorkspaces.includes('hr');
+      const isBranchManager = admin.primaryRole === 'Branch Manager';
+      const branchIds = admin.assignedBranches.map((branch) => branch.branch_id);
+      if (isBranchManager && branchIds.length !== 1) {
+        throw new AuthorizationError(
+          'BRANCH_MANAGER_SCOPE_INVALID',
+          'A Branch Manager must have exactly one active branch assignment.',
+          403
+        );
+      }
+      const canInviteBranchStaff =
+        isBranchManager &&
+        branchIds.length === 1 &&
+        admin.effectivePermissions.includes('branch.staff.assign');
       if (canView && hasWorkspace && (!requireManage || canManage)) {
         return {
           userId: admin.userId,
           fullName: admin.fullName,
           roleLabel: admin.isPrimarySuperAdmin ? 'Primary Super Admin' : admin.primaryRole,
           canManage,
-          canInviteStaff: admin.isPrimarySuperAdmin,
+          canInviteStaff: canInviteBranchStaff,
+          canManageDepartments: canManage && !isBranchManager,
+          canManageRecruitment: canManage && !isBranchManager,
+          canManageLeave: canManage,
+          canOffboardStaff: canManage,
+          canManageStaffPermissions: canManage,
+          portalRole: admin.isPrimarySuperAdmin
+            ? 'super_admin'
+            : isBranchManager
+              ? 'branch_manager'
+              : 'company_admin',
+          scopeBranchIds: isBranchManager ? branchIds : null,
+          stepUpExpiresAt: admin.stepUpExpiresAt,
+          staffPermissionKeys: [],
         };
       }
       throw new AuthorizationError(
@@ -173,18 +228,33 @@ export async function resolveHrActor(requireManage = false): Promise<HrActorCont
   }
 
   const staff = await resolveVerifiedStaffSession();
-  if (staff.staffRole !== 'HR Manager') {
+  if (!staff.permissionKeys.includes('hr.directory.view')) {
     throw new AuthorizationError(
       'HR_ACCESS_DENIED',
-      'HR Portal access is restricted to Super Admin and authorized HR Managers.',
+      'HR Portal access requires an explicitly assigned HR directory permission.',
       403
     );
+  }
+  const staffCanManage = staff.permissionKeys.some((permission) =>
+    ['hr.recruitment.manage', 'hr.leave.manage', 'hr.staff.manage'].includes(permission)
+  );
+  if (requireManage && !staffCanManage) {
+    throw new AuthorizationError('HR_MANAGE_REQUIRED', 'An explicit HR management permission is required.', 403);
   }
   return {
     userId: staff.userId,
     fullName: staff.fullName,
-    roleLabel: 'HR Manager',
-    canManage: true,
+    roleLabel: staff.departmentName || staff.employeeCategory || 'Staff',
+    canManage: staffCanManage,
     canInviteStaff: false,
+    canManageDepartments: staff.permissionKeys.includes('hr.staff.manage'),
+    canManageRecruitment: staff.permissionKeys.includes('hr.recruitment.manage'),
+    canManageLeave: staff.permissionKeys.includes('hr.leave.manage'),
+    canOffboardStaff: staff.permissionKeys.includes('hr.staff.manage'),
+    canManageStaffPermissions: staff.permissionKeys.includes('hr.staff.manage'),
+    portalRole: 'staff',
+    scopeBranchIds: staff.branchId ? [staff.branchId] : null,
+    stepUpExpiresAt: null,
+    staffPermissionKeys: staff.permissionKeys,
   };
 }

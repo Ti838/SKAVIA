@@ -295,6 +295,7 @@ class InvoiceScreen extends StatelessWidget {
                 platformFee: platformFee,
                 totalAmount: totalAmount,
                 paymentMethod: paymentMethod,
+                isEstimate: status.trim().toLowerCase() == 'cash pending',
               ),
             ],
           ),

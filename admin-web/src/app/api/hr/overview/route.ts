@@ -1,21 +1,59 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { EMPLOYEE_CATEGORIES, STAFF_PERMISSION_KEYS } from '@/lib/contracts';
 import { AuthorizationError } from '@/server/auth/rbac';
 import { resolveHrActor } from '@/server/auth/staff-session';
 import { getAdminRepository } from '@/server/db/store-factory';
+import type { HrOverviewSnapshot } from '@/server/db/repository';
 import { resolveActivationOrigin } from '@/server/http/origin';
 
 export async function GET() {
   try {
     const actor = await resolveHrActor(false);
     const overview = await getAdminRepository().getHrOverview();
-    return NextResponse.json({ actor, overview });
+    return NextResponse.json({
+      actor,
+      overview: actor.scopeBranchIds
+        ? scopeOverviewToBranches(overview, actor.scopeBranchIds)
+        : overview,
+    });
   } catch (err) {
     if (err instanceof AuthorizationError) {
-      return NextResponse.json({ error: err.message }, { status: err.statusCode });
+      return NextResponse.json(
+        { error: { code: err.code, message: err.message } },
+        { status: err.statusCode }
+      );
     }
     return NextResponse.json({ error: 'Unable to load HR overview.' }, { status: 500 });
   }
+}
+
+function scopeOverviewToBranches(
+  overview: HrOverviewSnapshot,
+  branchIds: string[]
+): HrOverviewSnapshot {
+  const allowed = new Set(branchIds);
+  const postings = overview.postings.filter(
+    (posting) => posting.branch_id && allowed.has(posting.branch_id)
+  );
+  const postingIds = new Set(postings.map((posting) => posting.posting_id));
+  const staff = overview.staff.filter(
+    (member) => member.branch_id && allowed.has(member.branch_id)
+  );
+  const staffIds = new Set(staff.map((member) => member.staff_id));
+  return {
+    ...overview,
+    postings,
+    applications: overview.applications.filter((application) => postingIds.has(application.posting_id)),
+    invitations: overview.invitations.filter(
+      (invitation) => invitation.branch_id && allowed.has(invitation.branch_id)
+    ),
+    staff,
+    leaveRequests: overview.leaveRequests.filter((request) => staffIds.has(request.staff_id)),
+    attendance: overview.attendance.filter((row) => staffIds.has(row.staff_id)),
+    schedules: overview.schedules.filter((row) => staffIds.has(row.staff_id)),
+    announcements: [],
+  };
 }
 
 const HrActionSchema = z.discriminatedUnion('action', [
@@ -50,6 +88,13 @@ const HrActionSchema = z.discriminatedUnion('action', [
     departmentId: z.string().uuid().optional().nullable(),
     branchId: z.string().uuid().optional().nullable(),
     designation: z.string().trim().min(2).max(120),
+    employeeCategory: z.enum(EMPLOYEE_CATEGORIES),
+    permissionKeys: z
+      .array(z.enum(STAFF_PERMISSION_KEYS))
+      .min(1)
+      .refine((keys) => keys.includes('staff.self'), {
+        message: 'Staff self-service must be explicitly assigned.',
+      }),
     staffRole: z
       .enum([
         'Staff',
@@ -57,11 +102,21 @@ const HrActionSchema = z.discriminatedUnion('action', [
         'Support Agent',
         'Finance Officer',
         'Operations Coordinator',
-        'Team Leader',
       ])
       .default('Staff'),
     employmentType: z.enum(['FullTime', 'PartTime', 'Contract', 'Intern']).default('FullTime'),
     expiresInHours: z.number().int().min(1).max(168).default(48),
+  }),
+  z.object({
+    action: z.literal('set_staff_permissions'),
+    staffId: z.string().uuid(),
+    permissionKeys: z
+      .array(z.enum(STAFF_PERMISSION_KEYS))
+      .min(1)
+      .refine((keys) => keys.includes('staff.self'), {
+        message: 'Staff self-service must remain explicitly assigned.',
+      }),
+    reason: z.string().trim().min(5).max(500),
   }),
   z.object({
     action: z.literal('decide_leave'),
@@ -78,9 +133,45 @@ const HrActionSchema = z.discriminatedUnion('action', [
 
 export async function POST(req: Request) {
   try {
-    const actor = await resolveHrActor(true);
+    const actor = await resolveHrActor(false);
     const input = HrActionSchema.parse(await req.json());
     const repo = getAdminRepository();
+
+    if (actor.portalRole === 'staff') {
+      const requiredPermission: Partial<Record<typeof input.action, string>> = {
+        create_department: 'hr.staff.manage',
+        create_posting: 'hr.recruitment.manage',
+        advance_application: 'hr.recruitment.manage',
+        decide_leave: 'hr.leave.manage',
+        offboard_staff: 'hr.staff.manage',
+        set_staff_permissions: 'hr.staff.manage',
+      };
+      const required = requiredPermission[input.action];
+      if (!required || !actor.staffPermissionKeys.includes(required as (typeof STAFF_PERMISSION_KEYS)[number])) {
+        throw new AuthorizationError(
+          'HR_ACTION_PERMISSION_REQUIRED',
+          'Your assigned staff permissions do not allow this HR action.',
+          403
+        );
+      }
+    } else if (!actor.canManage && input.action !== 'invite_staff') {
+      throw new AuthorizationError(
+        'HR_MANAGE_REQUIRED',
+        'This action requires HR management access.',
+        403
+      );
+    }
+
+    if (
+      actor.portalRole === 'branch_manager' &&
+      !['invite_staff', 'decide_leave', 'offboard_staff', 'set_staff_permissions'].includes(input.action)
+    ) {
+      throw new AuthorizationError(
+        'BRANCH_MANAGER_HR_SCOPE',
+        'Branch Managers can manage staff in their assigned branch only.',
+        403
+      );
+    }
 
     if (input.action === 'create_department') {
       const department = await repo.createDepartment(input);
@@ -103,20 +194,122 @@ export async function POST(req: Request) {
     if (input.action === 'invite_staff') {
       if (!actor.canInviteStaff) {
         throw new AuthorizationError(
-          'PRIMARY_SUPERADMIN_ONLY',
-          'Only the primary Super Admin can invite internal staff.',
+          'BRANCH_MANAGER_INVITE_REQUIRED',
+          'A Branch Manager with staff assignment access is required to invite branch staff.',
+          403
+        );
+      }
+      if (
+        actor.portalRole === 'branch_manager' &&
+        (!actor.stepUpExpiresAt || new Date(actor.stepUpExpiresAt).getTime() <= Date.now())
+      ) {
+        throw new AuthorizationError(
+          'STEP_UP_REQUIRED',
+          'Recent MFA verification is required before inviting branch staff.',
+          401
+        );
+      }
+      if (actor.portalRole === 'branch_manager' && input.staffRole !== 'Staff') {
+        throw new AuthorizationError(
+          'STAFF_ROLE_ESCALATION',
+          'Branch Managers may invite Staff members only.',
+          403
+        );
+      }
+      if (
+        actor.portalRole === 'branch_manager' &&
+        input.permissionKeys.some((permission) => permission !== 'staff.self')
+      ) {
+        throw new AuthorizationError(
+          'STAFF_PERMISSION_ESCALATION',
+          'Branch Managers can assign baseline self-service access only.',
+          403
+        );
+      }
+      if (
+        actor.portalRole === 'staff' &&
+        input.permissionKeys.some((permission) => !actor.staffPermissionKeys.includes(permission))
+      ) {
+        throw new AuthorizationError(
+          'STAFF_PERMISSION_ESCALATION',
+          'The inviter cannot assign permissions beyond their own explicit authorization.',
+          403
+        );
+      }
+      const branchId = actor.scopeBranchIds
+        ? input.branchId ?? actor.scopeBranchIds[0]
+        : input.branchId;
+      if (actor.scopeBranchIds && (!branchId || !actor.scopeBranchIds.includes(branchId))) {
+        throw new AuthorizationError(
+          'BRANCH_SCOPE_VIOLATION',
+          'Staff invitations must target your assigned branch.',
           403
         );
       }
       const res = await repo.createStaffInvitation({
         ...input,
+        branchId,
         invitedBy: actor.userId,
         invitedByName: actor.fullName,
         activationOrigin: resolveActivationOrigin(req),
       });
       return NextResponse.json(res, { status: 201 });
     }
+    if (input.action === 'set_staff_permissions') {
+      const overview = await repo.getHrOverview();
+      const scoped = actor.scopeBranchIds
+        ? scopeOverviewToBranches(overview, actor.scopeBranchIds)
+        : overview;
+      const target = scoped.staff.find((member) => member.staff_id === input.staffId);
+      if (!target) {
+        throw new AuthorizationError(
+          'BRANCH_SCOPE_VIOLATION',
+          'Staff member is outside your authorized scope.',
+          403
+        );
+      }
+      if (
+        actor.portalRole === 'branch_manager' &&
+        input.permissionKeys.some((permission) => permission !== 'staff.self')
+      ) {
+        throw new AuthorizationError(
+          'STAFF_PERMISSION_ESCALATION',
+          'Branch Managers cannot assign HR management permissions.',
+          403
+        );
+      }
+      if (
+        actor.portalRole === 'staff' &&
+        input.permissionKeys.some((permission) => !actor.staffPermissionKeys.includes(permission))
+      ) {
+        throw new AuthorizationError(
+          'STAFF_PERMISSION_ESCALATION',
+          'Staff may delegate only permissions explicitly assigned to their own account.',
+          403
+        );
+      }
+      await repo.replaceStaffPermissions({
+        staffId: input.staffId,
+        permissionKeys: input.permissionKeys,
+        actorUserId: actor.userId,
+        reason: input.reason,
+      });
+      return NextResponse.json({
+        staffId: input.staffId,
+        permissionKeys: input.permissionKeys,
+      });
+    }
     if (input.action === 'decide_leave') {
+      if (actor.scopeBranchIds) {
+        const scoped = scopeOverviewToBranches(await repo.getHrOverview(), actor.scopeBranchIds);
+        if (!scoped.leaveRequests.some((request) => request.leave_id === input.leaveId)) {
+          throw new AuthorizationError(
+            'BRANCH_SCOPE_VIOLATION',
+            'Leave request is outside your assigned branch.',
+            403
+          );
+        }
+      }
       const leaveRequest = await repo.decideLeaveRequest({
         ...input,
         actorUserId: actor.userId,
@@ -124,6 +317,26 @@ export async function POST(req: Request) {
       return NextResponse.json({ leaveRequest });
     }
 
+    if (actor.scopeBranchIds && input.action === 'offboard_staff') {
+      if (
+        !actor.stepUpExpiresAt ||
+        new Date(actor.stepUpExpiresAt).getTime() <= Date.now()
+      ) {
+        throw new AuthorizationError(
+          'STEP_UP_REQUIRED',
+          'Recent MFA verification is required before offboarding staff.',
+          401
+        );
+      }
+      const scoped = scopeOverviewToBranches(await repo.getHrOverview(), actor.scopeBranchIds);
+      if (!scoped.staff.some((member) => member.staff_id === input.staffId)) {
+        throw new AuthorizationError(
+          'BRANCH_SCOPE_VIOLATION',
+          'Staff member is outside your assigned branch.',
+          403
+        );
+      }
+    }
     const staff = await repo.offboardStaff({
       staffId: input.staffId,
       reason: input.reason,
@@ -132,13 +345,19 @@ export async function POST(req: Request) {
     return NextResponse.json({ staff });
   } catch (err) {
     if (err instanceof AuthorizationError) {
-      return NextResponse.json({ error: err.message }, { status: err.statusCode });
+      return NextResponse.json(
+        { error: { code: err.code, message: err.message } },
+        { status: err.statusCode }
+      );
     }
     if (err instanceof z.ZodError) {
       return NextResponse.json({ error: err.issues[0]?.message || 'Invalid HR request' }, { status: 400 });
     }
     const msg = err instanceof Error ? err.message : 'Unable to execute HR action.';
     const status = /already exists/i.test(msg) ? 409 : 400;
-    return NextResponse.json({ error: msg }, { status });
+    return NextResponse.json(
+      { error: { code: status === 409 ? 'CONFLICT' : 'HR_ACTION_FAILED', message: msg } },
+      { status }
+    );
   }
 }

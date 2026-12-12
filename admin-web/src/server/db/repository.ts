@@ -6,11 +6,13 @@ import type {
   AppReleasePlatform,
   AppReleaseStatus,
   BranchSummary,
+  EmployeeCategory,
   InvitableAdminRole,
   InvitationDeliveryStatus,
   InvitationStatus,
   PermissionKey,
   PermissionOverrideRecord,
+  StaffPermissionKey,
   ReleaseTelemetryEventType,
 } from '@/lib/contracts';
 import type {
@@ -515,6 +517,8 @@ export interface StaffInvitationItem {
   branch_id: string | null;
   designation: string;
   staff_role: string;
+  employee_category: string;
+  permission_keys: StaffPermissionKey[];
   employment_type: string;
   status: string;
   delivery_status: string;
@@ -537,6 +541,8 @@ export interface StaffProfileItem {
   branch_id: string | null;
   designation: string;
   staff_role: string;
+  employee_category: string;
+  permission_keys: StaffPermissionKey[];
   employment_type: string;
   employment_status: string;
   joined_at: string;
@@ -793,7 +799,7 @@ export interface AdminRepository {
     expiresAt: string;
     invitedBy: string;
   }): Promise<AdminInvitationRecord>;
-  listAdminInvitations(): Promise<AdminInvitationRecord[]>;
+  listAdminInvitations(invitedBy?: string): Promise<AdminInvitationRecord[]>;
   getInvitationById(invitationId: string): Promise<AdminInvitationRecord | null>;
   getInvitationByTokenHash(tokenHash: string): Promise<AdminInvitationRecord | null>;
   updateInvitationState(
@@ -938,6 +944,8 @@ export interface AdminRepository {
     departmentId?: string | null;
     branchId?: string | null;
     designation: string;
+    employeeCategory: EmployeeCategory;
+    permissionKeys: StaffPermissionKey[];
     staffRole: 'Staff' | 'HR Manager' | 'Support Agent' | 'Finance Officer' | 'Operations Coordinator' | 'Team Leader';
     employmentType: 'FullTime' | 'PartTime' | 'Contract' | 'Intern';
     expiresInHours: number;
@@ -945,6 +953,12 @@ export interface AdminRepository {
     invitedByName: string;
     activationOrigin: string;
   }): Promise<{ invitation: StaffInvitationItem; emailStatus: string; manualActivationUrl?: string }>;
+  replaceStaffPermissions(input: {
+    staffId: string;
+    permissionKeys: StaffPermissionKey[];
+    actorUserId: string;
+    reason: string;
+  }): Promise<void>;
   decideLeaveRequest(input: {
     leaveId: string;
     status: 'Approved' | 'Rejected';

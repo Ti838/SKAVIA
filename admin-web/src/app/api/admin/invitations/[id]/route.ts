@@ -22,11 +22,15 @@ export async function POST(
   const { id } = await context.params;
   return withAdminRoute(
     req,
-    { permission: 'admin.invite', requireStepUp: true, requirePrimarySuperAdmin: true },
+    { permission: 'admin.invite', requireStepUp: true },
     async ({ session, repo, correlationId, ipAddress }) => {
       const inv = await repo.getInvitationById(id);
       if (!inv) {
         throw new AuthorizationError('NOT_FOUND', 'Invitation record not found.', 404);
+      }
+
+      if (!session.isPrimarySuperAdmin && inv.invited_by !== session.userId) {
+        throw new AuthorizationError('INVITATION_SCOPE_DENIED', 'You can manage invitations created by your account only.', 403);
       }
 
       const input = InvitationMutationSchema.parse(await req.json());
@@ -58,6 +62,9 @@ export async function POST(
       }
 
       if (input.action === 'approve') {
+        if (!session.isPrimarySuperAdmin) {
+          throw new AuthorizationError('PRIMARY_SUPERADMIN_ONLY', 'Only Super Admin may approve an administrative invitation.', 403);
+        }
         if (inv.status !== 'PendingApproval' || !inv.activated_user_id) {
           throw new AuthorizationError(
             'INVALID_APPROVAL_STATE',

@@ -80,8 +80,7 @@ void main() {
       final res = diagnosis!;
       expect(res['category_id'], equals('cat_ac_hvac'));
       expect(res['suggested_title'], isNotEmpty);
-      expect(res['budget_estimate'], isNotNull);
-      expect((res['budget_estimate'] as num).toDouble(), greaterThan(0));
+      expect(res['budget_estimate'], isNull);
       expect(res['skills'], isA<List>());
     });
   });

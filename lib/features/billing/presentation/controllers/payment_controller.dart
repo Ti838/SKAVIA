@@ -15,8 +15,8 @@ enum PaymentState {
 }
 
 /// Controller managing Payment, Checkout, and Invoice operations.
-/// Enforces Option A pricing (0% client surcharge; 15% commission from provider payout)
-/// and backend-authoritative SSLCommerz verification.
+/// Uses the 15% default unless an approved booking rule sets another rate.
+/// The backend remains authoritative for every payment split and settlement.
 class PaymentController extends ChangeNotifier {
   final PaymentRemoteDataSource _remoteDataSource;
   final SslCommerzGatewayService _gatewayService;
@@ -57,7 +57,7 @@ class PaymentController extends ChangeNotifier {
   SslCommerzInitResult? _lastSessionResult;
   SslCommerzInitResult? get lastSessionResult => _lastSessionResult;
 
-  // Platform Fee Percentage (Default 15% from AppConfig)
+  // Default estimate until the server returns this booking's approved rate.
   double _platformFeePercentage = AppConfig.skaviaPlatformFeePercent;
   double get platformFeePercentage => _platformFeePercentage;
 
@@ -67,7 +67,8 @@ class PaymentController extends ChangeNotifier {
   }
 
   /// Calculates Option A fee split transparently (SRS FR-O01 & FR-P01):
-  /// Client pays agreed price (0% client surcharge); 15% platform commission comes out of payout.
+  /// Client pays the agreed amount (0% surcharge); the approved platform fee
+  /// comes from the specialist share at the rate stored for this booking.
   /// Total Amount = Worker Amount + SKAVIA Fee.
   Map<String, double> calculateFeeSplit(double totalAmount) {
     final skaviaFee = totalAmount * _platformFeePercentage;
@@ -120,6 +121,14 @@ class PaymentController extends ChangeNotifier {
       final totalAmount = result.totalAmount ?? 0.0;
       final skaviaFee =
           result.skaviaFee ?? (totalAmount * _platformFeePercentage);
+      final serverRate = result.commissionPercent ??
+          (totalAmount > 0 ? skaviaFee / totalAmount : null);
+      if (serverRate != null &&
+          serverRate.isFinite &&
+          serverRate >= 0 &&
+          serverRate <= 0.5) {
+        _platformFeePercentage = serverRate;
+      }
 
       _currentPayment = PaymentModel(
         paymentId: result.paymentId!,

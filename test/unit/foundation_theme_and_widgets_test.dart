@@ -234,58 +234,45 @@ void main() {
       );
     }
 
-    testWidgets(
-      'SkaviaMapTiles builds keyless CartoDB/OSM/Esri tile layers and resolves zones',
-      (tester) async {
-        await tester.pumpWidget(
-          wrapForTest(
-            mode: ThemeMode.light,
-            child: Builder(
-              builder: (ctx) {
-                final street = SkaviaMapTiles.buildTileLayer(
-                  ctx,
-                  style: SkaviaMapStyle.street,
-                );
-                final dark = SkaviaMapTiles.buildTileLayer(
-                  ctx,
-                  style: SkaviaMapStyle.dark,
-                );
-                final sat = SkaviaMapTiles.buildTileLayer(
-                  ctx,
-                  style: SkaviaMapStyle.satellite,
-                );
-                final osm = SkaviaMapTiles.buildTileLayer(
-                  ctx,
-                  style: SkaviaMapStyle.street,
-                  useOsmFallback: true,
-                );
-
-                expect(street.urlTemplate, contains('basemaps.cartocdn.com'));
-                expect(street.urlTemplate, isNot(contains('stadiamaps')));
-                expect(dark.urlTemplate, contains('basemaps.cartocdn.com/dark_all'));
-                expect(sat.urlTemplate, contains('server.arcgisonline.com'));
-                expect(sat.maxNativeZoom, 18);
-                expect(osm.urlTemplate, contains('tile.openstreetmap.org'));
-                expect(street.fallbackUrl, isNull);
-                return const SizedBox.shrink();
-              },
-            ),
-          ),
-        );
-
-        expect(
-          SkaviaMapTiles.resolveZoneCoordinates('Gulshan 2, Dhaka').latitude,
-          closeTo(23.7925, 0.001),
-        );
-        expect(
-          SkaviaMapTiles.resolveZoneCoordinates('Unknown Area'),
-          SkaviaMapTiles.dhakaCenter,
-        );
-        expect(CategoryResolver.categorySlugFromTrade('AC & HVAC Tech'), 'cat_ac_hvac');
-        expect(CategoryResolver.categorySlugFromTrade('Senior Plumber'), 'cat_plumbing');
-        expect(CategoryResolver.categorySlugFromTrade('CCTV & IT Pro'), 'cat_it_creative');
-        expect(CategoryResolver.categorySlugFromTrade('Master Carpenter'), 'cat_civil_carpentry');
-      },
-    );
+    test('SkaviaMapTiles exposes working public styles and OSM fallback', () {
+      expect(
+        SkaviaMapTiles.styleUri(SkaviaMapStyle.street),
+        'https://tiles.openfreemap.org/styles/positron',
+      );
+      expect(
+        SkaviaMapTiles.styleUri(SkaviaMapStyle.dark),
+        'https://tiles.openfreemap.org/styles/dark',
+      );
+      final fallback = SkaviaMapTiles.buildFallbackTileLayer(
+        style: SkaviaMapStyle.street,
+        revision: 0,
+      );
+      expect(fallback.urlTemplate, contains('tile.openstreetmap.org'));
+      expect(fallback.maxNativeZoom, 19);
+      expect(
+        SkaviaMapTiles.resolveZoneCoordinates('Gulshan 2, Dhaka').latitude,
+        closeTo(23.7925, 0.001),
+      );
+      expect(
+        SkaviaMapTiles.resolveZoneCoordinates('Unknown Area'),
+        SkaviaMapTiles.dhakaCenter,
+      );
+      expect(
+        CategoryResolver.categorySlugFromTrade('AC & HVAC Tech'),
+        'cat_ac_hvac',
+      );
+      expect(
+        CategoryResolver.categorySlugFromTrade('Senior Plumber'),
+        'cat_plumbing',
+      );
+      expect(
+        CategoryResolver.categorySlugFromTrade('CCTV & IT Pro'),
+        'cat_it_creative',
+      );
+      expect(
+        CategoryResolver.categorySlugFromTrade('Master Carpenter'),
+        'cat_civil_carpentry',
+      );
+    });
   });
 }

@@ -31,6 +31,8 @@ export const DEFAULT_ROLE_PERMISSION_TEMPLATES: Record<
   'Company Admin': {
     permissions: [
       'analytics.global.view',
+      'admin.view',
+      'admin.invite',
       'branch.analytics.view',
       'branch.view',
       'customer.view',
@@ -56,6 +58,8 @@ export const DEFAULT_ROLE_PERMISSION_TEMPLATES: Record<
       'payout.view',
       'payout.request',
       'report.view',
+      'hr.view',
+      'hr.manage',
     ],
     branchScoped: false,
   },
@@ -63,6 +67,7 @@ export const DEFAULT_ROLE_PERMISSION_TEMPLATES: Record<
     permissions: [
       'branch.analytics.view',
       'branch.view',
+      'branch.staff.assign',
       'customer.view',
       'worker.view',
       'worker.verify',
@@ -77,6 +82,10 @@ export const DEFAULT_ROLE_PERMISSION_TEMPLATES: Record<
       'complaint.manage',
       'dispute.view',
       'report.view',
+      'payment.view',
+      'payout.view',
+      'hr.view',
+      'hr.manage',
     ],
     branchScoped: true,
   },

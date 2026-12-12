@@ -5,16 +5,14 @@
 SKAVIA guarantees payment safety through an automated escrow vault:
 - **Upfront Escrow Deposit:** Customer deposits order funds prior to technician dispatch via SSLCommerz (bKash, Nagad, Visa, Mastercard).
 - **Funds Lock:** Funds remain locked in `escrow_accounts` with status `held`. Neither the platform nor the worker can withdraw during active execution.
-- **Atomic Settlement:** Upon customer OTP/sign-off confirmation, the authoritative settlement RPCs (`complete_payment_transaction` & `verify_job_otp_and_release_escrow`) execute:
-  - **85%** credited to `worker_earnings` (`status = 'Pending'` during escrow, promoted to `'Available'` on verified completion).
-  - **15%** retained as SKAVIA platform commission (`skavia_fee`).
-  - **Cash on Completion:** Logs an immutable `15%` commission entry in `worker_commission_ledger` (`CASH_COMMISSION_DUE`), automatically offset against future online worker earnings.
+- **Atomic Settlement:** The default split is 15% SKAVIA / 85% worker / 0% customer surcharge. A separately approved commission rule can set another rate for new bookings; the selected rate and actual amounts are stored with the booking. Online settlement creates the ledger, invoice, and escrow records from that server-side snapshot.
+- **Cash on Completion:** Logs the approved booking rate in the immutable `worker_commission_ledger` (`CASH_COMMISSION_DUE`). The due amount is offset against future verified worker earnings; no wallet balance is directly deducted.
 
 ---
 
 ## 2. Invoicing & Ledger Transparency
 
-Detailed digital invoices (`InvoiceScreen`) provide line-item transparency:
+Detailed digital invoices (`InvoiceScreen`) show the actual worker/platform percentages derived from the settled amounts:
 - Base service fee
 - Consumed materials / parts
 - Applicable VAT / AIT taxes

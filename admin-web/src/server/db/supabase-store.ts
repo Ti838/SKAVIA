@@ -184,8 +184,8 @@ export class SupabaseAdminRepository implements AdminRepository {
   }): Promise<AdminInvitationRecord> {
     return this.invitations.createAdminInvitation(input);
   }
-  listAdminInvitations(): Promise<AdminInvitationRecord[]> {
-    return this.invitations.listAdminInvitations();
+  listAdminInvitations(invitedBy?: string): Promise<AdminInvitationRecord[]> {
+    return this.invitations.listAdminInvitations(invitedBy);
   }
   getInvitationById(invitationId: string): Promise<AdminInvitationRecord | null> {
     return this.invitations.getInvitationById(invitationId);
@@ -626,6 +626,9 @@ export class SupabaseAdminRepository implements AdminRepository {
   }
   createStaffInvitation(input: Parameters<SupabaseHrStore['createStaffInvitation']>[0]) {
     return this.hr.createStaffInvitation(input);
+  }
+  replaceStaffPermissions(input: Parameters<SupabaseHrStore['replaceStaffPermissions']>[0]) {
+    return this.hr.replaceStaffPermissions(input);
   }
   decideLeaveRequest(input: Parameters<SupabaseHrStore['decideLeaveRequest']>[0]) {
     return this.hr.decideLeaveRequest(input);

@@ -7,9 +7,15 @@ import { withAdminRoute } from '@/server/http/guard';
 export async function GET(req: Request) {
   return withAdminRoute(
     req,
-    { permission: 'admin.view', requirePrimarySuperAdmin: true },
-    async ({ repo }) => {
-      const admins = await repo.listAdmins();
+    { permission: 'admin.view' },
+    async ({ session, repo }) => {
+      if (!session.isPrimarySuperAdmin && session.primaryRole !== 'Company Admin') {
+        throw new AuthorizationError('ADMIN_DIRECTORY_ACCESS_DENIED', 'Only Super Admin and Company Admin can view the internal admin directory.', 403);
+      }
+      const allAdmins = await repo.listAdmins();
+      const admins = session.isPrimarySuperAdmin
+        ? allAdmins
+        : allAdmins.filter((admin) => admin.roles.includes('Branch Manager'));
       return NextResponse.json({ admins });
     }
   );

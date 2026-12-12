@@ -96,8 +96,7 @@ const NAV_ITEM_DEFS: NavItemDef[] = [
     key: 'navHr',
     href: '/hr',
     workspace: 'hr',
-    permission: 'admin.view',
-    primarySuperAdminOnly: true,
+    permission: 'hr.view',
     icon: <Users className="h-4 w-4" />,
     section: 'Governance',
   },
@@ -154,7 +153,6 @@ const NAV_ITEM_DEFS: NavItemDef[] = [
     href: '/admins',
     workspace: 'admins',
     permission: 'admin.view',
-    primarySuperAdminOnly: true,
     icon: <Wrench className="h-4 w-4" />,
     section: 'Governance',
   },
@@ -206,17 +204,45 @@ const NAV_ITEM_DEFS: NavItemDef[] = [
 export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { session } = useAdminSession();
-  const { t } = useTranslation();
+  const { t, isBengali } = useTranslation();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
+  const portalHome = session.isPrimarySuperAdmin
+    ? '/super-admin'
+    : session.primaryRole === 'Company Admin'
+      ? '/company-admin'
+      : '/branch-manager';
+  const portalHomeTitle = session.isPrimarySuperAdmin
+    ? isBengali
+      ? 'সুপার অ্যাডমিন পোর্টাল'
+      : 'Super Admin Portal'
+    : session.primaryRole === 'Company Admin'
+      ? isBengali
+        ? 'কোম্পানি অ্যাডমিন পোর্টাল'
+        : 'Company Admin Portal'
+      : isBengali
+        ? 'ব্রাঞ্চ ম্যানেজার পোর্টাল'
+        : 'Branch Manager Portal';
+
   const visibleItems = NAV_ITEM_DEFS.filter((item) => {
-    if (item.primarySuperAdminOnly && !session.isPrimarySuperAdmin) {
-      return false;
-    }
-    if (!session.isPrimarySuperAdmin && item.workspace && !session.assignedWorkspaces.includes(item.workspace)) {
-      return false;
-    }
+    if (item.primarySuperAdminOnly && !session.isPrimarySuperAdmin) return false;
+    if (
+      !session.isPrimarySuperAdmin &&
+      item.workspace &&
+      !session.assignedWorkspaces.includes(item.workspace)
+    ) return false;
     return !item.permission || session.effectivePermissions.includes(item.permission);
+  }).map((item) => {
+    if (item.key === 'navDashboard') {
+      return { ...item, href: portalHome, title: portalHomeTitle };
+    }
+    if (item.href === '/admins' && session.primaryRole === 'Company Admin') {
+      return {
+        ...item,
+        title: isBengali ? 'ব্রাঞ্চ ম্যানেজার আমন্ত্রণ' : 'Branch Manager Invitations',
+      };
+    }
+    return item;
   });
 
   const sections: Array<NavItemDef['section']> = ['Operations', 'Platform', 'Governance'];

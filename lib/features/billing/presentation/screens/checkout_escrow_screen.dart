@@ -129,8 +129,8 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
     super.dispose();
   }
 
-  // Option A pricing: Client pays the agreed price (0% surcharge);
-  // 15% SKAVIA commission is included and deducted from specialist payout.
+  // The client pays the agreed amount (0% surcharge). The local 15% is only a
+  // preview; the server returns the approved rate for this booking before checkout.
   double get _agreedTotal => widget.amount > 0 ? widget.amount : 0.0;
   double get _platformFee =>
       _agreedTotal * _paymentController.platformFeePercentage;
@@ -246,6 +246,36 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
         return;
       }
 
+      final quotedTotal = session.totalAmount;
+      final quotedWorker = session.workerAmount;
+      final quotedPlatform = session.skaviaFee;
+      final quotedRate = session.commissionPercent ??
+          (quotedTotal != null && quotedTotal > 0 && quotedPlatform != null
+              ? quotedPlatform / quotedTotal
+              : null);
+      if (quotedTotal == null ||
+          quotedWorker == null ||
+          quotedPlatform == null ||
+          quotedRate == null ||
+          !quotedRate.isFinite ||
+          quotedRate < 0 ||
+          quotedRate > 0.5 ||
+          (quotedWorker + quotedPlatform - quotedTotal).abs() > 0.02) {
+        UiFeedbackHelper.showError(
+          context,
+          'The server did not return a valid payment breakdown. Payment was not opened.',
+        );
+        return;
+      }
+
+      final confirmed = await _confirmServerPaymentSplit(
+        totalAmount: quotedTotal,
+        workerAmount: quotedWorker,
+        platformFee: quotedPlatform,
+        platformPercent: quotedPlatform / quotedTotal * 100,
+      );
+      if (!mounted || !confirmed) return;
+
       final gatewayResult = await Navigator.of(context)
           .push<GatewayCheckoutResult>(
             MaterialPageRoute(
@@ -302,6 +332,47 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
     } finally {
       if (mounted) setState(() => _isProcessing = false);
     }
+  }
+
+  Future<bool> _confirmServerPaymentSplit({
+    required double totalAmount,
+    required double workerAmount,
+    required double platformFee,
+    required double platformPercent,
+  }) async {
+    final workerPercent = 100 - platformPercent;
+    return await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Confirm booking payment'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Specialist share (${workerPercent.toStringAsFixed(1)}%): ${Formatters.formatCurrency(workerAmount)}'),
+                const SizedBox(height: 8),
+                Text('SKAVIA platform fee (${platformPercent.toStringAsFixed(1)}%): ${Formatters.formatCurrency(platformFee)}'),
+                const SizedBox(height: 8),
+                const Text('Customer surcharge: 0%'),
+                const Divider(height: 24),
+                Text('Total payable: ${Formatters.formatCurrency(totalAmount)}'),
+                const SizedBox(height: 8),
+                const Text('This breakdown is confirmed by SKAVIA’s server for this booking.'),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('Review later'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: const Text('Continue to secure payment'),
+              ),
+            ],
+          ),
+        ) ??
+        false;
   }
 
   Future<void> _recheckPendingSettlement() async {
@@ -489,6 +560,8 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
               baseAmount: _workerAmount,
               platformFee: _platformFee,
               totalPayable: _agreedTotal,
+              serverConfirmed:
+                  _paymentController.lastSessionResult?.commissionPercent != null,
             ),
             const SizedBox(height: AppDimensions.paddingLarge),
 

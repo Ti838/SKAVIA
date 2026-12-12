@@ -209,7 +209,6 @@ class _RadarMapCanvasState extends State<RadarMapCanvas> {
   String _styleLabel(SkaviaMapStyle style) {
     return switch (style) {
       SkaviaMapStyle.street => widget.isBn ? 'স্ট্রিট ম্যাপ' : 'Street',
-      SkaviaMapStyle.satellite => widget.isBn ? 'স্যাটেলাইট' : 'Satellite',
       SkaviaMapStyle.dark => widget.isBn ? 'ডার্ক ম্যাপ' : 'Dark',
     };
   }

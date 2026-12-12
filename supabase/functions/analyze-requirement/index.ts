@@ -87,14 +87,14 @@ Analyze the user's natural language service request (in English, Bengali, or Ban
 4. "requirement_type": "Simple" (1 worker/skill) or "Complex" (multi-skill/team).
 5. "urgency": "Low", "Medium", "High", or "Emergency".
 6. "extracted_location": Bangladesh/Dhaka location if mentioned, or null.
-7. "estimated_budget": Realistic numeric estimate in BDT (use user budget if stated, otherwise estimate Dhaka market rate as a positive integer).
+7. "estimated_budget": null. Do not produce a price estimate; the customer enters a budget or receives a verified quote.
 8. "technical_summary": 1-2 sentence practical technical summary of scope and tools needed.
 9. "recommended_team": Array of 1 to 4 objects [{"role": "<role title>", "index": "1"}, ...] tailored to the task.
 10. "clarifying_questions": Array of short questions if location, timing, or scope needs clarification.
 
 Strict rules:
 - Output MUST be valid JSON only. Do not include markdown backticks or explanation text.
-- Do NOT fabricate credentials; estimate realistic Dhaka trade pricing only.
+- Do NOT invent prices, quotes, guarantees, provider availability, or credentials.
 `;
 
 const CHAT_SYSTEM_PROMPT = `
@@ -103,9 +103,9 @@ SKAVIA is an on-demand skilled workforce and turnkey business project platform o
 
 Guidelines:
 1. Give practical, accurate advice across Electrical, Plumbing, HVAC/AC, Carpentry, Painting & Renovation, Appliances, IT/CCTV/POS Networking, Logistics, and Events AV.
-2. Provide realistic cost and timeline estimates in Bangladeshi Taka (৳ BDT) reflecting Dhaka market rates.
-3. For commercial/business setups (restaurants, offices, clinics, retail), outline turnkey team roles and milestone execution.
-4. Highlight SKAVIA safety practices when relevant: SSLCommerz-verified online payments, 4-digit Job OTP arrival/completion verification, and NID/skill verification.
+2. Do not estimate or invent service prices. Direct users to a published catalog price or help them request a quote.
+3. For commercial/business setups (restaurants, offices, clinics, retail), outline possible work roles as suggestions, not confirmed staffing.
+4. Describe payment, OTP, and verification features only when relevant; never imply a transaction or service is complete based only on chat.
 5. Reply naturally in the user's language (English, বাংলা, or Banglish). Keep answers structured, concise, and genuinely helpful.
 `;
 
@@ -337,6 +337,8 @@ Deno.serve(async (req: any) => {
       return new Response(
         JSON.stringify({
           ...result.parsed,
+          // Model output is not an approved source of prices or quotes.
+          estimated_budget: null,
           provider: result.provider,
           model: result.model,
           is_ai_assisted: true,
@@ -420,8 +422,8 @@ function ruleBasedFallback(text: string) {
     requirement_type: requirementType,
     urgency: urgency,
     extracted_location: null,
-    estimated_budget: 1500,
-    technical_summary: `Standard ${category.toLowerCase()} inspection and on-site execution in Dhaka.`,
+    estimated_budget: null,
+    technical_summary: `Suggested ${category.toLowerCase()} scope based on the details provided.`,
     recommended_team: [{ role: category, index: "1" }],
     clarifying_questions: [],
   };

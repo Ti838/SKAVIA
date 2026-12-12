@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { ShieldPlus } from 'lucide-react';
 import {
   ADMIN_WORKSPACE_KEYS,
-  INVITABLE_ADMIN_ROLES,
+  INVITABLE_ROLE_WORKSPACE_CEILINGS,
   type InvitableAdminRole,
   type AdminWorkspaceKey,
 } from '@/lib/contracts';
@@ -14,18 +14,28 @@ import type { AdminInvitationDto, BranchSummary } from '@/lib/types';
 
 export function AdminInvitePanel({
   branches,
+  invitableRoles,
+  allowedWorkspaces,
+  forceApproval,
   onCreated,
   onError,
 }: {
   branches: BranchSummary[];
+  invitableRoles: readonly InvitableAdminRole[];
+  allowedWorkspaces: readonly AdminWorkspaceKey[];
+  forceApproval: boolean;
   onCreated: (outcome: { message: string; manualUrl?: string }) => Promise<void> | void;
   onError: (message: string) => void;
 }) {
   const [invFullName, setInvFullName] = useState('');
   const [invEmail, setInvEmail] = useState('');
-  const [invRole, setInvRole] = useState<InvitableAdminRole>('Branch Manager');
+  const [invRole, setInvRole] = useState<InvitableAdminRole>(invitableRoles[0] ?? 'Branch Manager');
   const [invBranchIds, setInvBranchIds] = useState<string[]>([]);
-  const [invWorkspaceKeys, setInvWorkspaceKeys] = useState<AdminWorkspaceKey[]>(['dashboard']);
+  const [invWorkspaceKeys, setInvWorkspaceKeys] = useState<AdminWorkspaceKey[]>(
+    invitableRoles[0] === 'Branch Manager'
+      ? ['dashboard', 'branches', 'hr', 'finance', 'payments', 'support', 'verifications', 'services', 'projects', 'reports']
+      : ['dashboard', 'companies', 'branches', 'admins', 'hr', 'finance', 'payments', 'support', 'verifications', 'services', 'projects', 'reports']
+  );
   const [invDefaultWorkspace, setInvDefaultWorkspace] = useState<AdminWorkspaceKey>('dashboard');
   const [invHours, setInvHours] = useState(24);
   const [invRequireApproval, setInvRequireApproval] = useState(true);
@@ -113,11 +123,21 @@ export function AdminInvitePanel({
         />
         <select
           value={invRole}
-          onChange={(e) => setInvRole(e.target.value as InvitableAdminRole)}
+          onChange={(e) => {
+            const role = e.target.value as InvitableAdminRole;
+            const workspaces: AdminWorkspaceKey[] =
+              role === 'Branch Manager'
+                ? ['dashboard', 'branches', 'hr', 'finance', 'payments', 'support', 'verifications', 'services', 'projects', 'reports']
+                : ['dashboard', 'companies', 'branches', 'admins', 'hr', 'finance', 'payments', 'support', 'verifications', 'services', 'projects', 'reports'];
+            setInvRole(role);
+            setInvBranchIds([]);
+            setInvWorkspaceKeys(workspaces);
+            setInvDefaultWorkspace('dashboard');
+          }}
           className="rounded-lg border px-3 py-2 text-sm"
           style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-subtle)' }}
         >
-          {INVITABLE_ADMIN_ROLES.map((r) => (
+          {invitableRoles.map((r) => (
             <option key={r} value={r}>
               {r}
             </option>
@@ -128,7 +148,7 @@ export function AdminInvitePanel({
       {invRole === 'Branch Manager' && (
         <div>
           <p className="text-xs font-semibold mb-1.5">
-            Assign Branch Scope (Required for Branch Managers):
+            Assign exactly one branch:
           </p>
           <div className="flex flex-wrap gap-2">
             {branches.map((b) => {
@@ -149,7 +169,7 @@ export function AdminInvitePanel({
                     onChange={(e) =>
                       setInvBranchIds((prev) =>
                         e.target.checked
-                          ? [...prev, b.branch_id]
+                          ? [b.branch_id]
                           : prev.filter((id) => id !== b.branch_id)
                       )
                     }
@@ -165,7 +185,11 @@ export function AdminInvitePanel({
       <div>
         <p className="text-xs font-semibold mb-1.5">Assign Management Workspaces:</p>
         <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-          {ADMIN_WORKSPACE_KEYS.map((workspace) => {
+          {ADMIN_WORKSPACE_KEYS.filter(
+            (workspace) =>
+              allowedWorkspaces.includes(workspace) &&
+              INVITABLE_ROLE_WORKSPACE_CEILINGS[invRole].includes(workspace)
+          ).map((workspace) => {
             const checked = invWorkspaceKeys.includes(workspace);
             return (
               <label key={workspace} className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs cursor-pointer" style={{ borderColor: 'var(--border-subtle)' }}>
@@ -238,14 +262,19 @@ export function AdminInvitePanel({
           <input
             type="checkbox"
             checked={invRequireApproval}
+            disabled={forceApproval}
             onChange={(e) => setInvRequireApproval(e.target.checked)}
           />
-          <span>Require final Super Admin approval before invited admin can sign in</span>
+          <span>
+            {forceApproval
+              ? 'Final Super Admin approval is required for Branch Manager invitations'
+              : 'Require final Super Admin approval before invited admin can sign in'}
+          </span>
         </label>
 
         <button
           type="submit"
-          disabled={submitting}
+          disabled={submitting || (invRole === 'Branch Manager' && invBranchIds.length !== 1)}
           className="rounded-lg px-4 py-2 text-xs font-semibold text-white"
           style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
         >

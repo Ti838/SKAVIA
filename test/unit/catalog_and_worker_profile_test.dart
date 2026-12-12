@@ -8,8 +8,10 @@ import 'package:skavia/core/services/app_language_service.dart';
 import 'package:skavia/core/services/app_theme_service.dart';
 import 'package:skavia/core/services/sound_haptic_preferences.dart';
 import 'package:skavia/core/storage/local_cache_service.dart';
+import 'package:skavia/features/customer/data/datasources/catalog_remote_datasource.dart';
 import 'package:skavia/features/customer/data/models/branch_model.dart';
 import 'package:skavia/features/customer/data/models/category_model.dart';
+import 'package:skavia/features/customer/data/models/service_model.dart';
 import 'package:skavia/features/customer/data/models/specialist_search_result.dart';
 import 'package:skavia/features/customer/presentation/controllers/catalog_controller.dart';
 import 'package:skavia/features/customer/presentation/screens/category_catalog_screen.dart';
@@ -20,6 +22,40 @@ import 'package:skavia/features/worker/presentation/screens/worker_edit_profile_
 import 'package:skavia/features/worker/presentation/screens/worker_profile_detail_screen.dart';
 import 'package:skavia/features/worker/presentation/widgets/worker_skills_selector.dart';
 import 'package:skavia/l10n/generated/app_localizations.dart';
+
+class _TestCatalogRemoteDataSource extends CatalogRemoteDataSource {
+  @override
+  Future<List<BranchModel>> getBranches() async => BranchModel.defaultBranches;
+
+  @override
+  Future<List<CategoryModel>> getCategories({String? branchId}) async {
+    if (branchId == null || branchId.isEmpty || branchId == 'all') {
+      return CategoryModel.defaultCategories;
+    }
+    return CategoryModel.defaultCategories
+        .where((category) => category.branchId == branchId)
+        .toList();
+  }
+
+  @override
+  Future<List<ServiceModel>> getServices({
+    String? categoryId,
+    List<String>? allowedCategoryIds,
+  }) async => const [];
+
+  @override
+  Future<List<SpecialistSearchResult>> searchSpecialists({
+    String query = '',
+    String? branchId,
+    String? categoryId,
+    String? workingArea,
+    bool availableOnly = false,
+    bool verifiedOnly = false,
+    double minRating = 0.0,
+    double? maxRate,
+    int limit = 25,
+  }) async => const [];
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -93,7 +129,9 @@ void main() {
     test(
       'CatalogController toggles viewMode, branch, and multi-filters cleanly',
       () async {
-        final controller = CatalogController();
+        final controller = CatalogController(
+          dataSource: _TestCatalogRemoteDataSource(),
+        );
         await controller.initCatalog();
 
         expect(controller.branches.length, 8);

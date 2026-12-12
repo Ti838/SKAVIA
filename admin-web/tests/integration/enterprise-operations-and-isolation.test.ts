@@ -257,6 +257,8 @@ describe('Enterprise Operations, Portal Isolation, Email & Receipts', () => {
       email: 'tariq@example.com',
       departmentId: dept.department_id,
       designation: 'Support Specialist',
+      employeeCategory: 'Customer Support',
+      permissionKeys: ['staff.self'],
       staffRole: 'Support Agent',
       employmentType: 'FullTime',
       expiresInHours: 48,

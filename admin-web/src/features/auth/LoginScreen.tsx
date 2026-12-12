@@ -34,9 +34,18 @@ import {
 import { AdminApiError, apiFetch } from '@/lib/api-client';
 import type { AdminSessionContext } from '@/lib/types';
 
-type SurfaceView = 'superadmin' | 'admin';
+export type SurfaceView = 'superadmin' | 'admin';
+
+export interface LoginScreenProps {
+  forcedSurface?: SurfaceView;
+  portalTitle?: string;
+  portalSubtitle?: string;
+}
 
 function workspaceRoute(session: AdminSessionContext): string {
+  if (session.isPrimarySuperAdmin) return '/super-admin';
+  if (session.primaryRole === 'Company Admin') return '/company-admin';
+  if (session.primaryRole === 'Branch Manager') return '/branch-manager';
   const routes: Record<string, string> = {
     dashboard: '/dashboard', companies: '/customers', branches: '/branches',
     admins: '/admins', hr: '/hr', finance: '/finance', payments: '/finance',
@@ -47,13 +56,17 @@ function workspaceRoute(session: AdminSessionContext): string {
   return routes[session.defaultWorkspace ?? 'dashboard'] ?? '/dashboard';
 }
 
-function LoginPortalContent() {
+function LoginPortalContent({
+  forcedSurface,
+  portalTitle,
+  portalSubtitle,
+}: LoginScreenProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { isBengali } = useTranslation();
   const firebaseConfigured = isFirebaseWebConfigured();
 
-  const [surfaceView, setSurfaceView] = useState<SurfaceView>('admin');
+  const [surfaceView, setSurfaceView] = useState<SurfaceView>(forcedSurface ?? 'admin');
 
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -121,6 +134,10 @@ function LoginPortalContent() {
   };
 
   useEffect(() => {
+    if (forcedSurface) {
+      setSurfaceView(forcedSurface);
+      return;
+    }
     const host = window.location.hostname.toLowerCase();
     const qPortal = searchParams.get('portal')?.toLowerCase();
     const explicitAdminHost = (process.env.NEXT_PUBLIC_ADMIN_HOST || '').trim().toLowerCase();
@@ -134,7 +151,7 @@ function LoginPortalContent() {
       // Default to 'superadmin' so the primary owner is never locked out
       setSurfaceView('superadmin');
     }
-  }, [searchParams]);
+  }, [forcedSurface, searchParams]);
 
   async function exchangeTokenAndEnter(idToken: string) {
     try {
@@ -468,13 +485,15 @@ function LoginPortalContent() {
               </div>
 
               <h1 className="font-heading text-2xl font-extrabold tracking-tight" style={{ color: 'var(--text-primary)' }}>
-                {isBengali ? 'স্ক্যাভিয়া এক্সিকিউটিভ পোর্টাল' : 'SKAVIA Executive Portal'}
+                {portalTitle ??
+                  (isBengali ? 'স্ক্যাভিয়া এক্সিকিউটিভ পোর্টাল' : 'SKAVIA Executive Portal')}
               </h1>
 
               <p className="text-xs max-w-sm mx-auto leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                {isBengali
-                  ? 'সুপার এডমিন গভর্ন্যান্স, শাখা ব্যবস্থাপনা, কেওয়াইসি ভেরিফিকেশন ও রিলিজ ম্যানেজমেন্ট'
-                  : 'Platform Governance, Operations, KYC Verification & Release Dispatch'}
+                {portalSubtitle ??
+                  (isBengali
+                    ? 'সুপার এডমিন গভর্ন্যান্স, শাখা ব্যবস্থাপনা, কেওয়াইসি ভেরিফিকেশন ও রিলিজ ম্যানেজমেন্ট'
+                    : 'Platform Governance, Operations, KYC Verification & Release Dispatch')}
               </p>
             </div>
           </div>
@@ -723,13 +742,24 @@ function LoginPortalContent() {
           >
             <p className="font-semibold flex items-center gap-1.5" style={{ color: 'var(--text-primary)' }}>
               <UserCheck className="h-3.5 w-3.5 text-blue-500" />
-              <span>{isBengali ? 'অন্যান্য প্ল্যাটফর্ম ভূমিকা?' : 'Other Platform Roles?'}</span>
+              <span>{isBengali ? 'অ্যাডমিন পোর্টাল' : 'Admin Portal Sign-In'}</span>
             </p>
             <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
               {isBengali
-                ? 'দক্ষ কর্মী (Worker) ও ব্যক্তিগত গ্রাহকগণ অফিসিয়াল মোবাইল অ্যাপের মাধ্যমে যুক্ত থাকুন। এখানে শুধুমাত্র প্রশাসনিক কর্মকর্তারা প্রবেশ করতে পারেন।'
-                : 'Technicians and customers interact via the official Android Mobile App. This gateway is strictly reserved for authorized management staff.'}
+                ? 'প্রতিটি প্রশাসনিক ভূমিকার আলাদা প্রবেশপথ আছে। সার্ভার আপনার আসল ভূমিকা ও অনুমতি যাচাই করে।'
+                : 'Each administrative role has a dedicated entry point. The server verifies your actual role and permissions.'}
             </p>
+            <div className="flex flex-wrap gap-3 pt-1 text-[11px] font-semibold">
+              <Link className="text-blue-700 dark:text-sky-400 hover:underline" href="/super-admin-login">
+                Super Admin
+              </Link>
+              <Link className="text-blue-700 dark:text-sky-400 hover:underline" href="/company-admin-login">
+                Company Admin
+              </Link>
+              <Link className="text-blue-700 dark:text-sky-400 hover:underline" href="/branch-manager-login">
+                Branch Manager
+              </Link>
+            </div>
           </div>
         </div>
       </main>
@@ -742,7 +772,7 @@ function LoginPortalContent() {
   );
 }
 
-export function LoginScreen() {
+export function LoginScreen(props: LoginScreenProps = {}) {
   return (
     <Suspense
       fallback={
@@ -751,7 +781,7 @@ export function LoginScreen() {
         </div>
       }
     >
-      <LoginPortalContent />
+      <LoginPortalContent {...props} />
     </Suspense>
   );
 }

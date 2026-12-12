@@ -22,7 +22,7 @@ export async function POST(req: Request) {
     const { data: staff } = await db
       .from('staff_profiles')
       .select(
-        'staff_id, user_id, employee_code, designation, staff_role, employment_status, users!staff_profiles_user_id_fkey(full_name, status, account_status)'
+        'staff_id, user_id, employee_code, designation, staff_role, employee_category, employment_status, users!staff_profiles_user_id_fkey(full_name, status, account_status)'
       )
       .eq('user_id', verified.uid)
       .maybeSingle();
@@ -62,6 +62,7 @@ export async function POST(req: Request) {
       authenticated: true,
       employeeCode: staff.employee_code,
       staffRole: staff.staff_role,
+      employeeCategory: staff.employee_category,
       designation: staff.designation,
       fullName: u.full_name || 'SKAVIA Staff',
     });

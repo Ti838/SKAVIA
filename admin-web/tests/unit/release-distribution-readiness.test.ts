@@ -28,17 +28,21 @@ describe('SKAVIA Phase 9 - Production Release Readiness & Hygiene', () => {
     expect(serverEnvTemplate).toContain('SSLCOMMERZ_STORE_PASSWD');
   });
 
-  it('maintains contiguous numeric SQL migration parts in supabase/migrations', () => {
+  it('keeps a contiguous core migration chain and unique timestamped additive migrations', () => {
     const migrationsDir = path.join(REPO_ROOT, 'supabase', 'migrations');
     const files = fs
       .readdirSync(migrationsDir)
       .filter((name) => name.endsWith('.sql'))
       .sort();
 
-    expect(files.length).toBeGreaterThanOrEqual(18);
-    for (let i = 1; i <= files.length; i += 1) {
-      const expectedSeq = `${String(i).padStart(6, '0')}_`;
-      expect(files[i - 1]).toMatch(new RegExp(`^2026120[45]${expectedSeq}`));
+    expect(files.length).toBeGreaterThanOrEqual(25);
+    for (let i = 1; i <= 25; i += 1) {
+      const expectedSeq = String(i).padStart(6, '0') + '_';
+      expect(files[i - 1]).toMatch(new RegExp('^2026120[45]' + expectedSeq));
     }
+    expect(new Set(files).size).toBe(files.length);
+    expect(files.slice(25).every((name) => /^\d{14}_[a-z0-9_]+\.sql$/.test(name))).toBe(true);
+    expect(files).toContain('20261212000001_admin_invitation_hierarchy.sql');
+    expect(files).toContain('20261212000002_staff_categories_and_permissions.sql');
   });
 });

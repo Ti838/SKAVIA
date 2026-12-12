@@ -15,6 +15,13 @@ function getServiceDb() {
 export async function GET() {
   try {
     const staff = await resolveVerifiedStaffSession();
+    if (!staff.permissionKeys.includes('staff.self')) {
+      throw new AuthorizationError(
+        'STAFF_SELF_PERMISSION_REQUIRED',
+        'Staff self-service permission is not assigned to this account.',
+        403
+      );
+    }
     const db = getServiceDb();
 
     const [attRes, leaveRes, schedRes, taskRes, annRes] = await Promise.all([
@@ -94,6 +101,13 @@ const StaffActionSchema = z.discriminatedUnion('action', [
 export async function POST(req: Request) {
   try {
     const staff = await resolveVerifiedStaffSession();
+    if (!staff.permissionKeys.includes('staff.self')) {
+      throw new AuthorizationError(
+        'STAFF_SELF_PERMISSION_REQUIRED',
+        'Staff self-service permission is not assigned to this account.',
+        403
+      );
+    }
     const input = StaffActionSchema.parse(await req.json());
     const db = getServiceDb();
     const today = new Date().toISOString().slice(0, 10);

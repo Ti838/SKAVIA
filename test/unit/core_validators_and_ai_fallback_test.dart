@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skavia/core/services/skavia_ai_fallback_engine.dart';
 import 'package:skavia/core/utils/formatters.dart';
 import 'package:skavia/core/utils/validators.dart';
 import 'package:skavia/features/team_project/data/models/project_model.dart';
@@ -32,6 +33,28 @@ void main() {
       expect(Validators.email('rahman@skavia.com'), isNull);
       expect(Validators.email('invalid-email'), isNotNull);
       expect(Validators.email(''), isNotNull);
+    });
+  });
+
+  group('SKAVIA AI fallback price integrity', () {
+    test('offline diagnosis classifies work without inventing a budget', () {
+      final result = SkaviaAiFallbackEngine.diagnoseRequirement(
+        'AC cooling problem, please inspect it in Dhaka',
+      );
+
+      expect(result['category_id'], 'cat_ac_hvac');
+      expect(result['budget_estimate'], isNull);
+      expect(result['is_ai_assisted'], isFalse);
+    });
+
+    test('offline chat does not claim official rates or confirmed booking', () {
+      final reply = SkaviaAiFallbackEngine.generateChatResponse(
+        'AC service price koto?',
+      );
+
+      expect(reply.toLowerCase(), contains('temporarily unavailable'));
+      expect(reply, isNot(contains('৳')));
+      expect(reply.toLowerCase(), contains('request a quote'));
     });
   });
 

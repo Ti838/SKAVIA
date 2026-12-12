@@ -2,6 +2,9 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 const ADMIN_ROUTES_PREFIXES = [
   '/login',
+  '/super-admin-login',
+  '/company-admin-login',
+  '/branch-manager-login',
   '/dashboard',
   '/admins',
   '/bookings',
@@ -110,7 +113,7 @@ export function middleware(req: NextRequest) {
   if (isSuperAdminHost) {
     if (pathname === '/') {
       const hasCookie = Boolean(req.cookies.get('skavia_admin_session')?.value);
-      const target = hasCookie ? '/dashboard' : '/login';
+      const target = hasCookie ? '/dashboard' : '/super-admin-login';
       return NextResponse.redirect(new URL(target, req.url));
     }
     const res = NextResponse.next();
@@ -122,17 +125,14 @@ export function middleware(req: NextRequest) {
   if (isAdminHost) {
     if (pathname === '/') {
       const hasCookie = Boolean(req.cookies.get('skavia_admin_session')?.value);
-      const target = hasCookie ? '/dashboard' : '/login';
+      const target = hasCookie ? '/dashboard' : '/company-admin-login';
       return NextResponse.redirect(new URL(target, req.url));
     }
     if (
-      pathname.startsWith('/admins') ||
       pathname.startsWith('/security') ||
       pathname.startsWith('/releases') ||
       pathname.startsWith('/super-admin') ||
       pathname.startsWith('/system-admin') ||
-      pathname.startsWith('/api/admin/admins') ||
-      pathname.startsWith('/api/admin/invitations') ||
       pathname.startsWith('/api/admin/security') ||
       pathname.startsWith('/api/admin/releases')
     ) {

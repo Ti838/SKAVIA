@@ -60,20 +60,4 @@ class AppConfig {
   // Platform Business Model Configuration (SRS Section 3.1.O: Transparent SKAVIA Fee)
   static const double skaviaPlatformFeePercent =
       0.15; // 15% platform management fee
-
-  // SKAVIA AI Engine Configuration (Groq & OpenRouter)
-  // Injected strictly via compile-time --dart-define or managed securely via Supabase Edge Functions.
-  // Never hardcode active production secret tokens into client application binaries.
-  static const String groqApiKey = String.fromEnvironment(
-    'GROQ_API_KEY',
-    defaultValue: '',
-  );
-  static const String openRouterApiKey = String.fromEnvironment(
-    'OPENROUTER_API_KEY',
-    defaultValue: '',
-  );
-  static const String huggingFaceToken = String.fromEnvironment(
-    'HUGGINGFACE_TOKEN',
-    defaultValue: '',
-  );
 }

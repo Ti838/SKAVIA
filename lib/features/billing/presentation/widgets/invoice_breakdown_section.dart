@@ -12,6 +12,7 @@ class InvoiceBreakdownSection extends StatelessWidget {
   final double platformFee;
   final double totalAmount;
   final String paymentMethod;
+  final bool isEstimate;
 
   const InvoiceBreakdownSection({
     super.key,
@@ -21,6 +22,7 @@ class InvoiceBreakdownSection extends StatelessWidget {
     required this.platformFee,
     required this.totalAmount,
     required this.paymentMethod,
+    this.isEstimate = false,
   });
 
   Widget _buildItem(
@@ -73,6 +75,10 @@ class InvoiceBreakdownSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.skavia;
     final colorScheme = context.colorScheme;
+    final platformPercent = totalAmount > 0
+        ? (platformFee / totalAmount * 100)
+        : 0.0;
+    final specialistPercent = 100 - platformPercent;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -91,14 +97,16 @@ class InvoiceBreakdownSection extends StatelessWidget {
         _buildItem(
           context,
           serviceTitle,
-          'Specialist net payout (85%) by $specialistName',
+          '${isEstimate ? 'Estimated ' : ''}Specialist net payout (${specialistPercent.toStringAsFixed(1)}%) by $specialistName',
           Formatters.formatCurrency(baseAmount),
         ),
         Divider(height: 20, color: tokens.border),
         _buildItem(
           context,
-          'SKAVIA Platform & Trust Escrow (15%)',
-          '0% client surcharge • Insurance, mediation & Job OTP escrow',
+          '${isEstimate ? 'Estimated ' : ''}SKAVIA Platform & Trust Escrow (${platformPercent.toStringAsFixed(1)}%)',
+          isEstimate
+              ? 'Preliminary at the default rate; the booking uses its approved commission rule.'
+              : '0% client surcharge • Escrow and job OTP verification',
           Formatters.formatCurrency(platformFee),
         ),
         Divider(height: 24, color: tokens.border),
