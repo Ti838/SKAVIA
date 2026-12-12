@@ -2,11 +2,14 @@
 
 ## Production checks
 
-- The deployed application is still the previously released commit
-  `cf9b61c8d3e0b29cc815661c9858bfcfd9ee89df`; the current local code changes
-  have not yet been committed or deployed.
+- The production application is deployed from commit
+  `e829d62be521512a083b8abc9eb84f1c0fa62cfc`; Vercel reported the deployment
+  complete.
 - Production `/api/health` returned `status: ok` and
   `checks.database: ok`.
+- The commit-specific Vercel deployment URL redirects unauthenticated requests
+  to Vercel SSO. The protection behavior was verified, but the Vercel project
+  settings were not directly inspected.
 - Supabase migrations `20261212000006`,
   `20261212000007_admin_failed_invites_unique_scope.sql`, and
   `20261212000008_worker_profile_public_read_hardening.sql` are recorded.
@@ -43,15 +46,11 @@ Production health was checked separately.
 
 ## Pending validation and owner input
 
-1. Commit and push the verified local changes, then confirm the Vercel
-   production deployment and health endpoint.
-2. Recheck deployment protection after revoking the Vercel automation-bypass
-   secret. The Vercel CLI is not installed in this environment.
-3. Perform an end-to-end invitation email/activation test only after an
+1. Perform an end-to-end invitation email/activation test only after an
    approved recipient is provided; no production test email has been sent.
-4. Continue the route-by-route admin authorization review and live
+2. Continue the route-by-route admin authorization review and live
    finance/escrow/support workflow checks. Existing automated tests do not
    replace those production workflow checks.
-5. Measure live page/API performance before claiming production performance
+3. Measure live page/API performance before claiming production performance
    improvements; the database advisor result is not a user-facing performance
    benchmark.
