@@ -79,7 +79,7 @@ test.describe('SKAVIA 4-Surface Architecture E2E Security & UI', () => {
     expect(overflow).toBe(false);
   });
 
-  test('/login exposes the role-specific admin entry points without public signup', async ({
+  test('role-specific portal login routes stay separate without a portal chooser or public signup', async ({
     page,
   }) => {
     await page.goto('/login');
@@ -88,22 +88,12 @@ test.describe('SKAVIA 4-Surface Architecture E2E Security & UI', () => {
     await expect(page.getByRole('textbox', { name: 'Password' })).toBeVisible();
     await expect(page.getByRole('button', { name: /Passkey \/ Biometric/i })).toBeVisible();
     await expect(page.getByRole('button', { name: /Google Workspace/i })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Super Admin' })).toHaveAttribute(
-      'href',
-      '/super-admin-login'
-    );
-    await expect(page.getByRole('link', { name: 'Company Admin' })).toHaveAttribute(
-      'href',
-      '/company-admin-login'
-    );
-    await expect(page.getByRole('link', { name: 'Branch Manager' })).toHaveAttribute(
-      'href',
-      '/branch-manager-login'
-    );
-    await expect(page.getByRole('link', { name: 'Staff & HR' })).toHaveAttribute(
-      'href',
-      '/staff-login'
-    );
+    await expect(page.getByText('Choose a SKAVIA Portal')).toHaveCount(0);
+    await expect(
+      page.locator(
+        'a[href="/super-admin-login"], a[href="/company-admin-login"], a[href="/branch-manager-login"], a[href="/staff-login"]'
+      )
+    ).toHaveCount(0);
     await expect(page.getByRole('radio', { name: 'System' })).toBeVisible();
     await page.getByRole('button', { name: 'Switch language to Bengali' }).click();
     await expect(page.getByRole('heading', { name: 'স্ক্যাভিয়া এক্সিকিউটিভ পোর্টাল' })).toBeVisible();
@@ -129,10 +119,7 @@ test.describe('SKAVIA 4-Surface Architecture E2E Security & UI', () => {
     await expect(page.getByRole('heading', { name: 'SKAVIA Staff & HR Portal' })).toBeVisible();
     await expect(page.getByLabel('Staff email')).toBeVisible();
     await expect(page.getByRole('textbox', { name: 'Password' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Admin portals' })).toHaveAttribute(
-      'href',
-      '/login'
-    );
+    await expect(page.getByRole('link', { name: 'Admin portals' })).toHaveCount(0);
     await expect(page.getByRole('radio', { name: 'System' })).toBeVisible();
     await page.getByRole('button', { name: 'Show password' }).click();
     await expect(page.getByRole('textbox', { name: 'Password' })).toHaveAttribute('type', 'text');

@@ -16,7 +16,6 @@ import {
   Lock,
   ShieldAlert,
   ShieldCheck,
-  UserCheck,
 } from 'lucide-react';
 import { SkaviaBrandMark } from '@/components/brand/SkaviaBrandMark';
 import { VercelThemeToggle, type ThemeMode } from '@/components/theme/VercelThemeToggle';
@@ -731,38 +730,6 @@ function LoginPortalContent({
             <span>{isBengali ? 'পাসকি (FIDO2) সমর্থিত' : 'FIDO2 Passkey Enforced'}</span>
           </div>
 
-          {/* Role Redirection Notice */}
-          <div
-            className="rounded-2xl border p-4 text-xs space-y-1.5"
-            style={{
-              borderColor: 'var(--border-subtle)',
-              backgroundColor: 'var(--bg-canvas)',
-            }}
-          >
-            <p className="font-semibold flex items-center gap-1.5" style={{ color: 'var(--text-primary)' }}>
-              <UserCheck className="h-3.5 w-3.5 text-blue-500" />
-              <span>{isBengali ? 'স্ক্যাভিয়া পোর্টাল প্রবেশ' : 'Choose a SKAVIA Portal'}</span>
-            </p>
-            <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-              {isBengali
-                ? 'আপনার কাজের জন্য সঠিক পোর্টাল বেছে নিন। সার্ভার আপনার পরিচয় ও অনুমতি যাচাই করবে।'
-                : 'Choose the portal for your role. The server verifies your identity and permissions.'}
-            </p>
-            <div className="flex flex-wrap gap-3 pt-1 text-[11px] font-semibold">
-              <Link className="text-blue-700 dark:text-sky-400 hover:underline" href="/super-admin-login">
-                {isBengali ? 'সুপার অ্যাডমিন' : 'Super Admin'}
-              </Link>
-              <Link className="text-blue-700 dark:text-sky-400 hover:underline" href="/company-admin-login">
-                {isBengali ? 'কোম্পানি অ্যাডমিন' : 'Company Admin'}
-              </Link>
-              <Link className="text-blue-700 dark:text-sky-400 hover:underline" href="/branch-manager-login">
-                {isBengali ? 'ব্রাঞ্চ ম্যানেজার' : 'Branch Manager'}
-              </Link>
-              <Link className="text-blue-700 dark:text-sky-400 hover:underline" href="/staff-login">
-                {isBengali ? 'স্টাফ ও এইচআর' : 'Staff & HR'}
-              </Link>
-            </div>
-          </div>
         </div>
       </main>
 

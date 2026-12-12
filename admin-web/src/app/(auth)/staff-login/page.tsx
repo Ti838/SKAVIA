@@ -263,14 +263,11 @@ function StaffLoginContent() {
             </>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-4 text-xs text-[var(--text-muted)]">
+          <div className="flex items-center gap-3 border-t border-[var(--border-subtle)] pt-4 text-xs text-[var(--text-muted)]">
             <span className="inline-flex items-center gap-1.5">
               <ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
               {isBengali ? 'যাচাইকৃত কর্মী সেশন' : 'Verified staff session'}
             </span>
-            <Link href="/login" className="font-semibold text-blue-700 hover:underline dark:text-sky-400">
-              {isBengali ? 'অ্যাডমিন পোর্টাল' : 'Admin portals'}
-            </Link>
           </div>
         </section>
       </main>

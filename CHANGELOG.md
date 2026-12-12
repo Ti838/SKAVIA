@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Moved anonymous mobile worker discovery to the active-profile view and revoked anonymous reads from the `worker_profiles` base table with migration `20261212000008_worker_profile_public_read_hardening.sql`.
 - Corrected stale portal-routing, email-service, and API-reference documentation; refreshed desktop/mobile portal E2E assertions and added Staff login coverage.
 - Unified language and theme controls across the four portal entry experiences; improved Staff/HR login and workspace accessibility, responsive layouts, and Bengali localization, including Staff TOTP MFA handling.
+- Removed the in-login portal chooser so each role enters through its own dedicated login route.
 - Bundled the Bengali font locally to avoid the external-font CSP violation; expanded portal E2E coverage for desktop and mobile.
 
 ### Admin Web authorization hardening
