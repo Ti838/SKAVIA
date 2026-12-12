@@ -55,11 +55,22 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
 
       final client = tryGetSupabaseClient();
       if (user != null && client != null) {
-        final userRow = await client
-            .from('users')
-            .select('phone')
-            .eq('user_id', user.uid)
-            .maybeSingle();
+        Map<String, dynamic>? userRow;
+        try {
+          final privateProfile = await client.rpc('get_my_private_profile');
+          if (privateProfile is Map &&
+              privateProfile['user_id']?.toString() == user.uid) {
+            userRow = Map<String, dynamic>.from(privateProfile);
+          }
+        } catch (_) {
+          try {
+            userRow = await client
+                .from('users')
+                .select('phone')
+                .eq('user_id', user.uid)
+                .maybeSingle();
+          } catch (_) {}
+        }
         _defaultPhone = userRow?['phone']?.toString() ?? user.phoneNumber;
 
         final ds = WorkerRemoteDataSource(client: client);
@@ -83,7 +94,8 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
             commissionDue =
                 (summary['commission_due_balance'] as num?)?.toDouble() ?? 0.0;
             refundRecoveryDue =
-                (summary['refund_recovery_due_balance'] as num?)?.toDouble() ?? 0.0;
+                (summary['refund_recovery_due_balance'] as num?)?.toDouble() ??
+                0.0;
           }
         } catch (_) {
           // Graceful fallback query when DB is pre-migration
@@ -132,7 +144,9 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
 
           final payoutRes = await client
               .from('payout_requests')
-              .select('payout_id, amount, channel, destination_account, status, created_at')
+              .select(
+                'payout_id, amount, channel, destination_account, status, created_at',
+              )
               .eq('worker_profile_id', workerProfileId)
               .order('created_at', ascending: false)
               .limit(25);
@@ -176,8 +190,10 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
                 offsetTotal += amt;
               }
             }
-            fallbackCommissionDue =
-                (dueTotal - offsetTotal).clamp(0.0, double.infinity);
+            fallbackCommissionDue = (dueTotal - offsetTotal).clamp(
+              0.0,
+              double.infinity,
+            );
           } catch (_) {
             // Optional pre-migration fallback
           }
@@ -192,11 +208,17 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
             double offsetTotal = 0.0;
             for (final row in refundLedgerRes) {
               final amt = (row['amount_bdt'] as num?)?.toDouble() ?? 0.0;
-              if (row['entry_type'] == 'RECOVERY_DUE') dueTotal += amt;
-              if (row['entry_type'] == 'EARNINGS_OFFSET_APPLIED') offsetTotal += amt;
+              if (row['entry_type'] == 'RECOVERY_DUE') {
+                dueTotal += amt;
+              }
+              if (row['entry_type'] == 'EARNINGS_OFFSET_APPLIED') {
+                offsetTotal += amt;
+              }
             }
-            fallbackRefundRecoveryDue =
-                (dueTotal - offsetTotal).clamp(0.0, double.infinity);
+            fallbackRefundRecoveryDue = (dueTotal - offsetTotal).clamp(
+              0.0,
+              double.infinity,
+            );
           } catch (_) {
             // New recovery ledger is optional until the refund migration is applied.
           }
@@ -235,9 +257,11 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
 
           final merged = [...payoutTx, ...earningsTx, ...recoveryTx];
           merged.sort((a, b) {
-            final da = DateTime.tryParse(a['created_at']?.toString() ?? '') ??
+            final da =
+                DateTime.tryParse(a['created_at']?.toString() ?? '') ??
                 DateTime.fromMillisecondsSinceEpoch(0);
-            final db = DateTime.tryParse(b['created_at']?.toString() ?? '') ??
+            final db =
+                DateTime.tryParse(b['created_at']?.toString() ?? '') ??
                 DateTime.fromMillisecondsSinceEpoch(0);
             return db.compareTo(da);
           });
@@ -268,7 +292,9 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
     if (client == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Active connection required to submit a payout request.'),
+          content: Text(
+            'Active connection required to submit a payout request.',
+          ),
           backgroundColor: context.skavia.error,
         ),
       );
@@ -299,7 +325,8 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              res['error']?.toString() ?? 'Could not submit withdrawal request.',
+              res['error']?.toString() ??
+                  'Could not submit withdrawal request.',
             ),
             backgroundColor: context.skavia.error,
           ),

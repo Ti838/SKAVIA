@@ -7,6 +7,7 @@ import {
   assertPublishSequenceAllowed,
   ReleaseValidationError,
 } from '@/server/releases/release-validator';
+import { invalidatePublicReleaseSnapshotCache } from '@/server/releases/public-release-snapshot';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -125,6 +126,7 @@ export async function POST(
           actorUserId: session.userId,
           notifyUsers: input.notifyUsers,
         });
+        invalidatePublicReleaseSnapshotCache();
 
         await repo.writeAuditLog({
           userId: session.userId,
@@ -151,6 +153,7 @@ export async function POST(
           actorUserId: session.userId,
           reason: input.reason,
         });
+        invalidatePublicReleaseSnapshotCache();
 
         await repo.writeAuditLog({
           userId: session.userId,
@@ -174,6 +177,7 @@ export async function POST(
           actorUserId: session.userId,
           reason: input.reason,
         });
+        invalidatePublicReleaseSnapshotCache();
 
         await repo.writeAuditLog({
           userId: session.userId,
@@ -197,6 +201,7 @@ export async function POST(
         releaseId: target.release_id,
         actorUserId: session.userId,
       });
+      invalidatePublicReleaseSnapshotCache();
 
       await repo.writeAuditLog({
         userId: session.userId,

@@ -1,5 +1,7 @@
 # Android release workflow
 
+> **Historical snapshot:** The artifact details below describe `1.0.12`. Current source targets `1.0.14+2014`; see [End-to-End Production Review](../readiness/END_TO_END_PRODUCTION_REVIEW.md) for the required build and Super Admin release steps.
+
 ## Current verified artifact
 
 - Version: `1.0.12+2012`

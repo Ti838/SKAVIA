@@ -45,20 +45,23 @@ class ProfileRemoteDataSource {
     try {
       final client = _supabase;
       if (client != null) {
-        Map<String, dynamic>? userData;
+        Map<String, dynamic>? profileRow;
         try {
-          userData = await client
+          final profileResponse = await client.rpc('get_my_private_profile');
+          if (profileResponse is Map) {
+            profileRow = Map<String, dynamic>.from(profileResponse);
+          }
+        } catch (_) {
+          // Compatibility while a deployment is waiting for its DB migration.
+          profileRow = await client
               .from(DatabaseTables.users)
               .select()
               .eq('user_id', userId)
               .maybeSingle();
-        } catch (_) {
-          userData = await client
-              .from(DatabaseTables.users)
-              .select()
-              .eq('id', userId)
-              .maybeSingle();
         }
+        final userData = profileRow?['user_id']?.toString() == userId
+            ? profileRow
+            : null;
 
         if (userData != null) {
           final profileJson = Map<String, dynamic>.from(userData);

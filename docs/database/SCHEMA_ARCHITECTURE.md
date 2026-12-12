@@ -1,6 +1,7 @@
 # SKAVIA Database Schema Architecture
 
-**Source reviewed:** checked-in Supabase migrations through `20261205000025_versioned_legal_policy_consent.sql`
+**Source reviewed:** checked-in Supabase migrations through pending `20261212000005_security_advisor_hardening.sql`
+**Production migration status:** linked production history is applied through `20261212000004`; `20261212000005` remains pending. See [End-to-End Production Review](../readiness/END_TO_END_PRODUCTION_REVIEW.md).
 **Logical inventory:** 94 unique `CREATE TABLE public.*` declarations across the migration chain
 **Physical layout:** tables live in PostgreSQL's `public` schema. The domain groupings below are a documentation/catalog convention; they are not separate PostgreSQL schemas.
 
@@ -54,7 +55,7 @@ The schema default is 15% platform / 85% specialist / 0% broker. The admin flow 
 
 ## Migration order
 
-Apply migrations in filename order through the approved Supabase migration workflow. The chain contains 25 files: core tables (`20261204000001`–`20261204000010`), functions/triggers and security/storage hardening (`20261204000011`–`20261204000017`), then later security, HR, workspace, refund-ledger, and consent changes (`20261205000018`–`20261205000025`). Some migrations alter policies, functions, or constraints without creating a table.
+Apply migrations in filename order through the approved Supabase migration workflow. The checked-in chain contains 31 files: core tables (`20261204000001`–`20261204000010`), functions/triggers and security/storage hardening (`20261204000011`–`20261204000017`), later security, HR, workspace, refund-ledger, and consent changes (`20261205000018`–`20261205000025`), service publication (`20261211000001`), and five December 12 follow-ups (`20261212000001`–`20261212000005`). Production is applied through `20261212000004`; `20261212000005` is pending. Some migrations alter policies, functions, or constraints without creating a table.
 
 Check the actual files under [`supabase/migrations`](../../supabase/migrations). Migration descriptions do not replace a schema diff, RLS/policy review, backup/restore path, or live smoke check.
 

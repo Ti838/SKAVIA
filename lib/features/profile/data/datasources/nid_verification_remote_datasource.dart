@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -15,7 +16,9 @@ class NidVerificationRemoteDataSource {
 
   SupabaseClient? get _supabase => tryGetSupabaseClient();
 
-  Future<Map<String, String>> _authHeaders({bool jsonContentType = false}) async {
+  Future<Map<String, String>> _authHeaders({
+    bool jsonContentType = false,
+  }) async {
     final headers = <String, String>{};
     if (jsonContentType) {
       headers['Content-Type'] = 'application/json';
@@ -34,7 +37,9 @@ class NidVerificationRemoteDataSource {
     try {
       final raw = LocalCacheService.instance.get('$_cachePrefix$userId');
       if (raw is Map) {
-        return NidVerificationStatusModel.fromJson(Map<String, dynamic>.from(raw));
+        return NidVerificationStatusModel.fromJson(
+          Map<String, dynamic>.from(raw),
+        );
       }
     } catch (_) {}
     return null;
@@ -66,15 +71,29 @@ class NidVerificationRemoteDataSource {
     try {
       final client = _supabase;
       if (client != null) {
-        final row = await client
-            .from('users')
-            .select('verification_status, privacy_settings, full_name')
-            .eq('user_id', userId)
-            .maybeSingle();
+        Map<String, dynamic>? row;
+        try {
+          final privateProfile = await client.rpc('get_my_private_profile');
+          if (privateProfile is Map &&
+              privateProfile['user_id']?.toString() == userId) {
+            row = Map<String, dynamic>.from(privateProfile);
+          }
+        } catch (_) {
+          // Compatibility while the private profile RPC rolls out with SQL.
+          row = await client
+              .from('users')
+              .select(
+                'user_id, verification_status, privacy_settings, full_name',
+              )
+              .eq('user_id', userId)
+              .maybeSingle();
+        }
 
         if (row != null) {
-          final rawStatus = row['verification_status']?.toString() ?? 'unverified';
-          final privacy = (row['privacy_settings'] as Map<String, dynamic>?) ?? {};
+          final rawStatus =
+              row['verification_status']?.toString() ?? 'unverified';
+          final privacy =
+              (row['privacy_settings'] as Map<String, dynamic>?) ?? {};
           final model = NidVerificationStatusModel(
             status: switch (rawStatus.toLowerCase()) {
               'verified' => NidStatus.verified,
@@ -84,7 +103,8 @@ class NidVerificationRemoteDataSource {
             },
             nidNumber: privacy['nid_number']?.toString(),
             fullName: row['full_name']?.toString(),
-            reviewNotes: privacy['nid_review_notes']?.toString() ??
+            reviewNotes:
+                privacy['nid_review_notes']?.toString() ??
                 privacy['review_notes']?.toString(),
             submittedAt: privacy['nid_submitted_at'] != null
                 ? DateTime.tryParse(privacy['nid_submitted_at'].toString())

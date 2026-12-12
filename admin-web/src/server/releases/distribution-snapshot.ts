@@ -1,17 +1,13 @@
 import type { DistributionInfo } from '@/features/public-website/public-site-data';
 import { getServerEnvConfig } from '@/server/config/env';
-import { getAdminRepository } from '@/server/db/store-factory';
+import { getCurrentPublicRelease } from '@/server/releases/public-release-snapshot';
 
 export async function getPublicDistributionSnapshot(
   origin: string
 ): Promise<DistributionInfo> {
   let androidRelease = null;
   try {
-    const repo = getAdminRepository();
-    androidRelease = await repo.getCurrentPublishedRelease({
-      platform: 'android',
-      channel: 'stable',
-    });
+    androidRelease = await getCurrentPublicRelease('android', 'stable');
   } catch {
     androidRelease = null;
   }

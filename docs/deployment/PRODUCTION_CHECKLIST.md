@@ -1,5 +1,7 @@
 # Production Launch Checklist
 
+> **Historical snapshot:** This checklist predates the current `1.0.14+2014` source changes. Use [End-to-End Production Review](../readiness/END_TO_END_PRODUCTION_REVIEW.md) for the current rollout order.
+
 Use this as a controlled launch record. A source change or successful APK build does not close provider, store, payment, recovery, or physical-device gates.
 
 **Last evidence review:** 12 December 2026

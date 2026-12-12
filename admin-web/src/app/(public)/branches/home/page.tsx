@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { BranchHomeScreen } from '@/features/public-website/screens/BranchHomeScreen';
 import { getPublicLiveSnapshot } from '@/server/public/public-live-snapshot';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 30;
 
 export const metadata: Metadata = {
   title: 'SKAVIA Home — Residential Maintenance & Sanitary Engineering | SKAVIA',
