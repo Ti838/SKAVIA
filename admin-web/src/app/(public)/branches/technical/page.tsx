@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { BranchTechnicalScreen } from '@/features/public-website/screens/BranchTechnicalScreen';
 import { getPublicLiveSnapshot } from '@/server/public/public-live-snapshot';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 30;
 
 export const metadata: Metadata = {
   title: 'SKAVIA Technical — HVAC, Industrial Electrical & Security Systems | SKAVIA',

@@ -3,6 +3,7 @@ import { ReleaseCreateSchema } from '@/lib/contracts';
 import { withAdminRoute } from '@/server/http/guard';
 import { inspectApkBuffer } from '@/server/releases/apk-inspector';
 import { assertReleaseMatchesApkAndPolicy } from '@/server/releases/release-validator';
+import { invalidatePublicReleaseSnapshotCache } from '@/server/releases/public-release-snapshot';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -124,6 +125,7 @@ export async function POST(req: Request) {
         actorUserId: session.userId,
         notifyUsers: input.notifyUsers,
       });
+      invalidatePublicReleaseSnapshotCache();
 
       await repo.writeAuditLog({
         userId: session.userId,

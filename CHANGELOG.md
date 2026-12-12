@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.14] - 2026-12-12
+
+### Security and reliability
+- Restrict mobile `users` table reads to public display columns and provide a caller-bound private-profile RPC.
+- Return booking contact phone numbers only for accepted or in-progress requests when the other participant has opted in.
+- Scope SECURITY DEFINER membership and profile RPCs to the authenticated user or an authorized administrator.
+- Pin security function search paths and remove API-role access from the DDL-only RLS helper.
+
+### Performance
+- Cache public release lookups and render frequently visited public pages with 30-second ISR.
+- Invalidate release metadata caches after publish, suspend, rollback, or archive actions.
+
+### Release status
+- Android build `1.0.14+2014` is pending the GitHub Actions signed build and Super Admin publication.
+- Database migration `20261212000005` is source staged but not applied; apply only after the updated mandatory app release is published.
+
 ## [1.0.10] - 2026-12-11
 
 ### Fixed

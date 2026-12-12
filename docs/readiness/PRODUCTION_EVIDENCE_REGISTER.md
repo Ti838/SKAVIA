@@ -1,5 +1,7 @@
 # Production Evidence Register
 
+> **Historical snapshot:** Older rows below refer to the earlier `1.0.12` state. Use [End-to-End Production Review](END_TO_END_PRODUCTION_REVIEW.md) for current API, migration, and deployment evidence.
+
 **Review date:** 12 December 2026
 
 **Evidence boundary:** Repository state, GitHub Actions/release metadata, production public endpoints, and aggregate database counts only. No individual production records, secrets, or credentials were retrieved.

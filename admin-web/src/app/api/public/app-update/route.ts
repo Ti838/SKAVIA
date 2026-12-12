@@ -9,6 +9,7 @@ import {
 import { getAdminRepository } from '@/server/db/store-factory';
 import { jsonErrorResponse } from '@/server/http/guard';
 import { resolvePublicRequestOrigin } from '@/server/http/origin';
+import { getPublicReleaseSnapshot } from '@/server/releases/public-release-snapshot';
 import { evaluatePublicUpdateState } from '@/server/releases/release-validator';
 
 export const dynamic = 'force-dynamic';
@@ -59,11 +60,8 @@ export async function GET(req: Request) {
     const androidApiLevel =
       rawApiLevel != null && /^\d+$/.test(rawApiLevel) ? Number(rawApiLevel) : null;
 
-    const repo = getAdminRepository();
-    const [currentRelease, allChannelReleases] = await Promise.all([
-      repo.getCurrentPublishedRelease({ platform, channel }),
-      repo.listReleases({ platform, channel }),
-    ]);
+    const { currentRelease, allChannelReleases } =
+      await getPublicReleaseSnapshot(platform, channel);
 
     const payload = evaluatePublicUpdateState({
       platform,
@@ -76,6 +74,7 @@ export async function GET(req: Request) {
 
     if (installedBuild != null) {
       try {
+        const repo = getAdminRepository();
         await repo.recordReleaseTelemetryEvent({
           releaseId: currentRelease?.release_id ?? null,
           platform,

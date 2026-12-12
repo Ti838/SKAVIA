@@ -12,20 +12,21 @@ import '../../../../core/utils/supabase_guard.dart';
 /// Work Samples (`portfolio_items`), Trade Certificates (`certificates`), and
 /// Weekly Shift Availability (`availability_slots`).
 class WorkerProfileRemoteDataSource {
-  static String _draftCacheKey(String userId) =>
-      userId.isEmpty ? 'worker_edit_profile_draft_v1' : 'worker_edit_profile_draft_${userId}_v1';
-  static String _portfolioCacheKey(String userId) =>
-      userId.isEmpty ? 'worker_portfolio_items_v1' : 'worker_portfolio_items_${userId}_v1';
-  static String _availabilityCacheKey(String userId) =>
-      userId.isEmpty ? 'worker_availability_prefs_v1' : 'worker_availability_prefs_${userId}_v1';
+  static String _draftCacheKey(String userId) => userId.isEmpty
+      ? 'worker_edit_profile_draft_v1'
+      : 'worker_edit_profile_draft_${userId}_v1';
+  static String _portfolioCacheKey(String userId) => userId.isEmpty
+      ? 'worker_portfolio_items_v1'
+      : 'worker_portfolio_items_${userId}_v1';
+  static String _availabilityCacheKey(String userId) => userId.isEmpty
+      ? 'worker_availability_prefs_v1'
+      : 'worker_availability_prefs_${userId}_v1';
 
   final SupabaseClient? _supabase;
   final RemoteStorageDataSource? storage;
 
-  WorkerProfileRemoteDataSource({
-    SupabaseClient? supabase,
-    this.storage,
-  }) : _supabase = supabase ?? tryGetSupabaseClient();
+  WorkerProfileRemoteDataSource({SupabaseClient? supabase, this.storage})
+    : _supabase = supabase ?? tryGetSupabaseClient();
 
   RemoteStorageDataSource get _effectiveStorage =>
       storage ?? RemoteStorageDataSource(supabaseClient: _supabase);
@@ -87,7 +88,9 @@ class WorkerProfileRemoteDataSource {
   }
 
   /// Fetches active DB categories (with parent `branch_id`) and catalog `skills`.
-  Future<({List<Map<String, dynamic>> categories, List<Map<String, dynamic>> skills})>
+  Future<
+    ({List<Map<String, dynamic>> categories, List<Map<String, dynamic>> skills})
+  >
   fetchCatalogSkillsAndCategories() async {
     final client = _supabase;
     if (client == null) {
@@ -137,14 +140,29 @@ class WorkerProfileRemoteDataSource {
       if (response == null) return null;
       final mapped = Map<String, dynamic>.from(response);
 
-      final userRow = await client
-          .from(DatabaseTables.users)
-          .select('verification_status')
-          .eq('user_id', userId)
-          .maybeSingle();
-      if (userRow != null) {
-        mapped['nid_status'] =
-            userRow['verification_status']?.toString() ?? 'unverified';
+      final currentUserId = client.auth.currentSession?.user.id;
+      if (currentUserId == userId) {
+        try {
+          final privateProfile = await client.rpc('get_my_private_profile');
+          if (privateProfile is Map) {
+            mapped['nid_status'] =
+                privateProfile['verification_status']?.toString() ??
+                'unverified';
+          }
+        } catch (_) {
+          try {
+            final legacyStatus = await client
+                .from(DatabaseTables.users)
+                .select('verification_status')
+                .eq('user_id', userId)
+                .maybeSingle();
+            mapped['nid_status'] =
+                legacyStatus?['verification_status']?.toString() ??
+                'unverified';
+          } catch (_) {
+            // Worker profile data remains usable if private identity status is unavailable.
+          }
+        }
       }
       return mapped;
     } catch (e) {
@@ -316,8 +334,7 @@ class WorkerProfileRemoteDataSource {
       await client.from(DatabaseTables.verifications).insert({
         'worker_profile_id': wpId,
         'document_type': 'Trade_Certificate',
-        'document_number':
-            'CERT-${DateTime.now().millisecondsSinceEpoch}',
+        'document_number': 'CERT-${DateTime.now().millisecondsSinceEpoch}',
         'document_file_url': certRef,
         'status': 'Pending',
       });
@@ -365,7 +382,9 @@ class WorkerProfileRemoteDataSource {
           return mapped;
         }
       } catch (e) {
-        debugPrint('[WorkerProfileRemoteDataSource] Portfolio fetch notice: $e');
+        debugPrint(
+          '[WorkerProfileRemoteDataSource] Portfolio fetch notice: $e',
+        );
       }
     }
 
@@ -476,7 +495,9 @@ class WorkerProfileRemoteDataSource {
       }
     }
 
-    final cached = LocalCacheService.instance.get(_availabilityCacheKey(userId));
+    final cached = LocalCacheService.instance.get(
+      _availabilityCacheKey(userId),
+    );
     if (cached is Map) {
       return Map<String, dynamic>.from(cached);
     }

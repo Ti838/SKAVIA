@@ -20,6 +20,37 @@ class DashboardRepository {
 
   SupabaseClient? get _client => _injectedClient ?? tryGetSupabaseClient();
 
+  Future<String?> _getServiceRequestContactPhone(
+    SupabaseClient client,
+    String requestId, {
+    String? legacyContactUserId,
+  }) async {
+    try {
+      final contact = await client.rpc(
+        'get_service_request_contact_phone',
+        params: {'p_service_request_id': requestId},
+      );
+      if (contact is String && contact.isNotEmpty) return contact;
+      return null;
+    } catch (_) {
+      // Old app clients and pending schema deploys can use the scoped legacy
+      // row policy. After migration, the phone column privilege blocks this.
+      if (legacyContactUserId == null || legacyContactUserId.isEmpty) {
+        return null;
+      }
+      try {
+        final row = await client
+            .from('users')
+            .select('phone')
+            .eq('user_id', legacyContactUserId)
+            .maybeSingle();
+        return row?['phone']?.toString();
+      } catch (_) {
+        return null;
+      }
+    }
+  }
+
   /// Loads the most recent active service request for the client (Requested, Accepted, In Progress).
   Future<Map<String, dynamic>?> getActiveClientBooking(String userId) async {
     final client = _client;
@@ -29,14 +60,36 @@ class DashboardRepository {
           .from('service_requests')
           .select(
             'service_request_id, agreed_price, service_notes, scheduled_at, status, '
-            'worker_profiles ( title, rating_average, total_reviews, users ( full_name, phone, avatar_url ) )',
+            'worker_profiles ( user_id, title, rating_average, total_reviews, users ( full_name, avatar_url ) )',
           )
           .eq('client_id', userId)
           .inFilter('status', ['Requested', 'Accepted', 'In Progress'])
           .order('scheduled_at', ascending: false)
           .limit(1)
           .maybeSingle();
-      return res;
+      if (res == null) return null;
+
+      final booking = Map<String, dynamic>.from(res);
+      final workerRow = booking['worker_profiles'];
+      final workerUserId = workerRow is Map
+          ? workerRow['user_id']?.toString()
+          : null;
+      final contactPhone = await _getServiceRequestContactPhone(
+        client,
+        booking['service_request_id']?.toString() ?? '',
+        legacyContactUserId: workerUserId,
+      );
+      if (contactPhone != null && workerRow is Map) {
+        final worker = Map<String, dynamic>.from(workerRow);
+        final userRow = worker['users'];
+        final user = userRow is Map
+            ? Map<String, dynamic>.from(userRow)
+            : <String, dynamic>{};
+        user['phone'] = contactPhone;
+        worker['users'] = user;
+        booking['worker_profiles'] = worker;
+      }
+      return booking;
     } catch (e) {
       debugPrint('[DashboardRepository] getActiveClientBooking error: $e');
       return null;
@@ -48,11 +101,23 @@ class DashboardRepository {
     final client = _client;
     if (client == null) return null;
     try {
-      final res = await client
-          .from('users')
-          .select('full_name, avatar_url, cover_url, active_mode, location')
-          .eq('user_id', userId)
-          .maybeSingle();
+      Map<String, dynamic>? res;
+      try {
+        final profileResponse = await client.rpc('get_my_private_profile');
+        if (profileResponse is Map) {
+          res = Map<String, dynamic>.from(profileResponse);
+        }
+      } catch (_) {
+        // Keep the app compatible until the new schema migration is applied.
+        res = await client
+            .from('users')
+            .select(
+              'user_id, full_name, avatar_url, cover_url, active_mode, location, account_status, status',
+            )
+            .eq('user_id', userId)
+            .maybeSingle();
+      }
+      if (res?['user_id']?.toString() != userId) return null;
 
       if (res != null && res['active_mode'] != null) {
         final mode = res['active_mode'].toString();
@@ -240,8 +305,8 @@ class DashboardRepository {
         final requestsRes = await client
             .from('service_requests')
             .select(
-              'service_request_id, agreed_price, service_notes, scheduled_at, status, '
-              'requirements(location, title), users!client_id(location, full_name, phone)',
+              'service_request_id, client_id, agreed_price, service_notes, scheduled_at, status, '
+              'requirements(location, title), users!client_id(full_name)',
             )
             .eq('worker_profile_id', wpId)
             .eq('status', 'Requested')
@@ -251,15 +316,11 @@ class DashboardRepository {
           final normalized = Map<String, dynamic>.from(row);
           final reqMap = row['requirements'] as Map<String, dynamic>?;
           final userMap = row['users'] as Map<String, dynamic>?;
-          normalized['location'] =
-              reqMap?['location']?.toString() ??
-              userMap?['location']?.toString() ??
-              '';
+          normalized['location'] = reqMap?['location']?.toString() ?? '';
           normalized['title'] =
               reqMap?['title']?.toString() ?? 'Service Request';
           normalized['client_name'] =
               userMap?['full_name']?.toString() ?? 'Client';
-          normalized['client_phone'] = userMap?['phone']?.toString();
           return normalized;
         }).toList();
       } catch (e) {
@@ -272,7 +333,7 @@ class DashboardRepository {
             .from('service_requests')
             .select(
               'service_request_id, agreed_price, service_notes, scheduled_at, status, '
-              'requirements(location, title), users!client_id(location, full_name, phone)',
+              'requirements(location, title), users!client_id(full_name)',
             )
             .eq('worker_profile_id', wpId)
             .inFilter('status', ['Accepted', 'In Progress'])
@@ -282,15 +343,17 @@ class DashboardRepository {
         if (activeRes != null) {
           final reqMap = activeRes['requirements'] as Map<String, dynamic>?;
           final userMap = activeRes['users'] as Map<String, dynamic>?;
+          final clientPhone = await _getServiceRequestContactPhone(
+            client,
+            activeRes['service_request_id']?.toString() ?? '',
+            legacyContactUserId: activeRes['client_id']?.toString(),
+          );
           activeJob = {
             ...activeRes,
-            'location':
-                reqMap?['location']?.toString() ??
-                userMap?['location']?.toString() ??
-                '',
+            'location': reqMap?['location']?.toString() ?? '',
             'title': reqMap?['title']?.toString() ?? 'Active Job',
             'client_name': userMap?['full_name']?.toString() ?? 'Client',
-            'client_phone': userMap?['phone']?.toString(),
+            'client_phone': clientPhone,
           };
         }
       } catch (_) {}

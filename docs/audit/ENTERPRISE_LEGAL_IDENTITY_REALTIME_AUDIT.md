@@ -1,5 +1,7 @@
 # SKAVIA Enterprise, Legal, Identity & Cross-Platform Audit
 
+> **Historical snapshot:** Use the 12 December [End-to-End Production Review](../readiness/END_TO_END_PRODUCTION_REVIEW.md) for current release, migration, and provider evidence. Detailed requirement matrices below remain source-review material, not certification.
+
 **Baseline review date:** 2026-12-09
 
 **Follow-up evidence:** 2026-12-11

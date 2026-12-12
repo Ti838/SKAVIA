@@ -1,5 +1,7 @@
 # Current Production Launch Blockers
 
+> **Historical snapshot:** The rows below record the 11 December baseline. See [End-to-End Production Review](../readiness/END_TO_END_PRODUCTION_REVIEW.md) for the current release and migration state.
+
 **Evidence review:** 11 December 2026. This register uses source review, successful CI release metadata, public production API checks, and aggregate database counts. It does not represent a physical-device test, legal opinion, provider transaction, or independent audit.
 
 | Gate | Current finding | Required closure evidence |

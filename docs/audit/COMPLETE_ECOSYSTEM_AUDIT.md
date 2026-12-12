@@ -1,5 +1,7 @@
 # SKAVIA Complete Ecosystem Audit
 
+> **Historical snapshot:** This audit contains earlier `1.0.12` evidence. The current 12 December rollout state is recorded in [End-to-End Production Review](../readiness/END_TO_END_PRODUCTION_REVIEW.md).
+
 **Review date:** 12 December 2026
 **Review type:** Existing-system audit with staged local implementation
 **Evidence boundary:** Current checkout, `SKAVIA_SRS.pdf`, the two supplied master prompts, source, migrations, tests, and checked-in readiness/evidence reports. No production records were read or changed. No live provider calls, database migrations, deployment, browser session, or physical-device checks were run.

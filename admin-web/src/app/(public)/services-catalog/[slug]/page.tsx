@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { ServiceDetailScreen } from '@/features/public-website/screens/ServiceDetailScreen';
 import { getPublicLiveSnapshot } from '@/server/public/public-live-snapshot';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 30;
 
 interface Props {
   params: Promise<{ slug: string }>;

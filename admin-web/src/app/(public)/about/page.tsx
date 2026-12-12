@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { AboutScreen } from '@/features/public-website/screens/AboutScreen';
 import { getPublicLiveSnapshot } from '@/server/public/public-live-snapshot';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 30;
 
 export const metadata: Metadata = {
   title: 'About SKAVIA — Accountable Service & Workforce Enterprise in Bangladesh',

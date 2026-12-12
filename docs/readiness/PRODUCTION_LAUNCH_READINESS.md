@@ -1,5 +1,7 @@
 # SKAVIA Production Launch Readiness
 
+> **Historical snapshot:** This page predates the 12 December end-to-end review and contains older release and migration facts. Use [End-to-End Production Review](END_TO_END_PRODUCTION_REVIEW.md) for current evidence and rollout order.
+
 **Review date:** 12 December 2026
 
 **Decision:** Hold full customer launch. The Android artifact exists and this checkout has fresh local Admin Web verification, but Super Admin publication, new Admin/HR schema rollout, physical-device checks, provider transaction validation, recovery evidence, and independent assurance remain open.
