@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Unified language and theme controls across the four portal entry experiences; improved Staff/HR login and workspace accessibility, responsive layouts, and Bengali localization, including Staff TOTP MFA handling.
 - Removed the in-login portal chooser so each role enters through its own dedicated login route.
 - Bundled the Bengali font locally to avoid the external-font CSP violation; expanded portal E2E coverage for desktop and mobile.
+- Fixed the primary Super Admin workspace-assignment drawer so its protection notice and responsive checkbox form no longer compete for horizontal space.
 
 ### Admin Web authorization hardening
 - Scoped payment receipt and credit-note exports to the administrator's authorized payment branches.

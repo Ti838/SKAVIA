@@ -64,54 +64,68 @@ export function AdminDetailDrawer({
       {selected && (
         <div className="space-y-5">
           {selected.isPrimarySuperAdmin ? (
-            <div className="rounded-xl border border-indigo-300 dark:border-indigo-800/70 bg-indigo-50 dark:bg-indigo-950/50 p-4 text-xs text-indigo-950 dark:text-indigo-100 flex items-start gap-2.5">
-              <ShieldAlert className="h-4 w-4 text-indigo-700 dark:text-indigo-300 shrink-0 mt-0.5" />
-              <div>
-                <form onSubmit={onSubmitWorkspaces} className="space-y-3 border-t pt-4" style={{ borderColor: 'var(--border-subtle)' }}>
-                  <h3 className="text-sm font-semibold">Assigned Workspaces</h3>
-                  <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Only the primary Super Admin can change these assignments.</p>
-                  <div className="grid grid-cols-2 gap-2">
-                    {ADMIN_WORKSPACE_KEYS.map((workspace) => (
-                      <label key={workspace} className="flex items-center gap-2 text-xs">
-                        <input
-                          type="checkbox"
-                          checked={workspaceKeys.includes(workspace)}
-                          onChange={(event) => onChangeWorkspaceKeys(
-                            event.target.checked
-                              ? [...workspaceKeys, workspace]
-                              : workspaceKeys.filter((key) => key !== workspace)
-                          )}
-                        />
-                        {workspace}
-                      </label>
-                    ))}
-                  </div>
-                  <label className="block text-xs font-semibold">
-                    Default workspace
-                    <select
-                      value={defaultWorkspace}
-                      onChange={(event) => onChangeDefaultWorkspace(event.target.value)}
-                      className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
-                      style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-subtle)' }}
-                    >
-                      <option value="">No default</option>
-                      {workspaceKeys.map((workspace) => <option key={workspace} value={workspace}>{workspace}</option>)}
-                    </select>
-                  </label>
-                  <button type="submit" disabled={submitting} className="w-full rounded-lg px-4 py-2 text-xs font-semibold text-white" style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}>
-                    Save Workspace Access
-                  </button>
-                </form>
+            <>
+              <div className="flex items-start gap-2.5 rounded-xl border border-indigo-300 bg-indigo-50 p-4 text-xs text-indigo-950 dark:border-indigo-800/70 dark:bg-indigo-950/50 dark:text-indigo-100">
+                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-indigo-700 dark:text-indigo-300" />
+                <div className="min-w-0">
+                  <p className="font-bold">Primary Super Admin Account Protected</p>
+                  <p className="mt-1 leading-relaxed">
+                    The single primary Super Admin account cannot be demoted, suspended, or modified
+                    through role delegation forms. Manage your Passkeys and Recovery Codes in Passkeys &amp; Profile.
+                  </p>
+                </div>
               </div>
 
-              <div>
-                <p className="font-bold">Primary Super Admin Account Protected</p>
-                <p className="mt-1 leading-relaxed">
-                  The single primary Super Admin account cannot be demoted, suspended, or modified
-                  through role delegation forms. Manage your Passkeys and Recovery Codes in Passkeys &amp; Profile.
-                </p>
-              </div>
-            </div>
+              <form
+                onSubmit={onSubmitWorkspaces}
+                className="space-y-3 border-t pt-4"
+                style={{ borderColor: 'var(--border-subtle)' }}
+              >
+                <div className="space-y-1">
+                  <h3 className="text-sm font-semibold">Assigned Workspaces</h3>
+                  <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                    Only the primary Super Admin can change these assignments.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-2">
+                  {ADMIN_WORKSPACE_KEYS.map((workspace) => (
+                    <label key={workspace} className="flex min-w-0 items-center gap-2 text-sm leading-5">
+                      <input
+                        type="checkbox"
+                        checked={workspaceKeys.includes(workspace)}
+                        onChange={(event) => onChangeWorkspaceKeys(
+                          event.target.checked
+                            ? [...workspaceKeys, workspace]
+                            : workspaceKeys.filter((key) => key !== workspace)
+                        )}
+                        className="h-4 w-4 shrink-0 accent-blue-600"
+                      />
+                      <span className="min-w-0 break-words">{workspace}</span>
+                    </label>
+                  ))}
+                </div>
+                <label className="block text-xs font-semibold">
+                  Default workspace
+                  <select
+                    value={defaultWorkspace}
+                    onChange={(event) => onChangeDefaultWorkspace(event.target.value)}
+                    className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
+                    style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-subtle)' }}
+                  >
+                    <option value="">No default</option>
+                    {workspaceKeys.map((workspace) => <option key={workspace} value={workspace}>{workspace}</option>)}
+                  </select>
+                </label>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full rounded-lg px-4 py-2 text-xs font-semibold text-white"
+                  style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
+                >
+                  Save Workspace Access
+                </button>
+              </form>
+            </>
           ) : (
             <>
               <div className="flex items-center justify-between">
