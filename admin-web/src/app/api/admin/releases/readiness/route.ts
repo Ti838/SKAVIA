@@ -67,14 +67,14 @@ export async function GET(req: Request) {
               .select('is_completed')
               .eq('bootstrap_key', 'primary_super_admin')
               .maybeSingle(),
-            db.from('tax_configurations').select('bin_number').limit(1).maybeSingle(),
+            db.from('tax_configurations').select('tax_registration_number').limit(1).maybeSingle(),
           ]);
 
           dbConnected = !branchRes.error;
           branchesCount = branchRes.count ?? 0;
           bootstrapLocked = Boolean(bootRes.data?.is_completed);
           taxBinConfigured = Boolean(
-            typeof taxRes.data?.bin_number === 'string' && taxRes.data.bin_number.trim().length > 0
+            typeof taxRes.data?.tax_registration_number === 'string' && taxRes.data.tax_registration_number.trim().length > 0
           );
         } catch {
           dbConnected = false;
