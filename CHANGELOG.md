@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Mobile privacy and release readiness
 - Use the scoped public marketplace profile projection for anonymous specialist discovery and quick booking.
 - Select explicit worker-profile columns for authenticated customer and worker reads.
-- Reserve Android build `1.0.15+2015` for these post-`1.0.14` changes so the in-app updater can deliver them as a distinct release.
+- Published Android build `1.0.15+2015` as the stable, mandatory production release; superseded build `1.0.14+2014` was archived.
 
 ### Admin Web invitation and branch reliability
 - Added explicit `Failed` invitation lifecycle state and `202 Accepted` delivery responses when email transport is unavailable or fails.
