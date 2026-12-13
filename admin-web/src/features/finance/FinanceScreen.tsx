@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useCallback, useEffect, useState } from 'react';
 import { CreditCard, RefreshCw, ShieldCheck } from 'lucide-react';
@@ -11,6 +11,7 @@ import { KpiCard } from '@/components/ui/KpiCard';
 import { ErrorPanel, LoadingPanel } from '@/components/ui/StatePanels';
 import { ApprovalQueuePanel } from './components/ApprovalQueuePanel';
 import { FinanceAuditRecordsSection } from './components/FinanceAuditRecordsSection';
+import { FinancialEcosystemPanel } from './components/FinancialEcosystemPanel';
 import { MakerRequestForm } from './components/MakerRequestForm';
 import { PayoutRefundQueues } from './components/PayoutRefundQueues';
 
@@ -112,7 +113,7 @@ export default function FinancePage() {
           actionType: 'PAYOUT_APPROVAL',
           entityId: payout.payout_id,
           amount: payout.amount,
-          reason: `Disburse ৳${payout.amount} via ${payout.channel} (${payout.destination_masked}) to ${payout.worker_name}`,
+          reason: `Disburse à§³${payout.amount} via ${payout.channel} (${payout.destination_masked}) to ${payout.worker_name}`,
           idempotencyKey: `payout-mc-${payout.payout_id}`,
           branchId: selectedBranchId || null,
         }),
@@ -419,6 +420,12 @@ export default function FinancePage() {
           />
 
           <FinanceAuditRecordsSection finance={finance} />
+
+          <FinancialEcosystemPanel
+            selectedBranchId={selectedBranchId}
+            currentUserId={session.userId}
+            effectivePermissions={session.effectivePermissions}
+          />
         </>
       )}
     </div>

@@ -1,4 +1,4 @@
-import 'dart:io';
+﻿import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -8,7 +8,9 @@ import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../app/config/app_config.dart';
 import '../../../../core/utils/pdf_invoice_generator.dart';
+import '../../data/datasources/financial_documents_datasource.dart';
 import '../../../../core/utils/ui_feedback_helper.dart';
 import '../../../../shared/widgets/app_app_bar.dart';
 import '../../../../shared/widgets/skavia_badge.dart';
@@ -125,20 +127,28 @@ class InvoiceScreen extends StatelessWidget {
       return;
     }
     try {
-      final bytes = PdfInvoiceGenerator.generateInvoicePdf(
-        invoiceNumber: invoiceNumber,
-        serviceTitle: serviceTitle,
-        clientName: clientName,
-        clientPhone: clientPhone,
-        specialistName: specialistName,
-        baseAmount: baseAmount,
-        platformFee: platformFee,
-        totalAmount: totalAmount,
-        paymentMethod: paymentMethod,
-        transactionId: transactionId,
-        paidAt: paidAt,
-        status: status,
-      );
+      Uint8List bytes;
+      try {
+        bytes = await FinancialDocumentsRemoteDataSource().downloadOfficialPdf(
+          invoiceNumber,
+          layout: 'a4',
+        );
+      } catch (_) {
+        bytes = PdfInvoiceGenerator.generateInvoicePdf(
+          invoiceNumber: invoiceNumber,
+          serviceTitle: serviceTitle,
+          clientName: clientName,
+          clientPhone: clientPhone,
+          specialistName: specialistName,
+          baseAmount: baseAmount,
+          platformFee: platformFee,
+          totalAmount: totalAmount,
+          paymentMethod: paymentMethod,
+          transactionId: transactionId,
+          paidAt: paidAt,
+          status: status,
+        );
+      }
       final safeNum = invoiceNumber.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
       final file = File('${Directory.systemTemp.path}/SKAVIA_$safeNum.pdf');
       await file.writeAsBytes(bytes, flush: true);
@@ -176,6 +186,26 @@ class InvoiceScreen extends StatelessWidget {
             tooltip: 'Export PDF Invoice',
             onPressed: _isDocumentExportable ? () => _exportPdf(context) : null,
           ),
+          if (_isDocumentExportable)
+            IconButton(
+              icon: Icon(
+                Icons.verified_outlined,
+                size: 20,
+                color: colorScheme.onSurface,
+              ),
+              tooltip: 'Copy Verification Link',
+              onPressed: () async {
+                final url =
+                    '${AppConfig.releaseApiBaseUrl}/verify/${Uri.encodeComponent(invoiceNumber)}';
+                await Clipboard.setData(ClipboardData(text: url));
+                if (context.mounted) {
+                  UiFeedbackHelper.showSuccess(
+                    context,
+                    'Public verification link copied to clipboard.',
+                  );
+                }
+              },
+            ),
           IconButton(
             icon: Icon(
               Icons.copy_rounded,
@@ -304,3 +334,6 @@ class InvoiceScreen extends StatelessWidget {
     );
   }
 }
+
+
+

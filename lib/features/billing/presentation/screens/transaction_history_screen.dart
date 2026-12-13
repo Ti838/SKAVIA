@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_dimensions.dart';
@@ -8,6 +8,9 @@ import '../../../../shared/empty_states/empty_data_view.dart';
 import '../../../../shared/loaders/list_shimmer_skeleton.dart';
 import '../../../../shared/widgets/app_app_bar.dart';
 import '../../../../shared/widgets/app_card.dart';
+import 'package:flutter/services.dart';
+import '../../../../core/utils/ui_feedback_helper.dart';
+import '../../data/datasources/financial_documents_datasource.dart';
 import '../../data/datasources/transaction_history_datasource.dart';
 
 class TransactionHistoryScreen extends StatefulWidget {
@@ -19,6 +22,10 @@ class TransactionHistoryScreen extends StatefulWidget {
 }
 
 class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
+  final FinancialDocumentsRemoteDataSource _docsDataSource =
+      FinancialDocumentsRemoteDataSource();
+  bool _showOfficialDocs = false;
+  List<FinancialDocumentModel> _officialDocs = const [];
   final TransactionHistoryRemoteDataSource _dataSource =
       TransactionHistoryRemoteDataSource();
   bool _isLoading = true;
@@ -51,10 +58,16 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
     }
 
     try {
-      final loaded = await _dataSource.fetchHistory(userId);
+      final results = await Future.wait([
+        _dataSource.fetchHistory(userId),
+        _docsDataSource.fetchMyDocuments().catchError((_) => <FinancialDocumentModel>[]),
+      ]);
+      final loaded = results[0] as List<TransactionHistoryEntry>;
+      final docsLoaded = results[1] as List<FinancialDocumentModel>;
       if (mounted) {
         setState(() {
           _entries = loaded;
+          _officialDocs = docsLoaded;
           _isLoading = false;
         });
       }
@@ -90,7 +103,16 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
     }).toList();
 
     return Scaffold(
-      appBar: const AppAppBar(title: 'Transaction History & Invoices'),
+      appBar: AppAppBar(
+        title: 'Transaction History & Invoices',
+        actions: [
+          TextButton.icon(
+            onPressed: () => setState(() => _showOfficialDocs = !_showOfficialDocs),
+            icon: Icon(_showOfficialDocs ? Icons.receipt_long : Icons.description_outlined, size: 18),
+            label: Text(_showOfficialDocs ? 'Ledger' : 'Docs (${_officialDocs.length})'),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: _loadHistory,
@@ -175,7 +197,77 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                         actionText: 'Retry',
                         onAction: _loadHistory,
                       )
-                    : filtered.isEmpty
+                    : _showOfficialDocs
+                  ? (_officialDocs.isEmpty
+                        ? EmptyDataView(
+                            icon: Icons.description_outlined,
+                            title: 'No Official Documents Yet',
+                            message:
+                                'Server-issued SKAVIA receipts, invoices, credit notes, quotations, and payout vouchers appear here automatically.',
+                            actionText: 'Refresh',
+                            onAction: _loadHistory,
+                          )
+                        : ListView.separated(
+                            padding: const EdgeInsets.all(
+                              AppDimensions.paddingLarge,
+                            ),
+                            itemCount: _officialDocs.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 12),
+                            itemBuilder: (context, index) {
+                              final doc = _officialDocs[index];
+                              return AppCard(
+                                onTap: () async {
+                                  await Clipboard.setData(
+                                    ClipboardData(text: doc.verificationUrl),
+                                  );
+                                  if (context.mounted) {
+                                    UiFeedbackHelper.showSuccess(
+                                      context,
+                                      'Copied verification link for ${doc.documentNumber}.',
+                                    );
+                                  }
+                                },
+                                padding: const EdgeInsets.all(14),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            doc.documentNumber,
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w800,
+                                              fontSize: 13.5,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            '${doc.documentType.replaceAll('_', ' ').toUpperCase()} • ${doc.status} • Tap to copy verify URL',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              color: tokens.mutedText,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    Text(
+                                      Formatters.formatCurrency(doc.totalBdt),
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 14,
+                                        color: tokens.brandAccent,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ))
+                  : filtered.isEmpty
                     ? EmptyDataView(
                         icon: Icons.receipt_long_outlined,
                         title: 'No Transactions Found',
@@ -283,7 +375,7 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                                   alignment: WrapAlignment.spaceBetween,
                                   children: [
                                     Text(
-                                      '${item.receiptNumber ?? item.invoiceNumber} • ${item.paymentMethod}',
+                                      '${item.receiptNumber ?? item.invoiceNumber} â€¢ ${item.paymentMethod}',
                                       style: TextStyle(
                                         fontSize: 12,
                                         color: colorScheme.onSurfaceVariant,
@@ -303,7 +395,7 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  '${Formatters.formatDateTime(item.paidAt)} • Tap for itemized invoice',
+                                  '${Formatters.formatDateTime(item.paidAt)} â€¢ Tap for itemized invoice',
                                   style: TextStyle(
                                     fontSize: 11,
                                     color: tokens.mutedText,
@@ -322,3 +414,4 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
     );
   }
 }
+

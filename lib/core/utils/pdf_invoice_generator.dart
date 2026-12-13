@@ -1,13 +1,12 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 import 'dart:typed_data';
 
-/// Zero-dependency pure-Dart single-page PDF 1.4 generator for SKAVIA Official Invoices.
-/// Uses the built-in PDF Helvetica / Helvetica-Bold Type1 fonts so generated files open
-/// cleanly in every mobile/desktop PDF viewer.
+import '../../app/config/app_config.dart';
+
+/// Zero-dependency pure-Dart single-page PDF 1.4 generator for SKAVIA Official Invoices & Documents.
+/// Uses built-in PDF Helvetica / Helvetica-Bold Type1 fonts and embeds the public verification link.
 class PdfInvoiceGenerator {
   static String _escapePdfText(String input) {
-    // Strip non-ASCII BDT symbol to ASCII 'BDT ' for Type1 Helvetica safety,
-    // and escape backslash & parentheses per PDF 1.4 literal string rules.
     final asciiSafe = input
         .replaceAll('৳', 'BDT ')
         .replaceAll('\r', ' ')
@@ -39,6 +38,9 @@ class PdfInvoiceGenerator {
         ? (platformFee / totalAmount * 100)
         : 0.0;
     final specialistPercent = 100 - platformPercent;
+    final verifyUrl =
+        '${AppConfig.releaseApiBaseUrl}/verify/${Uri.encodeComponent(invoiceNumber)}';
+
     final lines = <String>[
       'BT',
       '/F2 18 Tf 50 770 Td (${_escapePdfText("SKAVIA OFFICIAL INVOICE")}) Tj',
@@ -55,10 +57,11 @@ class PdfInvoiceGenerator {
       '/F2 12 Tf 0 -18 Td (${_escapePdfText("Financial Breakdown (BDT)")}) Tj',
       '/F1 10 Tf 0 -16 Td (${_escapePdfText("Specialist Net Share (${specialistPercent.toStringAsFixed(1)}%): BDT ${baseAmount.toStringAsFixed(2)}")}) Tj',
       '0 -15 Td (${_escapePdfText("SKAVIA Platform & Trust Escrow (${platformPercent.toStringAsFixed(1)}%): BDT ${platformFee.toStringAsFixed(2)}")}) Tj',
-      '0 -15 Td (${_escapePdfText("Client Booking Surcharge (0%): BDT 0.00")}) Tj',
+      '0 -15 Td (${_escapePdfText("VAT / Tax (Tax Reg. Unconfigured): BDT 0.00")}) Tj',
       '/F2 12 Tf 0 -20 Td (${_escapePdfText("Total Paid ($paymentMethod): BDT ${totalAmount.toStringAsFixed(2)}")}) Tj',
       '/F1 10 Tf 0 -20 Td (${_escapePdfText("Transaction Ref: ${transactionId.isNotEmpty ? transactionId : 'N/A'}")}) Tj',
-      '0 -28 Td (${_escapePdfText("Compliant with SKAVIA Marketplace Standards. Escrow released upon Job OTP.")}) Tj',
+      '0 -20 Td (${_escapePdfText("Verify Authenticity (non-PII): $verifyUrl")}) Tj',
+      '0 -24 Td (${_escapePdfText("Compliant with SKAVIA Marketplace Standards. Escrow released upon Job OTP.")}) Tj',
       'ET',
     ];
 

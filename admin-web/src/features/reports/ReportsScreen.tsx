@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Download } from 'lucide-react';
@@ -9,25 +9,46 @@ import { useAdminSession } from '@/components/shell/SessionProvider';
 import { DataTable, type TableColumn } from '@/components/ui/DataTable';
 import { ErrorPanel, LoadingPanel } from '@/components/ui/StatePanels';
 
+interface ReportAccountingSummary {
+  isBalanced: boolean;
+  profitAndLoss: {
+    totalRevenueBdt: number;
+    totalExpensesBdt: number;
+    netOperatingSurplusBdt: number;
+  };
+  balanceSheet: {
+    totalAssetsBdt: number;
+    totalLiabilitiesBdt: number;
+  };
+}
+
 export default function ReportsPage() {
-  const { selectedBranchId } = useAdminSession();
+  const { session, selectedBranchId } = useAdminSession();
   const [metrics, setMetrics] = useState<DashboardMetricsDto | null>(null);
+  const [accounting, setAccounting] = useState<ReportAccountingSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const canViewFinance = session.effectivePermissions.includes('payment.view');
 
   const loadReports = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       const qs = selectedBranchId ? `?branchId=${encodeURIComponent(selectedBranchId)}` : '';
-      const res = await apiFetch<{ metrics: DashboardMetricsDto }>(`/api/admin/reports${qs}`);
-      setMetrics(res.metrics);
+      const [repRes, accRes] = await Promise.all([
+        apiFetch<{ metrics: DashboardMetricsDto }>(`/api/admin/reports${qs}`),
+        canViewFinance
+          ? apiFetch<{ accounting: ReportAccountingSummary }>(`/api/admin/finance/accounting${qs}`).catch(() => null)
+          : Promise.resolve(null),
+      ]);
+      setMetrics(repRes.metrics);
+      setAccounting(accRes?.accounting ?? null);
     } catch (err) {
       setError(err instanceof AdminApiError ? err.message : 'Failed loading reports.');
     } finally {
       setLoading(false);
     }
-  }, [selectedBranchId]);
+  }, [selectedBranchId, canViewFinance]);
 
   useEffect(() => {
     void loadReports();
@@ -49,9 +70,9 @@ export default function ReportsPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Operational & Financial Reports</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Operational &amp; Financial Reports</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
-            Audited CSV export respects branch isolation and escapes formula prefixes.
+            Audited CSV export and live P&amp;L / balance statements respect branch isolation.
           </p>
         </div>
 
@@ -64,6 +85,27 @@ export default function ReportsPage() {
           Export Authorized CSV
         </a>
       </div>
+
+      {accounting && (
+        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="rounded-xl border p-4" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
+            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Recognized Revenue</p>
+            <p className="text-xl font-bold mt-1">{formatBdt(accounting.profitAndLoss.totalRevenueBdt)}</p>
+          </div>
+          <div className="rounded-xl border p-4" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
+            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Operating Expenses</p>
+            <p className="text-xl font-bold mt-1">{formatBdt(accounting.profitAndLoss.totalExpensesBdt)}</p>
+          </div>
+          <div className="rounded-xl border p-4" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
+            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Net Operating Surplus</p>
+            <p className="text-xl font-bold mt-1">{formatBdt(accounting.profitAndLoss.netOperatingSurplusBdt)}</p>
+          </div>
+          <div className="rounded-xl border p-4" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
+            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Escrow &amp; Worker Liabilities</p>
+            <p className="text-xl font-bold mt-1">{formatBdt(accounting.balanceSheet.totalLiabilitiesBdt)}</p>
+          </div>
+        </section>
+      )}
 
       {error && <ErrorPanel message={error} onRetry={() => void loadReports()} />}
 
@@ -79,4 +121,3 @@ export default function ReportsPage() {
     </div>
   );
 }
-

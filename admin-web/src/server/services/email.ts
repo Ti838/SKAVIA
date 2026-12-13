@@ -1,6 +1,12 @@
-import { createClient } from '@supabase/supabase-js';
+﻿import { createClient } from '@supabase/supabase-js';
 import nodemailer from 'nodemailer';
 import { getServerEnvConfig } from '../config/env';
+
+export interface EmailAttachment {
+  filename: string;
+  content: Buffer;
+  contentType?: string;
+}
 
 export interface EmailSendResult {
   status: 'Sent' | 'DeliveryFailed' | 'NotConfigured';
@@ -117,6 +123,7 @@ async function sendViaSmtp(params: {
   subject: string;
   html: string;
   text: string;
+  attachments?: EmailAttachment[];
 }): Promise<EmailSendResult> {
   const cfg = getServerEnvConfig();
   if (!cfg.smtp) {
@@ -135,6 +142,7 @@ async function sendViaSmtp(params: {
       subject: params.subject,
       html: params.html,
       text: params.text,
+      attachments: params.attachments?.map((a) => ({ filename: a.filename, content: a.content, contentType: a.contentType || 'application/pdf' })),
     });
     return { status: 'Sent', provider: 'smtp', messageId: info.messageId };
   } catch (err) {
@@ -151,6 +159,7 @@ async function sendViaBrevo(params: {
   subject: string;
   html: string;
   text: string;
+  attachments?: EmailAttachment[];
 }): Promise<EmailSendResult> {
   const cfg = getServerEnvConfig();
   if (!cfg.brevoApiKey) {
@@ -170,6 +179,7 @@ async function sendViaBrevo(params: {
         subject: params.subject,
         htmlContent: params.html,
         textContent: params.text,
+        ...(params.attachments?.length ? { attachment: params.attachments.map((a) => ({ name: a.filename, content: a.content.toString('base64') })) } : {}),
       }),
     });
     if (!res.ok) {
@@ -196,6 +206,7 @@ async function sendViaResend(params: {
   subject: string;
   html: string;
   text: string;
+  attachments?: EmailAttachment[];
 }): Promise<EmailSendResult> {
   const cfg = getServerEnvConfig();
   if (!cfg.resendApiKey) {
@@ -214,6 +225,7 @@ async function sendViaResend(params: {
         subject: params.subject,
         html: params.html,
         text: params.text,
+        ...(params.attachments?.length ? { attachments: params.attachments.map((a) => ({ filename: a.filename, content: a.content.toString('base64') })) } : {}),
       }),
     });
 
@@ -243,6 +255,7 @@ export async function sendTransactionalEmail(params: {
   text: string;
   templateKey?: string;
   idempotencyKey?: string;
+  attachments?: EmailAttachment[];
 }): Promise<EmailSendResult> {
   const safeTo = sanitizeHeaderField(params.to, 'recipient');
   const safeSubject = sanitizeHeaderField(params.subject, 'subject');
@@ -307,10 +320,10 @@ export async function sendTransactionalEmail(params: {
   for (const provider of configuredProviders) {
     const attempt =
       provider === 'smtp'
-        ? await sendViaSmtp({ to: safeTo, subject: safeSubject, html: params.html, text: params.text })
+        ? await sendViaSmtp({ to: safeTo, subject: safeSubject, html: params.html, text: params.text, attachments: params.attachments })
         : provider === 'brevo'
-          ? await sendViaBrevo({ to: safeTo, subject: safeSubject, html: params.html, text: params.text })
-          : await sendViaResend({ to: safeTo, subject: safeSubject, html: params.html, text: params.text });
+          ? await sendViaBrevo({ to: safeTo, subject: safeSubject, html: params.html, text: params.text, attachments: params.attachments })
+          : await sendViaResend({ to: safeTo, subject: safeSubject, html: params.html, text: params.text, attachments: params.attachments });
 
     if (attempt.status === 'Sent') {
       await recordEmailDeliveryLog({
@@ -548,7 +561,7 @@ export async function sendRecruitmentUpdateEmail(params: {
   message: string;
   idempotencyKey?: string;
 }): Promise<EmailSendResult> {
-  const subject = `SKAVIA Careers Update — ${params.jobTitle} (${params.status})`;
+  const subject = `SKAVIA Careers Update â€” ${params.jobTitle} (${params.status})`;
   const html = `
     <div style="font-family: sans-serif; max-width: 560px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px;">
       <h2 style="margin-top: 0; color: #003399;">SKAVIA Recruitment Update</h2>
@@ -637,7 +650,7 @@ export async function sendUserOtpEmail(params: {
     `Your 6-digit SKAVIA verification code is: ${params.otp}`,
     '',
     'This code expires in 5 minutes. Never share it with anyone.',
-    '— SKAVIA Security Team',
+    'â€” SKAVIA Security Team',
   ]
     .filter(Boolean)
     .join('\n');
@@ -838,7 +851,7 @@ export async function sendPayoutDisbursedEmail(params: {
   gatewayPayoutRef: string;
 }): Promise<EmailSendResult> {
   const shortRef = params.payoutId.slice(0, 8).toUpperCase();
-  const subject = `SKAVIA Payout Disbursed — BDT ${params.amountBdt.toFixed(2)}`;
+  const subject = `SKAVIA Payout Disbursed â€” BDT ${params.amountBdt.toFixed(2)}`;
   const html = buildBrandedServiceHtml({
     accentHex: '#059669',
     eyebrow: 'SKAVIA Specialist Earnings',
@@ -863,5 +876,46 @@ export async function sendPayoutDisbursedEmail(params: {
     text,
     templateKey: 'payout_disbursed',
     idempotencyKey: `payout_disbursed:${params.payoutId}`,
+  });
+}
+
+export async function sendFinancialDocumentEmail(params: {
+  to: string;
+  recipientName: string;
+  documentNumber: string;
+  documentTitle: string;
+  totalBdt: number;
+  currency?: string;
+  verificationUrl?: string | null;
+  pdfBuffer?: Buffer;
+  idempotencyKey?: string;
+}): Promise<EmailSendResult> {
+  const cur = params.currency || 'BDT';
+  const subject = `SKAVIA ${params.documentTitle} (${params.documentNumber})`;
+  const html = buildBrandedServiceHtml({
+    accentHex: '#0f172a',
+    eyebrow: 'SKAVIA Official Financial Document',
+    heading: params.documentTitle,
+    recipientName: params.recipientName,
+    lead: 'Please find your verified SKAVIA financial document details below and the official PDF attached.',
+    rows: [
+      { label: 'Document Number', value: params.documentNumber },
+      { label: 'Total Verified Amount', value: `${cur} ${params.totalBdt.toFixed(2)}` },
+      ...(params.verificationUrl ? [{ label: 'Verification URL', value: params.verificationUrl }] : []),
+    ],
+    footerNote: 'You can independently verify document authenticity anytime using the QR code or verification link.',
+  });
+  const text = `SKAVIA ${params.documentTitle} (${params.documentNumber}) — Total: ${cur} ${params.totalBdt.toFixed(2)}.${params.verificationUrl ? ` Verify: ${params.verificationUrl}` : ''}`;
+
+  return sendTransactionalEmail({
+    to: params.to,
+    subject,
+    html,
+    text,
+    templateKey: 'financial_document',
+    idempotencyKey: params.idempotencyKey,
+    attachments: params.pdfBuffer
+      ? [{ filename: `${params.documentNumber}.pdf`, content: params.pdfBuffer, contentType: 'application/pdf' }]
+      : undefined,
   });
 }

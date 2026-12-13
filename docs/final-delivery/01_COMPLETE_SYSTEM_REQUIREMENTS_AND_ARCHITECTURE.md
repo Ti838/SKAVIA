@@ -1,0 +1,6 @@
+﻿# 01 — Complete System Requirements & Three-Product Architecture
+
+SKAVIA operates strictly as three coordinated software products sharing a verified PostgreSQL + Edge Function + Server API foundation:
+1. **Public Website (`admin-web/src/app/(public)`)**: Company information, branches overview, service categories/pricing catalog, How It Works, FAQ, Contact, Careers, Legal pages, Mobile APK download portal (`/download`), and Non-PII Document Verification (`/verify/[token]`). Zero user dashboards or booking portals.
+2. **Flutter Mobile Application (`lib/`)**: Single operational marketplace app for **Individual Customer**, **Individual Worker** (+ project-scoped **Team Leader** role), **Business Client**, and **Organization**. Supports Firebase Auth, Supabase RLS JWT bridge (`skavia_uid()`), booking, AI matching, bids/quotations, turnkey milestone teams, real-time chat, SSLCommerz escrow checkout, Job OTP release, earnings/payouts, disputes, notifications, Help Center, and Billing Document Center.
+3. **Admin & Staff Web Application (`admin-web/src/app/(portal)` & `(staff-portal)`)**: Strictly 4 independent portals obeying `Super Admin -> Company Admin -> Branch Manager -> Staff` hierarchy, each with dedicated login experience, portal route guard (`portal-guard.ts`), workspace ceiling, step-up MFA/passkeys, branch isolation, and RBAC/ABAC validation.
