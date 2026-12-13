@@ -16,6 +16,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Ensure unzip utility is installed for Flutter setup
+        shell: pwsh
+        run: choco install unzip -y --no-progress
+
       - name: Setup Flutter (3.47.2)
         uses: subosito/flutter-action@v2
         with:
@@ -24,17 +28,20 @@ jobs:
           cache: true
 
       - name: Install packages & verify consistency
+        shell: pwsh
         run: |
           node scripts/check-release-consistency.mjs
           flutter pub get
           flutter analyze --no-pub lib test
 
       - name: Build Windows x64 Release
+        shell: pwsh
         run: |
           flutter config --enable-windows-desktop
           flutter build windows --release --dart-define=SKAVIA_WEB_ORIGIN=https://skavia-bd.vercel.app
 
       - name: Package & checksum Windows bundle
+        shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist-windows | Out-Null
           Compress-Archive -Path "build\windows\x64\runner\Release\*" -DestinationPath "dist-windows\SKAVIA-Windows-x64.zip" -Force
