@@ -121,7 +121,6 @@ export function PublicHeader({
                       <ChevronDown className="h-3 w-3 opacity-60 transition-transform group-hover:rotate-180 shrink-0" />
                     </Link>
 
-                    {/* Services Dropdown Flyout */}
                     {servicesMenuOpen && (
                       <div className="absolute left-1/2 -translate-x-1/2 top-full pt-2 w-80 sm:w-96 z-50 animate-in fade-in slide-in-from-top-1 duration-150">
                         <div
@@ -133,31 +132,31 @@ export function PublicHeader({
                         >
                           <div className="px-2 py-1.5 border-b border-neutral-100 dark:border-[var(--border-subtle)]/80 flex items-center justify-between">
                             <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] font-semibold">
-                              8 Specialization Branches
+                              Published Specialization Branches
                             </span>
                             <Link
                               href="/services-catalog"
                               className="text-[11px] font-semibold text-[var(--brand-primary)] dark:text-[var(--brand-primary)] hover:underline"
                             >
-                              View Catalog →
+                              View Catalog
                             </Link>
                           </div>
                           <div className="grid grid-cols-1 gap-1 max-h-80 overflow-y-auto py-1">
-                            {branches.map((b) => (
+                            {branches.map((branch) => (
                               <Link
-                                key={b.code}
-                                href={b.href}
+                                key={branch.code}
+                                href={branch.href}
                                 className="group/item flex items-start gap-2.5 p-2 rounded-xl hover:bg-[var(--bg-surface-subtle)] transition-colors"
                               >
                                 <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-[var(--bg-surface-subtle)] text-[var(--text-secondary)] shrink-0 mt-0.5">
-                                  {b.code}
+                                  {branch.code}
                                 </span>
                                 <div className="flex flex-col min-w-0">
                                   <span className="text-xs font-semibold text-[var(--text-primary)] group-hover/item:text-[var(--brand-primary)] transition-colors truncate">
-                                    {b.name}
+                                    {branch.name}
                                   </span>
                                   <span className="text-[11px] text-[var(--text-muted)] line-clamp-1">
-                                    {b.desc}
+                                    {branch.desc}
                                   </span>
                                 </div>
                               </Link>

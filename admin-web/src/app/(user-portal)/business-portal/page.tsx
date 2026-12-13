@@ -1,5 +1,5 @@
-import { BusinessPortalScreen } from '@/features/portals/BusinessPortalScreen';
+import { redirect } from 'next/navigation';
 
 export default function BusinessPortalPage() {
-  return <BusinessPortalScreen />;
+  redirect('/download');
 }

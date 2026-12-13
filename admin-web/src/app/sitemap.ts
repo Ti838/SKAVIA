@@ -1,16 +1,10 @@
 import type { MetadataRoute } from 'next';
 import { PUBLIC_SERVICES } from '@/features/public-website/services-catalog-data';
-import { getPublicLiveSnapshot } from '@/server/public/public-live-snapshot';
 
-export const dynamic = 'force-dynamic';
-
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = process.env.NEXT_PUBLIC_PUBLIC_HOST
     ? `https://${process.env.NEXT_PUBLIC_PUBLIC_HOST}`
     : 'https://skavia-bd.vercel.app';
-
-  const snapshot = await getPublicLiveSnapshot().catch(() => null);
-  const catalogServices = snapshot?.services?.length ? snapshot.services : PUBLIC_SERVICES;
 
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: baseUrl, lastModified: new Date(), changeFrequency: 'daily', priority: 1.0 },
@@ -30,8 +24,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${baseUrl}/terms`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.5 },
   ];
 
-  const serviceRoutes: MetadataRoute.Sitemap = catalogServices.map((s) => ({
-    url: `${baseUrl}/services-catalog/${s.slug}`,
+  const serviceRoutes: MetadataRoute.Sitemap = PUBLIC_SERVICES.map((service) => ({
+    url: `${baseUrl}/services-catalog/${service.slug}`,
     lastModified: new Date(),
     changeFrequency: 'weekly',
     priority: 0.8,

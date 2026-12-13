@@ -24,7 +24,8 @@ class AboutSkaviaScreen extends StatefulWidget {
 }
 
 class _AboutSkaviaScreenState extends State<AboutSkaviaScreen> {
-  String _versionLabel = '${AppConfig.appVersion}+2012';
+  String _versionLabel =
+      '${AppConfig.appVersion}+${AppConfig.appBuildNumber}';
 
   AppUpdateProvider get _updateProvider =>
       widget.updateProvider ?? AppUpdateProvider.instance;

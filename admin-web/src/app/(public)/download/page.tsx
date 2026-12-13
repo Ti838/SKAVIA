@@ -8,6 +8,9 @@ export const metadata: Metadata = {
   title: 'SKAVIA Android App — Download and Release Details | SKAVIA',
   description:
     'Check the currently published SKAVIA Android release, build information, supported device architecture, and available download.',
+  alternates: {
+    canonical: '/download',
+  },
 };
 
 export default async function DownloadPage() {

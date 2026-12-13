@@ -2,7 +2,7 @@
   "name": "skavia-admin-web",
   "version": "1.0.0",
   "private": true,
-  "description": "SKAVIA Enterprise Admin Web Portal (Super Admin, Company Admin, Branch Manager)",
+  "description": "SKAVIA public website and administrative portals",
   "scripts": {
     "dev": "next dev -p 3001",
     "build": "next build",

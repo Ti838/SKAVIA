@@ -12,7 +12,7 @@ const EIGHT_BRANCH_CODES = [
 ];
 
 test.describe('SKAVIA 4-Surface Architecture E2E Security & UI', () => {
-  test('public site shows branding, branches, download, legal routes, and no admin links', async ({
+  test('public site shows public information, app download, legal routes, and no workspaces', async ({
     page,
     request,
   }) => {
@@ -21,7 +21,6 @@ test.describe('SKAVIA 4-Surface Architecture E2E Security & UI', () => {
     await expect(page.getByAltText('SKAVIA Official Emblem').first()).toBeVisible();
     await expect(page.getByRole('link', { name: /Download Official Mobile App/i })).toBeVisible();
 
-    // Branch display names are database-managed; verify the stable canonical codes.
     const branchSection = page.locator('#branches');
     const branchHeading = branchSection.getByRole('heading', {
       name: /^\d+ branches currently published$/,
@@ -34,9 +33,7 @@ test.describe('SKAVIA 4-Surface Architecture E2E Security & UI', () => {
     await expect(branchSection.locator('article')).toHaveCount(displayedBranchCount);
     if (displayedBranchCount === 0) {
       await expect(
-        branchSection.getByText(
-          'No active branches are currently available in the service catalog.'
-        )
+        branchSection.getByText('No active branches are currently available in the service catalog.')
       ).toBeVisible();
     } else if (displayedBranchCount === EIGHT_BRANCH_CODES.length) {
       for (const branchCode of EIGHT_BRANCH_CODES) {
@@ -44,8 +41,11 @@ test.describe('SKAVIA 4-Surface Architecture E2E Security & UI', () => {
       }
     }
 
-    // Zero admin login or dashboard links on public site
+    // User-facing operational workspaces belong in the mobile app; admin portals stay separate.
     await expect(page.locator('a[href*="/login"], a[href*="/dashboard"], a[href*="/admins"]')).toHaveCount(0);
+    await expect(
+      page.locator('a[href*="/customer"], a[href*="/worker"], a[href*="/team-leader"]')
+    ).toHaveCount(0);
 
     // Legal pages accessible
     const healthResponse = await request.get('/api/health');
@@ -79,7 +79,7 @@ test.describe('SKAVIA 4-Surface Architecture E2E Security & UI', () => {
     expect(overflow).toBe(false);
   });
 
-  test('role-specific portal login routes stay separate without a portal chooser or public signup', async ({
+  test('admin portals stay separate while app users are directed to the download page', async ({
     page,
   }) => {
     await page.goto('/login');
@@ -117,21 +117,20 @@ test.describe('SKAVIA 4-Surface Architecture E2E Security & UI', () => {
     await expect(page.getByRole('heading', { name: 'স্ক্যাভিয়া ব্রাঞ্চ ম্যানেজার' })).toBeVisible();
     await page.getByRole('button', { name: 'Switch language to English' }).click();
 
-    for (const [target, portal] of [
-      ['/customer', 'Customer'],
-      ['/worker', 'Worker'],
-      ['/business-portal', 'Business'],
-      ['/team-leader', 'Team Leader'],
-    ] as const) {
-      await page.goto(`/portal-login?target=${target}`);
-      await expect(
-        page.getByRole('heading', { name: `SKAVIA ${portal} Portal Sign-In` })
-      ).toBeVisible();
-      await expect(
-        page.getByRole('button', { name: `Continue to ${portal} Portal` })
-      ).toBeVisible();
-      await expect(page.getByRole('link', { name: 'A product of BITA STUDIO' })).toBeVisible();
-      await expect(page.getByRole('link', { name: 'Customer', exact: true })).toHaveCount(0);
+    for (const path of [
+      '/portal-login?target=/customer',
+      '/portal-login?target=/worker',
+      '/portal-login?target=/business-portal',
+      '/portal-login?target=/team-leader',
+      '/customer',
+      '/customer-portal',
+      '/worker',
+      '/worker-console',
+      '/business-portal',
+      '/team-leader',
+    ]) {
+      await page.goto(path);
+      await expect(page).toHaveURL(/\/download$/);
     }
 
     await page.goto('/staff-login');

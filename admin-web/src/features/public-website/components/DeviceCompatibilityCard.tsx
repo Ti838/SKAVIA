@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -180,12 +179,7 @@ export function DeviceCompatibilityCard({
                   <span>Open App Store listing</span>
                   <ExternalLink className="h-3 w-3" />
                 </a>
-              ) : (
-                <Link href="/customer-portal" className="inline-flex items-center gap-1 font-semibold underline hover:opacity-80">
-                  <span>Open SKAVIA web portal</span>
-                  <ExternalLink className="h-3 w-3" />
-                </Link>
-              )}
+              ) : null}
             </div>
           </div>
         )}

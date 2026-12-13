@@ -1,8 +1,8 @@
 # Android release workflow
 
-> **Historical snapshot:** The artifact details below describe `1.0.12`. Current source targets `1.0.14+2014`; see [End-to-End Production Review](../readiness/END_TO_END_PRODUCTION_REVIEW.md) for the required build and Super Admin release steps.
+> **Historical snapshot:** The artifact details below describe `1.0.12`. The production stable release is `1.0.15+2015`; current source targets candidate `1.0.16+2016`. See [End-to-End Production Review](../readiness/END_TO_END_PRODUCTION_REVIEW.md) for current evidence and remaining release gates.
 
-## Current verified artifact
+## Historical verified artifact
 
 - Version: `1.0.12+2012`
 - GitHub Release: [v1.0.12](https://github.com/Ti838/SKAVIA/releases/tag/v1.0.12)

@@ -1,5 +1,5 @@
-import { CustomerPortalScreen } from '@/features/portals/CustomerPortalScreen';
+import { redirect } from 'next/navigation';
 
 export default function CustomerPortalAliasPage() {
-  return <CustomerPortalScreen />;
+  redirect('/download');
 }

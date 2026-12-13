@@ -26,7 +26,7 @@ export function PublicFooter() {
               </span>
             </Link>
             <p className="max-w-md text-sm leading-relaxed text-[var(--text-secondary)]">
-              Browse published service listings and submit a request. Scope, availability, and any final quote are confirmed for each request.
+              Discover SKAVIA&apos;s public service areas and download the app to access the features available to your account.
             </p>
             <a
               href="https://bita-studio.vercel.app/"

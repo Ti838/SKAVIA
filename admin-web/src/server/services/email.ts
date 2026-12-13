@@ -202,32 +202,20 @@ async function sendViaResend(params: {
     return { status: 'NotConfigured', provider: 'resend', error: 'RESEND_API_KEY not configured.' };
   }
   try {
-    const dispatchResend = async (fromAddress: string) =>
-      fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${cfg.resendApiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          from: fromAddress,
-          to: [params.to],
-          subject: params.subject,
-          html: params.html,
-          text: params.text,
-        }),
-      });
-
-    let res = await dispatchResend(cfg.resendFrom);
-    if (res.status === 403) {
-      const errPreview = await res.clone().text();
-      if (
-        errPreview.toLowerCase().includes('domain is not verified') &&
-        !cfg.resendFrom.includes('onboarding@resend.dev')
-      ) {
-        res = await dispatchResend('SKAVIA Security <onboarding@resend.dev>');
-      }
-    }
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${cfg.resendApiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: cfg.resendFrom,
+        to: [params.to],
+        subject: params.subject,
+        html: params.html,
+        text: params.text,
+      }),
+    });
 
     if (!res.ok) {
       const textBody = await res.text();

@@ -28,22 +28,20 @@ const notoSansBengali = Noto_Sans_Bengali({
 export const metadata: Metadata = {
   metadataBase: new URL('https://skavia-bd.vercel.app'),
   title: {
-    default: 'SKAVIA BD | Official Skilled Workforce Platform & Services',
+    default: 'SKAVIA Bangladesh | Services, Company Info & App Download',
     template: '%s | SKAVIA BD',
   },
   description:
-    'SKAVIA service platform for browsing currently available services, submitting booking requests, and reviewing assignment, payment, and support information.',
+    'Discover SKAVIA, its public service areas, and company information, then download the official mobile app for user services.',
   keywords: [
     'SKAVIA',
     'SKAVIA BD',
-    'skavia-bd',
-    'skavia-bd.vercel.app',
     'SKAVIA Bangladesh',
-    'skavia app',
+    'official SKAVIA Android app',
+    'SKAVIA APK download',
+    'Android app Bangladesh',
     'skilled workforce bangladesh',
     'on-demand services bd',
-    'technician app dhaka',
-    'home repair services bd',
     'skilled service professionals',
   ],
   authors: [{ name: 'SKAVIA' }],
@@ -64,9 +62,8 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'SKAVIA BD | Official Skilled Workforce Platform & Services',
-    description:
-      'Browse available services, review booking information, and download the currently published SKAVIA Android release.',
+    title: 'SKAVIA Bangladesh | Services, Company Info & App Download',
+    description: 'Discover SKAVIA and its public service areas, and download the official mobile app.',
     url: 'https://skavia-bd.vercel.app',
     siteName: 'SKAVIA BD',
     images: [
@@ -82,9 +79,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary',
-    title: 'SKAVIA BD | Official Skilled Workforce Platform',
-    description:
-      'Official SKAVIA BD Platform — On-demand technical, residential, and corporate operations in Bangladesh.',
+    title: 'SKAVIA Bangladesh | Services, Company Info & App Download',
+    description: 'Discover SKAVIA and its public service areas, and download the official mobile app.',
     images: ['/images/skavia-logo.png'],
   },
   icons: {
@@ -135,7 +131,7 @@ export default function RootLayout({
               alternateName: ['SKAVIA', 'skavia-bd', 'SKAVIA Bangladesh', 'skavia-bd.vercel.app'],
               url: 'https://skavia-bd.vercel.app',
               description:
-                'Official SKAVIA BD Platform — On-demand technical, residential, and corporate workforce operations in Bangladesh.',
+                'Discover SKAVIA, explore public service information, and download the official mobile application.',
               publisher: {
                 '@type': 'Organization',
                 name: 'SKAVIA BD',

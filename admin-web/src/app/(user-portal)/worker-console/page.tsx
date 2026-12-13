@@ -1,5 +1,5 @@
-import { WorkerConsoleScreen } from '@/features/portals/WorkerConsoleScreen';
+import { redirect } from 'next/navigation';
 
 export default function WorkerConsolePage() {
-  return <WorkerConsoleScreen />;
+  redirect('/download');
 }

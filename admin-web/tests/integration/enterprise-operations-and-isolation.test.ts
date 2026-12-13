@@ -145,6 +145,47 @@ describe('Enterprise Operations, Portal Isolation, Email & Receipts', () => {
     }
   });
 
+  it('does not mask an unverified Resend sender with the Resend test domain', async () => {
+    const previous = {
+      apiKey: process.env.RESEND_API_KEY,
+      from: process.env.RESEND_FROM,
+      priority: process.env.EMAIL_PROVIDER_PRIORITY,
+    };
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response('{"message":"domain is not verified"}', { status: 403 })
+    );
+    try {
+      process.env.RESEND_API_KEY = 're_test_key';
+      process.env.RESEND_FROM = 'SKAVIA <noreply@unverified.example>';
+      process.env.EMAIL_PROVIDER_PRIORITY = 'resend';
+      vi.stubGlobal('fetch', fetchMock);
+
+      const result = await sendTransactionalEmail({
+        to: `recipient-${Date.now()}@example.com`,
+        subject: 'SKAVIA invitation',
+        html: '<p>Invitation</p>',
+        text: 'Invitation',
+        templateKey: 'admin_invitation',
+      });
+
+      expect(result.status).toBe('DeliveryFailed');
+      expect(result.provider).toBe('resend');
+      expect(result.error).toContain('Resend HTTP 403');
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toMatchObject({
+        from: 'SKAVIA <noreply@unverified.example>',
+      });
+    } finally {
+      vi.unstubAllGlobals();
+      if (previous.apiKey) process.env.RESEND_API_KEY = previous.apiKey;
+      else delete process.env.RESEND_API_KEY;
+      if (previous.from) process.env.RESEND_FROM = previous.from;
+      else delete process.env.RESEND_FROM;
+      if (previous.priority) process.env.EMAIL_PROVIDER_PRIORITY = previous.priority;
+      else delete process.env.EMAIL_PROVIDER_PRIORITY;
+    }
+  });
+
   it('rejects unverified email webhook requests and accepts valid signed Resend payloads', async () => {
     const prevSecret = process.env.RESEND_WEBHOOK_SECRET;
     try {

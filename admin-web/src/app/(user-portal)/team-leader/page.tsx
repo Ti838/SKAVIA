@@ -1,5 +1,5 @@
-import { TeamLeaderPortalScreen } from '@/features/portals/TeamLeaderPortalScreen';
+import { redirect } from 'next/navigation';
 
 export default function TeamLeaderPortalPage() {
-  return <TeamLeaderPortalScreen />;
+  redirect('/download');
 }

@@ -12,7 +12,7 @@ This review covers the current web and Flutter source, Android release candidate
 
 | Area | Verified evidence | Status |
 |---|---|---|
-| Admin Web source | ESLint, TypeScript typecheck, 109 Vitest tests, and optimized Next.js build pass; build generated 93 routes. | Source checks pass. |
+| Admin Web source | ESLint, TypeScript typecheck, 109 Vitest tests, and optimized Next.js build pass; build generated 94 routes. | Source checks pass. |
 | Browser journeys | Playwright passed all 12 desktop/mobile executions covering public pages, role-specific sign-in, portal branding, activation failure states, protected routes, and mobile overflow. | Local browser E2E passes. |
 | Production web/API | `/api/health`, `/api/public/distribution`, and Android `/api/public/app-update` returned HTTP 200; health reports database `ok`. | Public endpoints reachable. Authenticated business transactions were not performed. |
 | Android source | `flutter analyze` reports no issues; all 232 Flutter tests pass. The source includes post-1.0.14 scoped profile-read changes. | Static and automated checks pass. |
@@ -26,10 +26,14 @@ This review covers the current web and Flutter source, Android release candidate
 ## Changes and checks completed
 
 - Updated portal E2E assertions to match the explicit Super Admin portal label and verify BITA STUDIO footer branding.
-- Added browser checks for the dedicated Customer, Worker, Business, and Team Leader login labels and removed chooser.
+- Kept the public website focused on company/service information and app downloads; retired customer, worker, business, and team-leader web workspaces. Legacy user-workspace URLs now redirect to `/download`; operational user activity remains in Flutter.
+- Prepared Android source version/build `1.0.16+2016`; the published production version remains `1.0.15+2015` until the new APK is validated and published.
+- Built the signed universal APK candidate at `build/app/outputs/flutter-apk/app-release.apk`. Package `com.example.skavia`, version `1.0.16+2016`, SHA-256 `c8878ae2e61535433a01e7d063c72a590b50b1fcc7cd1c928da614e9d3506831`; its signer matches the existing production certificate pin. It remains unpublished and has not been installed on hardware.
 - Published Android version/build `1.0.15+2015` and archived superseded stable build `1.0.14+2014`.
 - Verified the GitHub APK checksum and signer against the production registry and pinned certificate.
 - Verified production health, current Android distribution metadata, app-update behavior, and Supabase migration parity.
+
+The public portal retirement and metadata changes in this checkout are not deployed to production. The production URL and released APK remain unchanged until their normal release processes are run.
 
 ## Required before declaring full production readiness
 

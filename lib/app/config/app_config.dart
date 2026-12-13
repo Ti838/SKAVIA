@@ -3,7 +3,8 @@ class AppConfig {
   AppConfig._();
 
   static const String appName = 'SKAVIA';
-  static const String appVersion = '1.0.12';
+  static const String appVersion = '1.0.16';
+  static const int appBuildNumber = 2016;
 
   // Official SKAVIA Web & Release Distribution API Origin (e.g. your Vercel deployment)
   // Override via --dart-define=SKAVIA_WEB_ORIGIN=https://your-project.vercel.app (never trailing slash).
