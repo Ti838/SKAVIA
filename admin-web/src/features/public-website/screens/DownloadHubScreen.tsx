@@ -15,9 +15,9 @@ import { formatBytes } from '@/lib/formatters';
 import { useSakugaToast } from '@/components/sakuga';
 import { HeroAtmosphere } from '../components/HeroAtmosphere';
 import { PublicPageShell } from '../components/PublicPageShell';
-import { INITIAL_DISTRIBUTION, type DistributionInfo } from '../public-site-data';
+import { INITIAL_DISTRIBUTION, type DistributionInfo } from '../data/public-site-data';
 import { useDeviceDetection } from '../hooks/use-device-detection';
-import { SmartphoneDeviceMockup } from '../SmartphoneDeviceMockup';
+import { SmartphoneDeviceMockup } from '../components/SmartphoneDeviceMockup';
 import { DeviceCompatibilityCard } from '../components/DeviceCompatibilityCard';
 import { DownloadQrCode } from '../components/DownloadQrCode';
 

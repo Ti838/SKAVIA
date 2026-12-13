@@ -16,7 +16,7 @@ import {
 import { HeroAtmosphere } from '../components/HeroAtmosphere';
 import { PublicPageShell } from '../components/PublicPageShell';
 import { SakugaLink } from '@/components/sakuga';
-import { BUSINESS_HIGHLIGHTS } from '../public-site-data';
+import { BUSINESS_HIGHLIGHTS } from '../data/public-site-data';
 
 export function BusinessSolutionsScreen() {
   const corporateOfferings = [

@@ -21,16 +21,16 @@ import { useSakugaToast } from '@/components/sakuga';
 import { formatBytes } from '@/lib/formatters';
 import { SKAVIA_SUPPORT_PHONE_DISPLAY, SKAVIA_SUPPORT_PHONE_TEL } from '@/lib/public-contact';
 import { SmartphoneDeviceMockup } from './SmartphoneDeviceMockup';
-import { DeviceCompatibilityCard } from './components/DeviceCompatibilityCard';
-import { HeroAtmosphere } from './components/HeroAtmosphere';
-import { useDeviceDetection } from './hooks/use-device-detection';
+import { DeviceCompatibilityCard } from './DeviceCompatibilityCard';
+import { HeroAtmosphere } from './HeroAtmosphere';
+import { useDeviceDetection } from '../hooks/use-device-detection';
 import {
   getFaqItems,
   getMobileFeatures,
   getWorkerOnboardingSteps,
   type DistributionInfo,
   type PublicThemeTokens,
-} from './public-site-data';
+} from '../data/public-site-data';
 
 export function WorkerAndFeaturesSection({ t }: { t: PublicThemeTokens }) {
   const onboardingSteps = getWorkerOnboardingSteps(false);

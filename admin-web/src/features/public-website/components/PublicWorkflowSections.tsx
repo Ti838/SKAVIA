@@ -12,16 +12,16 @@ import {
 } from 'lucide-react';
 import { CinematicAtmosphereCanvas } from './CinematicAtmosphereCanvas';
 import { CinematicStoryModal } from './CinematicStoryModal';
-import { HeroAtmosphere } from './components/HeroAtmosphere';
+import { HeroAtmosphere } from './HeroAtmosphere';
 import { SakugaButton, SakugaLink } from '@/components/sakuga';
 import type { PublicLiveSnapshot } from '@/server/public/public-live-snapshot';
-import type { DbBranchRow, PublicServiceDetail } from './services-catalog-data';
+import type { DbBranchRow, PublicServiceDetail } from '../data/services-catalog-data';
 import {
   getBusinessHighlights,
   getIndividualHighlights,
   type PublicThemeTokens,
   type WorkflowTab,
-} from './public-site-data';
+} from '../data/public-site-data';
 
 export function HeroSection({
   t: theme,

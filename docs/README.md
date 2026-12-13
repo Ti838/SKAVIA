@@ -15,6 +15,8 @@ This index separates current operating guidance from historical audits and draft
 
 ## Architecture, backend and operations
 
+- [Project & module architecture](architecture/PROJECT_ARCHITECTURE.md) — complete module map across Flutter, Admin Web, Public Website & Supabase.
+- [Codebase structure & naming guide](maintenance/CODEBASE_STRUCTURE.md)
 - [Brand and design guidelines](branding/BRAND_GUIDELINES.md)
 - [Database schema architecture](database/SCHEMA_ARCHITECTURE.md) — check its migration/table counts against the current schema before relying on them.
 - [API and Edge Functions reference](api/API_REFERENCE.md)

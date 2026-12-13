@@ -4,7 +4,7 @@ import { type ReactNode } from 'react';
 import { PublicHeader } from '@/components/navigation/PublicHeader';
 import { PublicFooter } from '@/components/navigation/PublicFooter';
 import { usePublicTheme } from './PublicThemeProvider';
-import type { PublicThemeTokens } from '../public-site-data';
+import type { PublicThemeTokens } from '../data/public-site-data';
 
 interface PublicPageShellProps {
   children: (tokens: PublicThemeTokens) => ReactNode;

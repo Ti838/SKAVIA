@@ -7,54 +7,41 @@ SKAVIA/
 ├── .github/workflows/                 # CI/CD workflows (build-android-release.yml)
 ├── admin-web/                         # Next.js 15 App Router Public Website & 4 Admin Portals
 │   ├── public/
-│   │   ├── images/                    # Brand assets (kebab-case: bita-studio-logo, google-logo, skavia-emblem, skavia-logo)
+│   │   ├── images/                    # Brand assets (kebab-case)
 │   │   └── videos/                    # Public product walkthrough media
 │   ├── src/
 │   │   ├── app/
 │   │   │   ├── (auth)/                # Role-specific logins, invitation activations, access-denied
 │   │   │   ├── (portal)/              # Protected Super Admin, Company Admin & Branch Manager Console
-│   │   │   ├── (public)/              # Public website (home, about, our-branches, services-catalog, download, contact, legal)
+│   │   │   ├── (public)/              # Public website routes (home, about, our-branches, services-catalog, download, contact, legal)
 │   │   │   ├── (staff-portal)/        # Unified permission-gated Staff Portal (/staff) & Admin HR Console (/hr)
 │   │   │   └── api/                   # /api/admin/*, /api/staff/*, /api/hr/* & /api/public/*
-│   │   ├── components/                # Shared React UI components (brand, navigation, sakuga, shell, theme, ui)
-│   │   ├── features/                  # Domain feature modules + portals/ + public-website/ (hooks/use-device-detection.ts)
+│   │   ├── components/                # Shared React UI primitives (brand, navigation, sakuga, shell, theme, ui)
+│   │   ├── features/                  # Domain feature modules:
+│   │   │   ├── public-website/        # Modular public site: data/, components/, screens/, hooks/
+│   │   │   ├── finance/               # Maker-checker ledger + modular components/
+│   │   │   └── ...                    # admins, auth, bookings, branches, customers, dashboard, disputes, hr, legal, notifications, portals, releases, reports, security, services, settings, staff, support, teams, verifications, workers
 │   │   ├── lib/                       # api-client, contracts, design-tokens, l10n, sakuga, types
-│   │   └── server/                    # audit, auth, config, db/stores, http, payments, releases, services
+│   │   └── server/                    # audit, auth, config, db/ (records.ts, repository.ts, stores/), http, payments, public, releases, services
 │   └── tests/                         # Domain-named Vitest unit/integration & Playwright E2E suites
 ├── android/ | ios/ | macos/ | windows/ | linux/ | web/   # Native Flutter platform targets
 ├── assets/                            # Mobile images/ and sounds/ (snake_case)
-├── docs/                              # Lowercase kebab-case documentation tree
-│   ├── api/                           # API & Edge Functions reference
-│   ├── architecture/                  # System overview, C4 & role specs
-│   ├── audit/                         # Repository, DB, security, integration & dependency audits
-│   ├── backend/                       # PostgreSQL, migrations, RLS, storage & workflow specs
-│   ├── branding/                      # Brand guidelines & cross-platform dark/light tokens
-│   ├── database/                      # 72-table PostgreSQL 17 schema architecture
-│   ├── deployment/                    # Android, iOS, production deployment & pre-flight checklist
-│   ├── development/                   # Onboarding, coding guidelines & troubleshooting
-│   ├── diagrams/                      # 20 verified UTF-8 Mermaid (.mmd) architecture & sequence diagrams
-│   ├── features/                      # Functional domain specs
-│   ├── integrations/                  # External provider readiness matrix
-│   ├── legal/                         # Draft legal & privacy alignment notes (owner confirmation required)
-│   ├── maintenance/                   # Naming/folder audits, rename mapping, codebase structure & cleanup reports
-│   ├── operations/                    # Super Admin, finance & pg_cron operational runbook
-│   ├── organization/                  # Verified org, ownership & repository visibility governance notes
-│   ├── project/                       # Status metrics, roadmap & third-party licenses
-│   ├── security/                      # Auth, RBAC, Step-Up MFA & RLS architecture
-│   ├── storage/                       # Supabase buckets & file_metadata ownership docs
-│   ├── testing/                       # E2E verification playbook & test report
-│   └── workflows/                     # End-to-end business lifecycle docs
-├── lib/                               # Flutter Mobile Client (Clean Feature-First Architecture)
+├── docs/                              # Engineering, backend, security, deployment, diagrams & maintenance docs
+│   ├── architecture/                  # PROJECT_ARCHITECTURE.md, system-overview, portal routing & specs
+│   ├── branding/                      # BRAND_GUIDELINES.md & REFERENCE_ANALYSIS.md
+│   └── ...                            # api/, audit/, backend/, database/, deployment/, development/, diagrams/, features/, integrations/, legal/, maintenance/, operations/, organization/, project/, readiness/, security/, storage/, testing/, workflows/
+├── lib/                               # Flutter Mobile Client (Feature-First Clean Architecture)
 │   ├── app/                           # bootstrap.dart, app.dart, config/, router/, theme/
-│   ├── core/                          # constants/ (including database_tables.dart), extensions/, network/, services/, storage/, utils/
-│   ├── features/                      # 15 domain feature modules (no empty scaffold dirs)
+│   ├── core/                          # constants/, extensions/, network/, services/, storage/, utils/
+│   ├── features/                      # 16 domain feature modules (data/, domain/, presentation/)
 │   ├── l10n/                          # Localization ARB & generated Dart files
-│   └── shared/                        # Design system widgets, Sakuga FX, dialogs, empty/error states
+│   └── shared/                        # Design system widgets, Sakuga motion, dialogs, empty/error states
+├── scripts/                           # Operational CLI scripts (start-admin-web.cmd, deploy-release.ps1)
 ├── supabase/                          # Supabase PostgreSQL 17 Backend
-│   ├── functions/                     # 5 Deno Edge Functions (analyze-requirement, create-sslcommerz-session, send-push-notification, sync-firebase-auth, verify-sslcommerz-ipn)
-│   ├── migrations/                    # 35 sequential timestamped migrations
-│   └── scripts/                       # Maintenance SQL helpers (reset_test_data.sql)
-└── test/                              # Domain-named Flutter unit & widget tests (30 files)
+│   ├── functions/                     # 5 Deno Edge Functions
+│   ├── migrations/                    # 35 sequential timestamped SQL migrations
+│   └── scripts/                       # Database maintenance scripts (reset_test_data.sql)
+└── test/                              # Flutter unit & widget test suite (30 files)
 ```
 
 ---
@@ -64,9 +51,9 @@ SKAVIA/
 | Stack / Directory | Folder Rule | File Rule | Examples |
 | :--- | :--- | :--- | :--- |
 | **Flutter (`lib/`, `test/`)** | `lowercase_with_underscores` | `lowercase_with_underscores.dart` (`PascalCase` classes) | `worker_profile_remote_datasource.dart`, `checkout_escrow_screen.dart` |
-| **Next.js Components** | `lowercase-kebab-case` | `PascalCase.tsx` (`app/` routes keep reserved `page.tsx`, `layout.tsx`, `route.ts`) | `FinanceScreen.tsx`, `CustomerPortalScreen.tsx` |
-| **Next.js Server/Lib/Hooks/Tests** | `lowercase-kebab-case` | `lowercase-kebab-case.ts` | `use-device-detection.ts`, `migrations-rls-and-docs.test.ts` |
+| **Next.js Components** | `lowercase-kebab-case` | `PascalCase.tsx` (`app/` routes keep reserved `page.tsx`, `layout.tsx`, `route.ts`) | `FinanceScreen.tsx`, `MakerRequestForm.tsx`, `CareersScreen.tsx` |
+| **Next.js Server/Lib/Hooks/Tests** | `lowercase-kebab-case` | `lowercase-kebab-case.ts` | `use-device-detection.ts`, `records.ts`, `migrations-rls-and-docs.test.ts` |
 | **Web Static Assets (`admin-web/public/images/`)** | `lowercase-kebab-case` | `lowercase-kebab-case.png` | `skavia-logo.png`, `google-logo.png` |
 | **Mobile Assets (`assets/`)** | `lowercase_with_underscores` | `snake_case.*` | `skavia_logo.png`, `urgent_dispatch.wav` |
-| **Documentation (`docs/`)** | Strictly `lowercase-kebab-case` | Reference docs UPPERCASE `.md` (`API_REFERENCE.md`); guides/diagrams `kebab-case` | `docs/security/SECURITY_ARCHITECTURE.md`, `docs/diagrams/user-journey.mmd` |
+| **Documentation (`docs/`)** | Strictly `lowercase-kebab-case` | Reference docs UPPERCASE `.md` (`PROJECT_ARCHITECTURE.md`); guides/diagrams `kebab-case` | `docs/security/SECURITY_ARCHITECTURE.md`, `docs/diagrams/user-journey.mmd` |
 | **Supabase (`supabase/`)** | `kebab-case` Edge dirs | Timestamped `YYYYMMDDHHMMSS_<desc>.sql` | `supabase/functions/send-push-notification/index.ts` |

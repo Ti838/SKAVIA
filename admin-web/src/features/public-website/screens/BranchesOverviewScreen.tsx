@@ -5,7 +5,7 @@ import { ArrowRight, Building2, Home, Layers, Smartphone, Zap } from 'lucide-rea
 import { HeroAtmosphere } from '../components/HeroAtmosphere';
 import { PublicPageShell } from '../components/PublicPageShell';
 import { SakugaLink } from '@/components/sakuga';
-import type { DbBranchRow, PublicServiceDetail } from '../services-catalog-data';
+import type { DbBranchRow, PublicServiceDetail } from '../data/services-catalog-data';
 
 export function BranchesOverviewScreen({
   liveBranches = [],

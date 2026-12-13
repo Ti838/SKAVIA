@@ -17,7 +17,7 @@ import { HeroAtmosphere } from '../components/HeroAtmosphere';
 import { PublicPageShell } from '../components/PublicPageShell';
 import { SakugaLink } from '@/components/sakuga';
 import { SKAVIA_SUPPORT_PHONE_DISPLAY, SKAVIA_SUPPORT_PHONE_TEL } from '@/lib/public-contact';
-import type { DbBranchRow } from '../services-catalog-data';
+import type { DbBranchRow } from '../data/services-catalog-data';
 
 export function AboutScreen({ liveBranches = [] }: { liveBranches?: DbBranchRow[] }) {
   return (

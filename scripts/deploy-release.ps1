@@ -3,6 +3,7 @@
 # Produces a signed release APK and outputs its SHA-256 checksum for GitHub Release / Super Admin Release Management.
 
 $ErrorActionPreference = "Stop"
+Set-Location (Resolve-Path "$PSScriptRoot\..")
 
 Write-Host "==========================================" -ForegroundColor Cyan
 Write-Host "   SKAVIA Android Release Build Check     " -ForegroundColor Cyan

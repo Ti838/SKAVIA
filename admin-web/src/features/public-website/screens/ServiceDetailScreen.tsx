@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { ArrowLeft, ArrowRight, Smartphone, Zap } from 'lucide-react';
 import { HeroAtmosphere } from '../components/HeroAtmosphere';
 import { PublicPageShell } from '../components/PublicPageShell';
-import type { PublicServiceDetail } from '../services-catalog-data';
+import type { PublicServiceDetail } from '../data/services-catalog-data';
 
 export function ServiceDetailScreen({ service }: { service: PublicServiceDetail }) {
   return (

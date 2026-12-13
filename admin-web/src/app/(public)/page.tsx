@@ -1,4 +1,4 @@
-import { PublicWebsiteScreen } from '@/features/public-website/PublicWebsiteScreen';
+import { PublicWebsiteScreen } from '@/features/public-website/screens/PublicWebsiteScreen';
 import { getPublicLiveSnapshot } from '@/server/public/public-live-snapshot';
 import { getPublicDistributionSnapshot } from '@/server/releases/distribution-snapshot';
 

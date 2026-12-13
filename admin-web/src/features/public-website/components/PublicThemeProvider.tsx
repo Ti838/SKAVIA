@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { getPublicThemeTokens, type PublicThemeTokens } from '../public-site-data';
+import { getPublicThemeTokens, type PublicThemeTokens } from '../data/public-site-data';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
 

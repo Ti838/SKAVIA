@@ -15,7 +15,7 @@ import {
   Wrench,
   Zap,
 } from 'lucide-react';
-import type { PublicThemeTokens } from './public-site-data';
+import type { PublicThemeTokens } from '../data/public-site-data';
 
 interface SmartphoneDeviceMockupProps {
   t: PublicThemeTokens;

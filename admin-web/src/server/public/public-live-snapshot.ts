@@ -8,7 +8,7 @@ import {
   type DbCategoryRow,
   type DbServiceRow,
   type PublicServiceDetail,
-} from '@/features/public-website/services-catalog-data';
+} from '@/features/public-website/data/services-catalog-data';
 
 export interface PublicLiveSnapshot {
   branches: DbBranchRow[];

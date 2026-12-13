@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatBdtLocale, toBengaliDigits } from '@/lib/formatters';
 import { translations, type TranslationDictionary } from '@/lib/l10n/translations';
-import { getWorkerOnboardingSteps } from '@/features/public-website/public-site-data';
+import { getWorkerOnboardingSteps } from '@/features/public-website/data/public-site-data';
 
 describe('SKAVIA Phase 7 & 8 — 7-Role Portals & Bilingual Formatters', () => {
   it('converts Latin numerals to Bengali digits flawlessly', () => {

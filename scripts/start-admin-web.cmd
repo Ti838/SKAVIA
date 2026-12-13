@@ -1,6 +1,6 @@
 @echo off
 setlocal
-cd /d "%~dp0admin-web"
+cd /d "%~dp0..\admin-web"
 
 if not exist "node_modules\next\dist\bin\next" (
   echo SKAVIA web dependencies were not found in admin-web\node_modules.

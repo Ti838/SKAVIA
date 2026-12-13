@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
-import { PUBLIC_SERVICES } from '@/features/public-website/services-catalog-data';
+import { PUBLIC_SERVICES } from '@/features/public-website/data/services-catalog-data';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = process.env.NEXT_PUBLIC_PUBLIC_HOST

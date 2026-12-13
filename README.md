@@ -71,11 +71,12 @@ SKAVIA/
 │   ├── functions/                     # 5 Deno Edge Functions
 │   └── seed.sql                       # Reference catalog, 8 branches, 45 permissions, 15% commission rule
 │
+├── scripts/                           # Helper CLI scripts (start-admin-web.cmd, deploy-release.ps1)
 ├── test/                              # Flutter Automated Test Suite (30 domain & widget test files)
 └── docs/                              # Lowercase kebab-case Engineering, Maintenance & Diagram Docs (20 .mmd)
 ```
 
-For full repository directory layout and naming rules for contributors, see [docs/maintenance/CODEBASE_STRUCTURE.md](docs/maintenance/CODEBASE_STRUCTURE.md).
+For full module boundaries and directory layout, see [docs/architecture/PROJECT_ARCHITECTURE.md](docs/architecture/PROJECT_ARCHITECTURE.md) and [docs/maintenance/CODEBASE_STRUCTURE.md](docs/maintenance/CODEBASE_STRUCTURE.md).
 
 ---
 

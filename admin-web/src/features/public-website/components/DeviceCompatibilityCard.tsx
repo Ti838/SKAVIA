@@ -13,7 +13,7 @@ import {
   Tablet,
 } from 'lucide-react';
 import type { DeviceTelemetry } from '../hooks/use-device-detection';
-import type { DistributionInfo, PublicThemeTokens } from '../public-site-data';
+import type { DistributionInfo, PublicThemeTokens } from '../data/public-site-data';
 
 interface DeviceCompatibilityCardProps {
   telemetry: DeviceTelemetry;

@@ -1,4 +1,4 @@
-import type { DistributionInfo } from '@/features/public-website/public-site-data';
+import type { DistributionInfo } from '@/features/public-website/data/public-site-data';
 import { getServerEnvConfig } from '@/server/config/env';
 import { getCurrentPublicRelease } from '@/server/releases/public-release-snapshot';
 

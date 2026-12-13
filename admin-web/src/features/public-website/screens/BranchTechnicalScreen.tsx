@@ -11,7 +11,7 @@ import {
 import { HeroAtmosphere } from '../components/HeroAtmosphere';
 import { PublicPageShell } from '../components/PublicPageShell';
 import { SakugaLink } from '@/components/sakuga';
-import { PUBLIC_SERVICES, type PublicServiceDetail } from '../services-catalog-data';
+import { PUBLIC_SERVICES, type PublicServiceDetail } from '../data/services-catalog-data';
 
 export function BranchTechnicalScreen({
   services = PUBLIC_SERVICES,

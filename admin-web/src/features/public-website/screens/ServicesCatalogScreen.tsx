@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { HeroAtmosphere } from '../components/HeroAtmosphere';
 import { PublicPageShell } from '../components/PublicPageShell';
-import { PUBLIC_SERVICES, type PublicServiceDetail } from '../services-catalog-data';
+import { PUBLIC_SERVICES, type PublicServiceDetail } from '../data/services-catalog-data';
 
 export function ServicesCatalogScreen({
   services = PUBLIC_SERVICES,

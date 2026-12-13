@@ -6,19 +6,19 @@ import {
   INITIAL_DISTRIBUTION,
   type DistributionInfo,
   type WorkflowTab,
-} from './public-site-data';
+} from '../data/public-site-data';
 import {
   BranchesSection,
   HeroSection,
   SolutionsSection,
   WorkflowSection,
-} from './PublicWorkflowSections';
+} from '../components/PublicWorkflowSections';
 import {
   DownloadSection,
   FaqAndContactSection,
   WorkerAndFeaturesSection,
-} from './PublicEcosystemSections';
-import { PublicPageShell } from './components/PublicPageShell';
+} from '../components/PublicEcosystemSections';
+import { PublicPageShell } from '../components/PublicPageShell';
 
 export function PublicWebsiteScreen({
   initialDistribution = INITIAL_DISTRIBUTION,

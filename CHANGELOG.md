@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Organized repository into modular domain boundaries: moved root scripts into scripts/ (start-admin-web.cmd, deploy-release.ps1) and REFERENCE_ANALYSIS.md into docs/branding/, grouped dmin-web/src/features/public-website/ into data/, components/, screens/, and hooks/ (removing dead LegalDocumentScreen.tsx and extracting CareersScreen.tsx), decomposed FinanceScreen.tsx into eatures/finance/components/, extracted server/db/records.ts from epository.ts, and added docs/architecture/PROJECT_ARCHITECTURE.md.
+
 ## [1.0.0] - 2026-12-13
 
 ### Cleanup, architecture separation & build optimization

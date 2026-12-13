@@ -11,7 +11,7 @@ import {
 import { HeroAtmosphere } from '../components/HeroAtmosphere';
 import { PublicPageShell } from '../components/PublicPageShell';
 import { SakugaLink } from '@/components/sakuga';
-import { WORKER_ONBOARDING_STEPS } from '../public-site-data';
+import { WORKER_ONBOARDING_STEPS } from '../data/public-site-data';
 
 export function SpecialistsScreen() {
   return (

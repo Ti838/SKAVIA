@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   mapDbCatalogToPublicServices,
   slugifyServiceName,
-} from '@/features/public-website/services-catalog-data';
+} from '@/features/public-website/data/services-catalog-data';
 
 describe('Public live service catalog mapper', () => {
   it('slugifies service names deterministically', () => {
