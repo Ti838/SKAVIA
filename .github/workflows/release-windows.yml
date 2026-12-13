@@ -35,6 +35,8 @@ jobs:
           flutter analyze --no-pub lib test
 
       - name: Build Windows x64 Release
+        env:
+          CMAKE_POLICY_VERSION_MINIMUM: '3.5'
         shell: pwsh
         run: |
           flutter config --enable-windows-desktop
