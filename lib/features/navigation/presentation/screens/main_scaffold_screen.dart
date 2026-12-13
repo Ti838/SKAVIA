@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -829,17 +830,60 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
                 // 3. Deferred / Important App Update Banner
                 const AppUpdateBanner(),
 
-                // 4. Tab Content View
-                Expanded(child: _buildCurrentTabContent()),
+                // 4. Adaptive Tablet/Desktop NavigationRail + Tab Content
+                Expanded(
+                  child: CallbackShortcuts(
+                    bindings: {
+                      const SingleActivator(LogicalKeyboardKey.digit1, control: true): () => _selectTab(0),
+                      const SingleActivator(LogicalKeyboardKey.digit2, control: true): () => _selectTab(1),
+                      const SingleActivator(LogicalKeyboardKey.digit3, control: true): () => _selectTab(2),
+                      const SingleActivator(LogicalKeyboardKey.digit4, control: true): () => _selectTab(3),
+                      const SingleActivator(LogicalKeyboardKey.digit5, control: true): () => _selectTab(4),
+                    },
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final isWide = constraints.maxWidth >= 760;
+                        if (!isWide) {
+                          return _buildCurrentTabContent();
+                        }
+                        return Row(
+                          children: [
+                            DashboardNavigationRail(
+                              currentIndex: _navIndex,
+                              currentMode: _currentMode,
+                              extended: constraints.maxWidth >= 1120,
+                              onTabSelected: _selectTab,
+                            ),
+                            VerticalDivider(
+                              width: 1,
+                              thickness: 1,
+                              color: Theme.of(context).dividerColor.withValues(alpha: 0.4),
+                            ),
+                            Expanded(
+                              child: Center(
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(maxWidth: 1200),
+                                  child: _buildCurrentTabContent(),
+                                ),
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
-          // Universal 5-Tab Bottom Navigation Bar (no competing floating Post Job FAB)
-          bottomNavigationBar: DashboardBottomNavBar(
-            currentIndex: _navIndex,
-            currentMode: _currentMode,
-            onTabSelected: _selectTab,
-          ),
+          // Phone Bottom Navigation Bar (hidden on >=760dp tablets & desktops where NavigationRail renders)
+          bottomNavigationBar: MediaQuery.sizeOf(context).width >= 760
+              ? null
+              : DashboardBottomNavBar(
+                  currentIndex: _navIndex,
+                  currentMode: _currentMode,
+                  onTabSelected: _selectTab,
+                ),
         );
       },
     );

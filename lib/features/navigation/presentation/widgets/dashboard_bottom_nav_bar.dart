@@ -9,6 +9,120 @@ import '../screens/main_scaffold_screen.dart';
 /// 5-Tab Bottom Navigation Bar for SKAVIA.
 /// Uses Material 3 pill active indicator, WCAG-verified colors, single-tap
 /// responsive press physics, and concise non-truncating labels at 320dp.
+class SkaviaNavDestination {
+  final int index;
+  final IconData activeIcon;
+  final IconData inactiveIcon;
+  final String label;
+
+  const SkaviaNavDestination({
+    required this.index,
+    required this.activeIcon,
+    required this.inactiveIcon,
+    required this.label,
+  });
+}
+
+List<SkaviaNavDestination> buildSkaviaNavDestinations(
+  BuildContext context,
+  AppRoleMode currentMode,
+) {
+  final l10n = context.l10n;
+  return [
+    SkaviaNavDestination(
+      index: 0,
+      activeIcon: Icons.home_rounded,
+      inactiveIcon: Icons.home_outlined,
+      label: l10n.navHome,
+    ),
+    SkaviaNavDestination(
+      index: 1,
+      activeIcon: currentMode == AppRoleMode.worker
+          ? Icons.work_rounded
+          : Icons.grid_view_rounded,
+      inactiveIcon: currentMode == AppRoleMode.worker
+          ? Icons.work_outline_rounded
+          : Icons.grid_view_outlined,
+      label: currentMode == AppRoleMode.worker
+          ? l10n.navRequests
+          : l10n.navServices,
+    ),
+    SkaviaNavDestination(
+      index: 2,
+      activeIcon: Icons.chat_bubble_rounded,
+      inactiveIcon: Icons.chat_bubble_outline_rounded,
+      label: l10n.navMessages,
+    ),
+    SkaviaNavDestination(
+      index: 3,
+      activeIcon: currentMode == AppRoleMode.customer
+          ? Icons.dynamic_feed_rounded
+          : Icons.folder_rounded,
+      inactiveIcon: currentMode == AppRoleMode.customer
+          ? Icons.dynamic_feed_outlined
+          : Icons.folder_outlined,
+      label: currentMode == AppRoleMode.customer
+          ? l10n.navFeed
+          : l10n.navProjects,
+    ),
+    SkaviaNavDestination(
+      index: 4,
+      activeIcon: Icons.person_rounded,
+      inactiveIcon: Icons.person_outline_rounded,
+      label: l10n.navProfile,
+    ),
+  ];
+}
+
+/// Adaptive Tablet/iPad & Desktop Navigation Rail sharing the exact destination registry.
+class DashboardNavigationRail extends StatelessWidget {
+  final int currentIndex;
+  final AppRoleMode currentMode;
+  final ValueChanged<int> onTabSelected;
+  final bool extended;
+
+  const DashboardNavigationRail({
+    super.key,
+    required this.currentIndex,
+    required this.currentMode,
+    required this.onTabSelected,
+    this.extended = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final tokens = context.skavia;
+    final items = buildSkaviaNavDestinations(context, currentMode);
+
+    return NavigationRail(
+      selectedIndex: currentIndex,
+      extended: extended,
+      backgroundColor: colorScheme.surface,
+      indicatorColor: colorScheme.primaryContainer,
+      selectedIconTheme: IconThemeData(color: colorScheme.onPrimaryContainer),
+      unselectedIconTheme: IconThemeData(color: tokens.secondaryText),
+      selectedLabelTextStyle: Theme.of(context).textTheme.labelMedium?.copyWith(
+        fontWeight: FontWeight.w700,
+        color: colorScheme.primary,
+      ),
+      unselectedLabelTextStyle: Theme.of(context).textTheme.labelMedium?.copyWith(
+        color: tokens.secondaryText,
+      ),
+      onDestinationSelected: onTabSelected,
+      destinations: items
+          .map(
+            (d) => NavigationRailDestination(
+              icon: Icon(d.inactiveIcon),
+              selectedIcon: Icon(d.activeIcon),
+              label: Text(d.label),
+            ),
+          )
+          .toList(),
+    );
+  }
+}
+
 class DashboardBottomNavBar extends StatelessWidget {
   final int currentIndex;
   final AppRoleMode currentMode;
@@ -99,7 +213,7 @@ class DashboardBottomNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final tokens = context.skavia;
-    final l10n = context.l10n;
+    final items = buildSkaviaNavDestinations(context, currentMode);
 
     return Material(
       color: colorScheme.surface,
@@ -110,55 +224,17 @@ class DashboardBottomNavBar extends StatelessWidget {
         child: SafeArea(
           top: false,
           child: Row(
-            children: [
-              _buildNavItem(
-                context,
-                index: 0,
-                activeIcon: Icons.home_rounded,
-                inactiveIcon: Icons.home_outlined,
-                label: l10n.navHome,
-              ),
-              _buildNavItem(
-                context,
-                index: 1,
-                activeIcon: currentMode == AppRoleMode.worker
-                    ? Icons.work_rounded
-                    : Icons.grid_view_rounded,
-                inactiveIcon: currentMode == AppRoleMode.worker
-                    ? Icons.work_outline_rounded
-                    : Icons.grid_view_outlined,
-                label: currentMode == AppRoleMode.worker
-                    ? l10n.navRequests
-                    : l10n.navServices,
-              ),
-              _buildNavItem(
-                context,
-                index: 2,
-                activeIcon: Icons.chat_bubble_rounded,
-                inactiveIcon: Icons.chat_bubble_outline_rounded,
-                label: l10n.navMessages,
-              ),
-              _buildNavItem(
-                context,
-                index: 3,
-                activeIcon: currentMode == AppRoleMode.customer
-                    ? Icons.dynamic_feed_rounded
-                    : Icons.folder_rounded,
-                inactiveIcon: currentMode == AppRoleMode.customer
-                    ? Icons.dynamic_feed_outlined
-                    : Icons.folder_outlined,
-                label: currentMode == AppRoleMode.customer
-                    ? l10n.navFeed
-                    : l10n.navProjects,
-              ),
-              _buildNavItem(
-                context,
-                index: 4,
-                activeIcon: Icons.person_rounded,
-                inactiveIcon: Icons.person_outline_rounded,
-                label: l10n.navProfile,
-              ),
-            ],
+            children: items
+                .map(
+                  (d) => _buildNavItem(
+                    context,
+                    index: d.index,
+                    activeIcon: d.activeIcon,
+                    inactiveIcon: d.inactiveIcon,
+                    label: d.label,
+                  ),
+                )
+                .toList(),
           ),
         ),
       ),

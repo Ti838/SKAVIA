@@ -1,5 +1,7 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:io';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 enum NetworkQualityState { online, poorNetwork, offline, syncing, syncFailed }
 
@@ -45,6 +47,10 @@ class NetworkConnectivityService {
   /// Probes DNS and ping latency across multiple resilient endpoints
   /// to prevent false offline flags on restrictive mobile ISPs.
   Future<NetworkQualityState> checkConnectivity() async {
+    if (kIsWeb) {
+      _updateState(NetworkQualityState.online);
+      return NetworkQualityState.online;
+    }
     final stopwatch = Stopwatch()..start();
     const candidateHosts = ['google.com', 'cloudflare.com', 'dns.google'];
     bool isConnected = false;
@@ -97,3 +103,4 @@ class NetworkConnectivityService {
     _stateController.close();
   }
 }
+
