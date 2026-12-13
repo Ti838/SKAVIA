@@ -1,26 +1,27 @@
 import type { Metadata } from 'next';
-import { Inter, Noto_Sans_Bengali, Plus_Jakarta_Sans } from 'next/font/google';
+import localFont from 'next/font/local';
 import { SakugaProvider } from '@/components/sakuga';
 import { LanguageProvider } from '@/lib/l10n/LanguageContext';
 import './globals.css';
 
-const plusJakartaSans = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['500', '600', '700', '800'],
+// Self-hosted variable fonts keep builds deterministic offline and across CI runners.
+const plusJakartaSans = localFont({
+  src: '../../node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2',
+  weight: '500 800',
   variable: '--font-jakarta',
   display: 'swap',
 });
 
-const inter = Inter({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+const inter = localFont({
+  src: '../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2',
+  weight: '400 700',
   variable: '--font-inter',
   display: 'swap',
 });
 
-const notoSansBengali = Noto_Sans_Bengali({
-  subsets: ['bengali'],
-  weight: ['400', '500', '600', '700'],
+const notoSansBengali = localFont({
+  src: '../../node_modules/@fontsource-variable/noto-sans-bengali/files/noto-sans-bengali-bengali-wght-normal.woff2',
+  weight: '400 700',
   variable: '--font-bengali',
   display: 'swap',
 });
