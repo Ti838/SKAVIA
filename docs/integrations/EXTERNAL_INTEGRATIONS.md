@@ -1,13 +1,17 @@
-# SKAVIA External Integrations Matrix
+# SKAVIA Connected Services & External Integrations Audit
 
-| Integration | Code Status | Live Verification / Secrets Status |
-| :--- | :--- | :--- |
-| **Supabase PostgreSQL 17 & PostgREST** | Wired across Flutter & `admin-web` | Local source now contains 25 migrations, including the versioned legal policy and consent-event foundation; live sync was not verified. Apply and verify new migrations on staging before production. |
-| **Supabase Storage (`app-releases`, `user-profiles`, etc.)** | Wired & metadata-tracked | Live Verified (`app-releases` APKs & Super Admin profile assets intact) |
-| **Supabase Edge Functions (4 functions)** | Deployed & code-synced | Deployed (`analyze-requirement`, `create-sslcommerz-session`, `verify-sslcommerz-ipn`, `send-push-notification`) |
-| **Firebase Auth (`skavia-113a3`)** | Wired in Flutter + JWKS verified in Web/Edge | Live project active (`1` Primary Super Admin UID active) |
-| **Firebase Cloud Messaging (FCM v1)** | Flutter `FcmPushService` + `send-push-notification` EF | Requires `FIREBASE_SERVICE_ACCOUNT_JSON` Supabase secret for live delivery |
-| **SSLCommerz v4 Checkout & Refund API** | Edge Functions + `CheckoutEscrowScreen` + idempotent refund and status-query flow | Requires merchant credentials, registered public IP, and sandbox refund/query confirmation through final `refunded` status |
-| **OpenRouter / Groq Requirement AI** | `analyze-requirement` + deterministic SRS fallback | Deterministic fallback verified; live LLM requires external provider API keys in Supabase secrets |
-| **Mailjet SMTP / Resend / BD SMS** | Email/SMS OTP routes implemented in `admin-web` | Requires live SMTP / Resend / SMS provider credentials in deployment env |
-| **Manual Worker Payout Settlement** | Maker-Checker + settlement recording implemented | `AUTO_PAYOUT_UNCONFIGURED` (disbursements executed manually outside app & logged in Admin Web) |
+Updated with verified CLI, MCP, and live endpoint evidence. No secret values are recorded here.
+
+| Service | Identifier / Target | Connection & Config Status | Live Verification Evidence & Remaining Actions |
+| :--- | :--- | :--- | :--- |
+| **GitHub Repository & Actions** | `Ti838/SKAVIA` (`main`) | **Connected and verified** | `gh` authenticated (`Ti838`), PUBLIC repository, `v1.0.16` workflow run `49106441660` passed and published signed `skavia-latest.apk` (`50,980,699 bytes`). Legacy branch `origin/refactor/clean-architecture-optimization` left intact pending owner review. |
+| **Vercel Hosting & Edge Web** | `prj_0L7zwDASVxNgo7QG68fnOmdcajKP` (`skavia-bd.vercel.app`) | **Connected and verified** | Vercel GitHub integration active on `main`, `admin-web/.vercel/project.json` linked, 0 runtime errors over last 7 days (`get_runtime_errors`). All 16 public/login routes return `200`; `/api/health` reports `status=ok, db=ok`. |
+| **Supabase PostgreSQL 17 & RLS** | `SKAVIA` (`mfsrvtvgjrwrwapkmlxg`, `ap-northeast-1`) | **Connected and verified** | Linked project verified via `supabase migration list --linked`: all **35 migrations** (`20261204000001`–`20261212000009`) synced locally & remotely. Never run `db reset` on production. |
+| **Supabase Storage (`app-releases`, etc.)** | `mfsrvtvgjrwrwapkmlxg` | **Connected and verified** | Active public distribution (`1.0.15+2015`) serves APK downloads via `/api/public/releases/[releaseId]/download`; private document buckets gated by RLS & signed URLs. |
+| **Supabase Edge Functions (5)** | `sync-firebase-auth`, `send-push-notification`, `analyze-requirement`, `create-sslcommerz-session`, `verify-sslcommerz-ipn` | **Connected and verified** | All 5 functions `ACTIVE` (`v4`–`v13`) and verified fail-closed (`HTTP 401`/`400`) against empty unauthenticated requests. |
+| **Firebase Auth & FCM (`skavia-113a3`)** | Project `skavia-113a3` (`android/app/google-services.json`, `lib/firebase_options.dart`) | **Partially accessible (CLI unauthenticated)** | JWKS verification active in `admin-web`; `FIREBASE_SERVICE_ACCOUNT_JSON` secret present in Supabase (`send-push-notification`). Local `firebase-tools` cache was broken/unauthenticated; run `firebase login` to inspect Firebase Console domains/rules via CLI. |
+| **Email Transports (SMTP / Brevo / Resend)** | Vercel `admin-web` env | **Connected (unexercised interactively)** | `BREVO_API_KEY`, `BREVO_FROM_EMAIL`, `RESEND_API_KEY`, `SMTP_HOST/PORT/USER/PASS/FROM`, and `EMAIL_PROVIDER_PRIORITY` exist on Vercel. Interactive invitation email delivery check recommended after deploy. |
+| **SMS OTP Provider** | `SMS_PROVIDER` | **Credentials missing** | Optional phone OTP provider variables (`SMS_PROVIDER`, vendor keys) are not set on Vercel. Email OTP and Firebase Phone Auth remain active alternatives. |
+| **SSLCommerz v4 Checkout & Refund** | Supabase Secrets & Vercel Env | **Credentials present; external approval/live test pending** | `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWD`, and `SSLCOMMERZ_IS_SANDBOX` exist on both Supabase & Vercel. Requires live/sandbox transaction → IPN → refund reconciliation check before commercial launch. |
+| **AI Requirement Engine (Groq / OpenRouter)** | `analyze-requirement` Edge Function | **Connected and verified (deterministic fallback included)** | `GROQ_API_KEY` & `OPENROUTER_API_KEY` present in Supabase secrets; deterministic fallback tested cleanly in Flutter & Vitest suites. Advisory-only (no payment/RBAC authority). |
+| **Public App Distribution Env Vars** | Vercel `admin-web` env | **Partially configured** | Android `1.0.15+2015` live (`v1.0.16` queued on GitHub Releases for Super Admin `/releases` import). Missing optional values on Vercel: `SKAVIA_SUPPORT_EMAIL` and `NEXT_PUBLIC_IOS_APP_STORE_URL`. |
