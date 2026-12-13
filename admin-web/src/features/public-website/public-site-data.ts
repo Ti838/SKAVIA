@@ -79,28 +79,27 @@ export function getPublicThemeTokens(dark: boolean): PublicThemeTokens {
 
 export const INITIAL_DISTRIBUTION: DistributionInfo = {
   android: {
-    published: true,
+    published: false,
     releaseId: null,
-    apkUrl: '/downloads/skavia-latest.apk',
-    version: '1.0.6',
-    buildNumber: 7,
+    apkUrl: null,
+    version: null,
+    buildNumber: null,
     minSupportedBuild: null,
     minSdkVersion: 24,
-    fileName: 'skavia-latest.apk',
-    fileSizeBytes: 48002233,
-    sha256Checksum: '8d3f6c0ebea9d6d4e6667b2142b3811827482cb350001de3c07df3579a2e99fe',
-    signingCertSha256: 'a6c6ad658e258775d27e56e280f75c61f707aa8c27de62274e3ebd0a6f0c02c1',
-    releaseNotes:
-      '- Map tile loading and caching updates\n- Android 11+ Google Maps directions\n- Non-overlapping map markers and category/location sync\n- Redesigned auto-update UI, email OTP login, and bilingual Terms/Privacy Policy',
+    fileName: null,
+    fileSizeBytes: null,
+    sha256Checksum: null,
+    signingCertSha256: null,
+    releaseNotes: null,
     isMandatory: false,
-    publishedAt: '2026-12-08T18:35:00.000Z',
+    publishedAt: null,
     channel: 'stable',
-    distributionMethod: 'Signed Universal APK',
+    distributionMethod: 'Pending Official Release Publication',
   },
   ios: {
     published: false,
     storeUrl: null,
-    distributionMethod: 'Planned / Pending App Store Release',
+    distributionMethod: 'No App Store URL configured',
   },
 };
 

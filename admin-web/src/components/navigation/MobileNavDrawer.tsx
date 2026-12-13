@@ -60,6 +60,7 @@ export function MobileNavDrawer({
   const navLinks = [
     { label: 'Home', href: '/', icon: Home },
     { label: 'About SKAVIA', href: '/about', icon: Briefcase },
+    { label: 'Branches', href: '/our-branches', icon: Building2 },
     { label: 'Services Directory', href: '/services-catalog', icon: Layers },
     { label: 'How It Works', href: '/how-it-works', icon: CalendarClock },
     { label: 'Trust & Safety', href: '/experience', icon: ShieldCheck },

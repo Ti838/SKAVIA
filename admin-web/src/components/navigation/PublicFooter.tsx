@@ -46,6 +46,7 @@ export function PublicFooter() {
           <div className="space-y-3">
             <h2 className="text-xs font-mono font-semibold uppercase tracking-wider text-[var(--text-primary)]">Explore</h2>
             <ul className="space-y-2.5">
+              <li><Link href="/our-branches" className={linkClass}>Branches</Link></li>
               <li><Link href="/services-catalog" className={linkClass}>Published Services</Link></li>
               <li><Link href="/how-it-works" className={linkClass}>How service requests work</Link></li>
               <li><Link href="/about" className={linkClass}>About SKAVIA</Link></li>

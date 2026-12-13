@@ -45,7 +45,7 @@ function StaffLoginContent() {
     if (!res.ok || !body.authenticated) {
       throw new Error(body.error || (isBengali ? 'স্টাফ পরিচয় যাচাই করা যায়নি।' : 'Staff verification failed.'));
     }
-    router.replace(body.staffRole === 'HR Manager' ? '/hr' : '/staff');
+    router.replace('/staff');
     router.refresh();
   }
 

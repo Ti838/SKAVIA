@@ -134,15 +134,24 @@ describe('SKAVIA Phase 10 Stage 2 - Migrations, Seed, RLS & Backend Docs Verific
     expect(checkout).not.toContain('total_budget');
   });
 
-  it('uses atomic backend OTP completion from the web worker portal', () => {
-    const portal = fs.readFileSync(
-      path.join(REPO_ROOT, 'admin-web', 'src', 'app', 'api', 'public', 'portal', 'route.ts'),
+  it('uses atomic backend OTP completion from Flutter mobile app and removes retired web worker portal API', () => {
+    const otpSheet = fs.readFileSync(
+      path.join(
+        REPO_ROOT,
+        'lib',
+        'features',
+        'worker',
+        'presentation',
+        'widgets',
+        'worker_job_otp_sheet.dart'
+      ),
       'utf8'
     );
 
-    expect(portal).toContain("db.rpc('verify_job_otp_for_worker'");
-    expect(portal).not.toContain(".from('service_request_otps')");
-    expect(portal).toContain("roleNames.includes('Worker') || Boolean(workerProfile?.worker_profile_id)");
+    expect(otpSheet).toContain("'verify_job_otp_and_release_escrow'");
+    expect(
+      fs.existsSync(path.join(REPO_ROOT, 'admin-web', 'src', 'app', 'api', 'public', 'portal', 'route.ts'))
+    ).toBe(false);
   });
 
   it('submits mobile reviews only through the verified atomic backend RPC', () => {

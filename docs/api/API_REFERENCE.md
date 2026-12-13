@@ -20,12 +20,15 @@ Review each route's handler and tests before relying on its role, permission,
 branch-isolation, or step-up behavior. A full endpoint-by-endpoint authorization
 matrix remains an audit task.
 
-### Marketplace routes: `/api/public/portal`
+### Staff & HR routes: `/api/staff/*` and `/api/hr/overview`
 
-The portal endpoint requires a Firebase bearer token, validates that the
-account is active, and filters returned records by the caller's role and scope.
-It is a shared endpoint for marketplace portal data, not an unrestricted
-cross-role dataset.
+All internal staff operations authenticate via verified Firebase ID tokens
+exchanged for signed `skavia_staff_session` cookies (`/api/staff/auth/login`)
+and enforce explicit `staff_permission_assignments` (`staff.self`,
+`hr.directory.view`, `hr.recruitment.manage`, `hr.leave.manage`,
+`hr.staff.manage`). Customer, Worker, Business Client, and Team Leader
+operational workflows run exclusively in the Flutter mobile application via
+Supabase PostgREST/RLS and Edge Functions.
 
 Mobile marketplace discovery uses the public `marketplace_public_profiles`
 view, while the service catalog uses `published_services`. These are
@@ -62,8 +65,8 @@ link and reports delivery failure rather than claiming successful delivery.
 ## Supabase Edge Functions
 
 The source tree contains `analyze-requirement`,
-`create-sslcommerz-session`, `verify-sslcommerz-ipn`, and
-`send-push-notification`. Their deployed versions and runtime secrets are
+`create-sslcommerz-session`, `verify-sslcommerz-ipn`,
+`send-push-notification`, and `sync-firebase-auth`. Their deployed versions and runtime secrets are
 environment-specific; inspect the Supabase deployment state before describing
 them as live or available. Current payment, refund, payout, and push behavior
 must be verified against both the function source and the configured provider

@@ -60,18 +60,18 @@ SKAVIA/
 │                                      # diagnostics, matching, navigation, notifications,
 │                                      # profile, reviews, team_project, app_update, worker, admin)
 │
-├── admin-web/                         # Next.js 15 Web Portal & Admin Console
-│   ├── src/app/                       # (auth), (portal), (public), (user-portal), api/
-│   ├── src/features/                  # 17 domain UI features, portals & public-website
-│   ├── public/                        # downloads/ APK fallbacks & kebab-case images/
-│   └── tests/                         # 17 domain-named Vitest & Playwright test suites
+├── admin-web/                         # Next.js 15 Web Platform (Public Website & 4 Admin Portals)
+│   ├── src/app/                       # (auth), (portal), (public), (staff-portal), api/
+│   ├── src/features/                  # Domain UI features, 4 portals & public-website
+│   ├── public/                        # Brand images/ and public videos/ (APKs served via Supabase Storage / GitHub Releases)
+│   └── tests/                         # 21 Vitest unit/integration suites & Playwright E2E suite
 │
 ├── supabase/                          # Supabase PostgreSQL 17 Backend
-│   ├── migrations/                    # 22 Sequential local SQL migrations (latest remote sync must be verified)
-│   ├── functions/                     # 4 Deno Edge Functions
+│   ├── migrations/                    # 35 Sequential SQL migrations (synced with linked production project)
+│   ├── functions/                     # 5 Deno Edge Functions
 │   └── seed.sql                       # Reference catalog, 8 branches, 45 permissions, 15% commission rule
 │
-├── test/                              # Flutter Automated Test Suite (28 domain test files)
+├── test/                              # Flutter Automated Test Suite (30 domain & widget test files)
 └── docs/                              # Lowercase kebab-case Engineering, Maintenance & Diagram Docs (20 .mmd)
 ```
 

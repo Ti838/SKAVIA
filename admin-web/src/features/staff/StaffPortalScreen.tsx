@@ -1,13 +1,25 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Calendar, CheckCircle2, Clock, LogOut, Megaphone, RefreshCw } from 'lucide-react';
+import {
+  Briefcase,
+  Calendar,
+  CalendarDays,
+  CheckCircle2,
+  Clock,
+  LogOut,
+  Megaphone,
+  RefreshCw,
+  ShieldCheck,
+} from 'lucide-react';
 import type { StaffSessionContext } from '@/server/auth/staff-session';
+import type { EmployeeCategory, StaffPermissionKey } from '@/lib/contracts';
 import { EmptyPanel, ErrorPanel, LoadingPanel } from '@/components/ui/StatePanels';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { VercelThemeToggle } from '@/components/theme/VercelThemeToggle';
 import { useTranslation } from '@/lib/l10n/LanguageContext';
 import { usePublicTheme } from '@/features/public-website/components/PublicThemeProvider';
+import HrPortalScreen from '@/features/hr/HrPortalScreen';
 
 interface StaffPortalPayload {
   profile: StaffSessionContext;
@@ -49,7 +61,38 @@ interface StaffPortalPayload {
   }>;
 }
 
-export default function StaffPortalScreen() {
+const CATEGORY_WORK_AREA_DESC: Record<EmployeeCategory, { en: string; bn: string }> = {
+  'Customer Support': {
+    en: 'Ticket triage, client communications, and resolution follow-up within assigned permissions.',
+    bn: 'অনুমতি অনুযায়ী টিকেট যাচাই, গ্রাহক যোগাযোগ ও সমাধান অনুসরণ।',
+  },
+  'Finance and Accounts': {
+    en: 'Settlement coordination, invoice audit support, and reconciliation tasks.',
+    bn: 'পেমেন্ট সেটেলমেন্ট, ইনভয়েস অডিট ও হিসাব সমন্বয় কার্যক্রম।',
+  },
+  Operations: {
+    en: 'Branch dispatch coordination, field readiness checks, and service execution support.',
+    bn: 'শাখা ডিসপ্যাচ সমন্বয়, ফিল্ড প্রস্তুতি ও সার্ভিস পরিচালনা সহায়তা।',
+  },
+  'HR and Recruitment': {
+    en: 'Employee directory, recruitment pipeline, leave approvals, and staff onboarding workflows.',
+    bn: 'কর্মী ডিরেক্টরি, নিয়োগ প্রক্রিয়া, ছুটি অনুমোদন ও অনবোর্ডিং পরিচালনা।',
+  },
+  'Technical Support': {
+    en: 'Technical diagnostics, specialist tooling verification, and issue escalation.',
+    bn: 'টেকনিক্যাল ডায়াগনস্টিকস, টুলিং যাচাই ও সমস্যা সমাধান সহায়তা।',
+  },
+  Marketing: {
+    en: 'Public awareness campaigns, partner outreach, and brand coordination tasks.',
+    bn: 'সচেতনতা ক্যাম্পেইন, পার্টনার যোগাযোগ ও ব্র্যান্ড সমন্বয় কার্যক্রম।',
+  },
+};
+
+export default function StaffPortalScreen({
+  initialTab = 'workspace',
+}: {
+  initialTab?: 'workspace' | 'hr';
+}) {
   const { isBengali, toggleLanguage } = useTranslation();
   const { themeMode, setThemeMode } = usePublicTheme();
   const [data, setData] = useState<StaffPortalPayload | null>(null);
@@ -57,6 +100,7 @@ export default function StaffPortalScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<'workspace' | 'hr'>(initialTab);
 
   const [leaveType, setLeaveType] = useState<'Annual' | 'Sick' | 'Casual' | 'Unpaid'>('Casual');
   const [startDate, setStartDate] = useState('');
@@ -105,15 +149,28 @@ export default function StaffPortalScreen() {
     }
   }
 
+  const permissionKeys: StaffPermissionKey[] = data?.profile.permissionKeys ?? [];
+  const hasHrAccess = permissionKeys.includes('hr.directory.view');
+  const effectiveTab = activeTab === 'hr' && hasHrAccess ? 'hr' : 'workspace';
+  const categoryKey = (data?.profile.employeeCategory ?? 'Operations') as EmployeeCategory;
+  const categoryInfo = CATEGORY_WORK_AREA_DESC[categoryKey] ?? CATEGORY_WORK_AREA_DESC.Operations;
+
   return (
     <div className="space-y-6">
       <div className="rounded-2xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface)] p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <span className="font-mono-code text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400">
-            {data?.profile.employeeCode || 'SKV-STF'}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-mono-code text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400">
+              {data?.profile.employeeCode || 'SKV-STF'}
+            </span>
+            {data && (
+              <span className="font-mono-code text-xs font-semibold px-2.5 py-0.5 rounded-full bg-teal-500/10 text-teal-700 dark:text-teal-300 border border-teal-500/20">
+                {data.profile.employeeCategory}
+              </span>
+            )}
+          </div>
           <h1 className="text-2xl font-bold tracking-tight mt-2">
-            {isBengali ? 'স্ক্যাভিয়া অভ্যন্তরীণ স্টাফ ওয়ার্কস্পেস' : 'SKAVIA Internal Staff Workspace'}
+            {isBengali ? 'স্ক্যাভিয়া ইউনিফাইড স্টাফ পোর্টাল' : 'SKAVIA Unified Staff Portal'}
           </h1>
           {data && (
             <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
@@ -164,6 +221,60 @@ export default function StaffPortalScreen() {
         </div>
       </div>
 
+      {data && (
+        <div className="rounded-2xl border border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 text-xs font-bold">
+              <Briefcase className="h-4 w-4 text-blue-600" />
+              <span>
+                {isBengali ? 'কর্মক্ষেত্রের ধরন:' : 'Work Area:'} {data.profile.employeeCategory}
+              </span>
+            </div>
+            <p className="text-xs text-neutral-500 dark:text-neutral-400">
+              {isBengali ? categoryInfo.bn : categoryInfo.en}
+            </p>
+            <div className="flex flex-wrap items-center gap-1.5 pt-1">
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+              {permissionKeys.map((perm) => (
+                <span
+                  key={perm}
+                  className="font-mono-code text-[11px] rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] px-2 py-0.5"
+                >
+                  {perm}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          {hasHrAccess && (
+            <div className="inline-flex rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] p-1 shrink-0 self-start sm:self-center">
+              <button
+                type="button"
+                onClick={() => setActiveTab('workspace')}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  effectiveTab === 'workspace'
+                    ? 'bg-white dark:bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
+                    : 'text-[var(--text-secondary)]'
+                }`}
+              >
+                {isBengali ? 'আমার ওয়ার্কস্পেস' : 'My Workspace'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('hr')}
+                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  effectiveTab === 'hr'
+                    ? 'bg-white dark:bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
+                    : 'text-[var(--text-secondary)]'
+                }`}
+              >
+                {isBengali ? 'এইচআর ও নিয়োগ' : 'HR & Recruitment'}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
       {error && <ErrorPanel message={error} onRetry={() => void loadStaff()} />}
       {notice && (
         <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-700 dark:text-emerald-300">
@@ -173,6 +284,20 @@ export default function StaffPortalScreen() {
 
       {loading || !data ? (
         <LoadingPanel label={isBengali ? 'উপস্থিতি, ছুটি, কাজ ও নোটিশ লোড হচ্ছে...' : 'Loading staff attendance, leave, tasks, and notices...'} />
+      ) : effectiveTab === 'hr' ? (
+        <HrPortalScreen
+          actorLabel={data.profile.employeeCategory}
+          canInviteStaff={false}
+          canManageDepartments={permissionKeys.includes('hr.staff.manage')}
+          canManageRecruitment={permissionKeys.includes('hr.recruitment.manage')}
+          canManageLeave={permissionKeys.includes('hr.leave.manage')}
+          canOffboardStaff={permissionKeys.includes('hr.staff.manage')}
+          canManageStaffPermissions={permissionKeys.includes('hr.staff.manage')}
+          staffPermissionKeys={permissionKeys}
+          branchManager={false}
+          assignedBranchId={data.profile.branchId}
+          embedded
+        />
       ) : (
         <div className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -317,7 +442,7 @@ export default function StaffPortalScreen() {
             </form>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
             <div className="rounded-2xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface)] p-5 space-y-3">
               <div className="flex items-center gap-2 font-bold text-sm">
                 <CheckCircle2 className="h-4 w-4 text-blue-600" />
@@ -333,10 +458,10 @@ export default function StaffPortalScreen() {
                   {data.tasks.map((tk) => (
                     <div
                       key={tk.staff_task_id}
-                      className="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] px-3 py-2.5"
+                      className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] px-3 py-2.5"
                     >
-                      <div>
-                        <p className="font-bold">{tk.title}</p>
+                      <div className="min-w-0">
+                        <p className="font-bold truncate">{tk.title}</p>
                         <p className="text-neutral-500 dark:text-neutral-400">
                           {isBengali ? 'অগ্রাধিকার:' : 'Priority:'} {tk.priority}
                         </p>
@@ -356,6 +481,36 @@ export default function StaffPortalScreen() {
                         <option value="InProgress">{isBengali ? 'চলমান' : 'InProgress'}</option>
                         <option value="Completed">{isBengali ? 'সম্পন্ন' : 'Completed'}</option>
                       </select>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-2xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface)] p-5 space-y-3">
+              <div className="flex items-center gap-2 font-bold text-sm">
+                <CalendarDays className="h-4 w-4 text-blue-600" />
+                {isBengali ? 'নির্ধারিত শিফট ও সময়সূচি' : 'Shift Schedules'}
+              </div>
+              {data.schedules.length === 0 ? (
+                <EmptyPanel
+                  title={isBengali ? 'কোনো শিফট নির্ধারিত নেই' : 'No Scheduled Shifts'}
+                  description={isBengali ? 'নির্ধারিত ডিউটি ও শিফটের সময় এখানে দেখা যাবে।' : 'Assigned shifts and duty locations appear here.'}
+                />
+              ) : (
+                <div className="space-y-2 text-xs">
+                  {data.schedules.slice(0, 7).map((sch) => (
+                    <div
+                      key={sch.schedule_id}
+                      className="rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] px-3 py-2 space-y-0.5"
+                    >
+                      <div className="flex items-center justify-between font-semibold">
+                        <span>{sch.shift_date}</span>
+                        <span className="font-mono-code text-[11px] text-blue-600 dark:text-blue-400">
+                          {sch.start_time.slice(0, 5)} – {sch.end_time.slice(0, 5)}
+                        </span>
+                      </div>
+                      <p className="text-neutral-500 dark:text-neutral-400">{sch.location}</p>
                     </div>
                   ))}
                 </div>

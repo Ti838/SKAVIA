@@ -29,6 +29,17 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   outputFileTracingRoot: path.join(__dirname),
+  images: {
+    formats: ['image/avif', 'image/webp'],
+  },
+  experimental: {
+    optimizePackageImports: ['lucide-react'],
+  },
+  async redirects() {
+    return [
+      { source: '/system-admin', destination: '/security', permanent: false },
+    ];
+  },
   async headers() {
     return [
       {
@@ -40,4 +51,3 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
-

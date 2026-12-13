@@ -5,17 +5,17 @@
 ```text
 SKAVIA/
 ├── .github/workflows/                 # CI/CD workflows (build-android-release.yml)
-├── admin-web/                         # Next.js 15 App Router Web Portal & Admin Console
+├── admin-web/                         # Next.js 15 App Router Public Website & 4 Admin Portals
 │   ├── public/
-│   │   ├── downloads/                 # Production APK fallback binaries & staged-release.json
-│   │   └── images/                    # Brand assets (kebab-case: bita-studio-logo, google-logo, skavia-emblem, skavia-logo)
+│   │   ├── images/                    # Brand assets (kebab-case: bita-studio-logo, google-logo, skavia-emblem, skavia-logo)
+│   │   └── videos/                    # Public product walkthrough media
 │   ├── src/
 │   │   ├── app/
-│   │   │   ├── (auth)/                # Admin login, invite activation, access-denied
-│   │   │   ├── (portal)/              # Protected Admin Console (dashboard, admins, branches, finance, releases, ...)
-│   │   │   ├── (public)/              # Public website (landing, about, branches, faq, download, legal, ...)
-│   │   │   ├── (user-portal)/         # Non-admin customer-portal, business-portal, worker-console
-│   │   │   └── api/                   # /api/admin/* (RBAC/ABAC/Step-Up) & /api/public/*
+│   │   │   ├── (auth)/                # Role-specific logins, invitation activations, access-denied
+│   │   │   ├── (portal)/              # Protected Super Admin, Company Admin & Branch Manager Console
+│   │   │   ├── (public)/              # Public website (home, about, our-branches, services-catalog, download, contact, legal)
+│   │   │   ├── (staff-portal)/        # Unified permission-gated Staff Portal (/staff) & Admin HR Console (/hr)
+│   │   │   └── api/                   # /api/admin/*, /api/staff/*, /api/hr/* & /api/public/*
 │   │   ├── components/                # Shared React UI components (brand, navigation, sakuga, shell, theme, ui)
 │   │   ├── features/                  # Domain feature modules + portals/ + public-website/ (hooks/use-device-detection.ts)
 │   │   ├── lib/                       # api-client, contracts, design-tokens, l10n, sakuga, types
@@ -51,10 +51,10 @@ SKAVIA/
 │   ├── l10n/                          # Localization ARB & generated Dart files
 │   └── shared/                        # Design system widgets, Sakuga FX, dialogs, empty/error states
 ├── supabase/                          # Supabase PostgreSQL 17 Backend
-│   ├── functions/                     # 4 Deno Edge Functions (analyze-requirement, create-sslcommerz-session, send-push-notification, verify-sslcommerz-ipn)
-│   ├── migrations/                    # 17 immutable sequential timestamped migrations
+│   ├── functions/                     # 5 Deno Edge Functions (analyze-requirement, create-sslcommerz-session, send-push-notification, sync-firebase-auth, verify-sslcommerz-ipn)
+│   ├── migrations/                    # 35 sequential timestamped migrations
 │   └── scripts/                       # Maintenance SQL helpers (reset_test_data.sql)
-└── test/                              # Domain-named Flutter unit & widget tests (28 files)
+└── test/                              # Domain-named Flutter unit & widget tests (30 files)
 ```
 
 ---

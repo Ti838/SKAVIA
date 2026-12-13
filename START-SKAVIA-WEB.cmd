@@ -9,5 +9,12 @@ if not exist "node_modules\next\dist\bin\next" (
   exit /b 1
 )
 
-"D:\NodeJS\node.exe" "node_modules\next\dist\bin\next" dev -p 3001 --hostname 127.0.0.1
+where node >nul 2>nul
+if errorlevel 1 (
+  echo Node.js was not found on PATH. Install Node.js 20+ and retry.
+  pause
+  exit /b 1
+)
+
+node "node_modules\next\dist\bin\next" dev -p 3001 --hostname 127.0.0.1
 pause

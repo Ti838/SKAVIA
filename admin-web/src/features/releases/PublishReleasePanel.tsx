@@ -123,17 +123,7 @@ export function PublishReleasePanel({
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [updatingPin, setUpdatingPin] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
-  const [stagedManifest, setStagedManifest] = useState<{
-    versionName: string;
-    buildNumber: number;
-    channel: AppReleaseChannel;
-    apkUrl: string;
-    latestApkUrl: string;
-    fileName: string;
-    fileSizeBytes: number;
-    deployedAt: string;
-    releaseNotes: string;
-  } | null>(null);
+
   const [githubLatest, setGithubLatest] = useState<{
     available: boolean;
     tagName?: string;
@@ -159,49 +149,21 @@ export function PublishReleasePanel({
     }
 
     async function loadAutoDetectedReleases() {
-      const [ghResult, stagedResult] = await Promise.allSettled([
-        fetch('/api/admin/releases/github-latest', { credentials: 'include' }).then((r) =>
-          r.ok ? r.json() : null
-        ),
-        fetch('/downloads/staged-release.json').then((r) => (r.ok ? r.json() : null)),
-      ]);
-
-      const ghData =
-        ghResult.status === 'fulfilled' && ghResult.value?.available && ghResult.value?.apkUrl
-          ? ghResult.value
-          : null;
-      const stagedData = stagedResult.status === 'fulfilled' && stagedResult.value ? stagedResult.value : null;
-
-      const stagedUrl = stagedData
-        ? typeof window !== 'undefined'
-          ? `${window.location.origin}/downloads/${stagedData.fileName || 'skavia-latest.apk'}`
-          : stagedData.apkUrl
-        : null;
-
-      const stagedIsNewer = Boolean(
-        stagedData && isNewerVersionOrBuild(stagedData.versionName, stagedData.buildNumber)
-      );
-
-      const ghIsNewer = Boolean(
-        ghData?.apkUrl &&
-        isNewerVersionOrBuild(ghData.versionName) &&
-        (!stagedData?.versionName ||
-          compareSemver(ghData.versionName || '0.0.0', stagedData.versionName) > 0)
-      );
-
-      setGithubLatest(ghIsNewer ? ghData : null);
-      setStagedManifest(stagedIsNewer && !ghIsNewer ? stagedData : null);
-
-      if (ghIsNewer && ghData?.apkUrl) {
-        setGithubUrl((prev) => prev || ghData.apkUrl);
-        if (ghData.releaseNotes) {
-          setReleaseNotes((prev) => prev || ghData.releaseNotes);
+      try {
+        const res = await fetch('/api/admin/releases/github-latest', { credentials: 'include' });
+        const ghData = res.ok ? await res.json() : null;
+        const ghIsNewer = Boolean(
+          ghData?.available && ghData?.apkUrl && isNewerVersionOrBuild(ghData.versionName)
+        );
+        setGithubLatest(ghIsNewer ? ghData : null);
+        if (ghIsNewer && ghData?.apkUrl) {
+          setGithubUrl((prev) => prev || ghData.apkUrl);
+          if (ghData.releaseNotes) {
+            setReleaseNotes((prev) => prev || ghData.releaseNotes);
+          }
         }
-      } else if (stagedIsNewer && stagedUrl) {
-        setGithubUrl((prev) => prev || stagedUrl);
-        if (stagedData?.releaseNotes) {
-          setReleaseNotes((prev) => prev || stagedData.releaseNotes);
-        }
+      } catch {
+        setGithubLatest(null);
       }
     }
     void loadAutoDetectedReleases();
@@ -540,7 +502,7 @@ export function PublishReleasePanel({
             className="rounded-xl border p-5 space-y-4"
             style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-subtle)' }}
           >
-            {!githubLatest && !stagedManifest && currentStable && (
+            {!githubLatest && currentStable && (
               <div
                 className="rounded-xl border p-4 flex flex-wrap items-center justify-between gap-3"
                 style={{
@@ -605,53 +567,6 @@ export function PublishReleasePanel({
               </div>
             )}
 
-            {stagedManifest && (
-              <div
-                className="rounded-xl border p-4 flex flex-wrap items-center justify-between gap-3 shadow-xs"
-                style={{
-                  backgroundColor: 'rgba(0, 51, 153, 0.05)',
-                  borderColor: 'rgba(0, 51, 153, 0.35)',
-                }}
-              >
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700 dark:text-sky-400">
-                      Auto-Detected Vercel CDN Staged Build
-                    </span>
-                  </div>
-                  <p className="text-sm font-semibold">
-                    v{stagedManifest.versionName} (Build #{stagedManifest.buildNumber}) · {formatBytes(stagedManifest.fileSizeBytes)}
-                  </p>
-                  <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                    {typeof window !== 'undefined'
-                      ? `${window.location.origin}/downloads/${stagedManifest.fileName || 'skavia-latest.apk'}`
-                      : stagedManifest.apkUrl}
-                  </p>
-                </div>
-
-                <SakugaButton
-                  type="button"
-                  variant="primary"
-                  onClick={() => {
-                    const target = typeof window !== 'undefined'
-                      ? `${window.location.origin}/downloads/${stagedManifest.fileName || 'skavia-latest.apk'}`
-                      : stagedManifest.apkUrl;
-                    setGithubUrl(target);
-                    if (stagedManifest.releaseNotes && !releaseNotes.trim()) {
-                      setReleaseNotes(stagedManifest.releaseNotes);
-                    }
-                    void handleInspectFromUrl(target);
-                    setReviewConfirmed(true);
-                  }}
-                  disabled={inspectingUrl || submitting}
-                  className="px-4 py-2 text-xs font-semibold"
-                >
-                  <Sparkles className="h-4 w-4" />
-                  <span>{inspectingUrl ? 'Verifying APK…' : '⚡ 1-Click Load & Auto-Verify'}</span>
-                </SakugaButton>
-              </div>
-            )}
 
             <div className="space-y-1">
               <label htmlFor="github-apk-url" className="text-xs font-semibold uppercase tracking-wider block">

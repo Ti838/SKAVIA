@@ -43,6 +43,7 @@ export function PublicHeader({
 
   const navLinks = [
     { label: 'About', href: '/about' },
+    { label: 'Branches', href: '/our-branches' },
     { label: 'Services', href: '/services-catalog', hasDropdown: true },
     { label: 'How It Works', href: '/how-it-works' },
     { label: 'Trust & Safety', href: '/experience' },

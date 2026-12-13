@@ -63,6 +63,18 @@ export function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
+  if (
+    pathname === '/portal-login' ||
+    pathname === '/customer' ||
+    pathname === '/customer-portal' ||
+    pathname === '/worker' ||
+    pathname === '/worker-console' ||
+    pathname === '/business-portal' ||
+    pathname === '/team-leader'
+  ) {
+    return NextResponse.redirect(new URL('/download', req.url));
+  }
+
   const host = extractHost(req);
   const publicHost = (
     process.env.NEXT_PUBLIC_PUBLIC_HOST ||

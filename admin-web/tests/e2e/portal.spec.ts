@@ -53,6 +53,12 @@ test.describe('SKAVIA 4-Surface Architecture E2E Security & UI', () => {
     await expect(privacyLink).toHaveAttribute('href', '/privacy');
     const termsLink = page.locator('footer').getByRole('link', { name: 'Terms & Conditions' });
     await expect(termsLink).toHaveAttribute('href', '/terms');
+    await page.goto('/our-branches');
+    await expect(page).toHaveURL(/\/our-branches$/);
+    await expect(page.getByRole('heading', { name: /SKAVIA Branches/i })).toBeVisible();
+    await expect(page.getByText('SKAVIA Home').first()).toBeVisible();
+    await expect(page.getByText('SKAVIA Technical').first()).toBeVisible();
+
     await page.goto('/privacy');
     await expect(page).toHaveURL(/\/privacy$/);
     if (healthResponse.ok()) {

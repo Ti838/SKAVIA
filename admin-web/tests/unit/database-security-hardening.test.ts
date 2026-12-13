@@ -3,7 +3,6 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { POST as contactPost } from '@/app/api/public/contact/route';
 import { POST as nidVerificationPost } from '@/app/api/public/user/nid-verification/route';
-import { POST as portalPost } from '@/app/api/public/portal/route';
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..', '..');
 
@@ -64,7 +63,7 @@ describe('SKAVIA Phase 8 - Security, Data Integrity & Rate-Limit Hardening', () 
     expect(res.status).toBe(400);
   });
 
-  it('fails closed (401) on unauthenticated portal and NID verification writes', async () => {
+  it('fails closed (401) on unauthenticated NID verification writes and keeps retired user-portal APIs removed', async () => {
     const nidRes = await nidVerificationPost(
       new Request('http://localhost/api/public/user/nid-verification', {
         method: 'POST',
@@ -74,14 +73,8 @@ describe('SKAVIA Phase 8 - Security, Data Integrity & Rate-Limit Hardening', () 
     );
     expect(nidRes.status).toBe(401);
 
-    const portalRes = await portalPost(
-      new Request('http://localhost/api/public/portal', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'verify_otp', serviceRequestId: 'abc', otp: '1234' }),
-      })
-    );
-    expect(portalRes.status).toBe(401);
+    expect(fs.existsSync(path.join(REPO_ROOT, 'admin-web', 'src', 'app', 'api', 'public', 'portal', 'route.ts'))).toBe(false);
+    expect(fs.existsSync(path.join(REPO_ROOT, 'admin-web', 'src', 'app', 'api', 'public', 'team-leader', 'route.ts'))).toBe(false);
   });
 
   it('locks privileged service_requests fields, payments insert ownership, and audit_logs in migrations', () => {

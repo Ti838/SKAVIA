@@ -5,27 +5,35 @@ import { resolveHrActor } from '@/server/auth/staff-session';
 import { resolveVerifiedAdminSession } from '@/server/auth/session';
 import { getAdminRepository } from '@/server/db/store-factory';
 import { SessionProvider } from '@/components/shell/SessionProvider';
+import { AdminShell } from '@/components/shell/AdminShell';
 
 export default async function HrPortalPage() {
   try {
     const actor = await resolveHrActor(false);
-    const screen = (
-      <HrPortalScreen
-        actorLabel={actor.roleLabel}
-        canInviteStaff={actor.canInviteStaff}
-        canManageDepartments={actor.canManageDepartments}
-        canManageRecruitment={actor.canManageRecruitment}
-        canManageLeave={actor.canManageLeave}
-        canOffboardStaff={actor.canOffboardStaff}
-        canManageStaffPermissions={actor.canManageStaffPermissions}
-        staffPermissionKeys={actor.staffPermissionKeys}
-        branchManager={actor.portalRole === 'branch_manager'}
-        assignedBranchId={actor.scopeBranchIds?.[0] ?? null}
-      />
-    );
-    if (actor.portalRole === 'staff') return screen;
+    if (actor.portalRole === 'staff') {
+      redirect('/staff?tab=hr');
+    }
+
     const session = await resolveVerifiedAdminSession(getAdminRepository());
-    return <SessionProvider initialSession={session}>{screen}</SessionProvider>;
+    return (
+      <SessionProvider initialSession={session}>
+        <AdminShell>
+          <HrPortalScreen
+            actorLabel={actor.roleLabel}
+            canInviteStaff={actor.canInviteStaff}
+            canManageDepartments={actor.canManageDepartments}
+            canManageRecruitment={actor.canManageRecruitment}
+            canManageLeave={actor.canManageLeave}
+            canOffboardStaff={actor.canOffboardStaff}
+            canManageStaffPermissions={actor.canManageStaffPermissions}
+            staffPermissionKeys={actor.staffPermissionKeys}
+            branchManager={actor.portalRole === 'branch_manager'}
+            assignedBranchId={actor.scopeBranchIds?.[0] ?? null}
+            embedded
+          />
+        </AdminShell>
+      </SessionProvider>
+    );
   } catch (err) {
     if (err instanceof AuthorizationError && err.statusCode === 403) {
       redirect('/access-denied');

@@ -9,50 +9,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Mobile privacy and release readiness
-- Use the scoped public marketplace profile projection for anonymous specialist discovery and quick booking.
-- Select explicit worker-profile columns for authenticated customer and worker reads.
-- Published Android build `1.0.15+2015` as the stable, mandatory production release; superseded build `1.0.14+2014` was archived.
+## [1.0.0] - 2026-12-13
 
-### Admin Web invitation and branch reliability
-- Added explicit `Failed` invitation lifecycle state and `202 Accepted` delivery responses when email transport is unavailable or fails.
-- Preserved manual activation links for failed-delivery invitations and added role-specific post-activation login routing.
-- Corrected invitation email wording to identify the actual inviter instead of implying that all invitations come from the primary Super Admin.
-- Added migration `20261212000006_admin_invitation_lifecycle_hardening.sql` for atomic administrative activation, duplicate-open-email protection, and branch validation.
-- Included failed-delivery invitations in duplicate-open-email protection and the security overview; migration `20261212000007_admin_failed_invites_unique_scope.sql` is applied in production.
-- Corrected branch-management copy to describe the canonical eight-branch SKAVIA structure.
-- Moved anonymous mobile worker discovery to the active-profile view and revoked anonymous reads from the `worker_profiles` base table with migration `20261212000008_worker_profile_public_read_hardening.sql`.
-- Corrected stale portal-routing, email-service, and API-reference documentation; refreshed desktop/mobile portal E2E assertions and added Staff login coverage.
-- Unified language and theme controls across the four portal entry experiences; improved Staff/HR login and workspace accessibility, responsive layouts, and Bengali localization, including Staff TOTP MFA handling.
-- Removed the in-login portal chooser so each role enters through its own dedicated login route.
-- Bundled the Bengali font locally to avoid the external-font CSP violation; expanded portal E2E coverage for desktop and mobile.
-- Fixed the primary Super Admin workspace-assignment drawer so its protection notice and responsive checkbox form no longer compete for horizontal space.
+### Cleanup, architecture separation & build optimization
+- Enforced strict three-product separation across the SKAVIA ecosystem:
+  - **Public Website (dmin-web)**: Removed retired web user-portal routes (/portal-login, /customer, /customer-portal, /worker, /worker-console, /business-portal, /team-leader) and unused /api/public/portal and /api/public/team-leader endpoints; middleware redirects retired URLs cleanly to /download without forwarding query parameters. Added the public /our-branches directory linked in navigation, footer, and sitemap.xml.
+  - **Admin Web (dmin-web)**: Consolidated into four independent portals (/super-admin, /company-admin, /branch-manager, and unified /staff). /staff-login routes exclusively to /staff, displaying the staff member's category, work area, granted permissions, shift schedules, and permission-gated HR & Recruitment workspace tab without separate department portals. Removed /system-admin (redirected to /security).
+  - **Flutter Mobile (lib/)**: Remains the complete user-facing platform (1.0.16+2016, pplicationId = com.example.skavia).
+- Removed 95.4 MB of obsolete static 1.0.6+7 APKs and staged-release.json from dmin-web/public/downloads/, stale logs, 	est-results/, orphaned hook use-active-portal-refresh.ts, and root 	sconfig.json.
+- Cleaned START-SKAVIA-WEB.cmd and deploy-release.ps1 (removed hardcoded machine paths, certificate hashes, UIDs, and static git APK copying).
+- Updated dmin-web/next.config.ts (images.formats: ['image/avif', 'image/webp'], experimental.optimizePackageImports: ['lucide-react']) and ran non-breaking 
+pm audit fix (resolved websocket-driver advisory).
+- Added SKAVIA_SUPPORT_EMAIL= to dmin-web/.env.example and synchronized README.md, docs/maintenance/CODEBASE_STRUCTURE.md, and docs/api/API_REFERENCE.md.
 
-### Admin Web record retention
-- Added reversible archive/restore controls for inactive invitations, resolved support tickets, and pending approval, payout, and refund requests; archive actions retain audit history and ticket messages.
-- Kept archived pending finance requests in KPI totals and payout/refund exports; completed payments, receipts, credit notes, and immutable audit records remain untouched.
-- Required permission, branch scope, and recent step-up authentication for archive actions; archived invitation links and support conversations cannot be reactivated or replied to without restoration.
-- Added migration `20261212000009_reversible_archive_controls.sql` for archive metadata, indexes, and support-ticket requester protections.
-
-### Admin Web authorization hardening
-- Scoped payment receipt and credit-note exports to the administrator's authorized payment branches.
-- Enforced branch scope atomically when updating contact-inquiry status.
-- Required recent Firebase authentication before issuing a step-up window, including during session exchange.
-- Required a valid step-up window before passkey enrollment and enforced step-up options even on routes without a separate permission key.
+### Mobile privacy, admin reliability & authorization hardening
+- Scoped public marketplace worker discovery to active views, restricted base-table reads, and added atomic admin invitation lifecycle & reversible archive controls across migrations 20261212000006–20261212000009.
+- Scoped payment/credit-note exports and contact-inquiry updates to authorized branches; required recent Firebase auth for step-up windows and passkey enrollment.
 
 ### Verification
-- Admin Web: TypeScript, ESLint, Vitest (21 files / 109 tests), Playwright (12 desktop/mobile executions), and Next.js production build (93 routes/pages) passed. Real authentication and MFA were not exercised.
-- Reviewed all 59 Admin Web API route files; fixed four concrete branch-scope and recent-authentication issues with regression tests.
-- Flutter: static analysis passed and all 232 tests passed.
-- Production Supabase: local and remote migration history match through `20261212000009_reversible_archive_controls.sql`.
-- Production health, Android distribution, and app-update endpoints returned HTTP 200; health reports `status=ok` and `checks.database=ok`.
-- Signed Android `1.0.15+2015` candidate built locally with the production signer; physical-device verification and stable publication remain pending.
+- **Admin Web**: 
+pm run typecheck, 
+pm run lint (--max-warnings=0), 
+pm test (Vitest: 21 files / 110 tests passed), 
+pm run build (Next.js 15.5.29: 86 routes/pages, 103 kB shared First Load JS, 35 kB middleware), and 
+pm run test:e2e (Playwright: 12/12 desktop & mobile tests passed). Real MFA and interactive admin login sessions were not exercised in headless E2E.
+- **Flutter**: lutter analyze --no-pub lib test passed with 0 issues; lutter test --no-pub passed 232/232 tests; .\deploy-release.ps1 built signed release APK 1.0.16+2016 (48.62 MB, SHA-256 58e253fe0f0e68dc53c617d3ee081e171efb52778c5ee94ec503cffcbac68e4).
+- **Supabase & Security**: All 35 local/remote migrations aligned (20261204000001–20261212000009); 5 Edge Functions active; gitleaks found 0 leaked secrets; osv-scanner found 0 advisories in pubspec.lock.
 
 ### External blockers
-- Physical Android upgrade and runtime behavior have not been tested; no phone or emulator was connected.
-- iOS is not published and has no configured App Store URL.
-- SSLCommerz sandbox/live transactions, callback/refund reconciliation, backup restore, uptime alert delivery, and legal/independent assurance remain unverified.
-
+- Physical Android device install/upgrade testing (no phone/emulator attached).
+- iOS App Store publication (NEXT_PUBLIC_IOS_APP_STORE_URL unset).
+- Live SSLCommerz transactions/reconciliation and SMS provider keys (SMS_PROVIDER unconfigured on Vercel).
 ## [1.0.14] - 2026-12-12
 
 ### Security and reliability

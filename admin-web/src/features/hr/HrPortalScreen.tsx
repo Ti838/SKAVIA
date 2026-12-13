@@ -26,6 +26,7 @@ export default function HrPortalScreen({
   staffPermissionKeys,
   branchManager,
   assignedBranchId,
+  embedded = false,
 }: {
   actorLabel: string;
   canInviteStaff: boolean;
@@ -37,6 +38,7 @@ export default function HrPortalScreen({
   staffPermissionKeys: StaffPermissionKey[];
   branchManager: boolean;
   assignedBranchId: string | null;
+  embedded?: boolean;
 }) {
   const [data, setData] = useState<HrOverviewDto | null>(null);
   const [loading, setLoading] = useState(true);
@@ -114,46 +116,75 @@ export default function HrPortalScreen({
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface)] p-5 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <span className="text-[11px] font-mono uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400">
-            {actorLabel}
-          </span>
-          <h1 className="text-2xl font-bold tracking-tight mt-2">
-            {branchManager ? 'Branch Staff Operations' : 'SKAVIA HR, Recruitment & Internal Staff Portal'}
-          </h1>
-          <p className="text-xs text-neutral-500 dark:text-neutral-400">
-            Manage internal departments, job postings, candidate pipeline, single-use staff onboarding invitations, leave approvals, attendance, and offboarding.
-          </p>
+      {!embedded ? (
+        <div className="rounded-2xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface)] p-5 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span className="text-[11px] font-mono uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400">
+              {actorLabel}
+            </span>
+            <h1 className="text-2xl font-bold tracking-tight mt-2">
+              {branchManager ? 'Branch Staff Operations' : 'SKAVIA HR, Recruitment & Internal Staff Management'}
+            </h1>
+            <p className="text-xs text-neutral-500 dark:text-neutral-400">
+              Manage internal departments, job postings, candidate pipeline, single-use staff onboarding invitations, leave approvals, attendance, and offboarding.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/careers"
+              className="rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold"
+            >
+              Public Careers Board
+            </Link>
+            <button
+              type="button"
+              onClick={() => void loadOverview()}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              Refresh
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                await fetch('/api/staff/auth/logout', { method: 'POST' });
+                window.location.href = '/staff-login';
+              }}
+              className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              Sign Out
+            </button>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Link
-            href="/careers"
-            className="rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold"
-          >
-            Public Careers Board
-          </Link>
-          <button
-            type="button"
-            onClick={() => void loadOverview()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold"
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-            Refresh
-          </button>
-          <button
-            type="button"
-            onClick={async () => {
-              await fetch('/api/staff/auth/logout', { method: 'POST' });
-              window.location.href = '/staff-login';
-            }}
-            className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            Sign Out
-          </button>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-bold tracking-tight">
+              {branchManager ? 'Branch Staff Operations' : 'HR, Recruitment & Staff Operations'}
+            </h2>
+            <p className="text-xs text-neutral-500 dark:text-neutral-400">
+              Permission-gated internal HR directory, recruitment pipeline, leave approvals, and staff governance.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/careers"
+              className="rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold"
+            >
+              Public Careers Board
+            </Link>
+            <button
+              type="button"
+              onClick={() => void loadOverview()}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              Refresh
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       {error && <ErrorPanel message={error} onRetry={() => void loadOverview()} />}
       {notice && (

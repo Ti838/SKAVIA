@@ -63,17 +63,7 @@ export default function ReleasesScreen() {
   const [banner, setBanner] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [stagedRelease, setStagedRelease] = useState<{
-    versionName: string;
-    buildNumber: number;
-    channel: string;
-    apkUrl: string;
-    latestApkUrl: string;
-    fileName: string;
-    fileSizeBytes: number;
-    deployedAt: string;
-    releaseNotes: string;
-  } | null>(null);
+
   const [githubRelease, setGithubRelease] = useState<{
     available: boolean;
     tagName?: string;
@@ -87,14 +77,13 @@ export default function ReleasesScreen() {
     setLoading(true);
     setError(null);
     try {
-      const [res, stagedRes, ghRes] = await Promise.allSettled([
+      const [res, ghRes] = await Promise.allSettled([
         apiFetch<{
           releases: AppReleaseDto[];
           currentStable: AppReleaseDto | null;
           signingPolicy: ReleaseSigningPolicyDto;
           analytics: AppReleaseAnalyticsDto;
         }>('/api/admin/releases'),
-        fetch('/downloads/staged-release.json').then((r) => (r.ok ? r.json() : null)),
         fetch('/api/admin/releases/github-latest', { credentials: 'include' }).then((r) =>
           r.ok ? r.json() : null
         ),
@@ -115,9 +104,6 @@ export default function ReleasesScreen() {
         throw res.reason;
       }
 
-      if (stagedRes.status === 'fulfilled' && stagedRes.value) {
-        setStagedRelease(stagedRes.value);
-      }
       if (ghRes.status === 'fulfilled' && ghRes.value?.available) {
         setGithubRelease(ghRes.value);
       } else {
@@ -264,26 +250,16 @@ export default function ReleasesScreen() {
       ? scopedReleases
       : scopedReleases.filter((r) => r.channel === channelFilter);
 
-  const stagedIsNewerThanCurrent = Boolean(
-    stagedRelease &&
-    (stagedRelease.buildNumber > (currentStable?.build_number ?? 0) ||
-      compareSemver(stagedRelease.versionName, currentStable?.version_name) > 0) &&
-    !releases.some((r) => r.build_number === stagedRelease.buildNumber && r.status === 'published')
-  );
-
   const githubIsNewerThanCurrent = Boolean(
     githubRelease?.available &&
     githubRelease.versionName &&
     compareSemver(githubRelease.versionName, currentStable?.version_name) > 0 &&
-    (!stagedRelease?.versionName ||
-      compareSemver(githubRelease.versionName, stagedRelease.versionName) > 0) &&
     !releases.some(
       (r) => r.version_name === githubRelease.versionName && r.status === 'published'
     )
   );
 
   const isGithubPending = githubIsNewerThanCurrent;
-  const isStagedPending = Boolean(!isGithubPending && stagedIsNewerThanCurrent);
 
   const columns: TableColumn<AppReleaseDto>[] = [
     {
@@ -432,44 +408,6 @@ export default function ReleasesScreen() {
         </div>
       )}
 
-      {isStagedPending && stagedRelease && (
-        <div
-          className="rounded-xl border p-4 flex flex-wrap items-center justify-between gap-4 shadow-sm"
-          style={{
-            backgroundColor: 'rgba(0, 51, 153, 0.08)',
-            borderColor: '#003399',
-          }}
-        >
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow">
-              <Sparkles className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  Deployed Vercel CDN Build Detected
-                </span>
-                <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                  Build #{stagedRelease.buildNumber} · {formatBytes(stagedRelease.fileSizeBytes)}
-                </span>
-              </div>
-              <h3 className="text-sm font-semibold mt-0.5">
-                SKAVIA v{stagedRelease.versionName} is deployed on CDN and pending your approval.
-              </h3>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setTab('publish')}
-            className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold text-white transition shadow-sm hover:opacity-95"
-            style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
-          >
-            <CheckCircle2 className="h-4 w-4" />
-            <span>1-Click Review &amp; Approve</span>
-          </button>
-        </div>
-      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <KpiCard
