@@ -4,7 +4,8 @@ import type {
   ProjectSummaryItem,
   ServiceTaxonomyItem,
 } from '../repository';
-import { firstJoined, type StoreDbClient } from './base';
+import { sendBookingLifecycleEmail, sendDisputeResolutionEmail } from '@/server/services/email';
+import { dispatchBestEffortUserEmail, firstJoined, type StoreDbClient } from './base';
 
 export class SupabaseOperationsDispatchStore {
   constructor(private readonly db: StoreDbClient) {}
@@ -151,6 +152,36 @@ export class SupabaseOperationsDispatchStore {
     const list = await this.listBookings({ branchFilter: null, bookingId });
     const found = list[0];
     if (!found) throw new Error('Booking not found');
+
+    const notifyTargets: Array<string | null | undefined> = [found.client_id];
+    if (found.worker_profile_id) {
+      const { data: wpRow } = await this.db
+        .from('worker_profiles')
+        .select('user_id')
+        .eq('worker_profile_id', found.worker_profile_id)
+        .maybeSingle();
+      if (wpRow?.user_id && wpRow.user_id !== found.client_id) {
+        notifyTargets.push(wpRow.user_id);
+      }
+    }
+    await Promise.all(
+      notifyTargets.map((uid) =>
+        dispatchBestEffortUserEmail(this.db, uid, ({ email, fullName }) =>
+          sendBookingLifecycleEmail({
+            to: email,
+            recipientName: fullName,
+            bookingId,
+            action: patch.action,
+            status: found.status,
+            branchName: found.branch_name,
+            workerName: found.worker_name,
+            scheduledAt: found.scheduled_at,
+            reason: patch.reason,
+          })
+        )
+      )
+    );
+
     return found;
   }
 
@@ -507,6 +538,19 @@ export class SupabaseOperationsDispatchStore {
     const list = await this.listDisputes({ branchFilter: null, disputeId: input.disputeId });
     const found = list[0];
     if (!found) throw new Error('Dispute not found after update');
+
+    const complaintMeta = firstJoined(disputeRow.complaints) as { filed_by?: string | null } | undefined;
+    await dispatchBestEffortUserEmail(this.db, complaintMeta?.filed_by, ({ email, fullName }) =>
+      sendDisputeResolutionEmail({
+        to: email,
+        recipientName: fullName,
+        disputeId: input.disputeId,
+        status: input.status,
+        resolution: input.resolution,
+        recommendedRefundAmount: input.recommendedRefundAmount,
+      })
+    );
+
     return found;
   }
 

@@ -650,3 +650,218 @@ export async function sendUserOtpEmail(params: {
     templateKey: 'user_otp',
   });
 }
+
+function buildBrandedServiceHtml(params: {
+  accentHex?: string;
+  eyebrow: string;
+  heading: string;
+  recipientName: string;
+  lead: string;
+  rows: Array<{ label: string; value: string }>;
+  footerNote?: string;
+}): string {
+  const accent = params.accentHex ?? '#003399';
+  const rowsHtml = params.rows
+    .map(
+      (r) =>
+        `<div><strong>${escapeHtml(r.label)}:</strong> ${escapeHtml(r.value)}</div>`
+    )
+    .join('\n          ');
+  const footer = params.footerNote
+    ? `<p style="font-size: 12px; color: #64748b; margin-top: 18px;">${escapeHtml(params.footerNote)}</p>`
+    : '';
+  return `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 580px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+      <div style="background: ${escapeHtml(accent)}; color: #ffffff; padding: 20px 24px;">
+        <p style="margin: 0; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.88;">${escapeHtml(params.eyebrow)}</p>
+        <h1 style="margin: 6px 0 0; font-size: 19px;">${escapeHtml(params.heading)}</h1>
+      </div>
+      <div style="padding: 24px; color: #0f172a; line-height: 1.6;">
+        <p style="margin-top: 0;">Hello <strong>${escapeHtml(params.recipientName)}</strong>,</p>
+        <p>${escapeHtml(params.lead)}</p>
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 16px; margin: 16px 0; font-size: 13px;">
+          ${rowsHtml}
+        </div>
+        ${footer}
+      </div>
+    </div>
+  `;
+}
+
+export async function sendBookingLifecycleEmail(params: {
+  to: string;
+  recipientName: string;
+  bookingId: string;
+  action: 'assign_worker' | 'reschedule' | 'cancel' | 'complete';
+  status: string;
+  branchName?: string | null;
+  workerName?: string | null;
+  scheduledAt?: string | null;
+  reason?: string;
+}): Promise<EmailSendResult> {
+  const titleMap: Record<typeof params.action, string> = {
+    assign_worker: 'Specialist Assigned to Your Booking',
+    reschedule: 'Booking Schedule Updated',
+    cancel: 'Booking Cancelled',
+    complete: 'Service Completed',
+  };
+  const accentHex =
+    params.action === 'complete'
+      ? '#059669'
+      : params.action === 'cancel'
+        ? '#b91c1c'
+        : '#003399';
+  const heading = titleMap[params.action];
+  const shortRef = params.bookingId.slice(0, 8).toUpperCase();
+  const rows: Array<{ label: string; value: string }> = [
+    { label: 'Booking Reference', value: shortRef },
+    { label: 'Current Status', value: params.status },
+  ];
+  if (params.branchName) rows.push({ label: 'Branch', value: params.branchName });
+  if (params.workerName) rows.push({ label: 'Assigned Specialist', value: params.workerName });
+  if (params.scheduledAt) {
+    rows.push({ label: 'Scheduled Time', value: new Date(params.scheduledAt).toUTCString() });
+  }
+  if (params.reason) rows.push({ label: 'Operations Note', value: params.reason });
+
+  const subject = `[SKAVIA #${shortRef}] ${heading}`;
+  const html = buildBrandedServiceHtml({
+    accentHex,
+    eyebrow: 'SKAVIA Service Operations',
+    heading,
+    recipientName: params.recipientName,
+    lead: `Your SKAVIA service booking (${shortRef}) has an operational status update.`,
+    rows,
+    footerNote: 'Open the SKAVIA mobile app to view full booking progress, chat, and receipts.',
+  });
+  const text = `SKAVIA Booking #${shortRef}: ${heading} (${params.status}). ${params.reason ?? ''}`.trim();
+
+  return sendTransactionalEmail({
+    to: params.to,
+    subject,
+    html,
+    text,
+    templateKey: `booking_${params.action}`,
+  });
+}
+
+export async function sendKycDecisionEmail(params: {
+  to: string;
+  workerName: string;
+  verificationId: string;
+  decision: 'Approved' | 'Rejected';
+  documentType: string;
+  reviewNotes: string;
+}): Promise<EmailSendResult> {
+  const approved = params.decision === 'Approved';
+  const heading = approved
+    ? 'Identity Verification Approved'
+    : 'Identity Verification Requires Attention';
+  const subject = `SKAVIA KYC Verification ${params.decision}`;
+  const html = buildBrandedServiceHtml({
+    accentHex: approved ? '#059669' : '#b91c1c',
+    eyebrow: 'SKAVIA Trust & Safety',
+    heading,
+    recipientName: params.workerName,
+    lead: approved
+      ? 'Your specialist verification has been approved. You can now receive verified service assignments.'
+      : 'Your verification submission could not be approved as submitted. Review the reviewer notes below.',
+    rows: [
+      { label: 'Decision', value: params.decision },
+      { label: 'Document Type', value: params.documentType },
+      { label: 'Reviewer Notes', value: params.reviewNotes },
+    ],
+    footerNote: 'Log into your SKAVIA specialist profile to view your verification badge or resubmit documents.',
+  });
+  const text = `SKAVIA KYC ${params.decision} (${params.documentType}): ${params.reviewNotes}`;
+
+  return sendTransactionalEmail({
+    to: params.to,
+    subject,
+    html,
+    text,
+    templateKey: 'kyc_decision',
+    idempotencyKey: `kyc:${params.verificationId}:${params.decision}`,
+  });
+}
+
+export async function sendDisputeResolutionEmail(params: {
+  to: string;
+  recipientName: string;
+  disputeId: string;
+  status: 'Resolved' | 'Dismissed';
+  resolution: string;
+  recommendedRefundAmount?: number;
+}): Promise<EmailSendResult> {
+  const shortRef = params.disputeId.slice(0, 8).toUpperCase();
+  const rows: Array<{ label: string; value: string }> = [
+    { label: 'Dispute Case', value: shortRef },
+    { label: 'Outcome', value: params.status },
+    { label: 'Resolution Summary', value: params.resolution },
+  ];
+  if (params.recommendedRefundAmount && params.recommendedRefundAmount > 0) {
+    rows.push({
+      label: 'Recommended Refund',
+      value: `BDT ${params.recommendedRefundAmount.toFixed(2)} (subject to finance approval)`,
+    });
+  }
+
+  const subject = `[Dispute #${shortRef}] SKAVIA Dispute ${params.status}`;
+  const html = buildBrandedServiceHtml({
+    accentHex: params.status === 'Resolved' ? '#059669' : '#475569',
+    eyebrow: 'SKAVIA Dispute Resolution',
+    heading: `Dispute Case ${params.status}`,
+    recipientName: params.recipientName,
+    lead: 'An administrator has recorded a formal decision on your SKAVIA dispute case.',
+    rows,
+    footerNote: 'Any approved refund is settled back to your original payment channel after finance maker-checker verification.',
+  });
+  const text = `SKAVIA Dispute #${shortRef} (${params.status}): ${params.resolution}`;
+
+  return sendTransactionalEmail({
+    to: params.to,
+    subject,
+    html,
+    text,
+    templateKey: 'dispute_resolution',
+    idempotencyKey: `dispute:${params.disputeId}:${params.status}`,
+  });
+}
+
+export async function sendPayoutDisbursedEmail(params: {
+  to: string;
+  workerName: string;
+  payoutId: string;
+  amountBdt: number;
+  channel: string;
+  destinationMasked: string;
+  gatewayPayoutRef: string;
+}): Promise<EmailSendResult> {
+  const shortRef = params.payoutId.slice(0, 8).toUpperCase();
+  const subject = `SKAVIA Payout Disbursed — BDT ${params.amountBdt.toFixed(2)}`;
+  const html = buildBrandedServiceHtml({
+    accentHex: '#059669',
+    eyebrow: 'SKAVIA Specialist Earnings',
+    heading: 'Payout Disbursed',
+    recipientName: params.workerName,
+    lead: 'Your approved withdrawal request has been disbursed.',
+    rows: [
+      { label: 'Payout Reference', value: shortRef },
+      { label: 'Amount', value: `BDT ${params.amountBdt.toFixed(2)}` },
+      { label: 'Channel', value: params.channel },
+      { label: 'Destination', value: params.destinationMasked },
+      { label: 'Settlement Reference', value: params.gatewayPayoutRef },
+    ],
+    footerNote: 'View your full earnings and payout history inside the SKAVIA specialist wallet.',
+  });
+  const text = `SKAVIA Payout Disbursed: BDT ${params.amountBdt.toFixed(2)} via ${params.channel} (${params.destinationMasked}). Ref: ${params.gatewayPayoutRef}.`;
+
+  return sendTransactionalEmail({
+    to: params.to,
+    subject,
+    html,
+    text,
+    templateKey: 'payout_disbursed',
+    idempotencyKey: `payout_disbursed:${params.payoutId}`,
+  });
+}

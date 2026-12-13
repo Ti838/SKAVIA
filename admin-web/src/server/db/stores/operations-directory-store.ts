@@ -4,7 +4,8 @@ import type {
   VerificationQueueItem,
   WorkerDirectoryItem,
 } from '../repository';
-import { firstJoined, type StoreDbClient } from './base';
+import { sendKycDecisionEmail } from '@/server/services/email';
+import { dispatchBestEffortUserEmail, firstJoined, type StoreDbClient } from './base';
 
 export class SupabaseOperationsDirectoryStore {
   constructor(private readonly db: StoreDbClient) {}
@@ -373,6 +374,17 @@ export class SupabaseOperationsDirectoryStore {
           updated_at: new Date().toISOString(),
         })
         .eq('user_id', updated.worker_user_id);
+
+      await dispatchBestEffortUserEmail(this.db, updated.worker_user_id, ({ email, fullName }) =>
+        sendKycDecisionEmail({
+          to: email,
+          workerName: fullName,
+          verificationId: input.verificationId,
+          decision: input.decision,
+          documentType: updated.document_type,
+          reviewNotes: input.reviewNotes,
+        })
+      );
     }
 
     return updated;

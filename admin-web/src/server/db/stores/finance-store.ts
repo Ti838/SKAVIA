@@ -6,8 +6,8 @@ import type {
 } from '../repository';
 import { prepareWorkerPayoutDisbursement } from '@/server/payments/payout-adapter';
 import { executeSslCommerzRefund, querySslCommerzRefundStatus } from '@/server/payments/sslcommerz-refund';
-import { sendRefundCreditNoteEmail } from '@/server/services/email';
-import { firstJoined, type StoreDbClient } from './base';
+import { sendPayoutDisbursedEmail, sendRefundCreditNoteEmail } from '@/server/services/email';
+import { dispatchBestEffortUserEmail, firstJoined, type StoreDbClient } from './base';
 
 export class SupabaseFinanceStore {
   constructor(private readonly db: StoreDbClient) {}
@@ -935,6 +935,18 @@ export class SupabaseFinanceStore {
         type: 'payout_disbursed',
         reference_id: input.payoutId,
       });
+
+      await dispatchBestEffortUserEmail(this.db, wp.user_id, ({ email, fullName }) =>
+        sendPayoutDisbursedEmail({
+          to: email,
+          workerName: fullName,
+          payoutId: input.payoutId,
+          amountBdt: Number(payout.amount),
+          channel: String(payout.channel || 'Payout'),
+          destinationMasked: String(payout.destination_masked || 'Verified account'),
+          gatewayPayoutRef: input.gatewayPayoutRef,
+        })
+      );
     }
 
     return {
