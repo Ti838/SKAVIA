@@ -1,7 +1,7 @@
 # SKAVIA Database Schema Architecture
 
 **Source reviewed:** checked-in Supabase migrations through pending `20261212000005_security_advisor_hardening.sql`
-**Production migration status:** linked production history is applied through `20261212000004`; `20261212000005` remains pending. See [End-to-End Production Review](../readiness/END_TO_END_PRODUCTION_REVIEW.md).
+**Production migration status:** linked production history is applied through `20261212000004`; `20261212000005` remains pending. See [End-to-End Production Review](../reports/SKAVIA_DATABASE_ARCHITECTURE_DOCUMENTATION.md).
 **Logical inventory:** 94 unique `CREATE TABLE public.*` declarations across the migration chain
 **Physical layout:** tables live in PostgreSQL's `public` schema. The domain groupings below are a documentation/catalog convention; they are not separate PostgreSQL schemas.
 

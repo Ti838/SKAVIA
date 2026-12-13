@@ -1,0 +1,49 @@
+name: Build SKAVIA Windows Desktop
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'win-v*.*.*'
+
+jobs:
+  build-windows:
+    name: Build Windows x64 Release
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter (3.47.2)
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.2'
+          channel: stable
+          cache: true
+
+      - name: Install packages & verify consistency
+        run: |
+          node scripts/check-release-consistency.mjs
+          flutter pub get
+          flutter analyze --no-pub lib test
+
+      - name: Build Windows x64 Release
+        run: |
+          flutter config --enable-windows-desktop
+          flutter build windows --release --dart-define=SKAVIA_WEB_ORIGIN=https://skavia-bd.vercel.app
+
+      - name: Package & checksum Windows bundle
+        run: |
+          New-Item -ItemType Directory -Force -Path dist-windows | Out-Null
+          Compress-Archive -Path "build\windows\x64\runner\Release\*" -DestinationPath "dist-windows\SKAVIA-Windows-x64.zip" -Force
+          $hash = (Get-FileHash "dist-windows\SKAVIA-Windows-x64.zip" -Algorithm SHA256).Hash.ToLower()
+          "$hash  SKAVIA-Windows-x64.zip" | Out-File -Encoding ascii "dist-windows\checksums-sha256.txt"
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: skavia-windows-${{ github.run_number }}
+          path: dist-windows/*
+          retention-days: 30

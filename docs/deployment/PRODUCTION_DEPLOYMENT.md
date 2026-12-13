@@ -30,4 +30,4 @@ Use the evidence register and checklist. A successful local development run does
 - **Android:** use the documented GitHub Actions workflow for signed APK creation. Play Console submission is separate.
 - **iOS:** use the Apple signing/archive/TestFlight/App Store process. No iOS release automation is checked in.
 
-Do not call SKAVIA production-ready until the gates in [Production launch readiness](../readiness/PRODUCTION_LAUNCH_READINESS.md) are closed and recorded in the [Production evidence register](../readiness/PRODUCTION_EVIDENCE_REGISTER.md).
+Do not call SKAVIA production-ready until the gates in [Production launch readiness](../reports/SKAVIA_FINAL_RELEASE_READINESS_REPORT.md) are closed and recorded in the [Production evidence register](../reports/SKAVIA_FINAL_RELEASE_READINESS_REPORT.md).

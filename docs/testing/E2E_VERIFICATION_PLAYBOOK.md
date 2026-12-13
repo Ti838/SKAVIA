@@ -80,8 +80,8 @@ Safety guarantees enforced inside [`supabase/scripts/reset_test_data.sql`](../..
 ---
 
 ## 6. Pending Database Deployment Dependencies
-Before live end-to-end QA on staging/production Supabase, apply all migrations in [`supabase_schema.sql`](../../supabase_schema.sql), specifically including the newly prepared:
-1. [`supabase/schema/12_phase6_integration_and_onboarding_parity.sql`](../../supabase/schema/12_phase6_integration_and_onboarding_parity.sql):
+Before live end-to-end QA on staging/production Supabase, apply all migrations in [`supabase_schema.sql`](../../supabase/migrations/20261204000011_functions_and_triggers.sql), specifically including the newly prepared:
+1. [`supabase/schema/12_phase6_integration_and_onboarding_parity.sql`](../../supabase/migrations/20261204000012_indexes_and_rls_policies.sql):
    - Adds `worker_profiles.years_experience`, `service_requests.completed_at`, `payments.gateway_name`, `team_members.joined_at`, `admin_profiles.recovery_codes_hashes`, `admin_profiles.recovery_codes_generated_at`, task deliverable/escalation columns, and milestone submission/revision columns.
    - Expands `chk_admin_login_events_outcome` for new security/passkey outcomes.
    - Creates `post_comments`, `post_likes`, `post_bids` with `skavia_uid()` RLS policies and participant RLS on `tasks` & `project_milestones`.

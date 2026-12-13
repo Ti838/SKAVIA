@@ -4,7 +4,7 @@
 
 ```text
 SKAVIA/
-├── .github/workflows/                 # CI/CD workflows (build-android-release.yml)
+├── .github/workflows/                 # Multi-platform CI/CD (ci.yml, build-android-release.yml, release-ios.yml, release-windows.yml, release-macos.yml)
 ├── admin-web/                         # Next.js 15 App Router Public Website & 4 Admin Portals
 │   ├── public/
 │   │   ├── images/                    # Brand assets (kebab-case)
@@ -29,19 +29,20 @@ SKAVIA/
 ├── docs/                              # Engineering, backend, security, deployment, diagrams & maintenance docs
 │   ├── architecture/                  # PROJECT_ARCHITECTURE.md, system-overview, portal routing & specs
 │   ├── branding/                      # BRAND_GUIDELINES.md & REFERENCE_ANALYSIS.md
-│   └── ...                            # api/, audit/, backend/, database/, deployment/, development/, diagrams/, features/, integrations/, legal/, maintenance/, operations/, organization/, project/, readiness/, security/, storage/, testing/, workflows/
+│   ├── reports/                       # 8 Formal V1.0.0 PDFs + Editable Markdown Sources
+│   └── ...                            # api/, backend/, database/, deployment/, development/, diagrams/, features/, financial-system/, integrations/, legal/, maintenance/, operations/, organization/, project/, security/, storage/, testing/, workflows/
 ├── lib/                               # Flutter Mobile Client (Feature-First Clean Architecture)
 │   ├── app/                           # bootstrap.dart, app.dart, config/, router/, theme/
 │   ├── core/                          # constants/, extensions/, network/, services/, storage/, utils/
 │   ├── features/                      # 16 domain feature modules (data/, domain/, presentation/)
 │   ├── l10n/                          # Localization ARB & generated Dart files
 │   └── shared/                        # Design system widgets, Sakuga motion, dialogs, empty/error states
-├── scripts/                           # Operational CLI scripts (start-admin-web.cmd, deploy-release.ps1)
+├── scripts/                           # Operational CLI & CI scripts (start-admin-web.cmd, deploy-release.ps1, check-release-consistency.mjs)
 ├── supabase/                          # Supabase PostgreSQL 17 Backend
 │   ├── functions/                     # 5 Deno Edge Functions
-│   ├── migrations/                    # 35 sequential timestamped SQL migrations
+│   ├── migrations/                    # 36 sequential timestamped SQL migrations
 │   └── scripts/                       # Database maintenance scripts (reset_test_data.sql)
-└── test/                              # Flutter unit & widget test suite (30 files)
+└── test/                              # Flutter unit & widget test suite (31 files)
 ```
 
 ---

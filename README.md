@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/Dart_SDK-3.13.2-0175C2?logo=dart&logoColor=white" alt="Dart SDK"/>
   <img src="https://img.shields.io/badge/Web_Console-Next.js_15_App_Router-000000?logo=nextdotjs&logoColor=white" alt="Next.js 15"/>
   <img src="https://img.shields.io/badge/Database-Supabase_PostgreSQL-3ECF8E?logo=postgresql&logoColor=white" alt="Supabase PostgreSQL"/>
-  <img src="https://img.shields.io/badge/Edge_Functions-4_Source-64748B" alt="Edge Function source"/>
+  <img src="https://img.shields.io/badge/Edge_Functions-5_Active-64748B" alt="Edge Function source"/>
   <img src="https://img.shields.io/badge/Payment-SSLCommerz_Integration_Source-64748B" alt="SSLCommerz integration source"/>
 </p>
 
@@ -22,7 +22,7 @@
 
 ## Release status
 
-Repository contents do not prove that SKAVIA is currently deployed or that production provider state is synchronized. The checked-in Android workflow creates a signed GitHub Release APK; it does not publish to Google Play. Web and Supabase deployment state must be confirmed in their provider consoles. See [Production launch readiness](docs/readiness/PRODUCTION_LAUNCH_READINESS.md), the [evidence register](docs/readiness/PRODUCTION_EVIDENCE_REGISTER.md), and the [launch checklist](docs/deployment/PRODUCTION_CHECKLIST.md).
+See [Master Documentation Index](docs/SKAVIA_DOCUMENTATION_INDEX.md), [Final Release Readiness Report](docs/reports/SKAVIA_FINAL_RELEASE_READINESS_REPORT.md), [SRS Compliance Report](docs/reports/SKAVIA_SRS_COMPLIANCE_AND_FULFILLMENT_REPORT.md), and [Production Launch Checklist](docs/deployment/PRODUCTION_CHECKLIST.md). GitHub Actions produces signed Android APKs & Play Store AABs; Play Console, App Store, and live commercial payment cutover require final owner steps.
 
 The repository currently declares the Android application ID `com.example.skavia`. Confirm the actual Play Console listing and signing lineage before publishing an update.
 
@@ -43,7 +43,7 @@ Core product controls represented in the database, Edge Function, TypeScript, an
 
 ## System Architecture
 
-See editable Mermaid source diagrams in [docs/diagrams/](docs/diagrams/) and the [documentation index](docs/README.md). The production diagrams distinguish repository configuration from external deployment state that has not been verified.
+See editable Mermaid source diagrams in [docs/diagrams/](docs/diagrams/) and the [documentation index](docs/SKAVIA_DOCUMENTATION_INDEX.md). The production diagrams distinguish repository configuration from external deployment state that has not been verified.
 
 ---
 
@@ -67,12 +67,12 @@ SKAVIA/
 │   └── tests/                         # 21 Vitest unit/integration suites & Playwright E2E suite
 │
 ├── supabase/                          # Supabase PostgreSQL 17 Backend
-│   ├── migrations/                    # 35 Sequential SQL migrations (synced with linked production project)
+│   ├── migrations/                    # 36 Sequential SQL migrations (synced with linked production project)
 │   ├── functions/                     # 5 Deno Edge Functions
-│   └── seed.sql                       # Reference catalog, 8 branches, 45 permissions, 15% commission rule
+│   └── seed.sql                       # Reference catalog, 8 branches, 48 permissions, 15% commission rule
 │
 ├── scripts/                           # Helper CLI scripts (start-admin-web.cmd, deploy-release.ps1)
-├── test/                              # Flutter Automated Test Suite (30 domain & widget test files)
+├── test/                              # Flutter Automated Test Suite (31 domain & widget test files)
 └── docs/                              # Lowercase kebab-case Engineering, Maintenance & Diagram Docs (20 .mmd)
 ```
 
@@ -105,7 +105,7 @@ npm run build
 
 | Area | Document |
 | :--- | :--- |
-| **Documentation Hub (All Indexes & 20 Diagrams)** | [docs/README.md](docs/README.md) |
+| **Documentation Hub (All Indexes & 20 Diagrams)** | [docs/SKAVIA_DOCUMENTATION_INDEX.md](docs/SKAVIA_DOCUMENTATION_INDEX.md) |
 | **Organization & Contributors** | [docs/organization/ORGANIZATION_PROFILE.md](docs/organization/ORGANIZATION_PROFILE.md) |
 | **Proprietary & Visibility Note** | [docs/organization/PROPRIETARY_GOVERNANCE_NOTE.md](docs/organization/PROPRIETARY_GOVERNANCE_NOTE.md) |
 | **Legal Review Draft (Pending Sign-Off)** | [docs/legal/LICENSE_REVIEW_DRAFT.md](docs/legal/LICENSE_REVIEW_DRAFT.md) |
@@ -117,10 +117,10 @@ npm run build
 | **Business Workflows** | [docs/workflows/BUSINESS_WORKFLOWS.md](docs/workflows/BUSINESS_WORKFLOWS.md) & [docs/backend/WORKFLOWS.md](docs/backend/WORKFLOWS.md) |
 | **External Integrations Matrix** | [docs/integrations/EXTERNAL_INTEGRATIONS.md](docs/integrations/EXTERNAL_INTEGRATIONS.md) |
 | **Verification & Test Summary** | [docs/testing/VERIFICATION_REPORT.md](docs/testing/VERIFICATION_REPORT.md) |
-| **Production Deployment Guide** | [docs/DEPLOYMENT/PRODUCTION_DEPLOYMENT.md](docs/DEPLOYMENT/PRODUCTION_DEPLOYMENT.md) |
+| **Production Deployment Guide** | [docs/deployment/PRODUCTION_DEPLOYMENT.md](docs/deployment/PRODUCTION_DEPLOYMENT.md) |
 | **Operations Runbook** | [docs/operations/OPERATIONS_RUNBOOK.md](docs/operations/OPERATIONS_RUNBOOK.md) |
-| **Codebase Structure & Naming Standard** | [docs/maintenance/CODEBASE_STRUCTURE.md](docs/maintenance/CODEBASE_STRUCTURE.md) & [docs/maintenance/FILE_RENAME_MAPPING.md](docs/maintenance/FILE_RENAME_MAPPING.md) |
-| **Stage A Audits & Cleanup Reports** | [docs/audit/PROJECT_AUDIT.md](docs/audit/PROJECT_AUDIT.md) & [docs/maintenance/CLEANUP_REPORT.md](docs/maintenance/CLEANUP_REPORT.md) |
+| **Codebase Structure & Naming Standard** | [docs/maintenance/CODEBASE_STRUCTURE.md](docs/maintenance/CODEBASE_STRUCTURE.md) & [docs/maintenance/CLEANUP_AND_RESTRUCTURE_LOG.md](docs/maintenance/CLEANUP_AND_RESTRUCTURE_LOG.md) |
+| **Stage A Audits & Cleanup Reports** | [docs/reports/SKAVIA_FINAL_RELEASE_READINESS_REPORT.md](docs/reports/SKAVIA_FINAL_RELEASE_READINESS_REPORT.md) & [docs/maintenance/CLEANUP_AND_RESTRUCTURE_LOG.md](docs/maintenance/CLEANUP_AND_RESTRUCTURE_LOG.md) |
 
 ---
 

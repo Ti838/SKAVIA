@@ -1,37 +1,21 @@
 flowchart TD
-  Change["Reviewed source change"]
-  Commit["Select release commit"]
-  AndroidTrigger{"Manual dispatch or version tag?"}
-  AndroidBuild["GitHub workflow: resolve, sign and build Android APK"]
-  GitHubRelease["GitHub Release and artifact"]
-  PlaySubmit["Separate action: upload and submit in Play Console"]
-  WebHost["Web hosting deployment\nno repository workflow verified"]
-  DBReview["Review migrations and back up production"]
-  DBApply["Apply to intended Supabase project"]
-  DBVerify["Verify schema, RLS, function versions and health"]
-  IOS["macOS/Xcode signing and App Store submission\nno release workflow verified"]
-  Evidence["Attach commit, build, deployment, test, security and approval evidence"]
-  GoNoGo{"Release gates complete?"}
-  Limited["Limited beta / staged rollout"]
-  Observe["Monitor, reconcile, support, rollback if needed"]
+    Push["Code Change on main / Pull Request / Tag"] --> Consistency["scripts/check-release-consistency.mjs
+(Versions, Gradle, Env Separation, Workflows)"]
+    Consistency --> WebCI["admin-web-ci:
+typecheck -> lint -> vitest -> next build"]
+    Consistency --> MobCI["flutter-ci:
+flutter analyze -> flutter test"]
 
-  Change --> Commit
-  Commit --> AndroidTrigger
-  AndroidTrigger -->|yes| AndroidBuild --> GitHubRelease --> PlaySubmit
-  Commit --> WebHost
-  Commit --> DBReview --> DBApply --> DBVerify
-  Commit --> IOS
-  PlaySubmit --> Evidence
-  WebHost --> Evidence
-  DBVerify --> Evidence
-  IOS --> Evidence
-  Evidence --> GoNoGo
-  GoNoGo -->|yes| Limited --> Observe
-  GoNoGo -->|no| Change
+    TagOrManual{"Release Trigger"} -->|Android Tag v* / Manual| AndBuild["build-android-release.yml
+Signed Universal APK + Signed Play .aab + jarsigner + SHA-256"]
+    TagOrManual -->|Windows Tag / Manual| WinBuild["release-windows.yml
+flutter build windows --release -> SKAVIA-Windows-x64.zip"]
+    TagOrManual -->|iOS Tag / Manual| iOSBuild["release-ios.yml
+Unsigned Validation or Signed IPA when Apple secrets exist"]
+    TagOrManual -->|macOS Tag / Manual| MacBuild["release-macos.yml
+flutter build macos --release -> SKAVIA-macOS-Universal.zip"]
 
-  classDef configured fill:#EAF2FF,stroke:#2457C5,color:#10223F;
-  classDef approval fill:#FFF4D6,stroke:#9B6B00,color:#342600;
-  classDef control fill:#E8F7EE,stroke:#16814A,color:#10381F;
-  class AndroidTrigger,AndroidBuild,GitHubRelease configured;
-  class WebHost,DBReview,DBApply,IOS,PlaySubmit approval;
-  class Evidence,GoNoGo,Limited,Observe control;
+    WebCI --> VercelDeploy["Vercel Production Deployment (skavia-bd.vercel.app)"]
+    AndBuild --> GHRelease["GitHub Release + Super Admin /releases Registry Inspection"]
+    GHRelease --> Gate["Super Admin Launch Readiness Gate (/releases?tab=readiness)
+Verifies DB, Email, SSLCommerz, SMS, Signing Pin & Owner Checklist"]

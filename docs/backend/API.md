@@ -9,7 +9,7 @@ SKAVIA exposes backend capabilities across three clean layers:
 
 ## 1. Authentication & Response Conventions
 
-- **Flutter & Public Portal APIs (`/api/public/portal`, `/api/public/user/nid-verification`, Edge Functions):** Require `Authorization: Bearer <Firebase ID Token>` verified via Google JWKS (`https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com`).
+- **Flutter & Public APIs (`/api/public/user/nid-verification`, Edge Functions):** Require `Authorization: Bearer <Firebase ID Token>` verified via Google JWKS (`https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com`).
 - **Admin Web APIs (`/api/admin/**`):** Require signed `HttpOnly` cookie `skavia_admin_session`, matching live `user_sessions` row, active `admin_profiles.permission_version`, compatible portal host surface (`superadmin` vs `admin`), RBAC/ABAC permission check, and valid Step-Up MFA (`step_up_expires_at > NOW()`) for high/critical actions.
 - **Error Responses:** Fail closed with `400` (validation), `401` (unauthenticated/expired), `403` (RBAC/ABAC/branch/surface forbidden), `404` (not found), `409` (state conflict), `429` (rate limit), `502` (upstream gateway failure), or `503` (missing server provider config).
 
@@ -22,6 +22,8 @@ SKAVIA exposes backend capabilities across three clean layers:
 | `/functions/v1/analyze-requirement` | Firebase/Supabase Bearer JWT | `POST` | AI requirement classification (Groq -> OpenRouter -> HuggingFace) with deterministic rule-based fallback; never invents skills |
 | `/functions/v1/create-sslcommerz-session` | Firebase/Supabase Bearer JWT + Ownership check | `POST` | Creates idempotent `Pending` payment row using authoritative server commission rules (15% / 85% / 0%) and initiates SSLCommerz session |
 | `/functions/v1/verify-sslcommerz-ipn` | Server validation via SSLCommerz API | `POST` | Validates `val_id`, `store_id`, `tran_id`, `value_a` (`payment_id`), `value_b` (`client_id`), currency `BDT`, and amount before executing `complete_payment_transaction()` |
+| `/functions/v1/send-push-notification` | Firebase/Supabase Bearer JWT + Service Role | `POST` | Dispatches Firebase Cloud Messaging (FCM v1) push payloads to registered active user `fcm_tokens` |
+| `/functions/v1/sync-firebase-auth` | Firebase RS256 ID Token + Service Role | `POST` | Synchronizes verified Firebase Auth user identity and custom JWT claims with `public.users` and Supabase RLS context |
 
 ---
 
@@ -61,7 +63,7 @@ SKAVIA exposes backend capabilities across three clean layers:
 ## 4. Next.js API Route Groups
 
 - **Public OTP & Onboarding (`/api/public/auth/{phone,email}/{send,verify}-otp`):** Keyed HMAC-SHA256 OTPs in `user_sessions`, SMS providers (`bulksmsbd`, `sslwireless`, `greenweb`, `webhook`) + SMTP/Resend email delivery, fail-closed `503` if unconfigured.
-- **Public Portal & NID (`/api/public/portal`, `/api/public/user/nid-verification`, `/api/public/contact`, `/api/public/payments/callback`):** Authenticated client/worker portal read/writes, KYC submission, rate-limited inquiry intake, and payment callback verification.
+- **Public Services, Verification & Webhooks (`/api/public/user/nid-verification`, `/api/public/contact`, `/api/public/careers`, `/api/public/payments/callback`, `/api/public/receipts/[id]/pdf`, `/api/public/documents/[id]/pdf`, `/api/public/legal/policies`, `/api/public/webhooks/email`):** KYC NID submission, contact/career intake, SSLCommerz callback verification, cryptographic PDF documents, published legal policies, and email webhook verification.
 - **Public App Updates (`/api/public/app-update`, `/api/public/distribution`, `/api/public/releases/[releaseId]/download`):** Version policy resolution & 600s signed APK downloads.
 - **Admin Governance (`/api/admin/auth/**`, `/api/admin/admins/**`, `/api/admin/invitations/**`, `/api/admin/security/**`):** Super Admin passkey/step-up/recovery governance, branch manager invitations, sessions, incidents, and audit log viewing.
 - **Admin Operations & Finance (`/api/admin/branches/**`, `/api/admin/workers/**`, `/api/admin/customers/**`, `/api/admin/verifications/**`, `/api/admin/bookings/**`, `/api/admin/teams`, `/api/admin/disputes/**`, `/api/admin/finance/**`, `/api/admin/notifications`, `/api/admin/releases/**`):** Branch-scoped directory ops, KYC signed viewing, Maker-Checker refund/payout/commission approvals, broadcasts, and APK staging/publishing.

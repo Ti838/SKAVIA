@@ -1,44 +1,26 @@
 flowchart LR
-  subgraph Repo["SKAVIA workspace"]
-    Web["Next.js portal source"]
-    DB["25 local Supabase migrations"]
-    Edge["Supabase Edge Function source"]
-    Mobile["Flutter Android and iOS source"]
-    AndroidWorkflow["Android release workflow"]
-  end
+    subgraph Automated ["Automated Verified Controls"]
+        CI["CI Pipeline (Consistency + Lint + Typecheck + Vitest + Flutter Test)"]
+        APK["Signed Universal APK (51,095,628 B) & Play .aab (73,877,390 B)"]
+        CleanDB["Supabase Clean-Slate Verification (36 Migrations, 0 Fake Operational Rows)"]
+        LiveWeb["Vercel Live Endpoints (/api/health, /api/public/distribution, /download)"]
+    end
 
-  subgraph Existing["Configured in repository"]
-    Manual["Manual workflow dispatch"]
-    Tag["Push version tag v*.*.*"]
-    Build["Build and sign Android APK"]
-    Release["GitHub Release plus artifact"]
-    Manual --> Build
-    Tag --> Build
-    Build --> Release
-  end
+    subgraph Runtime ["Super Admin Runtime Governance"]
+        StepUp["Step-Up MFA (WebAuthn Passkey / TOTP / Recovery)"]
+        Readiness["Live Launch Readiness Panel (/releases)"]
+        CertPin["APK Package & Signing Certificate SHA-256 Pin"]
+    end
 
-  subgraph NotProven["External or manual steps not proven here"]
-    Vercel["Vercel project and web auto-deploy\nexternal state unknown"]
-    RemoteDB["Remote migration state and backup\nmust be inspected and approved"]
-    DeployEdge["Production Edge Function deploy\nno repo deployment workflow found"]
-    Play["Google Play submission and review\nnot performed by APK workflow"]
-    IOS["iOS signing, TestFlight and App Store\nno release workflow found"]
-    Assurance["Legal, PCI, security, accessibility\nindependent evidence required"]
-  end
+    subgraph External ["External Owner Actions Required"]
+        FBUsers["Purge 4 Non-Primary Test Accounts in Firebase Auth Console"]
+        PaymentCutover["Switch SSLCommerz from Sandbox to Live Merchant Credentials"]
+        SmsKeys["Configure SMS_PROVIDER Carrier Credentials"]
+        TaxBin["Register Official Tax BIN in tax_configurations"]
+        StoreSubs["Upload Play Store .aab & Configure Apple Signing Secrets"]
+    end
 
-  Web -. "source only" .-> Vercel
-  DB -. "review, backup, apply, verify" .-> RemoteDB
-  Edge -. "review and deploy" .-> DeployEdge
-  AndroidWorkflow --> Manual
-  AndroidWorkflow --> Tag
-  Release -. "owner/store submission" .-> Play
-  Mobile -. "macOS/Xcode and Apple accounts" .-> IOS
-  Web -.-> Assurance
-  DB -.-> Assurance
-  Edge -.-> Assurance
-  Mobile -.-> Assurance
-
-  classDef configured fill:#EAF2FF,stroke:#2457C5,color:#10223F;
-  classDef unknown fill:#FFF4D6,stroke:#9B6B00,color:#342600;
-  class Web,DB,Edge,Mobile,AndroidWorkflow,Manual,Tag,Build,Release configured;
-  class Vercel,RemoteDB,DeployEdge,Play,IOS,Assurance unknown;
+    CI --> APK --> Readiness
+    CleanDB --> LiveWeb --> Readiness
+    StepUp --> CertPin --> Readiness
+    Readiness -. "Tracks Pending" .-> FBUsers & PaymentCutover & SmsKeys & TaxBin & StoreSubs

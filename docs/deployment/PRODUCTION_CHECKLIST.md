@@ -1,6 +1,6 @@
 # Production Launch Checklist
 
-> **Historical snapshot:** This checklist predates the current `1.0.14+2014` source changes. Use [End-to-End Production Review](../readiness/END_TO_END_PRODUCTION_REVIEW.md) for the current rollout order.
+> **Historical snapshot:** This checklist predates the current `1.0.14+2014` source changes. Use [End-to-End Production Review](../reports/SKAVIA_FINAL_RELEASE_READINESS_REPORT.md) for the current rollout order.
 
 Use this as a controlled launch record. A source change or successful APK build does not close provider, store, payment, recovery, or physical-device gates.
 
@@ -47,4 +47,4 @@ Use this as a controlled launch record. A source change or successful APK build 
 8. Complete legal, payment/acquirer, recovery, security, accessibility, support, and store-review gates before opening production transactions or broad customer traffic.
 9. Sign and retain the go/no-go record, source SHA, APK checksum, release channel, rollback owner, and monitoring period.
 
-For the current build details and exact Admin steps, see [Android release workflow](../operations/MOBILE_RELEASE_PIPELINE.md) and the [production evidence register](../readiness/PRODUCTION_EVIDENCE_REGISTER.md).
+For the current build details and exact Admin steps, see [Android release workflow](../operations/MOBILE_RELEASE_PIPELINE.md) and the [production evidence register](../reports/SKAVIA_FINAL_RELEASE_READINESS_REPORT.md).

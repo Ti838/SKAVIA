@@ -1,6 +1,6 @@
 # Android release workflow
 
-> **Historical snapshot:** The artifact details below describe `1.0.12`. The production stable release is `1.0.15+2015`; current source targets candidate `1.0.16+2016`. See [End-to-End Production Review](../readiness/END_TO_END_PRODUCTION_REVIEW.md) for current evidence and remaining release gates.
+> **Historical snapshot:** The artifact details below describe `1.0.12`. The production stable release is `1.0.15+2015`; current source targets candidate `1.0.16+2016`. See [End-to-End Production Review](../reports/SKAVIA_DEPLOYMENT_AND_RELEASE_GUIDE.md) for current evidence and remaining release gates.
 
 ## Historical verified artifact
 

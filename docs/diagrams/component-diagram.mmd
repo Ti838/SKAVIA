@@ -1,29 +1,30 @@
 flowchart LR
-    subgraph Flutter ["Flutter Client Modules (lib/features/)"]
-        FAuth["authentication + AppBootstrap + FcmPushService"]
-        FCust["customer + matching + Booking + LiveJobFeed"]
-        FWorker["worker + availability + portfolio + earnings"]
+    subgraph Flutter ["Flutter Operational Client (lib/features/)"]
+        FAuth["authentication + legal_consent + app_update (OTA)"]
+        FCust["customer + matching + billing (SSLCommerz/Escrow)"]
+        FWorker["worker + job_otp + earnings + payouts"]
         FTeam["team_project (Projects, Milestones, Teams, Tasks)"]
-        FChat["chat + notifications + CheckoutEscrowScreen"]
-        FAdmin["admin (Read-Only Guard & Route Gate)"]
+        FChat["chat + notifications + ai_assistant + diagnostics"]
+        FProfile["profile + security + reviews + support"]
     end
 
-    subgraph NextWeb ["Next.js 15 App Router (admin-web/src/)"]
-        PublicGrp["(public): Landing, Branches, About, Specialists, Download, Legal"]
-        UserPortalGrp["(user-portal): customer-portal, business-portal, worker-console"]
-        AdminGrp["(portal): Dashboard, Admins, Branches, Workers, Verifications, Bookings, Finance, Disputes, Releases, Security"]
-        ApiLayer["/api/admin/* (RBAC+ABAC+StepUp) & /api/public/*"]
+    subgraph NextWeb ["Next.js 15 Platform (admin-web/src/)"]
+        PublicGrp["(public): Home, About, Branches, Catalog, Download, Contact, Legal"]
+        AuthGrp["(auth): 4 Independent Login Surfaces + /activate + /staff-activate"]
+        PortalGrp["(portal): Super Admin, Company Admin, Branch Manager, Finance, Releases, Security"]
+        StaffGrp["(staff-portal): Category & Permission-Scoped Staff Operations + HR"]
+        ApiLayer["/api/admin/* (HMAC+StepUp+RBAC), /api/staff/*, /api/public/*, /api/health"]
     end
 
-    subgraph Backend ["Supabase Backend"]
-        SQL["17 Ordered Migrations (72 Tables, Triggers, Atomic RPCs, RLS)"]
-        EF["4 Deno Edge Functions"]
-        Storage["6 Domain + Legacy Aliased Buckets + file_metadata"]
+    subgraph Backend ["Supabase Cloud Backend (ap-northeast-1)"]
+        SQL["36 Sequential Migrations (80+ Tables, Double-Entry COA, RLS, Triggers, RPCs)"]
+        EF["5 Deno Edge Functions (Active v4-v13)"]
+        Storage["7 Storage Buckets + file_metadata Registry"]
     end
 
-    FAuth & FCust & FWorker & FTeam & FChat --> SQL
-    FCust & FChat --> EF
+    FAuth & FCust & FWorker & FTeam & FChat & FProfile --> SQL
+    FCust & FChat & FAuth --> EF
     FWorker & FTeam & FChat --> Storage
-    PublicGrp & UserPortalGrp & AdminGrp --> ApiLayer
+    PublicGrp & AuthGrp & PortalGrp & StaffGrp --> ApiLayer
     ApiLayer --> SQL
     ApiLayer --> Storage

@@ -4,6 +4,7 @@ import { SignJWT } from 'jose';
 import { POST as loginSession } from '@/app/api/admin/auth/session/route';
 import { POST as verifyStepUp } from '@/app/api/admin/auth/step-up/route';
 import { GET as listReleasesRoute, POST as createReleaseRoute } from '@/app/api/admin/releases/route';
+import { GET as releaseReadinessRoute } from '@/app/api/admin/releases/readiness/route';
 import { POST as uploadSessionRoute } from '@/app/api/admin/releases/upload-session/route';
 import { PUT as uploadProxyRoute } from '@/app/api/admin/releases/upload-proxy/route';
 import { POST as inspectReleaseRoute } from '@/app/api/admin/releases/inspect/route';
@@ -566,5 +567,50 @@ describe('SKAVIA App Release Management & APK Distribution', () => {
     expect(listJson.analytics.totalDownloadsStarted).toBe(1);
     expect(listJson.analytics.totalChecksumVerified).toBe(1);
   });
-});
 
+  it('exposes honest Super Admin launch readiness telemetry without faking unconfigured providers', async () => {
+    const companyAdmin = await loginWithStepUp({
+      uid: TEST_IDS.users.companyAdmin,
+      email: 'companyadmin@skavia.com',
+      host: 'admin.skavia.com',
+      surface: 'admin',
+    });
+
+    const denied = await releaseReadinessRoute(
+      new Request('http://admin.skavia.com/api/admin/releases/readiness', {
+        headers: { host: 'admin.skavia.com', cookie: companyAdmin.cookie },
+      })
+    );
+    expect(denied.status).toBe(403);
+
+    const superAdmin = await loginWithStepUp({
+      uid: TEST_IDS.users.superAdmin,
+      email: 'superadmin@skavia.com',
+      host: 'superadmin.skavia.com',
+      surface: 'superadmin',
+    });
+
+    const okRes = await releaseReadinessRoute(
+      new Request('http://superadmin.skavia.com/api/admin/releases/readiness', {
+        headers: { host: 'superadmin.skavia.com', cookie: superAdmin.cookie },
+      })
+    );
+    expect(okRes.status).toBe(200);
+    const body = (await okRes.json()) as {
+      checks: Array<{ id: string; state: string }>;
+      platforms: Array<{ platform: string; state: string }>;
+      ownerChecklist: Array<{ id: string }>;
+    };
+
+    const smsCheck = body.checks.find((c) => c.id === 'sms');
+    expect(smsCheck?.state).toBe('unconfigured');
+
+    const sslCheck = body.checks.find((c) => c.id === 'payment');
+    expect(sslCheck?.state === 'unconfigured' || sslCheck?.state === 'sandbox_only').toBe(true);
+
+    const iosPlat = body.platforms.find((p) => p.platform === 'ios');
+    expect(iosPlat?.state).toBe('blocked_external');
+
+    expect(body.ownerChecklist.length).toBeGreaterThan(0);
+  });
+});

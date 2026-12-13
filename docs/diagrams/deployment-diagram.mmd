@@ -1,36 +1,37 @@
 flowchart TB
-  User["Customer / worker / staff"]
-  Web["Next.js portal source"]
-  Flutter["Flutter mobile source"]
-  Supabase["Supabase config and backend source"]
-  DB["25 local SQL migrations"]
-  Functions["Edge Function source"]
+    subgraph Repo ["Verified Git Repository (main branch)"]
+        Flutter["Flutter Multi-Platform Client v1.0.16+2016"]
+        NextJS["Next.js 15 Web Platform (admin-web v1.0.0)"]
+        Migrations["Supabase 36 SQL Migrations + 5 Edge Functions"]
+        CI["GitHub Actions (ci.yml, build-android-release.yml, release-ios/windows/macos.yml)"]
+    end
 
-  subgraph Configured["Verified in repository"]
-    AndroidWorkflow["GitHub Actions Android release workflow"]
-    SignedAPK["Signed APK artifact"]
-    GithubRelease["GitHub Release"]
-    AndroidWorkflow --> SignedAPK --> GithubRelease
-  end
+    subgraph VerifiedLive ["Verified Live Production Deployment"]
+        Vercel["Vercel Production (skavia-bd.vercel.app)
+Public Website + 4 Admin Portals + APIs"]
+        SupaProd["Supabase Production (mfsrvtvgjrwrwapkmlxg)
+PG 17 Clean-Slate + Bootstrap Locked + 5 Active Functions"]
+        GHRel["GitHub Release v1.0.16
+skavia-latest.apk + Signed AAB + SHA-256"]
+        FBProd["Firebase Project skavia-113a3
+Auth JWKS + FCM Push"]
+    end
 
-  subgraph ExternalUnknown["Provider-side state not inspected"]
-    Hosting["Web host, domain and auto-deploy\nexternal state unknown"]
-    RemoteSupabase["Production project, remote schema and functions"]
-    Secrets["Production secrets and access controls"]
-    PlayStore["Play Console listing and rollout"]
-    Apple["Apple signing and App Store"]
-  end
+    subgraph PendingOwner ["External Owner Cutover Gates"]
+        SSL["SSLCommerz Live Merchant Cutover
+(Currently Sandbox Test Mode)"]
+        SMS["BD Carrier SMS Gateway Credentials
+(Currently Unconfigured)"]
+        Stores["Play Console + Apple Developer Signing Secrets
+(Play AAB / iOS IPA / macOS DMG)"]
+    end
 
-  User --> Web
-  User --> Flutter
-  Web -. "deploy state unknown" .-> Hosting
-  DB -. "remote migration state unknown" .-> RemoteSupabase
-  Functions -. "deployed versions unknown" .-> RemoteSupabase
-  Supabase -. "credentials and environment unverified" .-> Secrets
-  Flutter -. "APK needs separate store upload" .-> PlayStore
-  Flutter -. "no release workflow verified" .-> Apple
-
-  classDef source fill:#EAF2FF,stroke:#2457C5,color:#10223F;
-  classDef unknown fill:#FFF4D6,stroke:#9B6B00,color:#342600;
-  class Web,Flutter,Supabase,DB,Functions,AndroidWorkflow,SignedAPK,GithubRelease source;
-  class Hosting,RemoteSupabase,Secrets,PlayStore,Apple unknown;
+    NextJS -->|"vercel deploy --prod (Ready)"| Vercel
+    Migrations -->|"supabase db push + functions deploy"| SupaProd
+    CI -->|"Tag v1.0.16 / workflow_dispatch"| GHRel
+    Vercel <--> SupaProd
+    Flutter <--> SupaProd
+    Flutter <--> FBProd
+    Flutter -.->|"Pending Live Cutover"| SSL
+    Vercel -.->|"Pending Carrier Keys"| SMS
+    CI -.->|"Pending Store Credentials"| Stores

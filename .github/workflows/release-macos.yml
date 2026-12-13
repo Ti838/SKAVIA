@@ -1,0 +1,45 @@
+name: Build SKAVIA macOS Desktop
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'mac-v*.*.*'
+
+jobs:
+  build-macos:
+    name: Build macOS Universal Release
+    runs-on: macos-latest
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter (3.47.2)
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.2'
+          channel: stable
+          cache: true
+
+      - name: Install packages & verify consistency
+        run: |
+          node scripts/check-release-consistency.mjs
+          flutter pub get
+          flutter analyze --no-pub lib test
+
+      - name: Build macOS Release bundle
+        run: |
+          flutter config --enable-macos-desktop
+          flutter build macos --release --dart-define=SKAVIA_WEB_ORIGIN=https://skavia-bd.vercel.app
+          mkdir -p dist-macos
+          zip -r dist-macos/SKAVIA-macOS-Universal.zip build/macos/Build/Products/Release/*.app
+          shasum -a 256 dist-macos/SKAVIA-macOS-Universal.zip > dist-macos/checksums-sha256.txt
+
+      - name: Upload macOS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: skavia-macos-${{ github.run_number }}
+          path: dist-macos/*
+          retention-days: 30

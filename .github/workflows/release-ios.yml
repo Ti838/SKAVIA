@@ -1,0 +1,88 @@
+name: Build SKAVIA iOS Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      allow_unsigned_validation:
+        description: 'Run unsigned Xcode validation build when Apple certificates are not configured'
+        required: false
+        default: true
+        type: boolean
+  push:
+    tags:
+      - 'ios-v*.*.*'
+
+jobs:
+  build-ios:
+    name: Build iOS (macOS Runner)
+    runs-on: macos-latest
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter (3.47.2)
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.2'
+          channel: stable
+          cache: true
+
+      - name: Install CocoaPods & Flutter packages
+        run: |
+          flutter pub get
+          flutter analyze --no-pub lib test
+
+      - name: Check Apple signing configuration
+        id: signing
+        env:
+          APPLE_CERT_B64: ${{ secrets.APPLE_BUILD_CERTIFICATE_BASE64 }}
+          APPLE_PROFILE_B64: ${{ secrets.APPLE_PROVISION_PROFILE_BASE64 }}
+        run: |
+          if [ -n "$APPLE_CERT_B64" ] && [ -n "$APPLE_PROFILE_B64" ]; then
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            if [ "${{ inputs.allow_unsigned_validation }}" != "true" ]; then
+              echo "::error::Apple Developer certificate and provisioning profile secrets are required for signed IPA distribution."
+              exit 1
+            fi
+            echo "::warning::Apple signing secrets absent; running unsigned iOS release validation build only."
+          fi
+
+      - name: Build unsigned iOS Runner.app validation bundle
+        if: steps.signing.outputs.signed == 'false'
+        run: |
+          flutter build ios --release --no-codesign --dart-define=SKAVIA_WEB_ORIGIN=https://skavia-bd.vercel.app
+          mkdir -p dist-ios
+          zip -r dist-ios/SKAVIA-iOS-Unsigned-Validation.zip build/ios/iphoneos/Runner.app
+          shasum -a 256 dist-ios/SKAVIA-iOS-Unsigned-Validation.zip > dist-ios/checksums-sha256.txt
+
+      - name: Install Apple certificates & build signed IPA (when secrets present)
+        if: steps.signing.outputs.signed == 'true'
+        env:
+          APPLE_CERT_B64: ${{ secrets.APPLE_BUILD_CERTIFICATE_BASE64 }}
+          APPLE_CERT_PASS: ${{ secrets.APPLE_BUILD_CERTIFICATE_PASSWORD }}
+          APPLE_PROFILE_B64: ${{ secrets.APPLE_PROVISION_PROFILE_BASE64 }}
+        run: |
+          echo "Decoding Apple certificate and provisioning profile..."
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles dist-ios
+          echo "$APPLE_PROFILE_B64" | base64 --decode > ~/Library/MobileDevice/Provisioning\ Profiles/skavia.mobileprovision
+          echo "$APPLE_CERT_B64" | base64 --decode > cert.p12
+          security create-keychain -p actions skavia-build.keychain
+          security set-keychain-settings -lut 21600 skavia-build.keychain
+          security unlock-keychain -p actions skavia-build.keychain
+          security import cert.p12 -P "$APPLE_CERT_PASS" -A -t cert -f pkcs12 -k skavia-build.keychain
+          security list-keychain -d user -s skavia-build.keychain
+          rm -f cert.p12
+          flutter build ipa --release --dart-define=SKAVIA_WEB_ORIGIN=https://skavia-bd.vercel.app
+          cp build/ios/ipa/*.ipa dist-ios/SKAVIA-iOS-Signed.ipa
+          shasum -a 256 dist-ios/SKAVIA-iOS-Signed.ipa > dist-ios/checksums-sha256.txt
+
+      - name: Upload iOS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: skavia-ios-${{ github.run_number }}
+          path: dist-ios/*
+          retention-days: 30

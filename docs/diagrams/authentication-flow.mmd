@@ -2,25 +2,24 @@ sequenceDiagram
     autonumber
     actor User
     participant Client as Flutter / Web Client
-    participant FB as Firebase Auth
-    participant API as /api/public/auth/otp & /api/admin/auth/session
-    participant DB as Supabase PostgreSQL
+    participant FB as Firebase Auth (skavia-113a3)
+    participant API as Admin Auth API & Edge Bridge
+    participant DB as Supabase PostgreSQL 17
 
-    alt Mobile / End-User Auth
-        User->>Client: Email/Password, Google, or Cloud OTP
-        Client->>FB: Authenticate & obtain Firebase ID Token (JWT)
-        Client->>DB: Sync users row + customer/worker profile + session + fcm_tokens
-        Client->>DB: PostgREST calls attach Firebase JWT -> public.skavia_uid() verifies sub claim
-    else Admin Console Auth (4-Surface Isolation)
-        User->>Client: Admin login on admin/superadmin/localhost surface
-        Client->>FB: Sign in with primary factor (Email/Passkey/TOTP)
-        Client->>API: POST /api/admin/auth/session {idToken, surface}
-        API->>API: Resolve Portal Surface + assertSurfaceRoleCompatibility
-        API->>DB: Verify admin_profiles, user_roles & active status
-        API-->>Client: Issue HMAC-signed skavia_admin_session HttpOnly cookie
-        opt High-Risk Action (Payout, Refund, Admin Suspend)
-            User->>Client: Complete Step-Up MFA (TOTP / WebAuthn Passkey / Recovery Code)
+    alt Mobile Operational App (Customer / Worker / Business / Organization)
+        User->>Client: Email/Password, Google Sign-In, Email OTP, or Phone OTP
+        Client->>FB: Authenticate & obtain Firebase ID Token (RS256 JWT)
+        Client->>API: Invoke sync-firebase-auth & Upsert User Profile
+        Client->>DB: PostgREST requests with Firebase JWT -> public.skavia_uid() verifies sub claim & RLS
+    else Admin & Staff Web Portals (4 Strict Login Surfaces)
+        User->>Client: Navigate to /super-admin-login, /company-admin-login, /branch-manager-login, or /staff-login
+        Client->>FB: Primary authentication (Email/Password or Passkey)
+        Client->>API: POST /api/admin/auth/session or /api/staff/auth/login
+        API->>DB: Verify admin_profiles, staff_profiles, user_roles, branch scope & status
+        API-->>Client: Issue HMAC-signed HttpOnly session cookie (surface-locked)
+        opt High-Risk Action (Payout, Refund, Signing Policy, Settings)
+            User->>Client: WebAuthn Biometric Passkey / TOTP / Single-Use Recovery Code
             Client->>API: POST /api/admin/auth/step-up
-            API-->>Client: Grant short-lived Step-Up window
+            API-->>Client: Grant short-lived Step-Up verification window
         end
     end

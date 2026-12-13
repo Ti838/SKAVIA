@@ -1,36 +1,45 @@
 flowchart TB
-    subgraph Actors ["Stakeholder Personas (7 Roles)"]
+    subgraph EndUsers ["Mobile Platform Users (Flutter App)"]
         C["Individual Customer"]
         B["Business Client / Organization"]
-        W["Skilled Worker / Team Leader"]
-        BM["Branch Manager (8 Branches)"]
-        CA["Company Admin"]
-        SA["Primary Super Admin"]
+        W["Skilled Worker / Project Team Leader"]
+    end
+
+    subgraph Admins ["Enterprise Admin Operations (4 Independent Portals)"]
+        SA["Super Admin (/super-admin-login)"]
+        CA["Company Admin (/company-admin-login)"]
+        BM["Branch Manager (/branch-manager-login)"]
+        ST["Staff Category Portal (/staff-login)"]
+    end
+
+    subgraph PublicWeb ["Public Discovery Website"]
+        Pub["Home, Branches, Services, How It Works, Download, Legal"]
     end
 
     subgraph Platform ["SKAVIA Platform Core"]
-        Mobile["Flutter Mobile App (Android / iOS / Web)"]
-        Web["Next.js 15 Public Portal & Admin Console"]
-        Supa["Supabase Cloud (PG 17, PostgREST, Realtime, 7 Storage Buckets, pg_cron)"]
-        Edge["Supabase Edge Functions (analyze-requirement, create-sslcommerz-session, verify-sslcommerz-ipn, send-push-notification)"]
+        Mobile["Flutter Client (Android APK/AAB live; iOS/Windows/macOS workflows)"]
+        Web["Next.js 15 App Router (Public + 4 Admin Portals + /api/*)"]
+        Supa["Supabase PostgreSQL 17 (36 Migrations, 80+ Tables, RLS, Realtime, Storage)"]
+        Edge["5 Edge Functions (analyze-requirement, create-sslcommerz-session, verify-sslcommerz-ipn, send-push-notification, sync-firebase-auth)"]
     end
 
-    subgraph External ["External Cloud & Financial Infrastructure"]
-        Firebase["Firebase Project (skavia-113a3): Auth, JWKS, FCM, Storage"]
-        SSL["SSLCommerz v4 Gateway (bKash, Nagad, Cards, Bank)"]
-        LLM["OpenRouter / Groq LLM API + Local SRS Fallback"]
-        Mail["Resend / SMTP (OTP & Admin Invitations)"]
+    subgraph External ["External Providers & Services"]
+        FB["Firebase (skavia-113a3): Auth, JWKS, FCM, Client Media Storage"]
+        SSL["SSLCommerz v4 Gateway (Sandbox Active; Live Merchant Pending)"]
+        AI["AI Engine + Deterministic Offline SRS Fallback"]
+        Mail["Email Failover Chain (SMTP -> Brevo -> Resend)"]
     end
 
     C & B & W <--> Mobile
-    C & B & W <--> Web
-    BM & CA & SA <--> Web
-    Mobile <-->|"PostgREST / Realtime WSS"| Supa
+    C -. "Discovery & APK Download Only" .-> Pub
+    SA & CA & BM & ST <--> Web
+    Pub <--> Web
+    Mobile <-->|"PostgREST + Realtime + RLS (skavia_uid)"| Supa
     Mobile -->|"HTTPS + Firebase ID Token"| Edge
-    Mobile <-->|"Auth + FCM Token"| Firebase
-    Web <-->|"Service Role / Authenticated REST"| Supa
-    Web <-->|"OTP & Invites"| Mail
-    Edge <-->|"IPN + Validation API"| SSL
-    Edge -->|"FCM v1 Dispatch"| Firebase
-    Edge -->|"Requirement Extraction"| LLM
-    Edge <-->|"Service Role Atomic RPCs"| Supa
+    Mobile <-->|"Auth + FCM + Media"| FB
+    Web <-->|"Service Role / Admin RBAC+ABAC"| Supa
+    Web -->|"OTP, Receipts & Admin Invites"| Mail
+    Edge <-->|"IPN + Validation"| SSL
+    Edge -->|"FCM v1"| FB
+    Edge -->|"Requirement NLP"| AI
+    Edge <-->|"Atomic Settlement RPCs"| Supa

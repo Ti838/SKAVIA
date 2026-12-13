@@ -40,7 +40,12 @@ const ReleaseAnalyticsPanel = dynamic(
   { loading: () => <LoadingPanel /> }
 );
 
-type ReleaseTab = 'releases' | 'publish' | 'analytics';
+const ReleaseReadinessPanel = dynamic(
+  () => import('./ReleaseReadinessPanel').then((m) => m.ReleaseReadinessPanel),
+  { loading: () => <LoadingPanel /> }
+);
+
+type ReleaseTab = 'releases' | 'publish' | 'analytics' | 'readiness';
 
 export default function ReleasesScreen() {
   const [tab, setTab] = useState<ReleaseTab>('releases');
@@ -561,6 +566,7 @@ export default function ReleasesScreen() {
               ['releases', `Active Release (${activeReleases.length})`],
               ['publish', 'Publish New APK'],
               ['analytics', 'Update Telemetry'],
+              ['readiness', 'Launch Readiness & Platforms'],
             ] as const
           ).map(([key, label]) => (
             <button
@@ -633,6 +639,8 @@ export default function ReleasesScreen() {
         />
       ) : tab === 'analytics' ? (
         <ReleaseAnalyticsPanel analytics={analytics} />
+      ) : tab === 'readiness' ? (
+        <ReleaseReadinessPanel />
       ) : (
         <DataTable
           columns={columns}
