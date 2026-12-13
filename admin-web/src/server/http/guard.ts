@@ -129,6 +129,10 @@ export function jsonErrorResponse(error: unknown, correlationId: string) {
   );
 }
 
+/**
+ * Wraps an Admin Web route handler in fail-closed authentication, workspace isolation, RBAC/branch checks,
+ * optional MFA step-up enforcement, structured error serialization, and 403 security telemetry auditing.
+ */
 export async function withAdminRoute(
   req: Request,
   options: GuardOptions,

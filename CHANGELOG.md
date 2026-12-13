@@ -9,39 +9,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-- Organized repository into modular domain boundaries: moved root scripts into scripts/ (start-admin-web.cmd, deploy-release.ps1) and REFERENCE_ANALYSIS.md into docs/branding/, grouped dmin-web/src/features/public-website/ into data/, components/, screens/, and hooks/ (removing dead LegalDocumentScreen.tsx and extracting CareersScreen.tsx), decomposed FinanceScreen.tsx into eatures/finance/components/, extracted server/db/records.ts from epository.ts, and added docs/architecture/PROJECT_ARCHITECTURE.md.
-
 ## [1.0.0] - 2026-12-13
 
-### Cleanup, architecture separation & build optimization
+### Cleanup, modular architecture & build optimization
 - Enforced strict three-product separation across the SKAVIA ecosystem:
-  - **Public Website (dmin-web)**: Removed retired web user-portal routes (/portal-login, /customer, /customer-portal, /worker, /worker-console, /business-portal, /team-leader) and unused /api/public/portal and /api/public/team-leader endpoints; middleware redirects retired URLs cleanly to /download without forwarding query parameters. Added the public /our-branches directory linked in navigation, footer, and sitemap.xml.
-  - **Admin Web (dmin-web)**: Consolidated into four independent portals (/super-admin, /company-admin, /branch-manager, and unified /staff). /staff-login routes exclusively to /staff, displaying the staff member's category, work area, granted permissions, shift schedules, and permission-gated HR & Recruitment workspace tab without separate department portals. Removed /system-admin (redirected to /security).
-  - **Flutter Mobile (lib/)**: Remains the complete user-facing platform (1.0.16+2016, pplicationId = com.example.skavia).
-- Removed 95.4 MB of obsolete static 1.0.6+7 APKs and staged-release.json from dmin-web/public/downloads/, stale logs, 	est-results/, orphaned hook use-active-portal-refresh.ts, and root 	sconfig.json.
-- Cleaned START-SKAVIA-WEB.cmd and deploy-release.ps1 (removed hardcoded machine paths, certificate hashes, UIDs, and static git APK copying).
-- Updated dmin-web/next.config.ts (images.formats: ['image/avif', 'image/webp'], experimental.optimizePackageImports: ['lucide-react']) and ran non-breaking 
-pm audit fix (resolved websocket-driver advisory).
-- Added SKAVIA_SUPPORT_EMAIL= to dmin-web/.env.example and synchronized README.md, docs/maintenance/CODEBASE_STRUCTURE.md, and docs/api/API_REFERENCE.md.
+  - **Public Website (`admin-web`)**: Removed retired web user-portal routes (`/portal-login`, `/customer`, `/customer-portal`, `/worker`, `/worker-console`, `/business-portal`, `/team-leader`) and unused `/api/public/portal` and `/api/public/team-leader` endpoints; middleware redirects retired URLs cleanly to `/download` without forwarding query parameters. Added the public `/our-branches` directory linked in navigation, footer, and `sitemap.xml`.
+  - **Admin Web (`admin-web`)**: Consolidated into four independent portals (`/super-admin`, `/company-admin`, `/branch-manager`, and unified `/staff`). `/staff-login` routes exclusively to `/staff`, displaying the staff member's category, work area, granted permissions, shift schedules, and permission-gated HR & Recruitment workspace tab without separate department portals. Removed `/system-admin` (redirected to `/security`).
+  - **Flutter Mobile (`lib/`)**: Remains the complete user-facing platform (`1.0.16+2016`, `applicationId = com.example.skavia`). Updated feed post sharing link from retired `/worker-console` to `/download`.
+- Organized repository into clean domain-modular boundaries:
+  - Moved operational scripts into `scripts/` (`start-admin-web.cmd`, `deploy-release.ps1`) and moved `REFERENCE_ANALYSIS.md` into `docs/branding/`.
+  - Grouped `admin-web/src/features/public-website/` cleanly into `data/`, `components/`, `screens/`, and `hooks/` (removed dead `LegalDocumentScreen.tsx`, extracted `CareersScreen.tsx` out of App Router).
+  - Decomposed `FinanceScreen.tsx` into modular UI components under `admin-web/src/features/finance/components/` (`MakerRequestForm`, `ApprovalQueuePanel`, `PayoutRefundQueues`, `FinanceAuditRecordsSection`).
+  - Extracted database record interfaces into `admin-web/src/server/db/records.ts` from `repository.ts`.
+  - Removed 95.4 MB of obsolete static `1.0.6+7` APKs and `staged-release.json` from `admin-web/public/downloads/`, stale logs, `test-results/`, orphaned hook `use-active-portal-refresh.ts`, and root `tsconfig.json`.
+- Updated `admin-web/next.config.ts` (`images.formats: ['image/avif', 'image/webp']`, `experimental.optimizePackageImports: ['lucide-react']`) and ran non-breaking `npm audit fix` (resolved `websocket-driver` advisory).
+- Added `SKAVIA_SUPPORT_EMAIL=` to `admin-web/.env.example`, added `docs/architecture/PROJECT_ARCHITECTURE.md`, synchronized `README.md`, `docs/README.md`, `docs/maintenance/CODEBASE_STRUCTURE.md`, and `docs/api/API_REFERENCE.md`, and enriched JSDoc/Dartdoc comments on security, RBAC, and AI client modules.
 
 ### Mobile privacy, admin reliability & authorization hardening
-- Scoped public marketplace worker discovery to active views, restricted base-table reads, and added atomic admin invitation lifecycle & reversible archive controls across migrations 20261212000006–20261212000009.
+- Scoped public marketplace worker discovery to active views, restricted base-table reads, and added atomic admin invitation lifecycle & reversible archive controls across migrations `20261212000006`–`20261212000009`.
 - Scoped payment/credit-note exports and contact-inquiry updates to authorized branches; required recent Firebase auth for step-up windows and passkey enrollment.
 
 ### Verification
-- **Admin Web**: 
-pm run typecheck, 
-pm run lint (--max-warnings=0), 
-pm test (Vitest: 21 files / 110 tests passed), 
-pm run build (Next.js 15.5.29: 86 routes/pages, 103 kB shared First Load JS, 35 kB middleware), and 
-pm run test:e2e (Playwright: 12/12 desktop & mobile tests passed). Real MFA and interactive admin login sessions were not exercised in headless E2E.
-- **Flutter**: lutter analyze --no-pub lib test passed with 0 issues; lutter test --no-pub passed 232/232 tests; .\deploy-release.ps1 built signed release APK 1.0.16+2016 (48.62 MB, SHA-256 58e253fe0f0e68dc53c617d3ee081e171efb52778c5ee94ec503cffcbac68e4).
-- **Supabase & Security**: All 35 local/remote migrations aligned (20261204000001–20261212000009); 5 Edge Functions active; gitleaks found 0 leaked secrets; osv-scanner found 0 advisories in pubspec.lock.
+- **Admin Web**: `npm run typecheck`, `npm run lint` (`--max-warnings=0`), `npm test` (Vitest: 21 files / 110 tests passed), `npm run build` (Next.js 15.5.29: 86 routes/pages, 103 kB shared First Load JS, 35 kB middleware), and `npm run test:e2e` (Playwright: 12/12 desktop & mobile tests passed). Real MFA and interactive admin login sessions were not exercised in headless E2E.
+- **Flutter**: `flutter analyze --no-pub lib test` passed with 0 issues; `flutter test --no-pub` passed 232/232 tests; `.\scripts\deploy-release.ps1` built signed release APK `1.0.16+2016` (`48.62 MB`, SHA-256 `b58e253fe0f0e68dc53c617d3ee081e171efb52778c5ee94ec503cffcbac68e4`).
+- **Supabase & Security**: All 35 local/remote migrations aligned (`20261204000001`–`20261212000009`); 5 Edge Functions active; `gitleaks` found 0 leaked secrets; `osv-scanner` found 0 advisories in `pubspec.lock`.
 
 ### External blockers
 - Physical Android device install/upgrade testing (no phone/emulator attached).
-- iOS App Store publication (NEXT_PUBLIC_IOS_APP_STORE_URL unset).
-- Live SSLCommerz transactions/reconciliation and SMS provider keys (SMS_PROVIDER unconfigured on Vercel).
+- iOS App Store publication (`NEXT_PUBLIC_IOS_APP_STORE_URL` unset).
+- Live SSLCommerz transactions/reconciliation and SMS provider keys (`SMS_PROVIDER` unconfigured on Vercel).
+
 ## [1.0.14] - 2026-12-12
 
 ### Security and reliability

@@ -98,6 +98,10 @@ export function pickPrimaryAdminRole(roles: string[]): AdminRoleName | null {
   return null;
 }
 
+/**
+ * Computes effective actor permissions from role defaults + active per-user overrides.
+ * Explicit active DENY overrides always supersede ALLOW overrides to enforce least privilege.
+ */
 export function computeEffectivePermissions(
   rolePermissions: PermissionKey[],
   overrides: PermissionOverrideRecord[],
@@ -134,6 +138,7 @@ export interface GuardRequirement {
   disallowSelfAction?: boolean;
 }
 
+/** Ensures the caller completed an MFA/passkey step-up challenge within the active TTL window. */
 export function assertStepUp(
   ctx: AdminSessionContext,
   now = new Date()
@@ -155,6 +160,10 @@ export function assertStepUp(
   }
 }
 
+/**
+ * Enforces permission key, self-action restrictions, assigned branch scope, and mandatory step-up MFA.
+ * Throws AuthorizationError (401/403) before any route mutation proceeds.
+ */
 export function assertAuthorized(
   ctx: AdminSessionContext,
   req: GuardRequirement,
@@ -203,6 +212,10 @@ export function assertAuthorized(
   }
 }
 
+/**
+ * Returns the concrete branch UUID list an actor may query, failing closed when a branch-scoped
+ * role requests an unassigned branch or holds zero active branch assignments.
+ */
 export function resolveAuthorizedBranchFilter(
   ctx: AdminSessionContext,
   requestedBranchId?: string | null
@@ -265,6 +278,7 @@ export function assertNotPrimarySuperAdminMutation(
   }
 }
 
+/** Enforces dual-control separation of duties (Maker !== Checker) on financial & governance approvals. */
 export function assertMakerCheckerSeparation(
   makerUserId: string,
   checkerUserId: string

@@ -167,7 +167,7 @@ class _JobRequirementFeedCardState extends State<JobRequirementFeedCard> {
 
   void _sharePost() {
     final link =
-        '${AppConfig.releaseApiBaseUrl.replaceAll(RegExp(r'/+$'), '')}/worker-console?req=${widget.job.id}';
+        '${AppConfig.releaseApiBaseUrl.replaceAll(RegExp(r'/+$'), '')}/download?req=${widget.job.id}';
     Clipboard.setData(ClipboardData(text: link));
     final isBn = AppLanguageService.isBengali;
     ScaffoldMessenger.of(context).showSnackBar(

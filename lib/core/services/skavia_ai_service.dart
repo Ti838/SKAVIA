@@ -8,6 +8,8 @@ import '../../app/config/app_config.dart';
 import '../utils/supabase_guard.dart';
 import 'skavia_ai_fallback_engine.dart';
 
+/// Advisory AI client routing prompts through Supabase's nalyze-requirement Edge Function.
+/// AI outputs remain strictly advisory; they never authorize payments, escrow releases, or RBAC changes.
 class SkaviaAiService {
   final Future<String?> Function()? authTokenProvider;
   final http.Client _httpClient;
