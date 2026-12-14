@@ -4,6 +4,14 @@ import { getAdminRepository } from '@/server/db/store-factory';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
+function contentTypeForReleaseFile(fileName: string): string {
+  const lower = fileName.toLowerCase();
+  if (lower.endsWith('.apk')) return 'application/vnd.android.package-archive';
+  if (lower.endsWith('.zip')) return 'application/zip';
+  if (lower.endsWith('.tar.gz') || lower.endsWith('.tgz')) return 'application/gzip';
+  return 'application/octet-stream';
+}
+
 export async function GET(
   _req: Request,
   context: { params: Promise<{ releaseId: string }> }
@@ -31,7 +39,7 @@ export async function GET(
       {
         error: {
           code: 'RELEASE_NOT_PUBLICLY_AVAILABLE',
-          message: `Release status "${release.status}" is not cleared for public APK download.`,
+          message: `Release status "${release.status}" is not cleared for public download.`,
         },
       },
       { status: 403 }
@@ -50,10 +58,10 @@ export async function GET(
       channel: release.channel,
       targetBuild: release.build_number,
       eventType: 'download_started',
-      metadata: { via: 'public_download_route' },
+      metadata: { via: 'public_download_route', platform: release.platform },
     });
   } catch {
-    // Best-effort telemetry; never block APK download delivery
+    // Best-effort telemetry; never block binary delivery
   }
 
   if (signedOrMemoryUrl.startsWith('memory://')) {
@@ -61,7 +69,7 @@ export async function GET(
     return new NextResponse(new Uint8Array(bytes), {
       status: 200,
       headers: {
-        'Content-Type': 'application/vnd.android.package-archive',
+        'Content-Type': contentTypeForReleaseFile(release.file_name),
         'Content-Length': String(bytes.length),
         'Content-Disposition': `attachment; filename="${release.file_name}"`,
         'X-Content-Sha256': release.sha256_checksum,

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { AdminApiError, apiFetch } from '@/lib/api-client';
 import { formatDateTime } from '@/lib/formatters';
+import type { AppReleasePlatform } from '@/lib/contracts';
 import type {
   AppReleaseAnalyticsDto,
   AppReleaseDto,
@@ -49,6 +50,9 @@ type ReleaseTab = 'releases' | 'publish' | 'analytics' | 'readiness';
 
 export default function ReleasesScreen() {
   const [tab, setTab] = useState<ReleaseTab>('releases');
+  const [platformFilter, setPlatformFilter] = useState<'all' | AppReleasePlatform>('all');
+  const [publishPlatform, setPublishPlatform] = useState<'android' | 'windows' | 'linux' | 'macos'>('android');
+  const [currentByPlatform, setCurrentByPlatform] = useState<Partial<Record<AppReleasePlatform, AppReleaseDto | null>>>({});
   const [channelFilter, setChannelFilter] = useState<'all' | 'stable' | 'beta' | 'internal'>('all');
   const [showArchivedHistory, setShowArchivedHistory] = useState(false);
   const [releases, setReleases] = useState<AppReleaseDto[]>([]);
@@ -76,6 +80,7 @@ export default function ReleasesScreen() {
     apkUrl?: string;
     fileName?: string;
     fileSizeBytes?: number | null;
+    assetsByPlatform?: Partial<Record<'android' | 'windows' | 'linux' | 'macos', { platform: string; url: string; fileName: string; fileSizeBytes: number | null }>>;
   } | null>(null);
 
   const loadReleases = useCallback(async () => {
@@ -86,6 +91,7 @@ export default function ReleasesScreen() {
         apiFetch<{
           releases: AppReleaseDto[];
           currentStable: AppReleaseDto | null;
+          currentByPlatform?: Partial<Record<AppReleasePlatform, AppReleaseDto | null>>;
           signingPolicy: ReleaseSigningPolicyDto;
           analytics: AppReleaseAnalyticsDto;
         }>('/api/admin/releases'),
@@ -97,6 +103,7 @@ export default function ReleasesScreen() {
       if (res.status === 'fulfilled') {
         setReleases(res.value.releases);
         setCurrentStable(res.value.currentStable);
+        setCurrentByPlatform(res.value.currentByPlatform ?? {});
         setSigningPolicy(res.value.signingPolicy);
         setAnalytics(res.value.analytics);
         setPolicyPackage(res.value.signingPolicy.expectedPackageName);
@@ -250,10 +257,11 @@ export default function ReleasesScreen() {
   );
   const archivedOrOldCount = releases.length - activeReleases.length;
   const scopedReleases = showArchivedHistory ? releases : activeReleases;
-  const filteredReleases =
-    channelFilter === 'all'
-      ? scopedReleases
-      : scopedReleases.filter((r) => r.channel === channelFilter);
+  const filteredReleases = scopedReleases.filter((r) => {
+    const channelOk = channelFilter === 'all' || r.channel === channelFilter;
+    const platformOk = platformFilter === 'all' || r.platform === platformFilter;
+    return channelOk && platformOk;
+  });
 
   const githubIsNewerThanCurrent = Boolean(
     githubRelease?.available &&
@@ -273,6 +281,9 @@ export default function ReleasesScreen() {
       render: (r) => (
         <div>
           <div className="flex items-center gap-2">
+            <span className="rounded bg-slate-200 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider">
+              {r.platform}
+            </span>
             <span className="font-semibold">v{r.version_name}</span>
             <span className="font-mono-code text-xs" style={{ color: 'var(--text-muted)' }}>
               #{r.build_number}
@@ -344,9 +355,9 @@ export default function ReleasesScreen() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">App Release &amp; APK Distribution</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Multi-Platform App Release &amp; Distribution</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
-            Cryptographically verified Android release lifecycle, website APK delivery, and live in-app updates.
+            Super Admin lifecycle control across Android APK, Windows Desktop, Linux Desktop, and Apple targets.
           </p>
         </div>
 
@@ -371,6 +382,71 @@ export default function ReleasesScreen() {
           </button>
         </div>
       </div>
+
+      {githubRelease?.available && githubRelease.assetsByPlatform && (
+        <div
+          className="rounded-xl border p-4 space-y-3"
+          style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+        >
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <p className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+              GitHub Release {githubRelease.tagName} Multi-Platform Assets Detected
+            </p>
+            <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+              1-click import into Super Admin release lifecycle
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            {(['android', 'windows', 'linux', 'macos'] as const).map((plat) => {
+              const asset = githubRelease.assetsByPlatform?.[plat];
+              const livePlat = currentByPlatform?.[plat];
+              const isPublishedVersion = Boolean(
+                livePlat && githubRelease.versionName && livePlat.version_name === githubRelease.versionName
+              );
+              return (
+                <div
+                  key={plat}
+                  className="rounded-lg border p-3 flex flex-col justify-between gap-2 text-xs"
+                  style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-subtle)' }}
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="font-bold uppercase">{plat}</span>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                          isPublishedVersion
+                            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                            : asset
+                              ? 'bg-blue-500/15 text-blue-700 dark:text-blue-300'
+                              : 'bg-slate-500/15 text-slate-600 dark:text-slate-400'
+                        }`}
+                      >
+                        {isPublishedVersion ? 'Live' : asset ? 'Ready on GitHub' : 'Not Attached'}
+                      </span>
+                    </div>
+                    <p className="text-[11px] mt-1 truncate" style={{ color: 'var(--text-muted)' }}>
+                      {asset ? `${asset.fileName}${asset.fileSizeBytes ? ` · ${formatBytes(asset.fileSizeBytes)}` : ''}` : 'Run GitHub workflow to build'}
+                    </p>
+                  </div>
+                  {asset && !isPublishedVersion && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPublishPlatform(plat);
+                        setTab('publish');
+                      }}
+                      className="rounded-md px-2.5 py-1.5 text-[11px] font-semibold text-white text-center"
+                      style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
+                    >
+                      Review &amp; Publish {plat.toUpperCase()}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {isGithubPending && githubRelease && (
         <div
@@ -585,6 +661,20 @@ export default function ReleasesScreen() {
 
         {tab === 'releases' && (
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            {(['all', 'android', 'windows', 'linux', 'macos'] as const).map((plat) => (
+              <button
+                key={plat}
+                type="button"
+                onClick={() => setPlatformFilter(plat)}
+                className={`rounded-md px-2.5 py-1 uppercase text-[11px] font-semibold border ${
+                  platformFilter === plat ? 'bg-blue-700 text-white border-blue-700' : ''
+                }`}
+                style={platformFilter !== plat ? { borderColor: 'var(--border-subtle)' } : undefined}
+              >
+                {plat}
+              </button>
+            ))}
+            <span className="h-4 w-px bg-slate-300 dark:bg-slate-700 mx-1" />
             {archivedOrOldCount > 0 && (
               <button
                 type="button"
@@ -622,6 +712,8 @@ export default function ReleasesScreen() {
         <PublishReleasePanel
           signingPolicy={signingPolicy}
           currentStable={currentStable}
+          currentByPlatform={currentByPlatform}
+          initialPlatform={publishPlatform}
           onSigningPolicyUpdated={(updatedPolicy) => {
             setSigningPolicy(updatedPolicy);
             setPolicyPackage(updatedPolicy.expectedPackageName);

@@ -23,7 +23,7 @@ export interface ReadinessCheckItem {
 }
 
 export interface PlatformArtifactReadiness {
-  platform: 'android_apk' | 'android_aab' | 'ios' | 'windows' | 'macos';
+  platform: 'android_apk' | 'android_aab' | 'windows' | 'linux' | 'macos' | 'ios';
   label: string;
   workflowFile: string;
   state: ReadinessCheckState;
@@ -41,13 +41,21 @@ export async function GET(req: Request) {
     async ({ repo }) => {
       const cfg = getServerEnvConfig();
       const [releases, signingPolicy] = await Promise.all([
-        repo.listReleases({ platform: 'android' }),
+        repo.listReleases(),
         repo.getReleaseSigningPolicy(),
       ]);
 
       const currentStable =
         releases.find(
-          (r) => r.channel === 'stable' && r.status === 'published' && r.is_current
+          (r) => r.platform === 'android' && r.channel === 'stable' && r.status === 'published' && r.is_current
+        ) ?? null;
+      const currentWindows =
+        releases.find(
+          (r) => r.platform === 'windows' && r.channel === 'stable' && r.status === 'published' && r.is_current
+        ) ?? null;
+      const currentLinux =
+        releases.find(
+          (r) => r.platform === 'linux' && r.channel === 'stable' && r.status === 'published' && r.is_current
         ) ?? null;
 
       let dbConnected = Boolean(cfg.isTestHarness);
@@ -255,9 +263,21 @@ export async function GET(req: Request) {
           platform: 'windows',
           label: 'Windows Desktop (x64 Bundle)',
           workflowFile: '.github/workflows/release-windows.yml',
-          state: 'owner_action_required',
-          detail: 'GitHub Actions windows-latest workflow configured; dispatch release-windows.yml to publish desktop archive.',
-          version: null,
+          state: currentWindows ? 'verified_production' : 'owner_action_required',
+          detail: currentWindows
+            ? 'Live v' + currentWindows.version_name + ' (#' + currentWindows.build_number + ') · ' + currentWindows.file_name
+            : 'GitHub Actions windows-latest workflow passes; import & publish Windows bundle in Releases tab.',
+          version: currentWindows ? 'v' + currentWindows.version_name + '+' + currentWindows.build_number : null,
+        },
+        {
+          platform: 'linux',
+          label: 'Linux Desktop (x64 GTK3 Bundle)',
+          workflowFile: '.github/workflows/release-linux.yml',
+          state: currentLinux ? 'verified_production' : 'owner_action_required',
+          detail: currentLinux
+            ? 'Live v' + currentLinux.version_name + ' (#' + currentLinux.build_number + ') · ' + currentLinux.file_name
+            : 'GitHub Actions ubuntu-latest workflow configured; verify build and publish Linux archive.',
+          version: currentLinux ? 'v' + currentLinux.version_name + '+' + currentLinux.build_number : null,
         },
         {
           platform: 'macos',

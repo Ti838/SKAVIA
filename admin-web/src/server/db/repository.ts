@@ -484,6 +484,8 @@ export interface AdminRepository {
     sha256Checksum: string;
     signingCertSha256: string;
     signingSchemes: string[];
+    arch?: string | null;
+    installerType?: string | null;
     actorUserId: string;
   }): Promise<AppReleaseDto>;
   markReleaseValidated(input: {

@@ -3,6 +3,7 @@ import { ReleaseLifecycleActionSchema } from '@/lib/contracts';
 import { assertAuthorized } from '@/server/auth/rbac';
 import { withAdminRoute } from '@/server/http/guard';
 import { inspectApkBuffer } from '@/server/releases/apk-inspector';
+import { inspectDesktopBundleBuffer } from '@/server/releases/desktop-inspector';
 import {
   assertPublishSequenceAllowed,
   ReleaseValidationError,
@@ -46,6 +47,42 @@ export async function POST(
           repo.readApkObjectBytes(target.storage_path),
           repo.getReleaseSigningPolicy(),
         ]);
+        if (target.platform !== 'android') {
+          const desktop = inspectDesktopBundleBuffer({
+            bytes,
+            platform: target.platform,
+            storagePath: target.storage_path,
+            fileName: target.file_name,
+            versionName: target.version_name,
+            buildNumber: target.build_number,
+          });
+          const updated = await repo.markReleaseValidated({
+            releaseId: target.release_id,
+            packageName: target.package_name || desktop.packageName,
+            versionName: target.version_name,
+            buildNumber: target.build_number,
+            minSdkVersion: null,
+            targetSdkVersion: null,
+            fileSizeBytes: desktop.fileSizeBytes,
+            sha256Checksum: desktop.sha256Checksum,
+            signingCertSha256: '',
+            signingSchemes: ['sha256'],
+            actorUserId: session.userId,
+          });
+          await repo.writeAuditLog({
+            userId: session.userId,
+            action: 'release.validated',
+            entityType: 'app_release',
+            entityId: updated.release_id,
+            details: {
+              correlation_id: correlationId,
+              platform: updated.platform,
+              sha256_checksum: updated.sha256_checksum,
+            },
+            ipAddress,
+          });
+          return NextResponse.json({ release: updated });
+        }
         const inspected = inspectApkBuffer(bytes);
         if (inspected.packageName !== signingPolicy.expectedPackageName) {
           throw new ReleaseValidationError(

@@ -45,6 +45,7 @@ const requiredWorkflows = [
   '.github/workflows/build-android-release.yml',
   '.github/workflows/release-ios.yml',
   '.github/workflows/release-windows.yml',
+  '.github/workflows/release-linux.yml',
   '.github/workflows/release-macos.yml',
 ];
 
@@ -65,4 +66,4 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log(`OK: SKAVIA Release Consistency verified (App ${versionName}+${buildNumber}, Web ${adminPkg.version}, 5 GitHub workflows, clean env separation).`);
+console.log(`OK: SKAVIA Release Consistency verified (App ${versionName}+${buildNumber}, Web ${adminPkg.version}, 6 GitHub workflows, clean env separation).`);

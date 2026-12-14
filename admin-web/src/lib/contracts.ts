@@ -560,7 +560,7 @@ export const IncidentUpdateSchema = z.object({
   containmentNote: z.string().trim().min(5).max(1000).optional(),
 });
 
-export const APP_RELEASE_PLATFORMS = ['android', 'ios'] as const;
+export const APP_RELEASE_PLATFORMS = ['android', 'windows', 'linux', 'macos', 'ios'] as const;
 export type AppReleasePlatform = (typeof APP_RELEASE_PLATFORMS)[number];
 
 export const APP_RELEASE_CHANNELS = ['stable', 'beta', 'internal'] as const;
@@ -588,24 +588,31 @@ export const RELEASE_TELEMETRY_EVENT_TYPES = [
 export type ReleaseTelemetryEventType = (typeof RELEASE_TELEMETRY_EVENT_TYPES)[number];
 
 export const ReleaseUploadSessionSchema = z.object({
+  platform: z.enum(APP_RELEASE_PLATFORMS).default('android'),
   fileName: z
     .string()
     .trim()
     .min(5)
-    .max(180)
-    .regex(/\.apk$/i, 'Only .apk files are permitted for Android release uploads.'),
+    .max(200)
+    .regex(
+      /\.(apk|zip|tar\.gz|tgz|appimage|exe|dmg|ipa)$/i,
+      'Only supported application release archives (.apk, .zip, .tar.gz, .AppImage, .exe, .dmg) are permitted.'
+    ),
   fileSizeBytes: z
     .number()
     .int()
     .positive()
-    .max(150 * 1024 * 1024, 'APK exceeds maximum 150 MB distribution cap.'),
+    .max(250 * 1024 * 1024, 'Release package exceeds maximum 250 MB upload cap.'),
   channel: z.enum(APP_RELEASE_CHANNELS).default('stable'),
 });
 
 export const ReleaseCreateSchema = z
   .object({
-    storagePath: z.string().trim().min(5).max(300),
-    fileName: z.string().trim().min(5).max(180),
+    platform: z.enum(APP_RELEASE_PLATFORMS).default('android'),
+    storagePath: z.string().trim().min(5).max(600),
+    fileName: z.string().trim().min(5).max(200),
+    arch: z.string().trim().max(32).optional(),
+    installerType: z.string().trim().max(32).optional(),
     channel: z.enum(APP_RELEASE_CHANNELS).default('stable'),
     versionName: z
       .string()

@@ -1,8 +1,17 @@
 import { NextResponse } from 'next/server';
-import { ReleaseCreateSchema } from '@/lib/contracts';
+import {
+  APP_RELEASE_PLATFORMS,
+  ReleaseCreateSchema,
+  type AppReleasePlatform,
+} from '@/lib/contracts';
+import type { AppReleaseDto } from '@/lib/types';
 import { withAdminRoute } from '@/server/http/guard';
 import { inspectApkBuffer } from '@/server/releases/apk-inspector';
-import { assertReleaseMatchesApkAndPolicy } from '@/server/releases/release-validator';
+import { inspectDesktopBundleBuffer } from '@/server/releases/desktop-inspector';
+import {
+  assertDesktopReleaseValid,
+  assertReleaseMatchesApkAndPolicy,
+} from '@/server/releases/release-validator';
 import { invalidatePublicReleaseSnapshotCache } from '@/server/releases/public-release-snapshot';
 
 export const dynamic = 'force-dynamic';
@@ -16,20 +25,37 @@ export async function GET(req: Request) {
       requirePrimarySuperAdmin: true,
     },
     async ({ repo }) => {
+      const url = new URL(req.url);
+      const rawPlatform = url.searchParams.get('platform')?.trim().toLowerCase();
+      const platformFilter: AppReleasePlatform | undefined =
+        rawPlatform && APP_RELEASE_PLATFORMS.includes(rawPlatform as AppReleasePlatform)
+          ? (rawPlatform as AppReleasePlatform)
+          : undefined;
+
       const [releases, signingPolicy, analytics] = await Promise.all([
-        repo.listReleases({ platform: 'android' }),
+        repo.listReleases(platformFilter ? { platform: platformFilter } : undefined),
         repo.getReleaseSigningPolicy(),
-        repo.getReleaseAnalytics({ platform: 'android' }),
+        repo.getReleaseAnalytics(platformFilter ? { platform: platformFilter } : undefined),
       ]);
 
-      const currentStable =
-        releases.find(
-          (r) => r.channel === 'stable' && r.status === 'published' && r.is_current
-        ) ?? null;
+      const currentByPlatform: Partial<Record<AppReleasePlatform, AppReleaseDto | null>> = {};
+      for (const plat of APP_RELEASE_PLATFORMS) {
+        currentByPlatform[plat] =
+          releases.find(
+            (r) =>
+              r.platform === plat &&
+              r.channel === 'stable' &&
+              r.status === 'published' &&
+              r.is_current
+          ) ?? null;
+      }
+
+      const currentStable = currentByPlatform.android ?? null;
 
       return NextResponse.json({
         releases,
         currentStable,
+        currentByPlatform,
         signingPolicy,
         analytics,
       });
@@ -49,56 +75,110 @@ export async function POST(req: Request) {
       const body = await req.json();
       const input = ReleaseCreateSchema.parse(body);
 
-      const [existingReleases, signingPolicy, apkBytes] = await Promise.all([
-        repo.listReleases({ platform: 'android' }),
+      const [existingReleases, signingPolicy, binaryBytes] = await Promise.all([
+        repo.listReleases({ platform: input.platform }),
         repo.getReleaseSigningPolicy(),
         repo.readApkObjectBytes(input.storagePath),
       ]);
 
-      const inspected = inspectApkBuffer(apkBytes);
+      let created: AppReleaseDto;
 
-      assertReleaseMatchesApkAndPolicy({
-        inspected,
-        input: {
+      if (input.platform === 'android') {
+        const inspected = inspectApkBuffer(binaryBytes);
+
+        assertReleaseMatchesApkAndPolicy({
+          inspected,
+          input: {
+            versionName: input.versionName,
+            buildNumber: input.buildNumber,
+            channel: input.channel,
+            allowInitialSigningPin: input.allowInitialSigningPin,
+          },
+          existingReleases,
+          signingPolicy,
+        });
+
+        // Automatically lock the first verified certificate pin if explicitly confirmed and unset
+        if (
+          !signingPolicy.pinnedSigningCertSha256 &&
+          inspected.signingCertSha256 &&
+          input.allowInitialSigningPin
+        ) {
+          await repo.upsertReleaseSigningPolicy({
+            expectedPackageName: signingPolicy.expectedPackageName,
+            pinnedSigningCertSha256: inspected.signingCertSha256,
+            actorUserId: session.userId,
+          });
+        }
+
+        created = await repo.createReleaseRecord({
+          platform: 'android',
+          channel: input.channel,
+          packageName: inspected.packageName,
+          versionName: inspected.versionName,
+          buildNumber: inspected.buildNumber,
+          minSupportedBuild: input.minSupportedBuild,
+          minSdkVersion: inspected.minSdkVersion,
+          targetSdkVersion: inspected.targetSdkVersion,
+          releaseNotes: input.releaseNotes,
+          isMandatory: input.isMandatory,
+          notifyUsers: input.notifyUsers,
+          status: 'validated',
+          storagePath: input.storagePath,
+          fileName: input.fileName,
+          fileSizeBytes: inspected.fileSizeBytes,
+          sha256Checksum: inspected.sha256Checksum,
+          signingCertSha256: inspected.signingCertSha256 ?? '',
+          signingSchemes: inspected.signingSchemes,
+          arch: input.arch || 'universal-arm',
+          installerType: input.installerType || 'apk',
+          actorUserId: session.userId,
+        });
+      } else {
+        const inspectedDesktop = inspectDesktopBundleBuffer({
+          bytes: binaryBytes,
+          platform: input.platform,
+          storagePath: input.storagePath,
+          fileName: input.fileName,
           versionName: input.versionName,
           buildNumber: input.buildNumber,
-          channel: input.channel,
-          allowInitialSigningPin: input.allowInitialSigningPin,
-        },
-        existingReleases,
-        signingPolicy,
-      });
+        });
 
-      // Automatically lock the first verified certificate pin if explicitly confirmed and unset
-      if (!signingPolicy.pinnedSigningCertSha256 && inspected.signingCertSha256 && input.allowInitialSigningPin) {
-        await repo.upsertReleaseSigningPolicy({
-          expectedPackageName: signingPolicy.expectedPackageName,
-          pinnedSigningCertSha256: inspected.signingCertSha256,
+        assertDesktopReleaseValid({
+          platform: input.platform,
+          channel: input.channel,
+          packageName: inspectedDesktop.packageName,
+          versionName: input.versionName,
+          buildNumber: input.buildNumber,
+          sha256Checksum: inspectedDesktop.sha256Checksum,
+          fileSizeBytes: inspectedDesktop.fileSizeBytes,
+          existingReleases,
+        });
+
+        created = await repo.createReleaseRecord({
+          platform: input.platform,
+          channel: input.channel,
+          packageName: inspectedDesktop.packageName,
+          versionName: input.versionName,
+          buildNumber: input.buildNumber,
+          minSupportedBuild: input.minSupportedBuild,
+          minSdkVersion: null,
+          targetSdkVersion: null,
+          releaseNotes: input.releaseNotes,
+          isMandatory: input.isMandatory,
+          notifyUsers: false,
+          status: 'validated',
+          storagePath: input.storagePath,
+          fileName: input.fileName || inspectedDesktop.fileName,
+          fileSizeBytes: inspectedDesktop.fileSizeBytes,
+          sha256Checksum: inspectedDesktop.sha256Checksum,
+          signingCertSha256: '',
+          signingSchemes: ['sha256'],
+          arch: input.arch || inspectedDesktop.arch,
+          installerType: input.installerType || inspectedDesktop.installerType,
           actorUserId: session.userId,
         });
       }
-
-      const created = await repo.createReleaseRecord({
-        platform: 'android',
-        channel: input.channel,
-        packageName: inspected.packageName,
-        versionName: inspected.versionName,
-        buildNumber: inspected.buildNumber,
-        minSupportedBuild: input.minSupportedBuild,
-        minSdkVersion: inspected.minSdkVersion,
-        targetSdkVersion: inspected.targetSdkVersion,
-        releaseNotes: input.releaseNotes,
-        isMandatory: input.isMandatory,
-        notifyUsers: input.notifyUsers,
-        status: 'validated',
-        storagePath: input.storagePath,
-        fileName: input.fileName,
-        fileSizeBytes: inspected.fileSizeBytes,
-        sha256Checksum: inspected.sha256Checksum,
-        signingCertSha256: inspected.signingCertSha256 ?? '',
-        signingSchemes: inspected.signingSchemes,
-        actorUserId: session.userId,
-      });
 
       await repo.writeAuditLog({
         userId: session.userId,
@@ -107,6 +187,7 @@ export async function POST(req: Request) {
         entityId: created.release_id,
         details: {
           correlation_id: correlationId,
+          platform: created.platform,
           channel: created.channel,
           version_name: created.version_name,
           build_number: created.build_number,
@@ -123,7 +204,7 @@ export async function POST(req: Request) {
       const publishedResult = await repo.publishRelease({
         releaseId: created.release_id,
         actorUserId: session.userId,
-        notifyUsers: input.notifyUsers,
+        notifyUsers: input.platform === 'android' ? input.notifyUsers : false,
       });
       invalidatePublicReleaseSnapshotCache();
 
@@ -134,6 +215,7 @@ export async function POST(req: Request) {
         entityId: publishedResult.release.release_id,
         details: {
           correlation_id: correlationId,
+          platform: publishedResult.release.platform,
           channel: publishedResult.release.channel,
           version_name: publishedResult.release.version_name,
           build_number: publishedResult.release.build_number,
@@ -147,4 +229,3 @@ export async function POST(req: Request) {
     }
   );
 }
-

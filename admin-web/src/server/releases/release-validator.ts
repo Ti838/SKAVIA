@@ -114,6 +114,58 @@ export function assertReleaseMatchesApkAndPolicy(params: {
   }
 }
 
+export function assertDesktopReleaseValid(params: {
+  platform: AppReleasePlatform;
+  channel: AppReleaseChannel;
+  packageName: string;
+  versionName: string;
+  buildNumber: number;
+  sha256Checksum: string;
+  fileSizeBytes: number;
+  existingReleases: AppReleaseDto[];
+}): void {
+  const { platform, channel, versionName, buildNumber, sha256Checksum, fileSizeBytes, existingReleases } = params;
+  if (!/^[a-f0-9]{64}$/i.test(sha256Checksum)) {
+    throw new ReleaseValidationError(
+      'INVALID_CHECKSUM',
+      'Desktop release requires a verified 64-character SHA-256 checksum.',
+      422
+    );
+  }
+  if (!fileSizeBytes || fileSizeBytes <= 0) {
+    throw new ReleaseValidationError(
+      'INVALID_FILE_SIZE',
+      'Desktop release binary size must be positive.',
+      422
+    );
+  }
+  if (!versionName.trim()) {
+    throw new ReleaseValidationError('INVALID_VERSION_NAME', 'Version name is required.', 422);
+  }
+
+  const sameChannel = existingReleases.filter(
+    (r) => r.platform === platform && r.channel === channel
+  );
+  const dup = sameChannel.find((r) => r.build_number === buildNumber);
+  if (dup) {
+    throw new ReleaseValidationError(
+      'DUPLICATE_BUILD_NUMBER',
+      `Build #${buildNumber} already exists for ${platform} ("${channel}" channel).`,
+      409
+    );
+  }
+  const highestPublished = sameChannel
+    .filter((r) => r.status === 'published' || r.status === 'archived')
+    .reduce((max, r) => Math.max(max, r.build_number), 0);
+  if (highestPublished > 0 && buildNumber <= highestPublished) {
+    throw new ReleaseValidationError(
+      'INVALID_VERSION_SEQUENCE',
+      `Invalid version sequence: ${platform} ("${channel}") already reached build #${highestPublished}. Advance strictly above #${highestPublished}.`,
+      422
+    );
+  }
+}
+
 export function assertPublishSequenceAllowed(params: {
   target: AppReleaseDto;
   existingReleases: AppReleaseDto[];
@@ -129,32 +181,40 @@ export function assertPublishSequenceAllowed(params: {
     );
   }
 
-  const expectedPkg = signingPolicy.expectedPackageName || DEFAULT_SKAVIA_PACKAGE_NAME;
-  if (target.package_name !== expectedPkg) {
-    throw new ReleaseValidationError(
-      'WRONG_PACKAGE_ID',
-      `Release package "${target.package_name}" does not match expected "${expectedPkg}".`,
-      422
-    );
-  }
+  if (target.platform === 'android') {
+    const expectedPkg = signingPolicy.expectedPackageName || DEFAULT_SKAVIA_PACKAGE_NAME;
+    if (target.package_name !== expectedPkg) {
+      throw new ReleaseValidationError(
+        'WRONG_PACKAGE_ID',
+        `Release package "${target.package_name}" does not match expected "${expectedPkg}".`,
+        422
+      );
+    }
 
-  const effectivePin =
-    signingPolicy.pinnedSigningCertSha256?.toLowerCase() ||
-    process.env.SKAVIA_APK_SIGNING_CERT_SHA256?.trim().toLowerCase() ||
-    null;
+    const effectivePin =
+      signingPolicy.pinnedSigningCertSha256?.toLowerCase() ||
+      process.env.SKAVIA_APK_SIGNING_CERT_SHA256?.trim().toLowerCase() ||
+      null;
 
-  if (!target.signing_cert_sha256) {
-    throw new ReleaseValidationError(
-      'UNSIGNED_OR_INVALID_APK',
-      'Cannot publish release without a verified signing certificate fingerprint.',
-      422
-    );
-  }
+    if (!target.signing_cert_sha256) {
+      throw new ReleaseValidationError(
+        'UNSIGNED_OR_INVALID_APK',
+        'Cannot publish Android release without a verified signing certificate fingerprint.',
+        422
+      );
+    }
 
-  if (effectivePin && target.signing_cert_sha256.toLowerCase() !== effectivePin) {
+    if (effectivePin && target.signing_cert_sha256.toLowerCase() !== effectivePin) {
+      throw new ReleaseValidationError(
+        'SIGNING_CERT_MISMATCH',
+        'Release signing certificate does not match the pinned SKAVIA signing certificate.',
+        422
+      );
+    }
+  } else if (!/^[a-f0-9]{64}$/i.test(target.sha256_checksum || '')) {
     throw new ReleaseValidationError(
-      'SIGNING_CERT_MISMATCH',
-      'Release signing certificate does not match the pinned SKAVIA signing certificate.',
+      'MISSING_CHECKSUM',
+      'Cannot publish release without a verified SHA-256 package checksum.',
       422
     );
   }

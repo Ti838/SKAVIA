@@ -2206,12 +2206,16 @@ export class InMemoryAdminRepository implements AdminRepository {
     sha256Checksum: string;
     signingCertSha256: string;
     signingSchemes: string[];
+    arch?: string | null;
+    installerType?: string | null;
     actorUserId: string;
   }): Promise<AppReleaseDto> {
     const now = new Date().toISOString();
     const record: AppReleaseDto = {
       release_id: randomUUID(),
       platform: input.platform,
+      arch: input.arch ?? null,
+      installer_type: input.installerType ?? null,
       channel: input.channel,
       package_name: input.packageName,
       version_name: input.versionName,
@@ -2310,7 +2314,7 @@ export class InMemoryAdminRepository implements AdminRepository {
     rec.published_at = rec.published_at ?? now;
     rec.updated_at = now;
     let notifiedUsersCount = 0;
-    if (shouldNotify && !rec.notifications_dispatched_at) {
+    if (shouldNotify && rec.platform === 'android' && !rec.notifications_dispatched_at) {
       notifiedUsersCount = Array.from(this.users.values()).filter(
         (u) => !u.roles.includes('Super Admin') && !u.roles.includes('Company Admin') && !u.roles.includes('Branch Manager')
       ).length;

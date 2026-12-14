@@ -66,7 +66,7 @@ export function ReleaseDetailDrawer({
                 style={{ borderColor: 'var(--border-subtle)' }}
               >
                 <Download className="h-3.5 w-3.5 text-blue-600" />
-                <span>Test Public APK URL</span>
+                <span>Test Public Download URL</span>
               </a>
             )}
           </div>
@@ -90,22 +90,26 @@ export function ReleaseDetailDrawer({
               </p>
             </div>
             <div className="rounded-lg border p-3" style={{ borderColor: 'var(--border-subtle)' }}>
-              <p style={{ color: 'var(--text-muted)' }}>APK File</p>
+              <p style={{ color: 'var(--text-muted)' }}>Package File</p>
               <p className="font-semibold mt-0.5 truncate">
                 {release.file_name} ({formatBytes(release.file_size_bytes)})
               </p>
             </div>
             <div className="rounded-lg border p-3" style={{ borderColor: 'var(--border-subtle)' }}>
-              <p style={{ color: 'var(--text-muted)' }}>Android SDK Targets</p>
+              <p style={{ color: 'var(--text-muted)' }}>
+                {release.platform === 'android' ? 'Android SDK Targets' : 'Architecture & Format'}
+              </p>
               <p className="font-semibold mt-0.5">
-                minSdk {release.min_sdk_version ?? '—'} · targetSdk {release.target_sdk_version ?? '—'}
+                {release.platform === 'android'
+                  ? `minSdk ${release.min_sdk_version ?? '—'} · targetSdk ${release.target_sdk_version ?? '—'}`
+                  : `${release.arch ?? 'x64'} · ${release.installer_type ?? 'archive'}`}
               </p>
             </div>
           </div>
 
           <div className="rounded-lg border p-3 space-y-2" style={{ borderColor: 'var(--border-subtle)' }}>
             <div className="flex items-center justify-between">
-              <p className="font-semibold">APK SHA-256 Checksum</p>
+              <p className="font-semibold">Package SHA-256 Checksum</p>
               <button
                 type="button"
                 onClick={() => void navigator.clipboard?.writeText(release.sha256_checksum)}
@@ -152,8 +156,8 @@ export function ReleaseDetailDrawer({
                     release,
                     action: 'validate',
                     title: 'Re-Validate Draft Release?',
-                    description: `Re-run cryptographic APK verification and signing policy checks for v${release.version_name} (#${release.build_number}).`,
-                    confirmLabel: 'Validate APK',
+                    description: `Re-run binary integrity verification and policy checks for ${release.platform} v${release.version_name} (#${release.build_number}).`,
+                    confirmLabel: 'Validate Package',
                     danger: false,
                     requireReason: false,
                   })
@@ -174,7 +178,7 @@ export function ReleaseDetailDrawer({
                     title: `Publish v${release.version_name} to ${release.channel}?`,
                     description:
                       release.channel === 'stable'
-                        ? 'Publishing moves this APK into immutable release storage, updates the public SKAVIA website download immediately, and notifies Android users.'
+                        ? `Publishing activates ${release.platform} v${release.version_name} (#${release.build_number}) on the public SKAVIA download hub immediately.`
                         : `Publishing activates v${release.version_name} (#${release.build_number}) on the ${release.channel} channel.`,
                     confirmLabel: 'Publish Release',
                     danger: false,
@@ -197,7 +201,7 @@ export function ReleaseDetailDrawer({
                     action: 'suspend',
                     title: `Suspend Live Release v${release.version_name}?`,
                     description:
-                      'Suspending immediately stops public APK downloads and prevents Android apps from downloading this build.',
+                      `Suspending immediately disables public ${release.platform} downloads for this release build.`,
                     confirmLabel: 'Suspend Release',
                     danger: true,
                     requireReason: true,

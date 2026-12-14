@@ -13,7 +13,7 @@ import {
   Sparkles,
   UploadCloud,
 } from 'lucide-react';
-import type { AppReleaseChannel } from '@/lib/contracts';
+import type { AppReleaseChannel, AppReleasePlatform } from '@/lib/contracts';
 import { AdminApiError, apiFetch } from '@/lib/api-client';
 import { compareSemver, formatBytes, shortFingerprint } from '@/lib/formatters';
 import { SakugaButton, SakugaProgress, useSakugaToast } from '@/components/sakuga';
@@ -91,17 +91,31 @@ function uploadFileWithProgress(params: {
   });
 }
 
+type PublishablePlatform = 'android' | 'windows' | 'linux' | 'macos';
+
+interface GitHubPlatformAsset {
+  platform: PublishablePlatform;
+  url: string;
+  fileName: string;
+  fileSizeBytes: number | null;
+}
+
 export function PublishReleasePanel({
   signingPolicy,
   currentStable,
+  currentByPlatform,
+  initialPlatform = 'android',
   onCreated,
   onSigningPolicyUpdated,
 }: {
   signingPolicy: ReleaseSigningPolicyDto | null;
   currentStable?: AppReleaseDto | null;
+  currentByPlatform?: Partial<Record<AppReleasePlatform, AppReleaseDto | null>>;
+  initialPlatform?: PublishablePlatform;
   onCreated: (result: { release: AppReleaseDto; notifiedUsersCount: number }) => void;
   onSigningPolicyUpdated?: (updated: ReleaseSigningPolicyDto) => void;
 }) {
+  const [platform, setPlatform] = useState<PublishablePlatform>(initialPlatform);
   const [channel, setChannel] = useState<AppReleaseChannel>('stable');
   const [sourceMode, setSourceMode] = useState<'github' | 'upload'>('github');
   const [githubUrl, setGithubUrl] = useState<string>('');
@@ -133,41 +147,75 @@ export function PublishReleasePanel({
     fileSizeBytes?: number | null;
     publishedAt?: string | null;
     releaseNotes?: string;
+    assetsByPlatform?: Partial<Record<PublishablePlatform, GitHubPlatformAsset>>;
+  } | null>(null);
+  const [rawGithubLatest, setRawGithubLatest] = useState<{
+    available: boolean;
+    tagName?: string;
+    versionName?: string;
+    apkUrl?: string;
+    fileName?: string;
+    fileSizeBytes?: number | null;
+    publishedAt?: string | null;
+    releaseNotes?: string;
+    assetsByPlatform?: Partial<Record<PublishablePlatform, GitHubPlatformAsset>>;
   } | null>(null);
   const { showToast } = useSakugaToast();
 
   useEffect(() => {
-    function isNewerVersionOrBuild(
-      versionName: string | null | undefined,
-      buildNumber?: number | null
-    ): boolean {
-      if (!currentStable) return true;
-      if (typeof buildNumber === 'number' && buildNumber > currentStable.build_number) {
-        return true;
-      }
-      return compareSemver(versionName, currentStable.version_name) > 0;
-    }
-
     async function loadAutoDetectedReleases() {
       try {
         const res = await fetch('/api/admin/releases/github-latest', { credentials: 'include' });
         const ghData = res.ok ? await res.json() : null;
-        const ghIsNewer = Boolean(
-          ghData?.available && ghData?.apkUrl && isNewerVersionOrBuild(ghData.versionName)
-        );
-        setGithubLatest(ghIsNewer ? ghData : null);
-        if (ghIsNewer && ghData?.apkUrl) {
-          setGithubUrl((prev) => prev || ghData.apkUrl);
-          if (ghData.releaseNotes) {
-            setReleaseNotes((prev) => prev || ghData.releaseNotes);
-          }
-        }
+        setRawGithubLatest(ghData?.available ? ghData : null);
       } catch {
-        setGithubLatest(null);
+        setRawGithubLatest(null);
       }
     }
     void loadAutoDetectedReleases();
-  }, [currentStable]);
+  }, []);
+
+  const activePlatformCurrent = currentByPlatform?.[platform] ?? (platform === 'android' ? currentStable : null);
+
+  useEffect(() => {
+    if (!rawGithubLatest?.available) {
+      setGithubLatest(null);
+      return;
+    }
+    const platAsset =
+      rawGithubLatest.assetsByPlatform?.[platform] ??
+      (platform === 'android' && rawGithubLatest.apkUrl
+        ? {
+            platform: 'android' as const,
+            url: rawGithubLatest.apkUrl,
+            fileName: rawGithubLatest.fileName || 'skavia-latest.apk',
+            fileSizeBytes: rawGithubLatest.fileSizeBytes ?? null,
+          }
+        : null);
+
+    if (!platAsset?.url) {
+      setGithubLatest(null);
+      return;
+    }
+
+    const isNewer =
+      !activePlatformCurrent ||
+      compareSemver(rawGithubLatest.versionName, activePlatformCurrent.version_name) > 0;
+
+    setGithubLatest({
+      ...rawGithubLatest,
+      apkUrl: platAsset.url,
+      fileName: platAsset.fileName,
+      fileSizeBytes: platAsset.fileSizeBytes,
+    });
+
+    if (isNewer) {
+      setGithubUrl(platAsset.url);
+      if (rawGithubLatest.releaseNotes && !releaseNotes.trim()) {
+        setReleaseNotes(rawGithubLatest.releaseNotes);
+      }
+    }
+  }, [platform, rawGithubLatest, activePlatformCurrent, releaseNotes]);
 
   async function handleInspectFromUrl(overrideUrl?: string | unknown) {
     const rawUrl = typeof overrideUrl === 'string' ? overrideUrl : githubUrl;
@@ -192,6 +240,7 @@ export function PublishReleasePanel({
       const inspectRes = await apiFetch<InspectApiResponse>('/api/admin/releases/inspect', {
         method: 'POST',
         body: JSON.stringify({
+          platform,
           storagePath: trimmed,
           channel,
         }),
@@ -200,7 +249,7 @@ export function PublishReleasePanel({
       setStoragePath(trimmed);
       setInspection(inspectRes);
       setMinSupportedBuild(String(Math.min(1, inspectRes.inspected.buildNumber)));
-      showToast('APK verified cleanly from Release CDN / URL!', 'success');
+      showToast(`${platform.toUpperCase()} package verified cleanly from Release CDN / URL!`, 'success');
     } catch (err) {
       if (err instanceof AdminApiError && err.code === 'STEP_UP_REQUIRED') {
         setError('Step-Up verification opened. Complete verification, then re-inspect.');
@@ -224,8 +273,17 @@ export function PublishReleasePanel({
     setSelectedFile(file);
     if (!file) return;
 
-    if (!file.name.toLowerCase().endsWith('.apk')) {
-      setError('Only signed Android .apk packages are accepted.');
+    const lowerName = file.name.toLowerCase();
+    const validExt =
+      platform === 'android'
+        ? lowerName.endsWith('.apk')
+        : /\.(zip|tar\.gz|tgz|appimage|exe|dmg)$/i.test(lowerName);
+    if (!validExt) {
+      setError(
+        platform === 'android'
+          ? 'Only signed Android .apk packages are accepted for Android.'
+          : `Upload a valid ${platform} distribution package (.zip, .tar.gz, .AppImage, .exe, or .dmg).`
+      );
       return;
     }
 
@@ -245,6 +303,7 @@ export function PublishReleasePanel({
       }>('/api/admin/releases/upload-session', {
         method: 'POST',
         body: JSON.stringify({
+          platform,
           fileName: file.name,
           fileSizeBytes: file.size,
           channel,
@@ -272,8 +331,10 @@ export function PublishReleasePanel({
       const inspectRes = await apiFetch<InspectApiResponse>('/api/admin/releases/inspect', {
         method: 'POST',
         body: JSON.stringify({
+          platform,
           storagePath: uploadSession.storagePath,
           channel,
+          fileName: file.name,
         }),
       });
 
@@ -319,6 +380,9 @@ export function PublishReleasePanel({
         {
           method: 'POST',
           body: JSON.stringify({
+            platform,
+            arch: inspection.inspected.arch ?? undefined,
+            installerType: inspection.inspected.installerType ?? undefined,
             channel,
             versionName: inspection.inspected.versionName,
             buildNumber: inspection.inspected.buildNumber,
@@ -434,9 +498,9 @@ export function PublishReleasePanel({
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold">1. Upload Signed Android APK</h2>
+            <h2 className="text-base font-semibold">1. Select Target Platform &amp; Verify Package</h2>
             <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-              APK manifest, version code, SHA-256 checksum, and signing certificate are extracted and verified server-side.
+              Android APKs run full manifest + X.509 signing checks; Windows, Linux &amp; macOS bundles run container signature + SHA-256 verification.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -460,6 +524,38 @@ export function PublishReleasePanel({
               <option value="internal">internal (Staging QA)</option>
             </select>
           </div>
+        </div>
+
+        {/* Target Platform Selector */}
+        <div className="flex flex-wrap items-center gap-2">
+          {(
+            [
+              ['android', 'Android (.apk)'],
+              ['windows', 'Windows Desktop (.zip)'],
+              ['linux', 'Linux Desktop (.tar.gz)'],
+              ['macos', 'macOS Universal (.zip)'],
+            ] as const
+          ).map(([platKey, platLabel]) => (
+            <button
+              key={platKey}
+              type="button"
+              disabled={uploading || inspectingUrl || submitting}
+              onClick={() => {
+                setPlatform(platKey);
+                setInspection(null);
+                setStoragePath(null);
+                setGithubUrl('');
+                setError(null);
+              }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
+                platform === platKey
+                  ? 'bg-blue-700 text-white border-blue-700 shadow-xs'
+                  : 'border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+              }`}
+            >
+              {platLabel}
+            </button>
+          ))}
         </div>
 
         {/* Release Source Mode Selector */}
@@ -562,7 +658,7 @@ export function PublishReleasePanel({
                   className="px-4 py-2 text-xs font-semibold"
                 >
                   <Sparkles className="h-4 w-4" />
-                  <span>{inspectingUrl ? 'Verifying APK…' : '⚡ 1-Click Load & Auto-Verify'}</span>
+                  <span>{inspectingUrl ? 'Verifying Package…' : '⚡ 1-Click Load & Auto-Verify'}</span>
                 </SakugaButton>
               </div>
             )}
@@ -599,7 +695,7 @@ export function PublishReleasePanel({
                 disabled={inspectingUrl || submitting || !githubUrl.trim()}
                 className="px-4 py-2 text-xs font-semibold shrink-0"
               >
-                {inspectingUrl ? 'Fetching & Verifying...' : 'Inspect & Verify APK'}
+                {inspectingUrl ? 'Fetching & Verifying...' : 'Inspect & Verify Package'}
               </SakugaButton>
             </div>
 
@@ -617,7 +713,7 @@ export function PublishReleasePanel({
           >
             <UploadCloud className="h-8 w-8 text-blue-600 mb-2" />
             <p className="text-sm font-semibold">
-              {selectedFile ? selectedFile.name : 'Choose a signed SKAVIA .apk file to upload'}
+              {selectedFile ? selectedFile.name : platform === 'android' ? 'Choose a signed SKAVIA .apk file to upload' : `Choose a SKAVIA ${platform} release archive (.zip, .tar.gz, .AppImage)`}
             </p>
             <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
               Expected package: <span className="font-mono-code">{signingPolicy?.expectedPackageName ?? 'com.example.skavia'}</span>
@@ -627,7 +723,7 @@ export function PublishReleasePanel({
             </p>
             <input
               type="file"
-              accept=".apk,application/vnd.android.package-archive"
+              accept={platform === 'android' ? '.apk,application/vnd.android.package-archive' : '.zip,.tar.gz,.tgz,.AppImage,.exe,.dmg'}
               className="hidden"
               disabled={uploading || submitting}
               onChange={(e) => void handleFileSelectAndUpload(e.target.files?.[0] ?? null)}
@@ -661,7 +757,7 @@ export function PublishReleasePanel({
               ) : (
                 <FileCheck2 className="h-5 w-5 text-emerald-600" />
               )}
-              <h2 className="text-base font-semibold">2. Server-Verified APK Identity & Metadata</h2>
+              <h2 className="text-base font-semibold">2. Server-Verified Package Identity &amp; Metadata</h2>
             </div>
             <span
               className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
@@ -686,9 +782,13 @@ export function PublishReleasePanel({
               </p>
             </div>
             <div className="rounded-lg border p-3" style={{ borderColor: 'var(--border-subtle)' }}>
-              <p style={{ color: 'var(--text-muted)' }}>Android SDK</p>
+              <p style={{ color: 'var(--text-muted)' }}>
+                {platform === 'android' ? 'Android SDK' : 'Target Arch & Format'}
+              </p>
               <p className="font-semibold mt-0.5">
-                minSdk {inspection.inspected.minSdkVersion ?? '—'} · targetSdk {inspection.inspected.targetSdkVersion ?? '—'}
+                {platform === 'android'
+                  ? `minSdk ${inspection.inspected.minSdkVersion ?? '—'} · targetSdk ${inspection.inspected.targetSdkVersion ?? '—'}`
+                  : `${inspection.inspected.arch ?? 'x64'} · ${inspection.inspected.installerType ?? 'archive'}`}
               </p>
             </div>
             <div className="rounded-lg border p-3" style={{ borderColor: 'var(--border-subtle)' }}>
@@ -704,10 +804,14 @@ export function PublishReleasePanel({
             </div>
             <div className="rounded-lg border p-3" style={{ borderColor: 'var(--border-subtle)' }}>
               <p style={{ color: 'var(--text-muted)' }}>
-                Signing Certificate SHA-256 ({inspection.inspected.signingSchemes.join(', ') || 'None'})
+                {platform === 'android'
+                  ? `Signing Certificate SHA-256 (${inspection.inspected.signingSchemes.join(', ') || 'None'})`
+                  : 'Verification Method'}
               </p>
               <p className="font-mono-code break-all mt-0.5">
-                {inspection.inspected.signingCertSha256 ?? 'Missing verified X.509 certificate'}
+                {platform === 'android'
+                  ? inspection.inspected.signingCertSha256 ?? 'Missing verified X.509 certificate'
+                  : 'Container signature + SHA-256 integrity hash verified'}
               </p>
             </div>
           </div>

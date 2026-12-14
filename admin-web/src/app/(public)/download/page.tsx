@@ -5,9 +5,9 @@ import { getPublicDistributionSnapshot } from '@/server/releases/distribution-sn
 export const revalidate = 30;
 
 export const metadata: Metadata = {
-  title: 'SKAVIA Android App — Download and Release Details | SKAVIA',
+  title: 'Download SKAVIA App — Android, Windows & Linux Releases | SKAVIA',
   description:
-    'Check the currently published SKAVIA Android release, build information, supported device architecture, and available download.',
+    'Automatic system detection for SKAVIA releases across Android APK, Windows x64 Desktop, Linux x64 Desktop, and Apple platform status.',
   alternates: {
     canonical: '/download',
   },

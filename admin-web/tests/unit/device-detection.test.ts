@@ -1,4 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import {
+  evaluatePlatformRecommendation,
+  parseDeviceInfoFromSignals,
+} from '@/features/public-website/hooks/use-device-detection';
+import { INITIAL_DISTRIBUTION } from '@/features/public-website/data/public-site-data';
 
 describe('SKAVIA Website Device Detection & APK Recommendation Logic', () => {
   function evaluateDeviceUa(ua: string) {
@@ -120,5 +125,92 @@ describe('SKAVIA Website Device Detection & APK Recommendation Logic', () => {
     expect(res.os).toBe('Android');
     expect(res.estimatedAndroidVersion).toBe(5);
     expect(res.isAndroidVersionSupported).toBe(false);
+  });
+
+  it('auto-detects Windows 11 x64 and Linux x64 via production telemetry parser and generates clear explanations', () => {
+    const winParsed = parseDeviceInfoFromSignals({
+      userAgent:
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+      platform: 'Win32',
+      uaDataArchitecture: 'x86',
+      uaDataBitness: '64',
+      uaDataPlatformVersion: '15.0.0',
+    });
+
+    expect(winParsed.os).toBe('Windows');
+    expect(winParsed.osVersion).toBe('11');
+    expect(winParsed.architecture).toBe('x64');
+    expect(winParsed.recommendedPlatform).toBe('windows');
+
+    const distWithWinAndLinux = {
+      ...INITIAL_DISTRIBUTION,
+      platforms: {
+        ...INITIAL_DISTRIBUTION.platforms,
+        windows: {
+          ...INITIAL_DISTRIBUTION.platforms!.windows!,
+          published: true,
+          version: '1.0.16',
+          fileName: 'SKAVIA-Windows-x64.zip',
+          downloadUrl: '/api/public/releases/win-id/download',
+          sha256Checksum: 'a'.repeat(64),
+        },
+        linux: {
+          ...INITIAL_DISTRIBUTION.platforms!.linux!,
+          published: true,
+          version: '1.0.16',
+          fileName: 'SKAVIA-Linux-x64.tar.gz',
+          downloadUrl: '/api/public/releases/lin-id/download',
+          sha256Checksum: 'b'.repeat(64),
+        },
+      },
+    };
+
+    const winRec = evaluatePlatformRecommendation({
+      telemetry: winParsed,
+      distribution: distWithWinAndLinux,
+    });
+    expect(winRec.verdictTone).toBe('ready');
+    expect(winRec.badgeLabel).toContain('Windows Native Build Ready');
+    expect(winRec.headline).toContain('Windows 11 (X64)');
+
+    const linuxParsed = parseDeviceInfoFromSignals({
+      userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',
+      platform: 'Linux x86_64',
+    });
+    expect(linuxParsed.os).toBe('Linux');
+    expect(linuxParsed.architecture).toBe('x64');
+    expect(linuxParsed.recommendedPlatform).toBe('linux');
+
+    const linuxRec = evaluatePlatformRecommendation({
+      telemetry: linuxParsed,
+      distribution: distWithWinAndLinux,
+    });
+    expect(linuxRec.verdictTone).toBe('ready');
+    expect(linuxRec.headline).toContain('SKAVIA Linux GTK3 Desktop');
+
+    const linuxArmParsed = parseDeviceInfoFromSignals({
+      userAgent: 'Mozilla/5.0 (X11; Linux aarch64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',
+      platform: 'Linux aarch64',
+    });
+    const linuxArmRec = evaluatePlatformRecommendation({
+      telemetry: linuxArmParsed,
+      distribution: distWithWinAndLinux,
+    });
+    expect(linuxArmRec.verdictTone).toBe('warning');
+    expect(linuxArmRec.badgeLabel).toContain('ARM64 Architecture Note');
+
+    const iosParsed = parseDeviceInfoFromSignals({
+      userAgent:
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1',
+      platform: 'iPhone',
+      maxTouchPoints: 5,
+    });
+    const iosRec = evaluatePlatformRecommendation({
+      telemetry: iosParsed,
+      distribution: distWithWinAndLinux,
+    });
+    expect(iosParsed.recommendedPlatform).toBe('ios');
+    expect(iosRec.verdictTone).toBe('warning');
+    expect(iosRec.badgeLabel).toContain('Apple Developer Signing');
   });
 });

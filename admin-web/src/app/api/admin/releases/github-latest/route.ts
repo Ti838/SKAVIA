@@ -4,20 +4,11 @@ import { withAdminRoute } from '@/server/http/guard';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 15;
 
-interface GitHubReleaseAsset {
-  name?: string;
-  size?: number;
-  browser_download_url?: string;
-}
-
-interface GitHubLatestApiPayload {
-  tag_name?: string;
-  name?: string;
-  body?: string;
-  published_at?: string;
-  draft?: boolean;
-  prerelease?: boolean;
-  assets?: GitHubReleaseAsset[];
+export interface GitHubPlatformAssetInfo {
+  platform: 'android' | 'windows' | 'linux' | 'macos';
+  url: string;
+  fileName: string;
+  fileSizeBytes: number | null;
 }
 
 export interface GitHubLatestReleaseInfo {
@@ -30,10 +21,71 @@ export interface GitHubLatestReleaseInfo {
   fileSizeBytes?: number | null;
   publishedAt?: string | null;
   releaseNotes?: string;
+  assetsByPlatform?: Partial<Record<'android' | 'windows' | 'linux' | 'macos', GitHubPlatformAssetInfo>>;
+}
+
+interface GitHubReleaseAsset {
+  name?: string;
+  size?: number;
+  browser_download_url?: string;
+}
+
+interface GitHubLatestApiPayload {
+  tag_name?: string;
+  name?: string;
+  body?: string;
+  published_at?: string;
+  draft?: boolean;
+  assets?: GitHubReleaseAsset[];
 }
 
 function normalizeVersionFromTag(tagName: string): string {
   return tagName.trim().replace(/^v/i, '');
+}
+
+function classifyAssetPlatform(name: string): 'android' | 'windows' | 'linux' | 'macos' | null {
+  const lower = name.toLowerCase();
+  if (lower.endsWith('.apk')) return 'android';
+  if ((lower.includes('windows') || lower.endsWith('.exe')) && (lower.endsWith('.zip') || lower.endsWith('.exe'))) {
+    return 'windows';
+  }
+  if ((lower.includes('linux') && (lower.endsWith('.tar.gz') || lower.endsWith('.tgz'))) || lower.endsWith('.appimage')) {
+    return 'linux';
+  }
+  if ((lower.includes('macos') || lower.includes('darwin')) && (lower.endsWith('.zip') || lower.endsWith('.dmg'))) {
+    return 'macos';
+  }
+  return null;
+}
+
+function pickAssetsByPlatform(assets: Array<{ name: string; url: string; size: number | null }>) {
+  const map: Partial<Record<'android' | 'windows' | 'linux' | 'macos', GitHubPlatformAssetInfo>> = {};
+
+  const androidAssets = assets.filter((a) => classifyAssetPlatform(a.name) === 'android');
+  const preferredApk =
+    androidAssets.find((a) => a.name.toLowerCase() === 'skavia-latest.apk') ?? androidAssets[0];
+  if (preferredApk) {
+    map.android = {
+      platform: 'android',
+      url: preferredApk.url,
+      fileName: preferredApk.name,
+      fileSizeBytes: preferredApk.size,
+    };
+  }
+
+  for (const plat of ['windows', 'linux', 'macos'] as const) {
+    const match = assets.find((a) => classifyAssetPlatform(a.name) === plat);
+    if (match) {
+      map[plat] = {
+        platform: plat,
+        url: match.url,
+        fileName: match.name,
+        fileSizeBytes: match.size,
+      };
+    }
+  }
+
+  return map;
 }
 
 async function detectViaGitHubRestApi(repo: string): Promise<GitHubLatestReleaseInfo | null> {
@@ -56,23 +108,30 @@ async function detectViaGitHubRestApi(repo: string): Promise<GitHubLatestRelease
   const data = (await res.json()) as GitHubLatestApiPayload;
   if (!data.tag_name || data.draft) return null;
 
-  const assets = Array.isArray(data.assets) ? data.assets : [];
-  const apkAsset =
-    assets.find((a) => a.name === 'skavia-latest.apk' && a.browser_download_url) ??
-    assets.find((a) => a.name?.toLowerCase().endsWith('.apk') && a.browser_download_url);
+  const assets = (Array.isArray(data.assets) ? data.assets : [])
+    .filter((a): a is GitHubReleaseAsset & { name: string; browser_download_url: string } =>
+      Boolean(a.name && a.browser_download_url)
+    )
+    .map((a) => ({
+      name: a.name,
+      url: a.browser_download_url,
+      size: typeof a.size === 'number' ? a.size : null,
+    }));
 
-  if (!apkAsset?.browser_download_url) return null;
+  const assetsByPlatform = pickAssetsByPlatform(assets);
+  if (Object.keys(assetsByPlatform).length === 0) return null;
 
   return {
     available: true,
     repo,
     tagName: data.tag_name,
     versionName: normalizeVersionFromTag(data.tag_name),
-    apkUrl: apkAsset.browser_download_url,
-    fileName: apkAsset.name || 'skavia-latest.apk',
-    fileSizeBytes: typeof apkAsset.size === 'number' ? apkAsset.size : null,
+    apkUrl: assetsByPlatform.android?.url,
+    fileName: assetsByPlatform.android?.fileName,
+    fileSizeBytes: assetsByPlatform.android?.fileSizeBytes ?? null,
     publishedAt: data.published_at ?? null,
     releaseNotes: data.body?.trim() || '',
+    assetsByPlatform,
   };
 }
 
@@ -83,19 +142,6 @@ function decodeXmlEntities(input: string): string {
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'");
-}
-
-function parseSizeLabelToBytes(label: string): number | null {
-  const m = label.trim().match(/^([\d.]+)\s*(Bytes|KB|MB|GB)$/i);
-  if (!m?.[1] || !m?.[2]) return null;
-  const num = Number.parseFloat(m[1]);
-  if (!Number.isFinite(num)) return null;
-  const unit = m[2].toUpperCase();
-  if (unit === 'BYTES') return Math.round(num);
-  if (unit === 'KB') return Math.round(num * 1024);
-  if (unit === 'MB') return Math.round(num * 1024 * 1024);
-  if (unit === 'GB') return Math.round(num * 1024 * 1024 * 1024);
-  return null;
 }
 
 async function detectViaGitHubAtomAndAssets(
@@ -123,10 +169,6 @@ async function detectViaGitHubAtomAndAssets(
   const updatedMatch = entry.match(/<updated>([^<]+)<\/updated>/i);
   const publishedAt = updatedMatch?.[1]?.trim() || null;
 
-  let apkUrl = `https://github.com/${repo}/releases/download/${encodeURIComponent(tagName)}/skavia-latest.apk`;
-  let fileName = 'skavia-latest.apk';
-  let fileSizeBytes: number | null = null;
-
   const assetsRes = await fetch(
     `https://github.com/${repo}/releases/expanded_assets/${encodeURIComponent(tagName)}`,
     {
@@ -141,76 +183,34 @@ async function detectViaGitHubAtomAndAssets(
   if (!assetsRes.ok) return null;
 
   const html = await assetsRes.text();
-  const assetMatches = Array.from(
-    html.matchAll(/href="([^"]*\/releases\/download\/[^"]+\.apk)"/gi)
+  const matches = Array.from(
+    html.matchAll(/href="([^"]*\/releases\/download\/[^"]+)"/gi)
   );
-  if (assetMatches.length === 0) return null;
+  if (matches.length === 0) return null;
 
-  const preferredHref =
-    assetMatches.find((m) => Boolean(m[1]?.endsWith('/skavia-latest.apk')))?.[1] ||
-    assetMatches[0]?.[1];
-  if (!preferredHref) return null;
-  const resolvedHref = decodeXmlEntities(preferredHref);
-  apkUrl = resolvedHref.startsWith('http')
-    ? resolvedHref
-    : `https://github.com${resolvedHref}`;
-  fileName = apkUrl.split('/').pop() || 'skavia-latest.apk';
+  const parsedAssets = matches
+    .map((m) => decodeXmlEntities(m[1] || ''))
+    .filter(Boolean)
+    .map((href) => {
+      const url = href.startsWith('http') ? href : `https://github.com${href}`;
+      const name = url.split('/').pop() || '';
+      return { name, url, size: null as number | null };
+    });
 
-  const sizeMatch = html.match(/([\d.]+\s*(?:Bytes|KB|MB|GB))/i);
-  if (sizeMatch?.[1]) {
-    fileSizeBytes = parseSizeLabelToBytes(sizeMatch[1]);
-  }
+  const assetsByPlatform = pickAssetsByPlatform(parsedAssets);
+  if (Object.keys(assetsByPlatform).length === 0) return null;
 
   return {
     available: true,
     repo,
     tagName,
     versionName: normalizeVersionFromTag(tagName),
-    apkUrl,
-    fileName,
-    fileSizeBytes,
+    apkUrl: assetsByPlatform.android?.url,
+    fileName: assetsByPlatform.android?.fileName,
+    fileSizeBytes: null,
     publishedAt,
     releaseNotes: '',
-  };
-}
-
-async function detectViaGitHubRedirect(repo: string): Promise<GitHubLatestReleaseInfo | null> {
-  const latestRes = await fetch(`https://github.com/${repo}/releases/latest`, {
-    method: 'HEAD',
-    redirect: 'manual',
-    cache: 'no-store',
-    headers: { 'User-Agent': 'SKAVIA-Admin-Portal' },
-    signal: AbortSignal.timeout(5000),
-  });
-
-  const location = latestRes.headers.get('location') || '';
-  const match = location.match(/\/releases\/tag\/([^/?#]+)$/);
-  if (!match?.[1]) return null;
-
-  const tagName = decodeURIComponent(match[1]);
-  const apkUrl = `https://github.com/${repo}/releases/download/${encodeURIComponent(tagName)}/skavia-latest.apk`;
-
-  const assetRes = await fetch(apkUrl, {
-    method: 'HEAD',
-    redirect: 'manual',
-    cache: 'no-store',
-    headers: { 'User-Agent': 'SKAVIA-Admin-Portal' },
-    signal: AbortSignal.timeout(5000),
-  });
-  if (!assetRes.ok && assetRes.status !== 302 && assetRes.status !== 301) {
-    return null;
-  }
-
-  return {
-    available: true,
-    repo,
-    tagName,
-    versionName: normalizeVersionFromTag(tagName),
-    apkUrl,
-    fileName: 'skavia-latest.apk',
-    fileSizeBytes: null,
-    publishedAt: null,
-    releaseNotes: '',
+    assetsByPlatform,
   };
 }
 
@@ -225,27 +225,18 @@ export async function GET(req: Request) {
       const repo = process.env.GITHUB_RELEASES_REPO?.trim() || 'Ti838/SKAVIA';
 
       try {
-        const fromAtom = await detectViaGitHubAtomAndAssets(repo);
-        if (fromAtom) {
-          return NextResponse.json(fromAtom);
-        }
-      } catch {
-        // Fall through to REST API and redirect probe
-      }
-
-      try {
         const fromApi = await detectViaGitHubRestApi(repo);
         if (fromApi) {
           return NextResponse.json(fromApi);
         }
       } catch {
-        // Fall through to redirect probe
+        // Fall through to Atom feed scraper
       }
 
       try {
-        const fromRedirect = await detectViaGitHubRedirect(repo);
-        if (fromRedirect) {
-          return NextResponse.json(fromRedirect);
+        const fromAtom = await detectViaGitHubAtomAndAssets(repo);
+        if (fromAtom) {
+          return NextResponse.json(fromAtom);
         }
       } catch {
         // Return unavailable cleanly

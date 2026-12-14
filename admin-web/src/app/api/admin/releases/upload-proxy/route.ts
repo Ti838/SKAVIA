@@ -21,9 +21,9 @@ export async function PUT(req: Request) {
 
       const arr = await req.arrayBuffer();
       const bytes = Buffer.from(arr);
-      if (bytes.length === 0 || bytes.length > 150 * 1024 * 1024) {
+      if (bytes.length === 0 || bytes.length > 250 * 1024 * 1024) {
         return NextResponse.json(
-          { error: { code: 'INVALID_APK_SIZE', message: 'APK size must be between 1 byte and 150 MB.' } },
+          { error: { code: 'INVALID_APK_SIZE', message: 'Package size must be between 1 byte and 250 MB.' } },
           { status: 400 }
         );
       }
@@ -31,7 +31,7 @@ export async function PUT(req: Request) {
       await repo.uploadApkObjectDirect({
         storagePath,
         bytes,
-        contentType: 'application/vnd.android.package-archive',
+        contentType: storagePath.toLowerCase().endsWith('.apk') ? 'application/vnd.android.package-archive' : 'application/octet-stream',
       });
 
       return NextResponse.json({ ok: true, storagePath, fileSizeBytes: bytes.length });

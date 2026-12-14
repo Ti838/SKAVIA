@@ -15,6 +15,7 @@ import { GET as publicUpdateCheckRoute, POST as publicUpdateTelemetryRoute } fro
 import { GET as publicApkDownloadRoute } from '@/app/api/public/releases/[releaseId]/download/route';
 import { setTestAdminRepository } from '@/server/db/store-factory';
 import { inspectApkBuffer } from '@/server/releases/apk-inspector';
+import { assertTrustedReleaseUrl } from '@/server/releases/release-url';
 import { InMemoryAdminRepository, TEST_IDS } from '../helpers/in-memory-store';
 import {
   buildTestApkBuffer,
@@ -612,5 +613,112 @@ describe('SKAVIA App Release Management & APK Distribution', () => {
     expect(iosPlat?.state).toBe('blocked_external');
 
     expect(body.ownerChecklist.length).toBeGreaterThan(0);
+  });
+
+  it('supports multi-platform Super Admin desktop release inspection, publishing, public distribution lookup, suspend, and SSRF protection', async () => {
+    expect(() => assertTrustedReleaseUrl('http://github.com/Ti838/SKAVIA/releases/download/v1.0.0/a.zip')).toThrow();
+    expect(() => assertTrustedReleaseUrl('https://evil.example.com/SKAVIA-Windows-x64.zip')).toThrow();
+    expect(() => assertTrustedReleaseUrl('https://github.com/otheruser/repo/releases/download/v1.0.0/a.zip')).toThrow();
+    expect(
+      assertTrustedReleaseUrl('https://github.com/Ti838/SKAVIA/releases/download/v1.0.16/SKAVIA-Windows-x64.zip').hostname
+    ).toBe('github.com');
+
+    const superAdmin = await loginWithStepUp({
+      uid: TEST_IDS.users.superAdmin,
+      email: 'superadmin@skavia.com',
+      host: 'superadmin.skavia.com',
+      surface: 'superadmin',
+    });
+
+    const fakeZipBytes = Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.from('SKAVIA-WIN-BUNDLE')]);
+    const winStorage = await uploadApkViaSession(superAdmin.cookie, 'SKAVIA-Windows-x64.zip', fakeZipBytes);
+
+    const inspectWin = await inspectReleaseRoute(
+      new Request('http://superadmin.skavia.com/api/admin/releases/inspect', {
+        method: 'POST',
+        headers: {
+          host: 'superadmin.skavia.com',
+          cookie: superAdmin.cookie,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          platform: 'windows',
+          storagePath: winStorage,
+          channel: 'stable',
+          fileName: 'SKAVIA-Windows-x64.zip',
+          versionName: '1.0.16',
+        }),
+      })
+    );
+    expect(inspectWin.status).toBe(200);
+    const inspectWinJson = (await inspectWin.json()) as {
+      inspected: { sha256Checksum: string; arch: string; installerType: string };
+      compatibility: { canSaveDraft: boolean };
+    };
+    expect(inspectWinJson.compatibility.canSaveDraft).toBe(true);
+    expect(inspectWinJson.inspected.arch).toBe('x64');
+    expect(inspectWinJson.inspected.installerType).toBe('zip');
+
+    const pubWin = await createReleaseRoute(
+      new Request('http://superadmin.skavia.com/api/admin/releases', {
+        method: 'POST',
+        headers: {
+          host: 'superadmin.skavia.com',
+          cookie: superAdmin.cookie,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          platform: 'windows',
+          storagePath: winStorage,
+          fileName: 'SKAVIA-Windows-x64.zip',
+          arch: 'x64',
+          installerType: 'zip',
+          channel: 'stable',
+          versionName: '1.0.16',
+          buildNumber: 2016,
+          minSupportedBuild: 2000,
+          releaseNotes: 'Official Windows x64 Desktop release v1.0.16.',
+          publishImmediately: true,
+        }),
+      })
+    );
+    expect(pubWin.status).toBe(201);
+    const pubWinJson = (await pubWin.json()) as { release: { release_id: string } };
+
+    const distRes = await publicDistributionRoute(new Request('https://skavia-bd.vercel.app/api/public/distribution'));
+    expect(distRes.status).toBe(200);
+    const distJson = (await distRes.json()) as {
+      platforms?: Record<string, { published: boolean; version: string | null; fileName: string | null }>;
+    };
+    expect(distJson.platforms?.windows?.published).toBe(true);
+    expect(distJson.platforms?.windows?.version).toBe('1.0.16');
+    expect(distJson.platforms?.windows?.fileName).toBe('SKAVIA-Windows-x64.zip');
+
+    const dlWin = await publicApkDownloadRoute(
+      new Request(`https://skavia-bd.vercel.app/api/public/releases/${pubWinJson.release.release_id}/download`),
+      { params: Promise.resolve({ releaseId: pubWinJson.release.release_id }) }
+    );
+    expect(dlWin.status).toBe(200);
+    expect(dlWin.headers.get('content-type')).toBe('application/zip');
+
+    const suspWin = await releaseActionRoute(
+      new Request(`http://superadmin.skavia.com/api/admin/releases/${pubWinJson.release.release_id}/action`, {
+        method: 'POST',
+        headers: {
+          host: 'superadmin.skavia.com',
+          cookie: superAdmin.cookie,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ action: 'suspend', reason: 'Testing suspension control', confirmed: true }),
+      }),
+      { params: Promise.resolve({ releaseId: pubWinJson.release.release_id }) }
+    );
+    expect(suspWin.status).toBe(200);
+
+    const blockedWin = await publicApkDownloadRoute(
+      new Request(`https://skavia-bd.vercel.app/api/public/releases/${pubWinJson.release.release_id}/download`),
+      { params: Promise.resolve({ releaseId: pubWinJson.release.release_id }) }
+    );
+    expect(blockedWin.status).toBe(403);
   });
 });

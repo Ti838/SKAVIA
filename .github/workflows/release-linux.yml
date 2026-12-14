@@ -1,0 +1,83 @@
+name: Build SKAVIA Linux Desktop
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'linux-v*.*.*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux:
+    name: Build Linux x64 Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Linux desktop GTK & plugin build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang cmake ninja-build pkg-config \
+            libgtk-3-dev liblzma-dev libstdc++-12-dev \
+            libsecret-1-dev libjsoncpp-dev \
+            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
+
+      - name: Setup Flutter (3.47.2)
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.2'
+          channel: stable
+          cache: true
+
+      - name: Install packages & verify consistency
+        run: |
+          node scripts/check-release-consistency.mjs
+          flutter pub get
+          flutter analyze --no-pub lib test
+
+      - name: Build Linux x64 Release
+        run: |
+          flutter config --enable-linux-desktop
+          flutter build linux --release --dart-define=SKAVIA_WEB_ORIGIN=https://skavia-bd.vercel.app
+
+      - name: Package & checksum Linux bundle
+        id: meta
+        run: |
+          RAW_VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}')
+          VERSION_NAME=$(echo "$RAW_VERSION" | cut -d'+' -f1)
+          BUILD_NUM=$(echo "$RAW_VERSION" | cut -d'+' -f2)
+
+          mkdir -p dist-linux
+          tar -czf dist-linux/SKAVIA-Linux-x64.tar.gz -C build/linux/x64/release/bundle .
+          LINUX_SHA256=$(sha256sum dist-linux/SKAVIA-Linux-x64.tar.gz | awk '{print $1}')
+          echo "$LINUX_SHA256  SKAVIA-Linux-x64.tar.gz" > dist-linux/SKAVIA-Linux-x64.tar.gz.sha256
+
+          echo "version=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "build_num=$BUILD_NUM" >> "$GITHUB_OUTPUT"
+          echo "sha256=$LINUX_SHA256" >> "$GITHUB_OUTPUT"
+
+      - name: Attach Linux bundle to GitHub Release
+        uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
+        with:
+          tag_name: v${{ steps.meta.outputs.version }}
+          name: SKAVIA Production Release v${{ steps.meta.outputs.version }} (Build #${{ steps.meta.outputs.build_num }})
+          files: |
+            dist-linux/SKAVIA-Linux-x64.tar.gz
+            dist-linux/SKAVIA-Linux-x64.tar.gz.sha256
+          draft: false
+          prerelease: false
+          generate_release_notes: false
+
+      - name: Upload Linux backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: skavia-linux-${{ steps.meta.outputs.version }}-${{ github.run_number }}
+          path: dist-linux/*
+          retention-days: 30

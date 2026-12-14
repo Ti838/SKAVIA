@@ -12,12 +12,13 @@ import {
   DEFAULT_SKAVIA_PACKAGE_NAME,
   ReleaseValidationError,
 } from '@/server/releases/release-validator';
+import { assertTrustedReleaseUrl } from '@/server/releases/release-url';
 import type { StoreDbClient } from './base';
 
 const RELEASE_BUCKET = 'app-releases';
 const SIGNING_POLICY_KEY = 'app_release_signing_policy';
 const APP_RELEASE_SELECT_COLUMNS =
-  'release_id, platform, channel, package_name, version_name, build_number, min_supported_build, min_sdk_version, target_sdk_version, release_notes, is_mandatory, status, is_current, storage_bucket, storage_path, file_name, file_size_bytes, sha256_checksum, signing_cert_sha256, signing_schemes, notify_users, notifications_dispatched_at, rolled_back_from_release_id, suspension_reason, created_by, validated_by, published_by, validated_at, published_at, suspended_at, archived_at, created_at, updated_at';
+  'release_id, platform, arch, installer_type, channel, package_name, version_name, build_number, min_supported_build, min_sdk_version, target_sdk_version, release_notes, is_mandatory, status, is_current, storage_bucket, storage_path, file_name, file_size_bytes, sha256_checksum, signing_cert_sha256, signing_schemes, notify_users, notifications_dispatched_at, rolled_back_from_release_id, suspension_reason, created_by, validated_by, published_by, validated_at, published_at, suspended_at, archived_at, created_at, updated_at';
 
 function sanitizeFileName(raw: string): string {
   return raw
@@ -132,7 +133,8 @@ export class SupabaseReleasesStore {
 
   async readApkObjectBytes(storagePath: string): Promise<Buffer> {
     if (storagePath.startsWith('http://') || storagePath.startsWith('https://')) {
-      const res = await fetch(storagePath);
+      assertTrustedReleaseUrl(storagePath);
+      const res = await fetch(storagePath, { signal: AbortSignal.timeout(45000) });
       if (!res.ok) {
         throw new ReleaseValidationError(
           'APK_OBJECT_NOT_FOUND',
@@ -223,6 +225,8 @@ export class SupabaseReleasesStore {
     sha256Checksum: string;
     signingCertSha256: string;
     signingSchemes: string[];
+    arch?: string | null;
+    installerType?: string | null;
     actorUserId: string;
   }): Promise<AppReleaseDto> {
     const now = new Date().toISOString();
@@ -230,6 +234,8 @@ export class SupabaseReleasesStore {
       .from('app_releases')
       .insert({
         platform: input.platform,
+        arch: input.arch ?? null,
+        installer_type: input.installerType ?? null,
         channel: input.channel,
         package_name: input.packageName,
         version_name: input.versionName,
@@ -369,7 +375,7 @@ export class SupabaseReleasesStore {
     const published = data as AppReleaseDto;
     let notifiedUsersCount = 0;
 
-    if (shouldNotify && !published.notifications_dispatched_at) {
+    if (shouldNotify && published.platform === 'android' && !published.notifications_dispatched_at) {
       notifiedUsersCount = await this.dispatchMobileUpdateNotifications(published);
       if (notifiedUsersCount >= 0) {
         await this.db
@@ -466,7 +472,7 @@ export class SupabaseReleasesStore {
     if (!target) {
       throw new ReleaseValidationError('RELEASE_NOT_FOUND', 'Target rollback release not found.', 404);
     }
-    if (!target.signing_cert_sha256 || !target.sha256_checksum) {
+    if (!target.sha256_checksum || (target.platform === 'android' && !target.signing_cert_sha256)) {
       throw new ReleaseValidationError(
         'ROLLBACK_TARGET_INCOMPLETE',
         'Target release lacks verified checksum/signing metadata.',

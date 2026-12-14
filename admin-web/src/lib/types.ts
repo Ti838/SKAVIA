@@ -1,4 +1,5 @@
 import type {
+  AppReleasePlatform,
   AdminRoleName,
   AdminSessionContext,
   AdminWorkspaceKey,
@@ -507,6 +508,10 @@ export interface GlobalSearchResultDto {
 }
 
 export interface ApkInspectionSummaryDto {
+  platform?: AppReleasePlatform;
+  arch?: string | null;
+  installerType?: string | null;
+  inspectionKind?: 'android_apk' | 'desktop_bundle';
   packageName: string;
   versionName: string;
   buildNumber: number;
@@ -523,7 +528,9 @@ export interface ApkInspectionSummaryDto {
 
 export interface AppReleaseDto {
   release_id: string;
-  platform: 'android' | 'ios';
+  platform: AppReleasePlatform;
+  arch?: string | null;
+  installer_type?: string | null;
   channel: 'stable' | 'beta' | 'internal';
   package_name: string;
   version_name: string;

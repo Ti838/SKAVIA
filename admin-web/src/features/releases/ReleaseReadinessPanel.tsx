@@ -34,7 +34,7 @@ interface ReadinessCheckItem {
 }
 
 interface PlatformArtifactReadiness {
-  platform: 'android_apk' | 'android_aab' | 'ios' | 'windows' | 'macos';
+  platform: 'android_apk' | 'android_aab' | 'windows' | 'linux' | 'macos' | 'ios';
   label: string;
   workflowFile: string;
   state: ReadinessState;
