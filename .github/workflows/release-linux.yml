@@ -64,26 +64,24 @@ jobs:
           if [ -f assets/images/skavia_logo.png ]; then
             cp assets/images/skavia_logo.png "$DEB_ROOT/usr/share/icons/hicolor/256x256/apps/skavia.png"
           fi
-          cat > "$DEB_ROOT/usr/share/applications/skavia.desktop" <<'EOF'
-[Desktop Entry]
-Name=SKAVIA
-Comment=SKAVIA Skilled Workforce & Turnkey Services Platform
-Exec=/opt/skavia/skavia
-Icon=skavia
-Terminal=false
-Type=Application
-Categories=Office;Utility;
-EOF
-          cat > "$DEB_ROOT/DEBIAN/control" <<EOF
-Package: skavia
-Version: $VERSION_NAME
-Section: utils
-Priority: optional
-Architecture: amd64
-Maintainer: SKAVIA Operations <noreply@skavia-bd.vercel.app>
-Depends: libgtk-3-0
-Description: SKAVIA official cross-platform client for customers, specialists, businesses, and organizations.
-EOF
+          printf '%s\n' \
+            '[Desktop Entry]' \
+            'Name=SKAVIA' \
+            'Comment=SKAVIA Skilled Workforce & Turnkey Services Platform' \
+            'Exec=/opt/skavia/skavia' \
+            'Icon=skavia' \
+            'Terminal=false' \
+            'Type=Application' \
+            'Categories=Office;Utility;' > "$DEB_ROOT/usr/share/applications/skavia.desktop"
+          printf '%s\n' \
+            'Package: skavia' \
+            "Version: $VERSION_NAME" \
+            'Section: utils' \
+            'Priority: optional' \
+            'Architecture: amd64' \
+            'Maintainer: SKAVIA Operations <noreply@skavia-bd.vercel.app>' \
+            'Depends: libgtk-3-0' \
+            'Description: SKAVIA official cross-platform client for customers, specialists, businesses, and organizations.' > "$DEB_ROOT/DEBIAN/control"
           dpkg-deb --build --root-owner-group "$DEB_ROOT" dist-linux/SKAVIA-Linux-x64.deb
           DEB_SHA256=$(sha256sum dist-linux/SKAVIA-Linux-x64.deb | awk '{print $1}')
           echo "$DEB_SHA256  SKAVIA-Linux-x64.deb" > dist-linux/SKAVIA-Linux-x64.deb.sha256

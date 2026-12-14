@@ -64,42 +64,42 @@ jobs:
           $releaseDir = (Resolve-Path "build\windows\x64\runner\Release").Path
           $iconFile = (Resolve-Path "windows\runner\resources\app_icon.ico").Path
           $outDir = (Resolve-Path "dist-windows").Path
-          $iss = @"
-[Setup]
-AppId={{8C7E2D40-1E9A-49E1-9E2E-7C123F09A101}
-AppName=SKAVIA
-AppVersion=$ver
-AppPublisher=SKAVIA
-AppPublisherURL=https://skavia-bd.vercel.app
-DefaultDirName={localappdata}\Programs\SKAVIA
-DefaultGroupName=SKAVIA
-PrivilegesRequired=lowest
-PrivilegesRequiredOverridesAllowed=dialog
-OutputDir=$outDir
-OutputBaseFilename=SKAVIA-Windows-x64-Setup
-SetupIconFile=$iconFile
-UninstallDisplayIcon={app}\skavia.exe
-Compression=lzma2
-SolidCompression=yes
-WizardStyle=modern
-ArchitecturesAllowed=x64compatible
-ArchitecturesInstallIn64BitMode=x64compatible
-
-[Tasks]
-Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional icons:"; Flags: unchecked
-
-[Files]
-Source: "$releaseDir\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
-
-[Icons]
-Name: "{group}\SKAVIA"; Filename: "{app}\skavia.exe"
-Name: "{group}\Uninstall SKAVIA"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\SKAVIA"; Filename: "{app}\skavia.exe"; Tasks: desktopicon
-
-[Run]
-Filename: "{app}\skavia.exe"; Description: "Launch SKAVIA"; Flags: nowait postinstall skipifsilent
-"@
-          Set-Content -Path "dist-windows/skavia-installer.iss" -Value $iss -Encoding UTF8
+          $issLines = @(
+            '[Setup]',
+            'AppId={{8C7E2D40-1E9A-49E1-9E2E-7C123F09A101}',
+            'AppName=SKAVIA',
+            "AppVersion=$ver",
+            'AppPublisher=SKAVIA',
+            'AppPublisherURL=https://skavia-bd.vercel.app',
+            'DefaultDirName={localappdata}\Programs\SKAVIA',
+            'DefaultGroupName=SKAVIA',
+            'PrivilegesRequired=lowest',
+            'PrivilegesRequiredOverridesAllowed=dialog',
+            "OutputDir=$outDir",
+            'OutputBaseFilename=SKAVIA-Windows-x64-Setup',
+            "SetupIconFile=$iconFile",
+            'UninstallDisplayIcon={app}\skavia.exe',
+            'Compression=lzma2',
+            'SolidCompression=yes',
+            'WizardStyle=modern',
+            'ArchitecturesAllowed=x64compatible',
+            'ArchitecturesInstallIn64BitMode=x64compatible',
+            '',
+            '[Tasks]',
+            'Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional icons:"; Flags: unchecked',
+            '',
+            '[Files]',
+            "Source: `"$releaseDir\*`"; DestDir: `"{app}`"; Flags: ignoreversion recursesubdirs createallsubdirs",
+            '',
+            '[Icons]',
+            'Name: "{group}\SKAVIA"; Filename: "{app}\skavia.exe"',
+            'Name: "{group}\Uninstall SKAVIA"; Filename: "{uninstallexe}"',
+            'Name: "{autodesktop}\SKAVIA"; Filename: "{app}\skavia.exe"; Tasks: desktopicon',
+            '',
+            '[Run]',
+            'Filename: "{app}\skavia.exe"; Description: "Launch SKAVIA"; Flags: nowait postinstall skipifsilent'
+          )
+          $issLines | Set-Content -Path "dist-windows/skavia-installer.iss" -Encoding UTF8
           $iscc = @(
             "C:\Program Files (x86)\Inno Setup 6\ISCC.exe",
             "C:\Program Files\Inno Setup 6\ISCC.exe"
