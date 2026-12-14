@@ -1,7 +1,10 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skavia/features/billing/data/datasources/payment_remote_datasource.dart';
 import 'package:skavia/features/billing/data/models/payment_transaction_model.dart';
 import 'package:skavia/features/billing/presentation/controllers/payment_controller.dart';
+import 'package:skavia/features/billing/presentation/screens/gateway_webview_screen.dart';
 
 void main() {
   group('SKAVIA Comprehensive Security & Settlement Test Suite', () {
@@ -295,5 +298,28 @@ void main() {
       expect(controller.state, equals(PaymentState.failed));
       expect(controller.errorMessage, contains('Server settlement required'));
     });
+
+    testWidgets(
+      'SEC-16: GatewayWebViewScreen renders external browser fallback safely on Windows and Linux',
+      (tester) async {
+        for (final platform in const [TargetPlatform.windows, TargetPlatform.linux]) {
+          debugDefaultTargetPlatformOverride = platform;
+          await tester.pumpWidget(
+            const MaterialApp(
+              home: GatewayWebViewScreen(
+                gatewayUrl: 'https://sandbox.sslcommerz.com/EasyCheckOut/test',
+                paymentId: 'pay-desktop-1',
+                tranId: 'SKV-DESKTOP-1',
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('Open SSLCommerz Gateway in Browser'), findsOneWidget);
+          expect(find.text('Launch Payment Gateway'), findsOneWidget);
+          expect(find.text('Verify Status'), findsOneWidget);
+        }
+        debugDefaultTargetPlatformOverride = null;
+      },
+    );
   });
 }

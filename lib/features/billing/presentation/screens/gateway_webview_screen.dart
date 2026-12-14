@@ -60,10 +60,15 @@ class _GatewayWebViewScreenState extends State<GatewayWebViewScreen> {
   double _progress = 0.0;
   String? _loadError;
 
+  bool get _useExternalBrowserCheckout =>
+      kIsWeb ||
+      defaultTargetPlatform == TargetPlatform.windows ||
+      defaultTargetPlatform == TargetPlatform.linux;
+
   @override
   void initState() {
     super.initState();
-    if (kIsWeb) {
+    if (_useExternalBrowserCheckout) {
       _isLoading = false;
       return;
     }
@@ -232,7 +237,7 @@ class _GatewayWebViewScreenState extends State<GatewayWebViewScreen> {
               icon: const Icon(Icons.refresh_rounded),
               tooltip: isBn ? 'পুনরায় লোড করুন' : 'Reload',
               onPressed: () {
-                if (kIsWeb) return;
+                if (_useExternalBrowserCheckout) return;
                 setState(() {
                   _loadError = null;
                   _isLoading = true;
@@ -253,7 +258,7 @@ class _GatewayWebViewScreenState extends State<GatewayWebViewScreen> {
                     color: AppColors.primaryRoyal,
                   ),
                 Expanded(
-                  child: kIsWeb
+                  child: _useExternalBrowserCheckout
                       ? Center(
                           child: Padding(
                             padding: const EdgeInsets.all(24),
@@ -267,7 +272,9 @@ class _GatewayWebViewScreenState extends State<GatewayWebViewScreen> {
                                 ),
                                 const SizedBox(height: 12),
                                 Text(
-                                  'Open SSLCommerz Gateway in Browser Tab',
+                                  isBn
+                                      ? 'ওয়েব ব্রাউজারে নিরাপদ SSLCommerz পেমেন্ট সম্পন্ন করুন'
+                                      : 'Open SSLCommerz Gateway in Browser',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     fontSize: 16,
@@ -275,11 +282,23 @@ class _GatewayWebViewScreenState extends State<GatewayWebViewScreen> {
                                     color: colorScheme.onSurface,
                                   ),
                                 ),
-                                const SizedBox(height: 14),
+                                const SizedBox(height: 8),
+                                Text(
+                                  isBn
+                                      ? 'পেমেন্ট সম্পন্ন করার পর নিচের "স্ট্যাটাস যাচাই" বোতামে চাপ দিন।'
+                                      : 'After completing checkout in your browser, return here and tap Verify Status.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: tokens.mutedText,
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
                                 FilledButton.icon(
                                   onPressed: () async {
                                     final uri = Uri.tryParse(widget.gatewayUrl);
-                                    if (uri != null) {
+                                    if (uri != null &&
+                                        uri.scheme.toLowerCase() == 'https') {
                                       await launchUrl(
                                         uri,
                                         mode: LaunchMode.externalApplication,
@@ -287,7 +306,11 @@ class _GatewayWebViewScreenState extends State<GatewayWebViewScreen> {
                                     }
                                   },
                                   icon: const Icon(Icons.launch_rounded),
-                                  label: const Text('Launch Payment Gateway'),
+                                  label: Text(
+                                    isBn
+                                        ? 'পেমেন্ট গেটওয়ে খুলুন'
+                                        : 'Launch Payment Gateway',
+                                  ),
                                 ),
                               ],
                             ),
