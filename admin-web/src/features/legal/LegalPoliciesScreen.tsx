@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { AdminApiError, apiFetch } from '@/lib/api-client';
+import { LoadingPanel } from '@/components/ui/StatePanels';
 
 type Policy = {
   policy_document_id: string; policy_code: string; version: string; language_code: string;
@@ -15,6 +16,7 @@ const inputClass = 'mt-1 w-full rounded-lg border border-neutral-300 bg-transpar
 
 export function LegalPoliciesScreen() {
   const [policies, setPolicies] = useState<Policy[]>([]);
+  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -24,12 +26,15 @@ export function LegalPoliciesScreen() {
   const [form, setForm] = useState({ policyCode: '', version: '1.0', languageCode: 'en', audience: 'all', jurisdiction: 'unspecified', title: '', summary: '', bodyMarkdown: '', isMandatory: true, requiresReacceptance: true });
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
       const result = await apiFetch<{ policies: Policy[] }>('/api/admin/legal/policies');
       setPolicies(result.policies);
       setError('');
     } catch (cause) {
       setError(cause instanceof AdminApiError ? cause.message : 'Could not load the policy registry.');
+    } finally {
+      setLoading(false);
     }
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -95,7 +100,7 @@ export function LegalPoliciesScreen() {
       </form>
     </section>
     <section className="space-y-3"><div className="flex items-center justify-between"><h2 className="text-lg font-semibold">Policy versions</h2><button onClick={() => void load()} className="rounded-lg border px-3 py-2 text-xs">Refresh</button></div>
-      {!policies.length ? <p className="rounded-xl border p-6 text-sm text-neutral-500">No policies recorded.</p> : policies.map((policy) => <article key={policy.policy_document_id} className="rounded-xl border bg-white p-4 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)]">
+      {loading ? <LoadingPanel /> : !policies.length ? <p className="rounded-xl border p-6 text-sm text-neutral-500">No policies recorded.</p> : policies.map((policy) => <article key={policy.policy_document_id} className="rounded-xl border bg-white p-4 dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)]">
         <div className="flex flex-wrap justify-between gap-3"><div><div className="flex items-center gap-2"><h3 className="font-semibold">{policy.title}</h3><span className="rounded-full bg-neutral-100 px-2 py-1 text-xs dark:bg-neutral-800">{policy.status}</span></div><p className="mt-1 text-xs text-neutral-500">{policy.policy_code} · v{policy.version} · {policy.language_code} · {policy.audience} · {policy.jurisdiction}</p><p className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">{policy.summary || 'No summary.'}</p></div><span className="text-xs text-neutral-500">{policy.is_mandatory ? 'Mandatory' : 'Optional'}</span></div>
         <details className="mt-3"><summary className="cursor-pointer text-xs text-indigo-700 dark:text-indigo-300">View text and content hash</summary><pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded-lg bg-[var(--bg-surface-subtle)] p-3 text-xs dark:bg-[var(--bg-surface-subtle)]">{policy.body_markdown}{'\n\nSHA-256: '}{policy.content_sha256}</pre></details>
         <div className="mt-4 flex flex-wrap items-end gap-2">

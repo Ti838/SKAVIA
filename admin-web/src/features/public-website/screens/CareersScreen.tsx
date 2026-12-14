@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Briefcase, MapPin, Send } from 'lucide-react';
-import { EmptyPanel } from '@/components/ui/StatePanels';
+import { EmptyPanel, ErrorPanel } from '@/components/ui/StatePanels';
 import { PublicPageShell } from '@/features/public-website/components/PublicPageShell';
 
 interface PublicJobPosting {
@@ -27,20 +27,27 @@ export function CareersScreen() {
   const [coverNote, setCoverNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const loadJobs = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
-      const res = await fetch('/api/public/careers');
-      const body = (await res.json().catch(() => ({}))) as { postings?: PublicJobPosting[] };
+      const res = await fetch('/api/public/careers', { cache: 'no-store' });
+      const body = (await res.json().catch(() => ({}))) as { postings?: PublicJobPosting[]; error?: string };
+      if (!res.ok) {
+        throw new Error(body.error || 'Could not load current job openings.');
+      }
       const list = body.postings ?? [];
       setPostings(list);
-      if (list[0] && !selectedPostingId) setSelectedPostingId(list[0].posting_id);
+      setSelectedPostingId((prev) => prev || list[0]?.posting_id || '');
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : 'Unable to load job postings right now.');
     } finally {
       setLoading(false);
     }
-  }, [selectedPostingId]);
+  }, []);
 
   useEffect(() => {
     void loadJobs();
@@ -103,6 +110,8 @@ export function CareersScreen() {
 
       {loading ? (
         <div className="text-sm opacity-70">Loading published positions...</div>
+      ) : loadError ? (
+        <ErrorPanel message={loadError} onRetry={() => void loadJobs()} />
       ) : postings.length === 0 ? (
         <EmptyPanel
           title="No Open Corporate Positions Right Now"
