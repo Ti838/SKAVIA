@@ -212,5 +212,18 @@ describe('SKAVIA Website Device Detection & APK Recommendation Logic', () => {
     expect(iosParsed.recommendedPlatform).toBe('ios');
     expect(iosRec.verdictTone).toBe('warning');
     expect(iosRec.badgeLabel).toContain('Apple Developer Signing');
+
+    const win32Parsed = parseDeviceInfoFromSignals({
+      userAgent: 'Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36',
+      platform: 'Win32',
+      uaDataArchitecture: 'x86',
+      uaDataBitness: '32',
+    });
+    const win32Rec = evaluatePlatformRecommendation({
+      telemetry: win32Parsed,
+      distribution: distWithWinAndLinux,
+    });
+    expect(win32Rec.verdictTone).toBe('warning');
+    expect(win32Rec.badgeLabel).toContain('Windows 64-bit Required');
   });
 });

@@ -344,6 +344,26 @@ export function evaluatePlatformRecommendation(params: {
 
   if (telemetry.os === 'Windows') {
     if (platDist?.published && platDist.downloadUrl) {
+      if (telemetry.architecture === 'x86') {
+        return {
+          verdictTone: 'warning',
+          badgeLabel: 'Windows 64-bit Required',
+          headline: `${osFull} detected — Official Windows bundle requires 64-bit (x64)`,
+          explanation:
+            `The live Windows bundle (${platDist.fileName || 'SKAVIA-Windows-x64.zip'}) requires 64-bit Windows 10 or Windows 11. 32-bit x86 systems cannot execute x64 native binaries.`,
+          actionHint: 'Install on a 64-bit Windows 10/11 PC, or scan the Android QR code for your phone.',
+        };
+      }
+      if (telemetry.osVersion === '7' || telemetry.osVersion === '8.1') {
+        return {
+          verdictTone: 'warning',
+          badgeLabel: 'Windows 10/11 Recommended',
+          headline: `${osFull} detected — Upgrade to Windows 10/11 recommended`,
+          explanation:
+            `The official Windows x64 desktop bundle (${platDist.fileName || 'SKAVIA-Windows-x64.zip'}) targets Windows 10 and Windows 11.`,
+          actionHint: 'Use Windows 10/11 x64 for desktop, or scan the Android QR code for mobile access.',
+        };
+      }
       const arm64Note =
         telemetry.architecture === 'arm64'
           ? ' Your Windows ARM64 device can run the x64 build via built-in Windows x64 emulation.'

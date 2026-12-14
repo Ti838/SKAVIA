@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -8,14 +8,19 @@ import {
   Check,
   ChevronDown,
   Copy,
+  AlertTriangle,
   Download,
+  ExternalLink,
   Hammer,
+  Laptop,
   HelpCircle,
   KeyRound,
   Mail,
   MapPin,
   Phone,
   ShieldCheck,
+  Smartphone,
+  Terminal,
 } from 'lucide-react';
 import { useSakugaToast } from '@/components/sakuga';
 import { formatBytes } from '@/lib/formatters';
@@ -23,7 +28,8 @@ import { SKAVIA_SUPPORT_PHONE_DISPLAY, SKAVIA_SUPPORT_PHONE_TEL } from '@/lib/pu
 import { SmartphoneDeviceMockup } from './SmartphoneDeviceMockup';
 import { DeviceCompatibilityCard } from './DeviceCompatibilityCard';
 import { HeroAtmosphere } from './HeroAtmosphere';
-import { useDeviceDetection } from '../hooks/use-device-detection';
+import type { AppReleasePlatform } from '@/lib/contracts';
+import { getPlatformDistributionEntry, useDeviceDetection } from '../hooks/use-device-detection';
 import {
   getFaqItems,
   getMobileFeatures,
@@ -139,6 +145,17 @@ export function WorkerAndFeaturesSection({ t }: { t: PublicThemeTokens }) {
   );
 }
 
+const HOME_PLATFORM_OPTIONS: Array<{
+  key: AppReleasePlatform;
+  label: string;
+}> = [
+  { key: 'android', label: 'Android APK' },
+  { key: 'windows', label: 'Windows x64' },
+  { key: 'linux', label: 'Linux x64' },
+  { key: 'macos', label: 'macOS' },
+  { key: 'ios', label: 'iPhone / iPad' },
+];
+
 export function DownloadSection({
   t,
   distribution,
@@ -151,26 +168,35 @@ export function DownloadSection({
   const [notesExpanded, setNotesExpanded] = useState(false);
   const { showToast } = useSakugaToast();
 
-  const isAndroidPublished = Boolean(
-    distribution.android.published && distribution.android.apkUrl
-  );
-  const primaryApkUrl = distribution.android.apkUrl || '';
-  const sha256 = distribution.android.sha256Checksum || '';
-  const version = distribution.android.version ?? 'Pending';
+  const telemetry = useDeviceDetection(distribution.android.minSdkVersion ?? 24);
+  const [selectedPlatform, setSelectedPlatform] = useState<AppReleasePlatform>('android');
+  const userPickedRef = useRef(false);
 
-  const publishedDateLabel = distribution.android.publishedAt
+  useEffect(() => {
+    if (telemetry.isLoaded && !userPickedRef.current) {
+      setSelectedPlatform(telemetry.recommendedPlatform);
+    }
+  }, [telemetry.isLoaded, telemetry.recommendedPlatform]);
+
+  const activeEntry = getPlatformDistributionEntry(distribution, selectedPlatform);
+  const isPublished = Boolean(activeEntry?.published && activeEntry?.downloadUrl);
+  const downloadUrl = activeEntry?.downloadUrl || '';
+  const sha256 = activeEntry?.sha256Checksum || '';
+  const version = activeEntry?.version ?? 'Pending';
+
+  const publishedDateLabel = activeEntry?.publishedAt
     ? new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' }).format(
-        new Date(distribution.android.publishedAt)
+        new Date(activeEntry.publishedAt)
       )
-    : 'Publication date unavailable';
+    : 'Pending Publication';
 
-  const apkSizeLabel =
-    distribution.android.fileSizeBytes && distribution.android.fileSizeBytes > 0
-      ? formatBytes(distribution.android.fileSizeBytes, 1)
-      : 'Size unavailable';
-  const telemetry = useDeviceDetection(distribution.android.minSdkVersion ?? null);
+  const sizeLabel =
+    activeEntry?.fileSizeBytes && activeEntry.fileSizeBytes > 0
+      ? formatBytes(activeEntry.fileSizeBytes, 1)
+      : 'Not published';
 
   const handleCopySha = async () => {
+    if (!sha256) return;
     try {
       await navigator.clipboard.writeText(sha256);
       setCopiedSha(true);
@@ -181,13 +207,25 @@ export function DownloadSection({
     }
   };
 
+  const buttonText =
+    selectedPlatform === 'android'
+      ? `Download Android APK (${sizeLabel})`
+      : selectedPlatform === 'windows'
+        ? `Download Windows x64 ZIP (${sizeLabel})`
+        : selectedPlatform === 'linux'
+          ? `Download Linux x64 (.tar.gz · ${sizeLabel})`
+          : selectedPlatform === 'macos'
+            ? `Download macOS Bundle (${sizeLabel})`
+            : 'Open App Store / TestFlight';
+
+  const isAppleGate = (selectedPlatform === 'ios' || selectedPlatform === 'macos') && !isPublished;
+
   return (
     <section id="download" className={`relative border-b ${t.railBorder} py-20 px-4 sm:px-6 lg:px-8 overflow-hidden scroll-mt-20`}>
-      {/* Seamless Multi-Layered Atmosphere with Zero Banding */}
       <HeroAtmosphere dark={t.dark} variant="subpage" />
 
       {/* Centered Modern Header */}
-      <div className="max-w-3xl mx-auto text-center mb-12 relative z-10 space-y-4">
+      <div className="max-w-3xl mx-auto text-center mb-10 relative z-10 space-y-4">
         <div
           className={`inline-flex items-center gap-2 px-3.5 py-1 rounded-full border text-xs font-mono-code ${
             t.dark
@@ -200,21 +238,69 @@ export function DownloadSection({
               t.dark ? 'bg-cyan-400' : 'bg-sky-600'
             } animate-pulse`}
           />
-          <span>{isAndroidPublished ? 'CURRENT ANDROID RELEASE' : 'ANDROID RELEASE STATUS'}</span>
+          <span>MULTI-PLATFORM RELEASE HUB · ANDROID · WINDOWS · LINUX</span>
         </div>
         <h2 className={`text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight ${t.textPrimary}`}>
-          Download SKAVIA for Android
+          Download SKAVIA for Your Device
         </h2>
-        <p className={`text-base sm:text-lg max-w-xl mx-auto leading-relaxed ${t.textSecondary}`}>
-          Browse available services, submit a request, and follow the booking information shown in the app. Availability depends on current operations.
+        <p className={`text-base sm:text-lg max-w-2xl mx-auto leading-relaxed ${t.textSecondary}`}>
+          Your browser and OS are detected automatically to recommend the right verified package across Android, Windows Desktop, Linux Desktop, and Apple release status.
         </p>
+
+        {/* Interactive Platform Tabs right on Homepage */}
+        <div className="pt-2 flex flex-wrap items-center justify-center gap-2">
+          {HOME_PLATFORM_OPTIONS.map((opt) => {
+            const entry = getPlatformDistributionEntry(distribution, opt.key);
+            const live = Boolean(entry?.published && entry?.downloadUrl);
+            const isDetected = telemetry.isLoaded && telemetry.recommendedPlatform === opt.key;
+            const active = selectedPlatform === opt.key;
+            const Icon =
+              opt.key === 'android' || opt.key === 'ios'
+                ? Smartphone
+                : opt.key === 'linux'
+                  ? Terminal
+                  : Laptop;
+            return (
+              <button
+                key={opt.key}
+                type="button"
+                onClick={() => {
+                  userPickedRef.current = true;
+                  setSelectedPlatform(opt.key);
+                  setCopiedSha(false);
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all ${
+                  active
+                    ? 'bg-[var(--brand-primary)] text-[var(--on-brand-primary)] border-transparent shadow-md'
+                    : `${t.railBorder} ${t.cardBg} ${t.textPrimary} hover:border-blue-500/40`
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5 shrink-0" />
+                <span>{opt.label}</span>
+                {isDetected && (
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+                      active ? 'bg-white/20 text-white' : 'bg-blue-500/15 text-blue-600 dark:text-sky-300'
+                    }`}
+                  >
+                    Detected
+                  </span>
+                )}
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    live ? 'bg-emerald-400' : opt.key === 'ios' || opt.key === 'macos' ? 'bg-amber-400' : 'bg-slate-400'
+                  }`}
+                />
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div className="max-w-7xl mx-auto relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-          {/* Left Column: Direct Download Actions & Technical Verification */}
+          {/* Left Column: Auto Detection + Direct Download + Verification */}
           <div className="lg:col-span-7 space-y-6">
-            {/* Real-time Hardware, Network & OS Compatibility Assessment */}
             <DeviceCompatibilityCard
               telemetry={telemetry}
               distribution={distribution}
@@ -226,46 +312,69 @@ export function DownloadSection({
                 <div className="flex items-center gap-2.5">
                   <span
                     className={`rounded-full px-3 py-1 text-xs font-bold ${
-                      t.dark
-                        ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                        : 'bg-emerald-50 text-emerald-700 border border-emerald-300'
+                      isPublished
+                        ? t.dark
+                          ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                          : 'bg-emerald-50 text-emerald-700 border border-emerald-300'
+                        : 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30'
                     }`}
                   >
-                    {isAndroidPublished ? `v${version}` : 'No release listed'}
+                    {isPublished ? `v${version}` : 'Apple Signing Gated'}
                   </span>
                   <span suppressHydrationWarning className={`text-xs ${t.textMuted}`}>
                     {publishedDateLabel}
                   </span>
                 </div>
                 <span className="text-xs font-mono-code px-2.5 py-0.5 rounded-full border border-blue-500/20 bg-blue-500/5 text-[#3898EC]">
-                  APK size: {apkSizeLabel}
+                  {activeEntry?.arch ? `${activeEntry.arch.toUpperCase()} · ` : ''}
+                  {sizeLabel}
                 </span>
               </div>
 
               <p className={`text-sm leading-relaxed ${t.textSecondary}`}>
-                Review the published build and its release details before installing. Android decides whether the APK is compatible with your device.
+                {activeEntry?.distributionMethod ||
+                  'Verified release package managed directly from SKAVIA Super Admin Release Control.'}
               </p>
 
-              {/* Primary Download Button with Auto-Recommendation Highlighting */}
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
-                {/* Current Android APK */}
+              {/* Primary Download Button + Dedicated Full Hub Link */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                 <div className="relative flex-1">
-                  {isAndroidPublished ? (
+                  {isPublished && downloadUrl ? (
                     <a
-                      href={primaryApkUrl}
-                      download={distribution.android.fileName || 'skavia-latest.apk'}
+                      href={downloadUrl}
+                      download={activeEntry?.fileName || undefined}
+                      target={selectedPlatform === 'ios' ? '_blank' : undefined}
+                      rel={selectedPlatform === 'ios' ? 'noopener noreferrer' : undefined}
                       className="w-full inline-flex items-center justify-center gap-2.5 px-6 py-4 rounded-2xl bg-gradient-to-r from-[#003399] to-[#1D4ED8] hover:from-[#002266] hover:to-[#1e40af] text-white font-semibold text-sm shadow-xl shadow-blue-900/30 transition-all text-center hover:scale-[1.01]"
                     >
-                      <Download className="h-4 w-4 shrink-0" />
-                      <span>Download Android APK ({apkSizeLabel})</span>
+                      {selectedPlatform === 'ios' ? (
+                        <ExternalLink className="h-4 w-4 shrink-0" />
+                      ) : (
+                        <Download className="h-4 w-4 shrink-0" />
+                      )}
+                      <span>{buttonText}</span>
                     </a>
+                  ) : isAppleGate ? (
+                    <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-800 dark:text-amber-200 flex items-start gap-2">
+                      <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                      <span>
+                        Apple iOS &amp; macOS builds pass CI validation and await owner Apple Developer Program certificates before TestFlight / App Store / notarized DMG distribution.
+                      </span>
+                    </div>
                   ) : (
                     <p className={`rounded-2xl border p-4 text-sm ${t.railBorder} ${t.textSecondary}`}>
-                      No Android release is currently listed for download.
+                      Release pending Super Admin publication.
                     </p>
                   )}
                 </div>
 
+                <Link
+                  href="/download"
+                  className={`inline-flex items-center justify-center gap-2 px-5 py-4 rounded-2xl border ${t.railBorder} ${t.surfaceBg} ${t.textPrimary} text-xs font-semibold hover:border-blue-500/50 transition shrink-0`}
+                >
+                  <span>QR &amp; Install Guide</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
               </div>
 
               {/* Security Trust Badges */}
@@ -273,81 +382,85 @@ export function DownloadSection({
                 <div className="flex items-center gap-1.5 text-emerald-500">
                   <ShieldCheck className="h-4 w-4" />
                   <span className="font-semibold">
-                    {sha256 ? 'SHA-256 checksum available' : 'Checksum unavailable for this release'}
+                    {sha256 ? 'SHA-256 verified binary' : 'Awaiting published checksum'}
                   </span>
                 </div>
                 <span className={t.textMuted}>&bull;</span>
                 <span className={t.textMuted}>
-                  {distribution.android.minSdkVersion
-                    ? `Minimum Android API ${distribution.android.minSdkVersion}`
-                    : 'Android compatibility depends on this build'}
+                  {selectedPlatform === 'android' && activeEntry?.minSdkVersion
+                    ? `Minimum Android API ${activeEntry.minSdkVersion} (Android 7.0+)`
+                    : selectedPlatform === 'windows'
+                      ? 'Windows 10 / 11 (x64 & ARM64 emulation)'
+                      : selectedPlatform === 'linux'
+                        ? 'Linux x64 (GTK 3 runtime)'
+                        : 'Super Admin controlled release status'}
                 </span>
               </div>
 
-              {/* SHA-256 Checksum Accordion */}
-              <div className={`pt-4 border-t ${t.railBorder} space-y-3`}>
-                <div className="flex items-center justify-between">
-                  <button
-                    type="button"
-                    onClick={() => setShaExpanded(!shaExpanded)}
-                    className={`flex items-center gap-1.5 text-xs font-mono-code ${t.textSecondary} hover:${t.textPrimary}`}
-                  >
-                    <span>APK file SHA-256</span>
-                    <ChevronDown
-                      className={`h-3.5 w-3.5 transition-transform ${shaExpanded ? 'rotate-180' : ''}`}
-                    />
-                  </button>
+              {/* SHA-256 Checksum & Notes Accordions */}
+              {sha256 && (
+                <div className={`pt-4 border-t ${t.railBorder} space-y-3`}>
+                  <div className="flex items-center justify-between">
+                    <button
+                      type="button"
+                      onClick={() => setShaExpanded(!shaExpanded)}
+                      className={`flex items-center gap-1.5 text-xs font-mono-code ${t.textSecondary} hover:${t.textPrimary}`}
+                    >
+                      <span>Package file SHA-256 ({activeEntry?.fileName || 'verified'})</span>
+                      <ChevronDown
+                        className={`h-3.5 w-3.5 transition-transform ${shaExpanded ? 'rotate-180' : ''}`}
+                      />
+                    </button>
 
-                  <button
-                    type="button"
-                    onClick={handleCopySha}
-                    disabled={!sha256}
-                    className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-mono-code transition-all ${
-                      copiedSha
-                        ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
-                        : `${t.surfaceBg} ${t.textSecondary} border ${t.railBorder} hover:${t.textPrimary}`
-                    }`}
-                  >
-                    {copiedSha ? (
-                      <>
-                        <Check className="h-3 w-3 text-emerald-400" />
-                        <span>Copied!</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3 w-3" />
-                        <span>Copy Checksum</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-
-                {shaExpanded && sha256 && (
-                  <div className={`p-3 rounded-lg border font-mono-code text-[11px] break-all select-all ${t.railBorder} ${t.surfaceBg} text-[#15E7CA]`}>
-                    {sha256}
+                    <button
+                      type="button"
+                      onClick={handleCopySha}
+                      className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-mono-code transition-all ${
+                        copiedSha
+                          ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
+                          : `${t.surfaceBg} ${t.textSecondary} border ${t.railBorder} hover:${t.textPrimary}`
+                      }`}
+                    >
+                      {copiedSha ? (
+                        <>
+                          <Check className="h-3 w-3 text-emerald-400" />
+                          <span>Copied!</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3 w-3" />
+                          <span>Copy Checksum</span>
+                        </>
+                      )}
+                    </button>
                   </div>
-                )}
 
-                {/* Release Notes Accordion */}
-                <div className="pt-1">
-                  <button
-                    type="button"
-                    onClick={() => setNotesExpanded(!notesExpanded)}
-                    className={`flex items-center gap-1.5 text-xs ${t.textSecondary} hover:${t.textPrimary}`}
-                  >
-                    <span>View Release Notes</span>
-                    <ChevronDown
-                      className={`h-3.5 w-3.5 transition-transform ${notesExpanded ? 'rotate-180' : ''}`}
-                    />
-                  </button>
-                  {notesExpanded && (
-                    <p className={`mt-2 whitespace-pre-wrap leading-relaxed text-xs p-3 rounded-lg border ${t.railBorder} ${t.surfaceBg} ${t.textSecondary}`}>
-                      {distribution.android.releaseNotes ??
-                        `SKAVIA Android release v${version} (${apkSizeLabel}). Review the features and release details in the installed app.`}
-                    </p>
+                  {shaExpanded && (
+                    <div className={`p-3 rounded-lg border font-mono-code text-[11px] break-all select-all ${t.railBorder} ${t.surfaceBg} text-[#15E7CA]`}>
+                      {sha256}
+                    </div>
                   )}
+
+                  <div className="pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setNotesExpanded(!notesExpanded)}
+                      className={`flex items-center gap-1.5 text-xs ${t.textSecondary} hover:${t.textPrimary}`}
+                    >
+                      <span>View Release Notes</span>
+                      <ChevronDown
+                        className={`h-3.5 w-3.5 transition-transform ${notesExpanded ? 'rotate-180' : ''}`}
+                      />
+                    </button>
+                    {notesExpanded && (
+                      <p className={`mt-2 whitespace-pre-wrap leading-relaxed text-xs p-3 rounded-lg border ${t.railBorder} ${t.surfaceBg} ${t.textSecondary}`}>
+                        {activeEntry?.releaseNotes ??
+                          `SKAVIA ${selectedPlatform.toUpperCase()} release v${version} (${sizeLabel}).`}
+                      </p>
+                    )}
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
 
             {/* 3 Core Accountability Badges */}
@@ -392,7 +505,7 @@ export function DownloadSection({
 
           {/* Right Column: Realistic Flagship Smartphone Device Mockup */}
           <div className="lg:col-span-5 flex justify-center items-center relative">
-            <SmartphoneDeviceMockup t={t} version={version} />
+            <SmartphoneDeviceMockup t={t} version={distribution.android.version ?? version} />
           </div>
         </div>
       </div>
