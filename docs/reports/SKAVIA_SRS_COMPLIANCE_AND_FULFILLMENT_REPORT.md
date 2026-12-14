@@ -1,8 +1,8 @@
 # SKAVIA — Software Requirements Specification (SRS) Compliance & Fulfillment Report
 
 **Baseline Specification:** `SKAVIA_SRS.pdf` (Version 1.0, SMUCT CSE 3210, 16 September 2026)  
-**Evaluation Baseline:** SKAVIA Clean-Slate Production V1.0.0 (`Flutter 1.0.16+2016` / `Admin Web 1.0.0` / `Supabase mfsrvtvgjrwrwapkmlxg`, 36 Migrations, 5 Edge Functions)  
-**Assessment Date:** December 13, 2026
+**Evaluation Baseline:** SKAVIA Clean-Slate Production V1.0.0 (`Flutter 1.0.16+2016` / `Admin Web 1.0.0` / `Supabase mfsrvtvgjrwrwapkmlxg`, 38 Migrations, 5 Edge Functions)  
+**Assessment Date:** December 14, 2026
 
 ---
 
@@ -285,11 +285,11 @@ This independent report evaluates the implemented SKAVIA ecosystem strictly agai
 | `NFR-M01` | Modular architecture separating requirements, matching, project, finance, admin | Clean feature-first folders in `lib/features/`, `admin-web/src/features/`, `database/docs/` | `FULLY IMPLEMENTED AND VERIFIED` | Strict domain separation documented in `CODEBASE_STRUCTURE.md`. |
 | `NFR-SC01` | Add categories, services, skills & branches without redesign | Relational catalog tables (`branches`, `categories`, `services`, `skills`) | `FULLY IMPLEMENTED AND VERIFIED` | Seeded & editable dynamically from Admin Web. |
 | `NFR-SC02` | Horizontal scaling support for core services | Stateless Next.js App Router APIs, Deno Edge Functions, Supabase PG 17 | `IMPLEMENTED BUT NOT FULLY VERIFIED` | Architecture scalable; scale thresholds unbenchmarked. |
-| `NFR-D01` | Enforce referential integrity across bookings, projects, teams, payments | Strict FKs, composite checks, triggers in Migrations 02–36 | `FULLY IMPLEMENTED AND VERIFIED` | Verified in clean-slate reset & FK cascade tests. |
+| `NFR-D01` | Enforce referential integrity across bookings, projects, teams, payments | Strict FKs, composite checks, triggers in Migrations 01–38 | `FULLY IMPLEMENTED AND VERIFIED` | Verified in clean-slate reset & FK cascade tests. |
 | `NFR-D02` | Validate mandatory fields & data formats before persistence | `lib/core/utils/validators.dart` + `zod` `contracts.ts` + PG CHECK constraints | `FULLY IMPLEMENTED AND VERIFIED` | Shared BD phone, email, UUID, and monetary bounds validation. |
 | `NFR-PR01` | Restrict PII, financial & verification data to authorized roles | `marketplace_public_profiles` masking, `verifications` RLS, Step-Up KYC log | `FULLY IMPLEMENTED AND VERIFIED` | Verified by `20261212000008` & security unit suites. |
 | `NFR-PR02` | Handle user data in accordance with data protection principles | Consent ledger `policy_consent_events`, Privacy & Terms routes | `REQUIRES OWNER APPROVAL` | Technical privacy controls live; formal legal counsel sign-off pending. |
-| `NFR-C01` | Single cross-platform Flutter app for Android & iOS | Unified `lib/` codebase built for Android (`v1.0.16+2016`); iOS & desktop workflows | `PARTIALLY IMPLEMENTED` | Signed Android APK & AAB verified; iOS IPA awaiting macOS/Apple signing credentials. |
+| `NFR-C01` | Single cross-platform Flutter app for Android & iOS | Unified `lib/` codebase built live for Android (`v1.0.16+2016`), Windows x64 & Linux x64; Apple CI ready | `PARTIALLY IMPLEMENTED` | Signed Android APK & AAB + Windows x64 + Linux x64 live; iOS IPA & macOS DMG awaiting Apple signing credentials. |
 
 ---
 

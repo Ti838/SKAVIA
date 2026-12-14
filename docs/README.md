@@ -1,6 +1,6 @@
 # SKAVIA V1.0.0 — Master Documentation Index
 
-**Baseline Release:** Flutter App `1.0.16+2016` | Web Platform `1.0.0` | Supabase Production `mfsrvtvgjrwrwapkmlxg` (36 Migrations, 5 Edge Functions)
+**Baseline Release:** Flutter App `1.0.16+2016` | Web Platform `1.0.0` | Supabase Production `mfsrvtvgjrwrwapkmlxg` (38 Migrations, 5 Edge Functions)
 
 ---
 
@@ -28,4 +28,5 @@
 - **Financial & Ledger System:** [Financial Architecture](financial-system/FINANCIAL_ARCHITECTURE.md) · [Financial Ecosystem Report](financial-system/FINAL_FINANCIAL_ECOSYSTEM_DELIVERY_REPORT.md)
 - **Deployment & Multi-Platform Releases:** [Production Checklist](deployment/PRODUCTION_CHECKLIST.md) · [Production Deployment](deployment/PRODUCTION_DEPLOYMENT.md) · [Android Release](deployment/android-release.md) · [iOS Release](deployment/ios-release.md) · [macOS & Apple](deployment/MACOS_AND_APPLE_MOBILE_SUPPORT.md) · [Windows Desktop](deployment/WINDOWS_DESKTOP_SUPPORT.md) · [Mobile Pipeline](operations/MOBILE_RELEASE_PIPELINE.md)
 - **Synchronized Mermaid Diagrams (`docs/diagrams/`):** [System Context](diagrams/system-context.mmd) · [Component Diagram](diagrams/component-diagram.mmd) · [Authentication Flow](diagrams/authentication-flow.mmd) · [Database ER Diagram](diagrams/database-er-diagram.mmd) · [Deployment Diagram](diagrams/deployment-diagram.mmd) · [CI/CD Pipeline](diagrams/workflow-production-ci-pipeline.mmd) · [Release Control Evidence](diagrams/production-release-and-control-evidence.mmd) · [Escrow/Payout Maker-Checker](diagrams/sequence-payout-maker-checker.mmd) · [Refund & Reconciliation](diagrams/workflow-dispute-refund-reconciliation.mmd)
+- **Industry Research & Benchmarks:** [Research Index](research/README.md) · [Competitor Matrix](research/competitor-analysis.md) · [Bangladesh Compliance](research/bangladesh-market-considerations.md) · [Feature Gap Analysis](research/feature-gap-analysis.md)
 - **Governance & Legal Drafts:** [Organization Profile](organization/ORGANIZATION_PROFILE.md) · [Ownership & Contributors](organization/OWNERSHIP_AND_CONTRIBUTORS.md) · [Terms & Privacy Alignment](legal/TERMS_AND_PRIVACY_ALIGNMENT.md) · [Privacy Policy Draft](legal/PRIVACY_POLICY_DRAFT.md) · [Terms of Service Draft](legal/TERMS_OF_SERVICE_DRAFT.md)

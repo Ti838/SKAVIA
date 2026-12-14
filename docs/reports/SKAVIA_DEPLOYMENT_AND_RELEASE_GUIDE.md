@@ -11,7 +11,7 @@
 | Component | Host / Service | Live Identifier / Config Source | Notes |
 |---|---|---|---|
 | **Public Web & 4 Admin Portals** | Vercel Serverless / Edge | `admin-web` (`https://skavia-bd.vercel.app`) | `/api/health`, `/download`, `/api/public/distribution` verified `200 OK` |
-| **PostgreSQL & Storage** | Supabase Cloud | `mfsrvtvgjrwrwapkmlxg` (`ap-northeast-1`) | 36/36 migrations synced; 5 Active Edge Functions |
+| **PostgreSQL & Storage** | Supabase Cloud | `mfsrvtvgjrwrwapkmlxg` (`ap-northeast-1`) | 38/38 migrations synced (`0 db lint` warnings); 5 Active Edge Functions |
 | **Identity & FCM Push** | Firebase Project | `skavia-113a3` | Auth JWKS, Google Sign-In, FCM v1 Push, client media storage |
 | **Release Artifacts CDN** | GitHub Releases + `app-releases` | Tag `v1.0.16` + `/api/public/releases/[releaseId]/download` | Universal APK + Signed Play AAB + SHA-256 checksums |
 
@@ -33,6 +33,7 @@ Runs automatically on pushes and PRs to `main`:
 | **Android APK + Play AAB** | `.github/workflows/build-android-release.yml` | Tags `v*.*.*` / `workflow_dispatch` | Decodes `SKAVIA_KEYSTORE_BASE64`, builds Universal ARM APK (`armeabi-v7a` + `arm64-v8a`) + Signed Play Store `.aab`, verifies both with `jarsigner -verify -strict`, computes SHA-256, publishes `skavia-latest.apk`, `skavia-v{v}.apk`, `SKAVIA-Android-Universal.apk`, `SKAVIA-Android-Release.aab`, `checksums-sha256.txt` |
 | **iOS / iPadOS** | `.github/workflows/release-ios.yml` | Tags `ios-v*.*.*` / `workflow_dispatch` | Runs on `macos-latest`. Performs unsigned validation `.app` zip if Apple signing secrets are absent, or exports signed `.ipa` when `APPLE_BUILD_CERTIFICATE_BASE64`, `APPLE_BUILD_CERTIFICATE_PASSWORD`, and `APPLE_PROVISION_PROFILE_BASE64` are present |
 | **Windows Desktop** | `.github/workflows/release-windows.yml` | Tags `win-v*.*.*` / `workflow_dispatch` | Runs on `windows-latest`, builds `flutter build windows --release`, archives `SKAVIA-Windows-x64.zip` + SHA-256 checksum |
+| **Linux Desktop** | `.github/workflows/release-linux.yml` | Tags `linux-v*.*.*` / `workflow_dispatch` | Runs on `ubuntu-latest`, builds `flutter build linux --release`, packages `SKAVIA-Linux-x64.tar.gz` + SHA-256 checksum |
 | **macOS Desktop** | `.github/workflows/release-macos.yml` | Tags `mac-v*.*.*` / `workflow_dispatch` | Runs on `macos-latest`, builds `flutter build macos --release`, packages `SKAVIA-macOS-Universal.zip` + SHA-256 checksum (notarization requires Apple Developer ID secrets) |
 
 ---
@@ -46,6 +47,12 @@ Runs automatically on pushes and PRs to `main`:
 - **Signed Play Store Bundle (`app-release.aab`):**
   - Size: `73,877,390` bytes
   - AAB SHA-256: `cca47182a476120ce6bccdb08e474d93cf3dbe87eb1e8dbfb84d50a6e53470f` (`jarsigner -verify` confirmed `jar verified.`)
+- **Verified Windows x64 (`SKAVIA-Windows-x64.zip`):**
+  - Size: `19,393,979` bytes
+  - SHA-256: `57bd54fafbb773d0f7f1e823558bae60bf783d7a7bd0911b7dff17b8ba399a60`
+- **Verified Linux x64 (`SKAVIA-Linux-x64.tar.gz`):**
+  - Size: `13,316,594` bytes
+  - SHA-256: `ac20513db26ddb57b0969c278e34cad177f724804570cea50d75317275ec502b`
 
 ---
 

@@ -1,7 +1,7 @@
 # SKAVIA V1.0.0 — Database Architecture Documentation
 
 **Database Engine:** Supabase Cloud PostgreSQL `17.11.0.003` (`ap-northeast-1`, Ref `mfsrvtvgjrwrwapkmlxg`)  
-**Migration Chain:** 36 Sequential Timestamped SQL Migrations (`20261204000001` – `20261213000001`)
+**Migration Chain:** 38 Sequential Timestamped SQL Migrations (`20261204000001` – `20261214000001`, verified `0` errors via `supabase db lint --remote`)
 
 ---
 
@@ -30,7 +30,7 @@
 | **Messaging, Reviews & Support** | `conversations`, `messages`, `notifications`, `user_notifications`, `fcm_tokens`, `reviews`, `reputations`, `complaints`, `disputes`, `dispute_notes`, `support_tickets`, `ticket_messages`, `contact_inquiries`, `email_delivery_logs` | Direct table `INSERT` on `reviews` revoked (`submit_worker_review` enforces unique review post-completion); conversation immutable participant guard (`mig 18`). |
 | **Financial Ecosystem & Double-Entry COA** | `commission_rules`, `tax_configurations`, `chart_of_accounts` (12), `document_sequences` (11), `payments`, `invoices`, `payment_receipts`, `credit_notes`, `transactions`, `financial_documents`, `financial_document_line_items`, `financial_document_events`, `journal_entries`, `journal_lines`, `worker_earnings`, `worker_commission_ledger`, `payment_worker_allocations`, `payout_requests`, `refund_requests`, `refund_financial_allocations`, `worker_refund_recovery_ledger`, `maker_checker_approvals`, `reconciliation_runs`, `reconciliation_items`, `expenses` | Double-entry balanced postings (`DR == CR`); immutable commission & refund recovery ledgers; reversible archiving (`mig 20261212000009`); duplicate pending checkout unique indexes (`mig 21`). |
 | **HR & Internal Staff** | `departments`, `staff_profiles`, `staff_invitations`, `staff_permission_assignments`, `job_postings`, `job_applications`, `staff_attendance`, `staff_leave_requests`, `staff_schedules`, `staff_tasks`, `internal_announcements`, `admin_workspace_assignments` | `staff_permission_assignments` preserves immutable grant/revoke audit trail (`mig 20261212000002`). |
-| **Legal, Releases & Storage** | `legal_policy_documents`, `policy_consent_events`, `app_releases`, `app_release_events`, `webhook_events`, `background_jobs`, `file_metadata` | Append-only SHA-256 `policy_consent_events` (`mig 25`); APK signing certificate tracking (`app_releases`). |
+| **Legal, Releases & Storage** | `legal_policy_documents`, `policy_consent_events`, `app_releases`, `app_release_events`, `webhook_events`, `background_jobs`, `file_metadata` | Append-only SHA-256 `policy_consent_events` (`mig 25`); multi-platform (`android`, `windows`, `linux`, `ios`, `macos`) `app_releases` tracking (`mig 20261213000002`); all PL/pgSQL RPCs verified lint-free (`mig 20261214000001`). |
 
 ---
 

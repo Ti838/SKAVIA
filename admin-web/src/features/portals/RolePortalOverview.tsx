@@ -46,7 +46,7 @@ export function RolePortalOverview({
       icon: <Shield className="h-4 w-4" />,
     },
     {
-      label: isBengali ? 'এপিকে রিলিজ' : 'APK Releases',
+      label: isBengali ? 'অ্যাপ রিলিজ' : 'App Releases',
       href: '/releases',
       show: session.isPrimarySuperAdmin,
       icon: <PackageCheck className="h-4 w-4" />,

@@ -17,9 +17,9 @@ flowchart TB
     end
 
     subgraph Platform ["SKAVIA Platform Core"]
-        Mobile["Flutter Client (Android APK/AAB live; iOS/Windows/macOS workflows)"]
+        Mobile["Flutter Client (Android APK/AAB + Win x64 + Linux x64 live; Apple CI ready)"]
         Web["Next.js 15 App Router (Public + 4 Admin Portals + /api/*)"]
-        Supa["Supabase PostgreSQL 17 (36 Migrations, 80+ Tables, RLS, Realtime, Storage)"]
+        Supa["Supabase PostgreSQL 17 (38 Migrations, 80+ Tables, RLS, Realtime, Storage)"]
         Edge["5 Edge Functions (analyze-requirement, create-sslcommerz-session, verify-sslcommerz-ipn, send-push-notification, sync-firebase-auth)"]
     end
 

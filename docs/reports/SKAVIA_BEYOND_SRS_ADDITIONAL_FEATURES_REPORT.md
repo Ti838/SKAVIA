@@ -1,7 +1,7 @@
 # SKAVIA — Beyond-SRS Additional Features & Engineering Enhancements Report
 
 **Comparison Baseline:** `SKAVIA_SRS.pdf` (Version 1.0, 16 September 2026)  
-**Production Implementation:** SKAVIA V1.0.0 Ecosystem (`Flutter 1.0.16+2016` / `Admin Web 1.0.0` / `Supabase 36 Migrations`)
+**Production Implementation:** SKAVIA V1.0.0 Ecosystem (`Flutter 1.0.16+2016` / `Admin Web 1.0.0` / `Supabase 38 Migrations`)
 
 ---
 
@@ -59,7 +59,7 @@ In strict adherence to V1.0.0 audit governance, this document captures **only fe
   - **Public Discovery Website:** Separate SEO-ready public showcase across Home, About, SKAVIA Home/Technical Branches, Service Catalog, Business Solutions, Careers, FAQ, Contact, and Download Hub (`admin-web/src/app/(public)`).
 
 ### 2.11 Multi-Platform CI/CD & Cross-Platform Release Workflows
-- **Beyond SRS:** Automated consistency gate (`scripts/check-release-consistency.mjs`) + 5 GitHub Actions workflows (`ci.yml`, `build-android-release.yml` APK+AAB, `release-ios.yml`, `release-windows.yml`, `release-macos.yml`).
+- **Beyond SRS:** Automated consistency gate (`scripts/check-release-consistency.mjs`) + 6 GitHub Actions workflows (`ci.yml`, `build-android-release.yml` APK+AAB, `release-windows.yml`, `release-linux.yml`, `release-ios.yml`, `release-macos.yml`) paired with auto OS/CPU architecture detection & compatibility warnings (`use-device-detection.ts`, `DeviceCompatibilityCard.tsx`) on `/download` and `/#download`.
 
 ---
 
@@ -74,4 +74,4 @@ To maintain absolute honesty, the following **SRS Section 6.2 planned future ite
 | Demand Prediction & Fraud Detection ML | Not Implemented | Operational dashboards report actual database counts & manual audit logs (`SecurityScreen`). |
 | Learning, Training & Certification Ecosystem | Not Implemented | Workers upload existing certificates (`FR-B07`); no LMS course delivery module exists. |
 | International Expansion & Multi-Currency | Not Implemented | Currency is strictly **BDT** (`tax_configurations`, `SSLCommerz v4`, `+880` phone normalization). |
-| Public Mobile/Desktop Distribution Beyond Android | Workflow Ready Only | Android APK/AAB verified live; iOS/macOS require Apple credentials & Windows requires desktop runner dispatch. |
+| Public Mobile/Desktop Distribution Beyond Android | Live Windows/Linux + Gated Apple | Android APK/AAB + Windows x64 + Linux x64 live on GitHub Release `v1.0.16` & `/download`; iOS/macOS require Apple Developer Program credentials. |

@@ -2,7 +2,7 @@ flowchart LR
     subgraph Automated ["Automated Verified Controls"]
         CI["CI Pipeline (Consistency + Lint + Typecheck + Vitest + Flutter Test)"]
         APK["Signed Universal APK (51,095,628 B) & Play .aab (73,877,390 B)"]
-        CleanDB["Supabase Clean-Slate Verification (36 Migrations, 0 Fake Operational Rows)"]
+        CleanDB["Supabase Clean-Slate Verification (38 Migrations, 0 DB Lint Errors, 0 Fake Rows)"]
         LiveWeb["Vercel Live Endpoints (/api/health, /api/public/distribution, /download)"]
     end
 

@@ -31,7 +31,7 @@ const REPORT_FILES = [
   {
     md: 'SKAVIA_DATABASE_ARCHITECTURE_DOCUMENTATION.md',
     pdf: 'SKAVIA_DATABASE_ARCHITECTURE_DOCUMENTATION.pdf',
-    subtitle: 'PostgreSQL 17 Schema, 36 Migrations, RLS Matrix & Clean-Slate Audit',
+    subtitle: 'PostgreSQL 17 Schema, 38 Migrations, RLS Matrix & Clean-Slate Audit',
   },
   {
     md: 'SKAVIA_ADMIN_AND_PERMISSION_GUIDE.md',
@@ -79,7 +79,7 @@ const SVGS = {
 
     <rect x="80" y="190" width="460" height="130" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
     <text x="310" y="216" text-anchor="middle" font-size="13" font-weight="700" fill="#065F46">Supabase Cloud (PG 17 · mfsrvtvgjrwrwapkmlxg)</text>
-    <text x="310" y="238" text-anchor="middle" font-size="11" fill="#064E3B">36 Migrations · 80+ Tables · 100% RLS Enabled · Double-Entry COA</text>
+    <text x="310" y="238" text-anchor="middle" font-size="11" fill="#064E3B">38 Migrations · 80+ Tables · 100% RLS Enabled · Double-Entry COA</text>
     <text x="310" y="258" text-anchor="middle" font-size="11" fill="#334155">5 Edge Functions: analyze-requirement, create-sslcommerz-session,</text>
     <text x="310" y="274" text-anchor="middle" font-size="11" fill="#334155">verify-sslcommerz-ipn, send-push-notification, sync-firebase-auth</text>
     <text x="310" y="296" text-anchor="middle" font-size="10" fill="#475569">7 Storage Buckets · Clean-Slate Verified (1 Owner Admin, 0 Fake Operational Rows)</text>
@@ -116,7 +116,7 @@ const SVGS = {
     <text x="496" y="172" font-size="10" fill="#6D28D9">Note: Branch Managers locked strictly to assigned admin_branch_assignments.</text>
   </svg></div>`,
 
-  DATABASE_ERD: `<div class="diagram-card"><div class="diagram-title">Figure 1 — Core PostgreSQL 17 Domain Relationships (36 Migrations, 100% RLS)</div>
+  DATABASE_ERD: `<div class="diagram-card"><div class="diagram-title">Figure 1 — Core PostgreSQL 17 Domain Relationships (38 Migrations, 100% RLS)</div>
   <svg viewBox="0 0 920 260" width="100%" xmlns="http://www.w3.org/2000/svg" style="font-family:Inter,Arial,sans-serif">
     <rect x="20" y="20" width="210" height="96" rx="8" fill="#EFF6FF" stroke="#2563EB"/>
     <text x="125" y="42" text-anchor="middle" font-size="12" font-weight="700" fill="#1E3A8A">Identity &amp; RBAC</text>
@@ -169,9 +169,9 @@ const SVGS = {
 
     <rect x="490" y="24" width="410" height="162" rx="8" fill="#FFFBEB" stroke="#D97706"/>
     <text x="695" y="48" text-anchor="middle" font-size="12" font-weight="700" fill="#78350F">Apple &amp; Desktop Platform Workflows</text>
-    <text x="506" y="76" font-size="11" fill="#1E293B">• release-windows.yml (windows-latest): flutter build windows -&gt; ZIP</text>
-    <text x="506" y="102" font-size="11" fill="#1E293B">• release-ios.yml (macos-latest): Unsigned build OR Signed IPA with certs</text>
-    <text x="506" y="128" font-size="11" fill="#1E293B">• release-macos.yml (macos-latest): flutter build macos -&gt; Universal .zip</text>
+    <text x="506" y="74" font-size="10.5" fill="#1E293B">• release-windows.yml &amp; release-linux.yml -&gt; Win x64 ZIP / Linux tar.gz (LIVE)</text>
+    <text x="506" y="98" font-size="10.5" fill="#1E293B">• release-ios.yml (macos-latest): Unsigned build OR Signed IPA with certs</text>
+    <text x="506" y="122" font-size="10.5" fill="#1E293B">• release-macos.yml (macos-latest): flutter build macos -&gt; Universal .zip</text>
     <text x="506" y="158" font-size="10" fill="#92400E">iOS/macOS store signing secrets &amp; Play Console listing managed externally by Owner.</text>
   </svg></div>`,
 
@@ -179,15 +179,15 @@ const SVGS = {
   <svg viewBox="0 0 920 180" width="100%" xmlns="http://www.w3.org/2000/svg" style="font-family:Inter,Arial,sans-serif">
     <rect x="20" y="20" width="280" height="140" rx="8" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
     <text x="160" y="44" text-anchor="middle" font-size="12" font-weight="700" fill="#065F46">Ready For Owner Config</text>
-    <text x="34" y="70" font-size="10.5" fill="#1E293B">✓ Supabase Clean-Slate (36 Migrations)</text>
+    <text x="34" y="70" font-size="10.5" fill="#1E293B">✓ Supabase Clean-Slate (38 Migrations / 0 Lint)</text>
     <text x="34" y="90" font-size="10.5" fill="#1E293B">✓ 1 Owner Super Admin Bootstrap Locked</text>
     <text x="34" y="110" font-size="10.5" fill="#1E293B">✓ Vercel Web + 4 Portals Live (200 OK)</text>
-    <text x="34" y="130" font-size="10.5" fill="#1E293B">✓ Signed Android APK + OTA Live</text>
+    <text x="34" y="130" font-size="10.5" fill="#1E293B">✓ Android APK + Win x64 + Linux x64 Live</text>
 
     <rect x="320" y="20" width="280" height="140" rx="8" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.5"/>
     <text x="460" y="44" text-anchor="middle" font-size="12" font-weight="700" fill="#1E3A8A">Ready For Staging</text>
     <text x="334" y="70" font-size="10.5" fill="#1E293B">• Play Store .aab Built &amp; Verified</text>
-    <text x="334" y="90" font-size="10.5" fill="#1E293B">• Windows Desktop x64 Workflow Ready</text>
+    <text x="334" y="90" font-size="10.5" fill="#1E293B">• iOS/macOS Workflows Ready for Signing</text>
     <text x="334" y="110" font-size="10.5" fill="#1E293B">• Email Failover Chain Configured</text>
     <text x="334" y="130" font-size="10.5" fill="#1E293B">• Launch Readiness Dashboard (/releases)</text>
 

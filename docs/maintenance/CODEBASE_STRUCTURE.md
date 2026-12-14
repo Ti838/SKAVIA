@@ -40,7 +40,7 @@ SKAVIA/
 ├── scripts/                           # Operational CLI & CI scripts (start-admin-web.cmd, deploy-release.ps1, check-release-consistency.mjs)
 ├── supabase/                          # Supabase PostgreSQL 17 Backend
 │   ├── functions/                     # 5 Deno Edge Functions
-│   ├── migrations/                    # 36 sequential timestamped SQL migrations
+│   ├── migrations/                    # 38 sequential timestamped SQL migrations
 │   └── scripts/                       # Database maintenance scripts (reset_test_data.sql)
 └── test/                              # Flutter unit & widget test suite (31 files)
 ```

@@ -11,7 +11,7 @@ SKAVIA enforces strict separation across four operational tiers:
 
 | Portal | Login Route | Surface Key | Operational Scope & Restrictions |
 |---|---|---|---|
-| **1. Primary Super Admin** | `/super-admin-login` | `superadmin` | Exclusive owner access: Company Admin invitations, APK Release & Signing Pin, Security Incidents, System Settings, Audit Logs, Launch Readiness Panel, Global Financial Override. |
+| **1. Primary Super Admin** | `/super-admin-login` | `superadmin` | Exclusive owner access: Company Admin invitations, Multi-Platform App Releases & Signing Pin, Security Incidents, System Settings, Audit Logs, Launch Readiness Panel, Global Financial Override. |
 | **2. Company Admin** | `/company-admin-login` | `admin` | Company-wide branch oversight, Branch Manager invitations, KYC approvals, services catalog, HR & finance operations (`primarySuperAdminOnly` routes return `403`). |
 | **3. Branch Manager** | `/branch-manager-login` | `admin` | Restricted strictly to branches mapped in `admin_branch_assignments`. Can invite/manage branch Staff and manage branch bookings, teams, workers, expenses & tickets. Cross-branch access blocked server-side (`403`) & by RLS. |
 | **4. Staff Portal** | `/staff-login` | `staff-portal` (`/staff`, `/hr`) | Category-scoped internal team portal (Customer Support, Finance & Accounts, Operations, HR & Recruitment, Technical Support, Marketing). Permissions derived strictly from granular `permissions` & `staff_permission_assignments` — never by category title alone. |

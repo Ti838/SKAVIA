@@ -27,7 +27,7 @@
 
 ```text
 SKAVIA/
-├── .github/workflows/    # 5 CI & multi-platform release workflows
+├── .github/workflows/    # 6 CI & multi-platform release workflows
 ├── admin-web/            # Next.js 15 App Router (Public Site + 4 Admin Portals)
 │   ├── src/app/          # (public), (auth), (portal), (staff-portal), api/
 │   ├── src/features/     # Modular UI screens per domain
@@ -37,7 +37,7 @@ SKAVIA/
 ├── docs/                 # Master Index, 8 PDFs/Reports, Backend Docs, 21 Diagrams
 ├── lib/                  # Flutter Clean Architecture (app/, core/, shared/, features/)
 ├── scripts/              # deploy-release.ps1, start-admin-web.cmd, check-release-consistency.mjs
-├── supabase/             # 36 ordered SQL migrations, seed.sql, 5 Deno Edge Functions
+├── supabase/             # 38 ordered SQL migrations, seed.sql, 5 Deno Edge Functions
 └── test/                 # 31 Flutter unit & widget test files
 ```
 

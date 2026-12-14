@@ -10,6 +10,8 @@ flutter analyze -> flutter test"]
 Signed Universal APK + Signed Play .aab + jarsigner + SHA-256"]
     TagOrManual -->|Windows Tag / Manual| WinBuild["release-windows.yml
 flutter build windows --release -> SKAVIA-Windows-x64.zip"]
+    TagOrManual -->|Linux Tag / Manual| LinBuild["release-linux.yml
+flutter build linux --release -> SKAVIA-Linux-x64.tar.gz"]
     TagOrManual -->|iOS Tag / Manual| iOSBuild["release-ios.yml
 Unsigned Validation or Signed IPA when Apple secrets exist"]
     TagOrManual -->|macOS Tag / Manual| MacBuild["release-macos.yml
