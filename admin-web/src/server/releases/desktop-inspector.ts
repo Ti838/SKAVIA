@@ -42,6 +42,8 @@ export function inferDesktopMetaFromPath(
   if (lower.endsWith('.tar.gz') || lower.endsWith('.tgz')) installerType = 'tar.gz';
   else if (lower.endsWith('.zip')) installerType = 'zip';
   else if (lower.endsWith('.appimage')) installerType = 'appimage';
+  else if (lower.endsWith('.deb')) installerType = 'deb';
+  else if (lower.endsWith('.msi')) installerType = 'msi';
   else if (lower.endsWith('.exe')) installerType = 'exe';
   else if (lower.endsWith('.dmg')) installerType = 'dmg';
   else if (lower.endsWith('.apk')) installerType = 'apk';
@@ -80,20 +82,22 @@ export function inspectDesktopBundleBuffer(params: {
   const isZip = bytes[0] === 0x50 && bytes[1] === 0x4b; // PK
   const isGzip = bytes[0] === 0x1f && bytes[1] === 0x8b;
   const isPeExe = bytes[0] === 0x4d && bytes[1] === 0x5a; // MZ
+  const isMsiOle = bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0;
   const isElf = bytes[0] === 0x7f && bytes[1] === 0x45 && bytes[2] === 0x4c && bytes[3] === 0x46;
+  const isArDeb = bytes.subarray(0, 7).toString('ascii') === '!<arch>';
 
-  if (platform === 'windows' && !(isZip || isPeExe)) {
+  if (platform === 'windows' && !(isZip || isPeExe || isMsiOle)) {
     throw new ReleaseValidationError(
       'INVALID_WINDOWS_BUNDLE',
-      `Windows release "${inferred.fileName}" failed container signature check (expected .zip or .exe binary).`,
+      `Windows release "${inferred.fileName}" failed container signature check (expected .exe, .msi, or .zip binary).`,
       422
     );
   }
 
-  if (platform === 'linux' && !(isGzip || isElf || isZip)) {
+  if (platform === 'linux' && !(isGzip || isElf || isArDeb || isZip)) {
     throw new ReleaseValidationError(
       'INVALID_LINUX_BUNDLE',
-      `Linux release "${inferred.fileName}" failed container signature check (expected .tar.gz or AppImage binary).`,
+      `Linux release "${inferred.fileName}" failed container signature check (expected .deb, .tar.gz, or AppImage binary).`,
       422
     );
   }

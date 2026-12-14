@@ -46,13 +46,13 @@ function normalizeVersionFromTag(tagName: string): string {
 function classifyAssetPlatform(name: string): 'android' | 'windows' | 'linux' | 'macos' | null {
   const lower = name.toLowerCase();
   if (lower.endsWith('.apk')) return 'android';
-  if ((lower.includes('windows') || lower.endsWith('.exe')) && (lower.endsWith('.zip') || lower.endsWith('.exe'))) {
+  if ((lower.includes('windows') || lower.endsWith('.exe') || lower.endsWith('.msi')) && (lower.endsWith('.exe') || lower.endsWith('.msi') || lower.endsWith('.zip'))) {
     return 'windows';
   }
-  if ((lower.includes('linux') && (lower.endsWith('.tar.gz') || lower.endsWith('.tgz'))) || lower.endsWith('.appimage')) {
+  if ((lower.includes('linux') && (lower.endsWith('.deb') || lower.endsWith('.tar.gz') || lower.endsWith('.tgz'))) || lower.endsWith('.appimage') || lower.endsWith('.deb')) {
     return 'linux';
   }
-  if ((lower.includes('macos') || lower.includes('darwin')) && (lower.endsWith('.zip') || lower.endsWith('.dmg'))) {
+  if ((lower.includes('macos') || lower.includes('darwin')) && (lower.endsWith('.dmg') || lower.endsWith('.zip'))) {
     return 'macos';
   }
   return null;
@@ -73,8 +73,18 @@ function pickAssetsByPlatform(assets: Array<{ name: string; url: string; size: n
     };
   }
 
+  const preferredExts: Record<'windows' | 'linux' | 'macos', string[]> = {
+    windows: ['.exe', '.msi', '.zip'],
+    linux: ['.deb', '.appimage', '.tar.gz', '.tgz'],
+    macos: ['.dmg', '.zip'],
+  };
+
   for (const plat of ['windows', 'linux', 'macos'] as const) {
-    const match = assets.find((a) => classifyAssetPlatform(a.name) === plat);
+    const candidates = assets.filter((a) => classifyAssetPlatform(a.name) === plat);
+    const match =
+      preferredExts[plat]
+        .map((ext) => candidates.find((c) => c.name.toLowerCase().endsWith(ext)))
+        .find(Boolean) ?? candidates[0];
     if (match) {
       map[plat] = {
         platform: plat,

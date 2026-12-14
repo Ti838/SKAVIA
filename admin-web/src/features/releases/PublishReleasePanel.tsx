@@ -713,7 +713,7 @@ export function PublishReleasePanel({
           >
             <UploadCloud className="h-8 w-8 text-blue-600 mb-2" />
             <p className="text-sm font-semibold">
-              {selectedFile ? selectedFile.name : platform === 'android' ? 'Choose a signed SKAVIA .apk file to upload' : `Choose a SKAVIA ${platform} release archive (.zip, .tar.gz, .AppImage)`}
+              {selectedFile ? selectedFile.name : platform === 'android' ? 'Choose a signed SKAVIA .apk file to upload' : `Choose a SKAVIA ${platform} installer or archive (.exe, .deb, .zip, .tar.gz, .AppImage, .dmg)`}
             </p>
             <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
               Expected package: <span className="font-mono-code">{signingPolicy?.expectedPackageName ?? 'com.example.skavia'}</span>
@@ -723,7 +723,7 @@ export function PublishReleasePanel({
             </p>
             <input
               type="file"
-              accept={platform === 'android' ? '.apk,application/vnd.android.package-archive' : '.zip,.tar.gz,.tgz,.AppImage,.exe,.dmg'}
+              accept={platform === 'android' ? '.apk,application/vnd.android.package-archive' : '.exe,.msi,.deb,.AppImage,.zip,.tar.gz,.tgz,.dmg,.ipa'}
               className="hidden"
               disabled={uploading || submitting}
               onChange={(e) => void handleFileSelectAndUpload(e.target.files?.[0] ?? null)}

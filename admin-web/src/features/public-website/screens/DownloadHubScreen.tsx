@@ -32,6 +32,7 @@ import {
 } from '../hooks/use-device-detection';
 import { SmartphoneDeviceMockup } from '../components/SmartphoneDeviceMockup';
 import { DeviceCompatibilityCard } from '../components/DeviceCompatibilityCard';
+import { ProductShowcaseGrid } from '../components/ProductShowcaseGrid';
 import { DownloadQrCode } from '../components/DownloadQrCode';
 
 const PLATFORM_TABS: Array<{
@@ -293,8 +294,34 @@ export function DownloadHubScreen({
       )
     : 'Pending Publication';
 
-  const activeTabMeta =
+  const baseTabMeta =
     PLATFORM_TABS.find((t) => t.key === selectedPlatform) ?? PLATFORM_TABS[0]!;
+  const activeInstallerType = (currentDist.installerType || '').toLowerCase();
+  const activeTabMeta = (() => {
+    if (selectedPlatform === 'windows' && (activeInstallerType === 'exe' || activeInstallerType === 'msi')) {
+      return {
+        ...baseTabMeta,
+        installSteps: [
+          { step: '01', title: 'Download Setup Installer', desc: 'Download the official SKAVIA-Windows-x64-Setup.exe installer directly from this hub.' },
+          { step: '02', title: 'Run 1-Click Setup', desc: 'Double-click the .exe installer and follow the quick wizard (no manual folder unzipping needed).' },
+          { step: '03', title: 'SmartScreen Verification', desc: 'If Windows Defender SmartScreen prompts on first run, verify our published SHA-256 above and click More info -> Run anyway.' },
+          { step: '04', title: 'Launch Desktop App', desc: 'Open SKAVIA directly from your Start Menu or Desktop shortcut and sign in.' },
+        ],
+      };
+    }
+    if (selectedPlatform === 'linux' && activeInstallerType === 'deb') {
+      return {
+        ...baseTabMeta,
+        installSteps: [
+          { step: '01', title: 'Download .deb App Package', desc: 'Download SKAVIA-Linux-x64.deb verified with SHA-256 for Ubuntu, Debian, and Linux Mint.' },
+          { step: '02', title: 'Verify Checksum', desc: 'Optional: run sha256sum SKAVIA-Linux-x64.deb and confirm it matches the checksum above.' },
+          { step: '03', title: 'One-Step Install', desc: 'Double-click to install via Software Center or run sudo apt install ./SKAVIA-Linux-x64.deb.' },
+          { step: '04', title: 'Launch from App Menu', desc: 'Open SKAVIA from your Applications launcher or run skavia in terminal.' },
+        ],
+      };
+    }
+    return baseTabMeta;
+  })();
 
   const handleCopySha = (hash: string) => {
     try {
@@ -506,11 +533,15 @@ export function DownloadHubScreen({
                           {selectedPlatform === 'android'
                             ? `Download Universal APK (${sizeLabel})`
                             : selectedPlatform === 'windows'
-                              ? `Download Windows x64 ZIP (${sizeLabel})`
+                              ? activeInstallerType === 'exe' || activeInstallerType === 'msi'
+                                ? `Download Windows App Installer (.exe · ${sizeLabel})`
+                                : `Download Windows x64 App (${sizeLabel})`
                               : selectedPlatform === 'linux'
-                                ? `Download Linux x64 (.tar.gz · ${sizeLabel})`
+                                ? activeInstallerType === 'deb'
+                                  ? `Download Linux App (.deb · ${sizeLabel})`
+                                  : `Download Linux x64 App (.tar.gz · ${sizeLabel})`
                                 : selectedPlatform === 'macos'
-                                  ? `Download macOS Bundle (${sizeLabel})`
+                                  ? `Download macOS App (${sizeLabel})`
                                   : 'Open App Store / TestFlight'}
                         </span>
                         <ArrowRight className="h-4 w-4 shrink-0" />
@@ -628,6 +659,22 @@ export function DownloadHubScreen({
                   </div>
                 </div>
               </div>
+            </div>
+          </section>
+
+          {/* Visual Multi-Product & Platform Showcase Grid */}
+          <section className="px-4 sm:px-6 lg:px-8">
+            <div className="max-w-6xl mx-auto">
+              <ProductShowcaseGrid
+                distribution={distribution}
+                t={t}
+                selectedPlatform={selectedPlatform}
+                onSelectPlatform={(platform) => {
+                  userPickedTabRef.current = true;
+                  setSelectedPlatform(platform);
+                  setCopiedSha(false);
+                }}
+              />
             </div>
           </section>
 

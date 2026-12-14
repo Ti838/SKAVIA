@@ -27,6 +27,7 @@ import { formatBytes } from '@/lib/formatters';
 import { SKAVIA_SUPPORT_PHONE_DISPLAY, SKAVIA_SUPPORT_PHONE_TEL } from '@/lib/public-contact';
 import { SmartphoneDeviceMockup } from './SmartphoneDeviceMockup';
 import { DeviceCompatibilityCard } from './DeviceCompatibilityCard';
+import { ProductShowcaseGrid } from './ProductShowcaseGrid';
 import { HeroAtmosphere } from './HeroAtmosphere';
 import type { AppReleasePlatform } from '@/lib/contracts';
 import { getPlatformDistributionEntry, useDeviceDetection } from '../hooks/use-device-detection';
@@ -207,15 +208,20 @@ export function DownloadSection({
     }
   };
 
+  const installerExt = (activeEntry?.installerType || '').toLowerCase();
   const buttonText =
     selectedPlatform === 'android'
       ? `Download Android APK (${sizeLabel})`
       : selectedPlatform === 'windows'
-        ? `Download Windows x64 ZIP (${sizeLabel})`
+        ? installerExt === 'exe' || installerExt === 'msi'
+          ? `Download Windows App Installer (.exe · ${sizeLabel})`
+          : `Download Windows x64 App (${sizeLabel})`
         : selectedPlatform === 'linux'
-          ? `Download Linux x64 (.tar.gz · ${sizeLabel})`
+          ? installerExt === 'deb'
+            ? `Download Linux App (.deb · ${sizeLabel})`
+            : `Download Linux x64 App (.tar.gz · ${sizeLabel})`
           : selectedPlatform === 'macos'
-            ? `Download macOS Bundle (${sizeLabel})`
+            ? `Download macOS App (${sizeLabel})`
             : 'Open App Store / TestFlight';
 
   const isAppleGate = (selectedPlatform === 'ios' || selectedPlatform === 'macos') && !isPublished;
@@ -298,6 +304,19 @@ export function DownloadSection({
       </div>
 
       <div className="max-w-7xl mx-auto relative z-10">
+        <div className="mb-12">
+          <ProductShowcaseGrid
+            distribution={distribution}
+            t={t}
+            selectedPlatform={selectedPlatform}
+            onSelectPlatform={(platform) => {
+              userPickedRef.current = true;
+              setSelectedPlatform(platform);
+              setCopiedSha(false);
+            }}
+          />
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           {/* Left Column: Auto Detection + Direct Download + Verification */}
           <div className="lg:col-span-7 space-y-6">

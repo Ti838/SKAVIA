@@ -720,5 +720,36 @@ describe('SKAVIA App Release Management & APK Distribution', () => {
       { params: Promise.resolve({ releaseId: pubWinJson.release.release_id }) }
     );
     expect(blockedWin.status).toBe(403);
+
+    const exeBytes = Buffer.from([0x4d, 0x5a, 0x90, 0x00, ...Array.from({ length: 60 }, (_, i) => i % 256)]);
+    const exeStorage = await uploadApkViaSession(superAdmin.cookie, 'SKAVIA-Windows-x64-Setup.exe', exeBytes);
+    const inspectExe = await inspectReleaseRoute(
+      new Request('http://superadmin.skavia.com/api/admin/releases/inspect', {
+        method: 'POST',
+        headers: { host: 'superadmin.skavia.com', cookie: superAdmin.cookie, 'content-type': 'application/json' },
+        body: JSON.stringify({ platform: 'windows', storagePath: exeStorage, channel: 'stable', fileName: 'SKAVIA-Windows-x64-Setup.exe', versionName: '1.0.16' }),
+      })
+    );
+    expect(inspectExe.status).toBe(200);
+    const inspectExeJson = (await inspectExe.json()) as { inspected: { installerType: string } };
+    expect(inspectExeJson.inspected.installerType).toBe('exe');
+
+    const debBytes = Buffer.concat([Buffer.from('!<arch>\ndebian-binary   ', 'ascii'), Buffer.alloc(48, 0x20)]);
+    const debStorage = await uploadApkViaSession(superAdmin.cookie, 'SKAVIA-Linux-x64.deb', debBytes);
+    const pubDeb = await createReleaseRoute(
+      new Request('http://superadmin.skavia.com/api/admin/releases', {
+        method: 'POST',
+        headers: { host: 'superadmin.skavia.com', cookie: superAdmin.cookie, 'content-type': 'application/json' },
+        body: JSON.stringify({ platform: 'linux', storagePath: debStorage, fileName: 'SKAVIA-Linux-x64.deb', arch: 'x64', installerType: 'deb', channel: 'stable', versionName: '1.0.16', buildNumber: 2016, minSupportedBuild: 2000, releaseNotes: 'Official Linux .deb Desktop installer package v1.0.16.', publishImmediately: true }),
+      })
+    );
+    expect(pubDeb.status).toBe(201);
+    const pubDebJson = (await pubDeb.json()) as { release: { release_id: string } };
+    const dlDeb = await publicApkDownloadRoute(
+      new Request(`https://skavia-bd.vercel.app/api/public/releases/${pubDebJson.release.release_id}/download`),
+      { params: Promise.resolve({ releaseId: pubDebJson.release.release_id }) }
+    );
+    expect(dlDeb.status).toBe(200);
+    expect(dlDeb.headers.get("content-type")).toBe("application/vnd.debian.binary-package");
   });
 });

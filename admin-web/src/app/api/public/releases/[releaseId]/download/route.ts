@@ -7,6 +7,9 @@ export const maxDuration = 60;
 function contentTypeForReleaseFile(fileName: string): string {
   const lower = fileName.toLowerCase();
   if (lower.endsWith('.apk')) return 'application/vnd.android.package-archive';
+  if (lower.endsWith('.exe')) return 'application/vnd.microsoft.portable-executable';
+  if (lower.endsWith('.msi')) return 'application/x-msi';
+  if (lower.endsWith('.deb')) return 'application/vnd.debian.binary-package';
   if (lower.endsWith('.zip')) return 'application/zip';
   if (lower.endsWith('.tar.gz') || lower.endsWith('.tgz')) return 'application/gzip';
   return 'application/octet-stream';

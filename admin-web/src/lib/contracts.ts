@@ -595,8 +595,8 @@ export const ReleaseUploadSessionSchema = z.object({
     .min(5)
     .max(200)
     .regex(
-      /\.(apk|zip|tar\.gz|tgz|appimage|exe|dmg|ipa)$/i,
-      'Only supported application release archives (.apk, .zip, .tar.gz, .AppImage, .exe, .dmg) are permitted.'
+      /\.(apk|zip|tar\.gz|tgz|appimage|deb|exe|msi|dmg|ipa)$/i,
+      'Only supported application release packages (.apk, .exe, .msi, .deb, .AppImage, .zip, .tar.gz, .dmg, .ipa) are permitted.'
     ),
   fileSizeBytes: z
     .number()

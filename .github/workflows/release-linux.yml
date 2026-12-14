@@ -54,21 +54,59 @@ jobs:
           BUILD_NUM=$(echo "$RAW_VERSION" | cut -d'+' -f2)
 
           mkdir -p dist-linux
+
+          # 1. Build native Debian/Ubuntu installer package (.deb) with desktop menu entry
+          DEB_ROOT="dist-linux/pkgroot"
+          mkdir -p "$DEB_ROOT/DEBIAN" "$DEB_ROOT/opt/skavia" "$DEB_ROOT/usr/bin" "$DEB_ROOT/usr/share/applications" "$DEB_ROOT/usr/share/icons/hicolor/256x256/apps"
+          cp -r build/linux/x64/release/bundle/* "$DEB_ROOT/opt/skavia/"
+          chmod 755 "$DEB_ROOT/opt/skavia/skavia"
+          ln -s /opt/skavia/skavia "$DEB_ROOT/usr/bin/skavia"
+          if [ -f assets/images/skavia_logo.png ]; then
+            cp assets/images/skavia_logo.png "$DEB_ROOT/usr/share/icons/hicolor/256x256/apps/skavia.png"
+          fi
+          cat > "$DEB_ROOT/usr/share/applications/skavia.desktop" <<'EOF'
+[Desktop Entry]
+Name=SKAVIA
+Comment=SKAVIA Skilled Workforce & Turnkey Services Platform
+Exec=/opt/skavia/skavia
+Icon=skavia
+Terminal=false
+Type=Application
+Categories=Office;Utility;
+EOF
+          cat > "$DEB_ROOT/DEBIAN/control" <<EOF
+Package: skavia
+Version: $VERSION_NAME
+Section: utils
+Priority: optional
+Architecture: amd64
+Maintainer: SKAVIA Operations <noreply@skavia-bd.vercel.app>
+Depends: libgtk-3-0
+Description: SKAVIA official cross-platform client for customers, specialists, businesses, and organizations.
+EOF
+          dpkg-deb --build --root-owner-group "$DEB_ROOT" dist-linux/SKAVIA-Linux-x64.deb
+          DEB_SHA256=$(sha256sum dist-linux/SKAVIA-Linux-x64.deb | awk '{print $1}')
+          echo "$DEB_SHA256  SKAVIA-Linux-x64.deb" > dist-linux/SKAVIA-Linux-x64.deb.sha256
+          rm -rf "$DEB_ROOT"
+
+          # 2. Keep portable tarball alongside primary .deb package
           tar -czf dist-linux/SKAVIA-Linux-x64.tar.gz -C build/linux/x64/release/bundle .
           LINUX_SHA256=$(sha256sum dist-linux/SKAVIA-Linux-x64.tar.gz | awk '{print $1}')
           echo "$LINUX_SHA256  SKAVIA-Linux-x64.tar.gz" > dist-linux/SKAVIA-Linux-x64.tar.gz.sha256
 
           echo "version=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "build_num=$BUILD_NUM" >> "$GITHUB_OUTPUT"
-          echo "sha256=$LINUX_SHA256" >> "$GITHUB_OUTPUT"
+          echo "sha256=$DEB_SHA256" >> "$GITHUB_OUTPUT"
 
-      - name: Attach Linux bundle to GitHub Release
+      - name: Attach Linux installers to GitHub Release
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
         with:
           tag_name: v${{ steps.meta.outputs.version }}
           name: SKAVIA Production Release v${{ steps.meta.outputs.version }} (Build #${{ steps.meta.outputs.build_num }})
           files: |
+            dist-linux/SKAVIA-Linux-x64.deb
+            dist-linux/SKAVIA-Linux-x64.deb.sha256
             dist-linux/SKAVIA-Linux-x64.tar.gz
             dist-linux/SKAVIA-Linux-x64.tar.gz.sha256
           draft: false
