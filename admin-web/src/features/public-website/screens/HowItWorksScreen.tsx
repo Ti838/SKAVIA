@@ -162,7 +162,7 @@ export function HowItWorksScreen() {
                     Experience Accountable Service Today
                   </h2>
                   <p className={`text-xs sm:text-sm leading-relaxed ${t.textSecondary}`}>
-                    Download the official SKAVIA Android application to submit your first service requirement.
+                    Download the official SKAVIA application (Android, Windows, or Linux) to submit your first service requirement.
                   </p>
                 </div>
 
