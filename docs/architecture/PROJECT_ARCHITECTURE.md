@@ -8,7 +8,7 @@ SKAVIA is structured into three strictly bounded deliverables connected by a sha
    - Company overview, branches (`/our-branches`, `/branches/home`, `/branches/technical`), public service catalog (`/services-catalog`), walkthrough (`/how-it-works`), mobile app distribution (`/download`), careers (`/careers`), contact (`/contact`), and versioned legal policies (`/privacy`, `/terms`).
    - Strictly excludes user accounts, bookings, chat, wallets, or admin consoles.
 2. **Flutter Mobile Application (`lib/`)**
-   - Complete operational client (`1.0.16+2016`, `applicationId = com.example.skavia`) serving Individual Customers, Individual Workers, Business Clients, Organizations, and Project Team Leaders.
+   - Complete operational client (`1.0.0+1`, `applicationId = com.example.skavia`) serving Individual Customers, Individual Workers, Business Clients, Organizations, and Project Team Leaders.
 3. **Admin Web Application (`admin-web/`)**
    - Internal company operations separated into four independent portals:
      - **Super Admin** (`/super-admin-login` → `/super-admin`)

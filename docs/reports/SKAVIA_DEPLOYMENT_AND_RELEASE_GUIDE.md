@@ -2,7 +2,7 @@
 
 **Target Production Web:** Vercel (`https://skavia-bd.vercel.app`)  
 **Target Production DB:** Supabase Cloud (`mfsrvtvgjrwrwapkmlxg`, Region `ap-northeast-1`)  
-**Current Mobile Release:** Android `v1.0.16` (Build `#2016`, `pubspec.yaml: 1.0.16+2016`)
+**Current Mobile Release:** Android `v1.0.0` (Build `#2016`, `pubspec.yaml: 1.0.0+1`)
 
 ---
 
@@ -13,7 +13,7 @@
 | **Public Web & 4 Admin Portals** | Vercel Serverless / Edge | `admin-web` (`https://skavia-bd.vercel.app`) | `/api/health`, `/download`, `/api/public/distribution` verified `200 OK` |
 | **PostgreSQL & Storage** | Supabase Cloud | `mfsrvtvgjrwrwapkmlxg` (`ap-northeast-1`) | 38/38 migrations synced (`0 db lint` warnings); 5 Active Edge Functions |
 | **Identity & FCM Push** | Firebase Project | `skavia-113a3` | Auth JWKS, Google Sign-In, FCM v1 Push, client media storage |
-| **Release Artifacts CDN** | GitHub Releases + `app-releases` | Tag `v1.0.16` + `/api/public/releases/[releaseId]/download` | Universal APK + Signed Play AAB + SHA-256 checksums |
+| **Release Artifacts CDN** | GitHub Releases + `app-releases` | Tag `v1.0.0` + `/api/public/releases/[releaseId]/download` | Universal APK + Signed Play AAB + SHA-256 checksums |
 
 ---
 
@@ -38,21 +38,21 @@ Runs automatically on pushes and PRs to `main`:
 
 ---
 
-## 3. Verified Android Release Artifacts (`v1.0.16+2016`)
+## 3. Verified Android Release Artifacts (`v1.0.0+1`)
 
-- **Universal Signed Release APK (`skavia-latest.apk` / `skavia-v1.0.16.apk`):**
-  - Size: `51,095,628` bytes
-  - APK SHA-256: `e504e3967d4cb453d0151643e8a4fb066ace348fbecc7a27b052de3181b0db20`
+- **Universal Signed Release APK (`skavia-latest.apk` / `skavia-v1.0.0.apk`):**
+  - Size: `51,095,556` bytes
+  - APK SHA-256: `208fcd4e97130807e39a76a10946552ee038b3bf7da1ea78e0d5ff4732d204bc`
   - Signing Certificate SHA-256: `a6c6ad658e258775d27e56e280f75c61f707aa8c27de62274e3ebd0a6f0c02c1`
 - **Signed Play Store Bundle (`app-release.aab`):**
-  - Size: `73,877,390` bytes
-  - AAB SHA-256: `cca47182a476120ce6bccdb08e474d93cf3dbe87eb1e8dbfb84d50a6e53470f` (`jarsigner -verify` confirmed `jar verified.`)
+  - Size: `73,815,920` bytes
+  - AAB SHA-256: `c2723674083723d1d449fb5d385f87b6f9e57e45f7013f362f1d754e1836aadd` (`jarsigner -verify` confirmed `jar verified.`)
 - **Verified Windows x64 Direct Installer (`SKAVIA-Windows-x64-Setup.exe`):**
-  - Size: `15,188,732` bytes (portable backup `SKAVIA-Windows-x64.zip`: `19,397,454` bytes)
-  - SHA-256 (`.exe`): `b0c148256f97af8e840fb1df9b389bda56d756ecfe3b5aaf0e9f90e1e472574d`
+  - Size: `15,188,316` bytes (portable backup `SKAVIA-Windows-x64.zip`: `19,397,448` bytes)
+  - SHA-256 (`.exe`): `a05400ce5f68f577d425ab83937e508b172befcbc62cc1844c22221c3caff518`
 - **Verified Linux x64 Direct Installer (`SKAVIA-Linux-x64.deb`):**
-  - Size: `10,854,630` bytes (portable backup `SKAVIA-Linux-x64.tar.gz`: `13,315,077` bytes)
-  - SHA-256 (`.deb`): `e26087996cdaed865edf83d99bc113165416fd9b1ab51b093c2a09c568a24aec`
+  - Size: `10,854,560` bytes (portable backup `SKAVIA-Linux-x64.tar.gz`: `13,311,586` bytes)
+  - SHA-256 (`.deb`): `d7b2c6c58c3f256b7a87cece7dda7b50cb97ed91f9cdad47fffade0715dcc251`
 
 ---
 

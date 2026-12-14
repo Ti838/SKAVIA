@@ -17,5 +17,5 @@
 ## 3. Flutter 3.47 Multi-Platform & Apple Distribution (`lib/`, `android/`, `windows/`, `linux/`, `ios/`, `macos/`)
 - **Reviewed Guidance:** Material 3 (`useMaterial3: true`), adaptive breakpoints for mobile/tablet/desktop (`MediaQuery` / `NavigationRail`), signed Android APK/AAB releases, Windows/Linux desktop bundles, and Apple Developer ID code signing + `notarytool` notarization for macOS/iOS.
 - **SKAVIA Application:**
-  - Signed universal Android APK + Play `.aab` (`1.0.16+2016`), Windows x64 ZIP, and Linux x64 TAR.GZ builds are live on GitHub Release `v1.0.16`.
+  - Signed universal Android APK + Play `.aab` (`1.0.0+1`), Windows x64 ZIP, and Linux x64 TAR.GZ builds are live on GitHub Release `v1.0.0`.
   - Apple `ios/` and `macos/` configurations (`Info.plist`, Sandbox entitlements, iPad orientations, `release-ios.yml`, `release-macos.yml`) are prepared and gated transparently on Apple Developer signing secrets.

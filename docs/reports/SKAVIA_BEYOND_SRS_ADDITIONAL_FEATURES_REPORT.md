@@ -1,7 +1,7 @@
 # SKAVIA — Beyond-SRS Additional Features & Engineering Enhancements Report
 
 **Comparison Baseline:** `SKAVIA_SRS.pdf` (Version 1.0, 16 September 2026)  
-**Production Implementation:** SKAVIA V1.0.0 Ecosystem (`Flutter 1.0.16+2016` / `Admin Web 1.0.0` / `Supabase 38 Migrations`)
+**Production Implementation:** SKAVIA V1.0.0 Ecosystem (`Flutter 1.0.0+1` / `Admin Web 1.0.0` / `Supabase 38 Migrations`)
 
 ---
 
@@ -74,4 +74,4 @@ To maintain absolute honesty, the following **SRS Section 6.2 planned future ite
 | Demand Prediction & Fraud Detection ML | Not Implemented | Operational dashboards report actual database counts & manual audit logs (`SecurityScreen`). |
 | Learning, Training & Certification Ecosystem | Not Implemented | Workers upload existing certificates (`FR-B07`); no LMS course delivery module exists. |
 | International Expansion & Multi-Currency | Not Implemented | Currency is strictly **BDT** (`tax_configurations`, `SSLCommerz v4`, `+880` phone normalization). |
-| Public Mobile/Desktop Distribution Beyond Android | Live Windows/Linux + Gated Apple | Android APK/AAB + Windows x64 + Linux x64 live on GitHub Release `v1.0.16` & `/download`; iOS/macOS require Apple Developer Program credentials. |
+| Public Mobile/Desktop Distribution Beyond Android | Live Windows/Linux + Gated Apple | Android APK/AAB + Windows x64 + Linux x64 live on GitHub Release `v1.0.0` & `/download`; iOS/macOS require Apple Developer Program credentials. |

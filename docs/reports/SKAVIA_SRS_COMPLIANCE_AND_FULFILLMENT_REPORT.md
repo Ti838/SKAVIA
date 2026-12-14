@@ -1,7 +1,7 @@
 # SKAVIA — Software Requirements Specification (SRS) Compliance & Fulfillment Report
 
 **Baseline Specification:** `SKAVIA_SRS.pdf` (Version 1.0, SMUCT CSE 3210, 16 September 2026)  
-**Evaluation Baseline:** SKAVIA Clean-Slate Production V1.0.0 (`Flutter 1.0.16+2016` / `Admin Web 1.0.0` / `Supabase mfsrvtvgjrwrwapkmlxg`, 38 Migrations, 5 Edge Functions)  
+**Evaluation Baseline:** SKAVIA Clean-Slate Production V1.0.0 (`Flutter 1.0.0+1` / `Admin Web 1.0.0` / `Supabase mfsrvtvgjrwrwapkmlxg`, 38 Migrations, 5 Edge Functions)  
 **Assessment Date:** December 14, 2026
 
 ---
@@ -33,7 +33,7 @@ This independent report evaluates the implemented SKAVIA ecosystem strictly agai
 1. **Identity Provider Evolution (`NFR-S01`, `NFR-S03`, `FR-A01`–`A05`):** The original SRS specified native Supabase Auth. The production implementation uses **Firebase Auth** (`skavia-113a3`) synchronized to Supabase PostgreSQL via `sync-firebase-auth` Edge Function and verified on every PostgREST/RPC call by PostgreSQL `public.skavia_uid()`, delivering equivalent cryptographic JWT session & non-plaintext password guarantees.
 2. **Commercial Gateway Cutover (`FR-O03`, `UC-11`):** SSLCommerz v4 (`create-sslcommerz-session`, `verify-sslcommerz-ipn`, `payments/callback`) is fully coded and verified in automated tests, operating in **Sandbox Mode** (`SSLCOMMERZ_IS_SANDBOX=true`) until the company owner switches to live merchant credentials.
 3. **Carrier SMS OTP (`FR-A02`, `FR-A05`):** `admin-web/src/server/services/sms-otp.ts` implements HMAC-SHA256 OTP challenges and carrier adapters (`bulksmsbd`, `sslwireless`, `greenweb`, `webhook`), failing closed (`503`) until `SMS_PROVIDER` credentials are configured; Email OTP and Firebase password reset work live.
-4. **Mobile Cross-Platform Target (`NFR-C01`):** Android universal signed APK + Play `.aab` (`1.0.16+2016`) are built, verified, and live; iOS CI workflow (`release-ios.yml`) validates build tooling on `macOS-latest` while signed `.ipa` distribution requires Apple Developer secrets.
+4. **Mobile Cross-Platform Target (`NFR-C01`):** Android universal signed APK + Play `.aab` (`1.0.0+1`) are built, verified, and live; iOS CI workflow (`release-ios.yml`) validates build tooling on `macOS-latest` while signed `.ipa` distribution requires Apple Developer secrets.
 
 ---
 
@@ -289,7 +289,7 @@ This independent report evaluates the implemented SKAVIA ecosystem strictly agai
 | `NFR-D02` | Validate mandatory fields & data formats before persistence | `lib/core/utils/validators.dart` + `zod` `contracts.ts` + PG CHECK constraints | `FULLY IMPLEMENTED AND VERIFIED` | Shared BD phone, email, UUID, and monetary bounds validation. |
 | `NFR-PR01` | Restrict PII, financial & verification data to authorized roles | `marketplace_public_profiles` masking, `verifications` RLS, Step-Up KYC log | `FULLY IMPLEMENTED AND VERIFIED` | Verified by `20261212000008` & security unit suites. |
 | `NFR-PR02` | Handle user data in accordance with data protection principles | Consent ledger `policy_consent_events`, Privacy & Terms routes | `REQUIRES OWNER APPROVAL` | Technical privacy controls live; formal legal counsel sign-off pending. |
-| `NFR-C01` | Single cross-platform Flutter app for Android & iOS | Unified `lib/` codebase built live for Android (`v1.0.16+2016`), Windows x64 & Linux x64; Apple CI ready | `PARTIALLY IMPLEMENTED` | Signed Android APK & AAB + Windows x64 + Linux x64 live; iOS IPA & macOS DMG awaiting Apple signing credentials. |
+| `NFR-C01` | Single cross-platform Flutter app for Android & iOS | Unified `lib/` codebase built live for Android (`v1.0.0+1`), Windows x64 & Linux x64; Apple CI ready | `PARTIALLY IMPLEMENTED` | Signed Android APK & AAB + Windows x64 + Linux x64 live; iOS IPA & macOS DMG awaiting Apple signing credentials. |
 
 ---
 

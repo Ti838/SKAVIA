@@ -1,6 +1,6 @@
 # SKAVIA V1.0.0 — System Architecture Documentation
 
-**Document Version:** V1.0.0 | **Date:** December 14, 2026 | **Repository Baseline:** Clean-Slate Production (`v1.0.16+2016` / `admin-web 1.0.0`)
+**Document Version:** V1.0.0 | **Date:** December 14, 2026 | **Repository Baseline:** Clean-Slate Production (`v1.0.0+1` / `admin-web 1.0.0`)
 
 ---
 
@@ -22,7 +22,7 @@ SKAVIA is a unified, solution-oriented skilled workforce, on-demand service, and
 
 | Layer | Technology & Version | Primary Responsibilities |
 |---|---|---|
-| **Mobile Client** | Flutter 3.47.2 / Dart 3.13.2 (`pubspec.yaml` `1.0.16+2016`) | Feature-first presentation, local caching, offline queue/replay, localization (EN/BN), native OTA installer |
+| **Mobile Client** | Flutter 3.47.2 / Dart 3.13.2 (`pubspec.yaml` `1.0.0+1`) | Feature-first presentation, local caching, offline queue/replay, localization (EN/BN), native OTA installer |
 | **Web Frontend & BFF** | Next.js 15 App Router / React 19 / TypeScript 5.8 (`admin-web`) | SSR Public Website, 4 isolated Admin Portals, Zod-validated `/api/*` endpoints, PDF generator |
 | **Database & Realtime** | Supabase Cloud PostgreSQL 17 (`ap-northeast-1`) | 38 ordered SQL migrations (`0` db lint defects), 80+ tables, Row-Level Security on every table, immutable triggers & atomic RPCs |
 | **Serverless Compute** | 5 Supabase Deno Edge Functions | `analyze-requirement`, `create-sslcommerz-session`, `verify-sslcommerz-ipn`, `send-push-notification`, `sync-firebase-auth` |

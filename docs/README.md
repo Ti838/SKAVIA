@@ -1,6 +1,6 @@
 # SKAVIA V1.0.0 — Master Documentation Index
 
-**Baseline Release:** Flutter App `1.0.16+2016` | Web Platform `1.0.0` | Supabase Production `mfsrvtvgjrwrwapkmlxg` (38 Migrations, 5 Edge Functions)
+**Baseline Release:** Flutter App `1.0.0+1` | Web Platform `1.0.0` | Supabase Production `mfsrvtvgjrwrwapkmlxg` (38 Migrations, 5 Edge Functions)
 
 ---
 
