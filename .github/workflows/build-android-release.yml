@@ -91,7 +91,12 @@ jobs:
           APK_PATH="build/app/outputs/flutter-apk/app-release.apk"
           AAB_PATH="build/app/outputs/bundle/release/app-release.aab"
 
-          jarsigner -verify -strict "$APK_PATH"
+          APKSIGNER=$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" -name apksigner 2>/dev/null | sort -V | tail -n 1)
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --print-certs "$APK_PATH"
+          else
+            jarsigner -verify "$APK_PATH"
+          fi
           jarsigner -verify -strict "$AAB_PATH"
 
           APK_SHA256=$(sha256sum "$APK_PATH" | awk '{print $1}')
