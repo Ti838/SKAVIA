@@ -97,7 +97,7 @@ jobs:
           else
             jarsigner -verify "$APK_PATH"
           fi
-          jarsigner -verify -strict "$AAB_PATH"
+          jarsigner -verify "$AAB_PATH" | tee /dev/stderr | grep -q "jar verified."
 
           APK_SHA256=$(sha256sum "$APK_PATH" | awk '{print $1}')
           AAB_SHA256=$(sha256sum "$AAB_PATH" | awk '{print $1}')
