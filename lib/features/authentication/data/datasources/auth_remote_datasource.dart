@@ -97,6 +97,33 @@ class AuthRemoteDataSource {
     return credential;
   }
 
+  Future<fb.UserCredential> _signInWithCredentialWithRetry(
+    fb.AuthCredential credential,
+  ) async {
+    const maxAttempts = 3;
+    for (var attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        return await _requireFirebaseAuth().signInWithCredential(credential);
+      } on fb.FirebaseAuthException catch (e) {
+        final msg = (e.message ?? '').toLowerCase();
+        final transient = e.code == 'network-request-failed' ||
+            (e.code == 'internal-error' &&
+                (msg.contains('connection reset') ||
+                    msg.contains('timed out') ||
+                    msg.contains('unable to resolve host') ||
+                    msg.contains('eof')));
+        if (!transient || attempt == maxAttempts) {
+          rethrow;
+        }
+        await Future<void>.delayed(Duration(milliseconds: 500 * attempt));
+      }
+    }
+    throw fb.FirebaseAuthException(
+      code: 'internal-error',
+      message: 'Authentication could not complete after retries.',
+    );
+  }
+
   /// Sign In with Google & Sync to Supabase
   Future<fb.UserCredential?> signInWithGoogle() async {
     if (!kIsWeb &&
@@ -111,9 +138,7 @@ class AuthRemoteDataSource {
           accessToken: tokens.accessToken,
           idToken: tokens.idToken,
         );
-        final userCredential = await _requireFirebaseAuth().signInWithCredential(
-          credential,
-        );
+        final userCredential = await _signInWithCredentialWithRetry(credential);
         if (userCredential.user != null) {
           await _syncUserToSupabase(
             userId: userCredential.user!.uid,
@@ -154,9 +179,7 @@ class AuthRemoteDataSource {
         idToken: googleAuth.idToken,
       );
 
-      final userCredential = await _requireFirebaseAuth().signInWithCredential(
-        credential,
-      );
+      final userCredential = await _signInWithCredentialWithRetry(credential);
       if (userCredential.user != null) {
         await _syncUserToSupabase(
           userId: userCredential.user!.uid,

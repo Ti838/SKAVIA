@@ -140,6 +140,17 @@ class AuthController extends ChangeNotifier {
           message =
               'Google Sign-In configuration issue. Please contact support.';
           break;
+        case 'internal-error':
+        case 'network-request-failed':
+          final rawMsg = (e.message ?? '').toLowerCase();
+          if (rawMsg.contains('connection reset') ||
+              e.code == 'network-request-failed') {
+            message =
+                'Connection to Google Auth was reset by the network. Please switch Wi-Fi / mobile data or try again.';
+          } else {
+            message = e.message ?? 'Google Sign-In failed. Please try again.';
+          }
+          break;
         default:
           message = e.message ?? 'Google Sign-In failed. Please try again.';
       }
