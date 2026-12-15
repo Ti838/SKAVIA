@@ -1,14 +1,41 @@
 'use client';
 
-import { Suspense, useCallback, useMemo, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Loader2, ShieldCheck } from 'lucide-react';
-import { signInDesktopWithGooglePopup } from '@/lib/firebase-client';
+import {
+  consumeDesktopGoogleRedirectResult,
+  signInDesktopWithGooglePopup,
+  startDesktopGoogleRedirect,
+} from '@/lib/firebase-client';
+
+const STORAGE_PORT_KEY = 'skavia_desktop_auth_port';
+const STORAGE_STATE_KEY = 'skavia_desktop_auth_state';
 
 function DesktopAuthContent() {
   const searchParams = useSearchParams();
-  const portRaw = searchParams.get('port') || '';
-  const state = searchParams.get('state') || '';
+  const [storedPort, setStoredPort] = useState<string>('');
+  const [storedState, setStoredState] = useState<string>('');
+
+  const queryPort = searchParams.get('port') || '';
+  const queryState = searchParams.get('state') || '';
+
+  useEffect(() => {
+    try {
+      if (queryPort && queryState) {
+        sessionStorage.setItem(STORAGE_PORT_KEY, queryPort);
+        sessionStorage.setItem(STORAGE_STATE_KEY, queryState);
+      } else {
+        setStoredPort(sessionStorage.getItem(STORAGE_PORT_KEY) || '');
+        setStoredState(sessionStorage.getItem(STORAGE_STATE_KEY) || '');
+      }
+    } catch {
+      // Ignore storage restrictions
+    }
+  }, [queryPort, queryState]);
+
+  const portRaw = queryPort || storedPort;
+  const state = queryState || storedState;
 
   const port = useMemo(() => {
     const num = Number.parseInt(portRaw, 10);
@@ -19,26 +46,86 @@ function DesktopAuthContent() {
   const [status, setStatus] = useState<'idle' | 'loading' | 'redirecting' | 'error'>('idle');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  const forwardTokensToDesktop = useCallback(
+    (tokens: { idToken: string | null; accessToken: string | null }) => {
+      if (!port || !validState) return;
+      if (!tokens.idToken && !tokens.accessToken) {
+        throw new Error('Google did not return an authentication token. Please try again.');
+      }
+      setStatus('redirecting');
+      try {
+        sessionStorage.removeItem(STORAGE_PORT_KEY);
+        sessionStorage.removeItem(STORAGE_STATE_KEY);
+      } catch {
+        // Ignore storage restrictions
+      }
+      const callbackUrl = new URL('http://127.0.0.1:' + port + '/callback');
+      callbackUrl.searchParams.set('state', state);
+      if (tokens.idToken) callbackUrl.searchParams.set('id_token', tokens.idToken);
+      if (tokens.accessToken) callbackUrl.searchParams.set('access_token', tokens.accessToken);
+      window.location.assign(callbackUrl.toString());
+    },
+    [port, validState, state]
+  );
+
+  // Complete signInWithRedirect flow if returning from Google OAuth
+  useEffect(() => {
+    if (!port || !validState) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const redirectTokens = await consumeDesktopGoogleRedirectResult();
+        if (!cancelled && redirectTokens) {
+          forwardTokensToDesktop(redirectTokens);
+        }
+      } catch (err: unknown) {
+        if (!cancelled) {
+          setStatus('error');
+          setErrorMsg(
+            err instanceof Error ? err.message : 'Google Sign-In redirect failed. Please try again.'
+          );
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [port, validState, forwardTokensToDesktop]);
+
   const handleContinueWithGoogle = useCallback(async () => {
     if (!port || !validState) return;
     setStatus('loading');
     setErrorMsg(null);
     try {
-      const { idToken, accessToken } = await signInDesktopWithGooglePopup();
-      if (!idToken && !accessToken) {
-        throw new Error('Google did not return an authentication token. Please try again.');
+      sessionStorage.setItem(STORAGE_PORT_KEY, String(port));
+      sessionStorage.setItem(STORAGE_STATE_KEY, state);
+      const res = await signInDesktopWithGooglePopup();
+      if (res.redirected) {
+        setStatus('redirecting');
+        return;
       }
-      setStatus('redirecting');
-      const callbackUrl = new URL('http://127.0.0.1:' + port + '/callback');
-      callbackUrl.searchParams.set('state', state);
-      if (idToken) callbackUrl.searchParams.set('id_token', idToken);
-      if (accessToken) callbackUrl.searchParams.set('access_token', accessToken);
-      window.location.assign(callbackUrl.toString());
+      forwardTokensToDesktop(res);
     } catch (err: unknown) {
       setStatus('error');
       const message =
         err instanceof Error ? err.message : 'Google Sign-In was cancelled or failed.';
       setErrorMsg(message);
+    }
+  }, [port, validState, state, forwardTokensToDesktop]);
+
+  const handleFullPageRedirect = useCallback(async () => {
+    if (!port || !validState) return;
+    setStatus('redirecting');
+    setErrorMsg(null);
+    try {
+      sessionStorage.setItem(STORAGE_PORT_KEY, String(port));
+      sessionStorage.setItem(STORAGE_STATE_KEY, state);
+      await startDesktopGoogleRedirect();
+    } catch (err: unknown) {
+      setStatus('error');
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Could not start Google Sign-In redirect.'
+      );
     }
   }, [port, validState, state]);
 
@@ -100,6 +187,15 @@ function DesktopAuthContent() {
                 ? 'Waiting for Google Sign-In...'
                 : 'Continue with Google'}
           </span>
+        </button>
+
+        <button
+          type="button"
+          disabled={status === 'loading' || status === 'redirecting'}
+          onClick={handleFullPageRedirect}
+          className="w-full text-center text-xs font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 underline underline-offset-4 transition"
+        >
+          Popup blocked? Use full-page Google Sign-In instead
         </button>
       </div>
     </main>

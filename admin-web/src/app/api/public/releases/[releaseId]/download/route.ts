@@ -89,8 +89,52 @@ export async function GET(
     ).toString();
   }
 
-  const redirect = NextResponse.redirect(targetUrl, { status: 302 });
-  redirect.headers.set('X-Content-Sha256', release.sha256_checksum);
-  redirect.headers.set('Cache-Control', 'no-store');
-  return redirect;
+  // Stream binary directly through skavia-bd.vercel.app so browsers never navigate to GitHub
+  try {
+    const upstream = await fetch(targetUrl, {
+      redirect: 'follow',
+      cache: 'no-store',
+    });
+
+    if (!upstream.ok || !upstream.body) {
+      return NextResponse.json(
+        {
+          error: {
+            code: 'UPSTREAM_DOWNLOAD_FAILED',
+            message: `Release binary could not be streamed (HTTP ${upstream.status}).`,
+          },
+        },
+        { status: 502 }
+      );
+    }
+
+    const headers = new Headers();
+    headers.set('Content-Type', contentTypeForReleaseFile(release.file_name));
+    headers.set(
+      'Content-Disposition',
+      `attachment; filename="${release.file_name.replace(/"/g, '')}"`
+    );
+    const upstreamLen = upstream.headers.get('content-length');
+    if (upstreamLen) {
+      headers.set('Content-Length', upstreamLen);
+    }
+    headers.set('X-Content-Sha256', release.sha256_checksum);
+    headers.set('X-Content-Type-Options', 'nosniff');
+    headers.set('Cache-Control', 'no-store');
+
+    return new NextResponse(upstream.body, {
+      status: 200,
+      headers,
+    });
+  } catch {
+    return NextResponse.json(
+      {
+        error: {
+          code: 'UPSTREAM_DOWNLOAD_UNAVAILABLE',
+          message: 'Unable to stream release binary from origin storage.',
+        },
+      },
+      { status: 502 }
+    );
+  }
 }

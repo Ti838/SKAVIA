@@ -9,6 +9,8 @@ import {
   getMultiFactorResolver,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   signOut,
   updateProfile,
   type MultiFactorResolver,
@@ -149,18 +151,50 @@ export async function signOutFirebaseClient(): Promise<void> {
   await signOut(auth).catch(() => {});
 }
 
-export async function signInDesktopWithGooglePopup(): Promise<{
+export async function consumeDesktopGoogleRedirectResult(): Promise<{
   idToken: string | null;
   accessToken: string | null;
-}> {
+} | null> {
   const auth = getAuth(getFirebaseApp());
-  const provider = new GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: 'select_account' });
-  const result = await signInWithPopup(auth, provider);
+  const result = await getRedirectResult(auth);
+  if (!result) return null;
   const credential = GoogleAuthProvider.credentialFromResult(result);
   await signOut(auth).catch(() => {});
   return {
     idToken: credential?.idToken ?? null,
     accessToken: credential?.accessToken ?? null,
   };
+}
+
+export async function startDesktopGoogleRedirect(): Promise<void> {
+  const auth = getAuth(getFirebaseApp());
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  await signInWithRedirect(auth, provider);
+}
+
+export async function signInDesktopWithGooglePopup(): Promise<{
+  idToken: string | null;
+  accessToken: string | null;
+  redirected?: boolean;
+}> {
+  const auth = getAuth(getFirebaseApp());
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  try {
+    const result = await signInWithPopup(auth, provider);
+    const credential = GoogleAuthProvider.credentialFromResult(result);
+    await signOut(auth).catch(() => {});
+    return {
+      idToken: credential?.idToken ?? null,
+      accessToken: credential?.accessToken ?? null,
+    };
+  } catch (err: unknown) {
+    const code = (err as { code?: string })?.code ?? '';
+    if (code === 'auth/popup-blocked' || code === 'auth/cancelled-popup-request') {
+      await signInWithRedirect(auth, provider);
+      return { idToken: null, accessToken: null, redirected: true };
+    }
+    throw err;
+  }
 }
