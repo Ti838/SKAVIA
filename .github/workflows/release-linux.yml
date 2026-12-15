@@ -61,7 +61,9 @@ jobs:
           cp -r build/linux/x64/release/bundle/* "$DEB_ROOT/opt/skavia/"
           chmod 755 "$DEB_ROOT/opt/skavia/skavia"
           ln -s /opt/skavia/skavia "$DEB_ROOT/usr/bin/skavia"
-          if [ -f assets/images/skavia_logo.png ]; then
+          if [ -f assets/images/skavia_emblem.png ]; then
+            cp assets/images/skavia_emblem.png "$DEB_ROOT/usr/share/icons/hicolor/256x256/apps/skavia.png"
+          elif [ -f assets/images/skavia_logo.png ]; then
             cp assets/images/skavia_logo.png "$DEB_ROOT/usr/share/icons/hicolor/256x256/apps/skavia.png"
           fi
           printf '%s\n' \
