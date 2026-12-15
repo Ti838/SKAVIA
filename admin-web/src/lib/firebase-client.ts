@@ -148,3 +148,19 @@ export async function signOutFirebaseClient(): Promise<void> {
   const auth = getAuth(getFirebaseApp());
   await signOut(auth).catch(() => {});
 }
+
+export async function signInDesktopWithGooglePopup(): Promise<{
+  idToken: string | null;
+  accessToken: string | null;
+}> {
+  const auth = getAuth(getFirebaseApp());
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  const result = await signInWithPopup(auth, provider);
+  const credential = GoogleAuthProvider.credentialFromResult(result);
+  await signOut(auth).catch(() => {});
+  return {
+    idToken: credential?.idToken ?? null,
+    accessToken: credential?.accessToken ?? null,
+  };
+}

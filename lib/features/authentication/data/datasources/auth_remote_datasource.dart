@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../app/config/app_config.dart';
+import 'desktop_google_oauth.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../profile/data/datasources/profile_remote_datasource.dart';
 
@@ -101,11 +102,33 @@ class AuthRemoteDataSource {
     if (!kIsWeb &&
         (defaultTargetPlatform == TargetPlatform.windows ||
             defaultTargetPlatform == TargetPlatform.linux)) {
-      throw fb.FirebaseAuthException(
-        code: 'google-sign-in-desktop-unsupported',
-        message:
-            'Google Sign-In is available on Android, iOS, and Web. Please sign in with Email & Password on Desktop.',
-      );
+      try {
+        final tokens = await performDesktopGoogleOAuth(
+          webOrigin: AppConfig.releaseApiBaseUrl,
+        );
+        if (tokens == null) return null;
+        final credential = fb.GoogleAuthProvider.credential(
+          accessToken: tokens.accessToken,
+          idToken: tokens.idToken,
+        );
+        final userCredential = await _requireFirebaseAuth().signInWithCredential(
+          credential,
+        );
+        if (userCredential.user != null) {
+          await _syncUserToSupabase(
+            userId: userCredential.user!.uid,
+            fullName: userCredential.user!.displayName ?? 'Google User',
+            email: userCredential.user!.email,
+            phone: userCredential.user!.phoneNumber,
+          );
+        }
+        return userCredential;
+      } on fb.FirebaseAuthException {
+        rethrow;
+      } catch (e) {
+        debugPrint('[Desktop Google Auth Error]: $e');
+        rethrow;
+      }
     }
     try {
       // Clear any cached Google session so account picker stays predictable
