@@ -44,6 +44,7 @@ class FcmPushService {
   Future<void> initialize() async {
     if (_initialized) return;
     _initialized = true;
+    if (!kIsWeb && (Platform.isWindows || Platform.isLinux)) return;
     try {
       FirebaseMessaging.onBackgroundMessage(skaviaFcmBackgroundHandler);
       final messaging = FirebaseMessaging.instance;

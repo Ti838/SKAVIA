@@ -34,8 +34,10 @@ jobs:
           flutter config --enable-macos-desktop
           flutter build macos --release --dart-define=SKAVIA_WEB_ORIGIN=https://skavia-bd.vercel.app
           mkdir -p dist-macos
-          zip -r dist-macos/SKAVIA-macOS-Universal.zip build/macos/Build/Products/Release/*.app
-          shasum -a 256 dist-macos/SKAVIA-macOS-Universal.zip > dist-macos/checksums-sha256.txt
+          APP_BUNDLE=$(find build/macos/Build/Products/Release -maxdepth 1 -name '*.app' | head -n 1)
+          hdiutil create -volname "SKAVIA" -srcfolder "$APP_BUNDLE" -ov -format UDZO dist-macos/SKAVIA-macOS-Universal.dmg
+          zip -r dist-macos/SKAVIA-macOS-Universal.zip "$APP_BUNDLE"
+          shasum -a 256 dist-macos/SKAVIA-macOS-Universal.dmg dist-macos/SKAVIA-macOS-Universal.zip > dist-macos/checksums-sha256.txt
 
       - name: Upload macOS artifact
         uses: actions/upload-artifact@v4
