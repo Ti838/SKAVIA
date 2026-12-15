@@ -98,6 +98,15 @@ class AuthRemoteDataSource {
 
   /// Sign In with Google & Sync to Supabase
   Future<fb.UserCredential?> signInWithGoogle() async {
+    if (!kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.windows ||
+            defaultTargetPlatform == TargetPlatform.linux)) {
+      throw fb.FirebaseAuthException(
+        code: 'google-sign-in-desktop-unsupported',
+        message:
+            'Google Sign-In is available on Android, iOS, and Web. Please sign in with Email & Password on Desktop.',
+      );
+    }
     try {
       // Clear any cached Google session so account picker stays predictable
       await _googleSignIn.signOut().catchError((_) => null);
