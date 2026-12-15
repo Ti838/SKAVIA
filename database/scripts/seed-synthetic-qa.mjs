@@ -26,6 +26,11 @@ function sha256(val) {
   return crypto.createHash('sha256').update(val).digest('hex');
 }
 
+function staggeredIso(bIdx, offsetMinutes = 0) {
+  const baseMs = Date.now() - (15 - bIdx * 1.7) * 24 * 60 * 60 * 1000;
+  return new Date(baseMs + offsetMinutes * 60 * 1000).toISOString();
+}
+
 const BRANCH_CONFIGS = [
   {
     code: 'HOME', area: 'Gulshan & Banani, Dhaka', city: 'Dhaka',
@@ -176,10 +181,29 @@ async function main() {
       const email = `${slugName}.bd${bIdx + 1}0${uIdx + 1}@gmail.com`;
       const activeMode = u.kind === 'worker' ? 'worker' : u.kind === 'org' ? 'business' : 'customer';
 
+      const nidNumber = `19${85 + ((bIdx * 5 + uIdx) % 15)}${String(104200 + bIdx * 100 + uIdx * 17).padStart(6, '0')}`;
+      const dobYear = 1984 + ((bIdx * 3 + uIdx * 2) % 16);
+      const dobMonth = String(((bIdx + uIdx) % 12) + 1).padStart(2, '0');
+      const dobDay = String(((bIdx * 3 + uIdx * 5) % 27) + 1).padStart(2, '0');
+      const userCreatedIso = staggeredIso(bIdx, -(240 - uIdx * 15));
+      const gender = uIdx === 0 || (uIdx === 4 && bIdx % 2 === 0) ? 'female' : 'male';
+
       await rest(srk, 'POST', 'users?on_conflict=user_id', {
         user_id: userId, full_name: u.name, email, phone: u.phone, status: 'Active',
         active_mode: activeMode, location: cfg.area, preferred_language: 'en', timezone: 'Asia/Dhaka',
-        account_status: 'active', verification_status: 'Verified', profile_completion_percentage: 95,
+        date_of_birth: `${dobYear}-${dobMonth}-${dobDay}`,
+        gender,
+        emergency_contact_name: `${u.name.split(' ')[0]} Family Contact`,
+        emergency_contact_phone: `+88018${String(22000100 + bIdx * 10 + uIdx)}`,
+        privacy_settings: {
+          profile_visibility: 'public',
+          share_phone_with_assigned_specialist: true,
+          data_sharing_consent: true,
+          nid_number: nidNumber,
+          nid_submitted_at: userCreatedIso,
+        },
+        account_status: 'active', verification_status: 'Verified', profile_completion_percentage: 100,
+        created_at: userCreatedIso, updated_at: userCreatedIso,
       });
       summary.users++;
       createdUsers.push({ userId, ...u, email });
@@ -226,6 +250,36 @@ async function main() {
           title: `${branch.name} Commercial Inspection & Service Delivery`,
           description: `Completed preventative maintenance and commissioning project in ${cfg.area}.`,
         });
+        await rest(srk, 'POST', 'verifications?on_conflict=verification_id', {
+          verification_id: deterministicUuid('verif', `${cfg.code}_${uIdx}`),
+          worker_profile_id: wpId,
+          document_type: 'NID',
+          document_number: nidNumber,
+          document_file_url: `https://mfsrvtvgjrwrwapkmlxg.supabase.co/storage/v1/object/public/public-assets/kyc/${cfg.code.toLowerCase()}_${uIdx + 1}_nid.pdf`,
+          status: 'Approved',
+          review_notes: 'Bangladesh Smart NID verified against demographic profile.',
+          reviewed_at: staggeredIso(bIdx, -120 + uIdx * 10),
+          created_at: staggeredIso(bIdx, -180 + uIdx * 10),
+        });
+        await rest(srk, 'POST', 'certificates?on_conflict=certificate_id', {
+          certificate_id: deterministicUuid('cert', `${cfg.code}_${uIdx}`),
+          worker_profile_id: wpId,
+          title: `BTEB Certified ${cat.name} Specialist`,
+          issuing_authority: 'Bangladesh Technical Education Board (BTEB)',
+          document_url: `https://mfsrvtvgjrwrwapkmlxg.supabase.co/storage/v1/object/public/public-assets/certs/${cfg.code.toLowerCase()}_${uIdx + 1}.pdf`,
+          is_verified: true,
+          issued_date: `${2019 + (bIdx % 5)}-06-15`,
+        });
+        for (const dow of [0, 1, 2, 3, 4]) {
+          await rest(srk, 'POST', 'availability_slots?on_conflict=slot_id', {
+            slot_id: deterministicUuid('slot', `${cfg.code}_${uIdx}_${dow}`),
+            worker_profile_id: wpId,
+            day_of_week: dow,
+            start_time: '09:00:00',
+            end_time: '18:00:00',
+            is_booked: dow === 0 && uIdx === 2,
+          });
+        }
       } else if (u.kind === 'org') {
         orgOwnerUserId = userId;
         await rest(srk, 'POST', 'user_roles?on_conflict=user_id,role_id', [
@@ -257,7 +311,12 @@ async function main() {
     const cust2 = createdUsers[1];
     const w1 = createdWorkers[0];
     const w2 = createdWorkers[1];
-    const nowIso = new Date().toISOString();
+    const nowIso = staggeredIso(bIdx, 180);
+    const reqIso = staggeredIso(bIdx, 30);
+    const otpIso = staggeredIso(bIdx, 95);
+    const msg1Iso = staggeredIso(bIdx, 45);
+    const msg2Iso = staggeredIso(bIdx, 175);
+    const payIso = staggeredIso(bIdx, 190);
 
     const reqId = deterministicUuid('req', cfg.code);
     await rest(srk, 'POST', 'requirements?on_conflict=requirement_id', {
@@ -265,7 +324,7 @@ async function main() {
       title: `${primaryCat.name} Inspection & Service in ${cfg.area}`,
       description: `Full site inspection, diagnostics, and restoration under ${branch.name} quality SLA.`,
       requirement_type: 'Simple', urgency: bIdx % 2 === 0 ? 'High' : 'Medium',
-      location: cfg.area, budget: 4500 + bIdx * 500, status: 'Matched',
+      location: cfg.area, budget: 4500 + bIdx * 500, status: 'Matched', created_at: reqIso, updated_at: otpIso,
     });
     summary.requirements++;
 
@@ -299,18 +358,18 @@ async function main() {
     const convId = deterministicUuid('conv', cfg.code);
     await rest(srk, 'POST', 'conversations?on_conflict=conversation_id', {
       conversation_id: convId, service_request_id: srId,
-      participant_one: cust1.userId, participant_two: w1.userId, last_message_at: nowIso,
+      participant_one: cust1.userId, participant_two: w1.userId, last_message_at: msg2Iso, created_at: msg1Iso,
     });
     summary.conversations++;
 
     await rest(srk, 'POST', 'messages?on_conflict=message_id', [
       {
         message_id: deterministicUuid('msg1', cfg.code), conversation_id: convId,
-        sender_id: cust1.userId, message_text: `Hello ${w1.name}, please confirm your arrival window for ${cfg.area}.`, is_read: true,
+        sender_id: cust1.userId, message_text: `Hello ${w1.name}, please confirm your arrival window for ${cfg.area}.`, is_read: true, created_at: msg1Iso,
       },
       {
         message_id: deterministicUuid('msg2', cfg.code), conversation_id: convId,
-        sender_id: w1.userId, message_text: 'Arrived on site and verified arrival OTP. Full checkup completed cleanly.', is_read: true,
+        sender_id: w1.userId, message_text: 'Arrived on site and verified arrival OTP. Full checkup completed cleanly.', is_read: true, created_at: msg2Iso,
       },
     ]);
     summary.messages += 2;
@@ -350,7 +409,13 @@ async function main() {
     });
     if (!rpcRes?.success) throw new Error(`complete_payment_transaction failed for ${cfg.code}: ${JSON.stringify(rpcRes)}`);
     await rest(srk, 'PATCH', `service_requests?service_request_id=eq.${srId}`, {
-      status: 'Completed', completed_at: nowIso,
+      status: 'Completed', otp_verified_at: otpIso, completed_at: nowIso, created_at: reqIso,
+    });
+    await rest(srk, 'PATCH', `payment_receipts?payment_id=eq.${payId}`, {
+      paid_at: payIso, created_at: payIso,
+    });
+    await rest(srk, 'PATCH', `invoices?payment_id=eq.${payId}`, {
+      issued_at: payIso,
     });
     summary.paymentsSucceeded++;
     summary.receipts++;
@@ -425,7 +490,7 @@ async function main() {
       requester_id: cust2.userId, requester_role: 'customer', category: 'Scheduling & Dispatch',
       priority: bIdx < 2 ? 'High' : 'Medium', subject: `Reschedule confirmation for ${branch.name} visit`,
       description: `Requesting morning slot confirmation in ${cfg.area}.`,
-      status: bIdx % 2 === 0 ? 'OPEN' : 'RESOLVED', branch_id: branch.branch_id,
+      status: bIdx % 2 === 0 ? 'OPEN' : 'RESOLVED', branch_id: branch.branch_id, created_at: staggeredIso(bIdx, 240),
     });
     summary.tickets++;
 

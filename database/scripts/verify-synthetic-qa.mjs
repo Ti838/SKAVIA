@@ -31,15 +31,18 @@ async function main() {
     if (!cond) throw new Error(`ASSERTION FAILED [${name}]: ${JSON.stringify(detail)}`);
   };
 
-  const [users, admins, invites, wps, orgs, custs, pays, rcps, invs, docs, jes, jls, payouts, refunds, tickets, reviews, convs, msgs, notifs] = await Promise.all([
-    get(srk, 'users?select=user_id,email,active_mode'),
+  const [users, admins, invites, wps, orgs, custs, pays, rcps, verifs, certs, slots, invs, docs, jes, jls, payouts, refunds, tickets, reviews, convs, msgs, notifs] = await Promise.all([
+    get(srk, 'users?select=user_id,email,active_mode,date_of_birth,emergency_contact_phone,privacy_settings,profile_completion_percentage,created_at'),
     get(srk, 'admin_profiles?select=user_id,is_primary_super_admin'),
     get(srk, 'admin_invitations?select=invitation_id'),
     get(srk, 'worker_profiles?select=worker_profile_id,branch_id,verification_status'),
     get(srk, 'organization_profiles?select=organization_id,branch_id,verification_status'),
     get(srk, 'customer_profiles?select=customer_profile_id,customer_type'),
     get(srk, 'payments?select=payment_id,total_amount,skavia_fee,worker_amount,status,branch_id'),
-    get(srk, 'payment_receipts?select=receipt_id,receipt_number,amount_bdt,status'),
+    get(srk, 'payment_receipts?select=receipt_id,receipt_number,amount_bdt,currency,paid_at,status'),
+    get(srk, 'verifications?select=verification_id,document_type,document_number,status'),
+    get(srk, 'certificates?select=certificate_id,is_verified'),
+    get(srk, 'availability_slots?select=slot_id'),
     get(srk, 'invoices?select=invoice_id,invoice_number,total_amount'),
     get(srk, 'financial_documents?select=document_id,document_number,total_bdt'),
     get(srk, 'journal_entries?select=journal_entry_id,total_debit_bdt,total_credit_bdt'),
@@ -56,6 +59,9 @@ async function main() {
   const synUsers = users.data.filter((u) => u.user_id.startsWith('qa_syn_'));
   assert('40 synthetic users (5 per branch)', synUsers.length === 40, synUsers.length);
   assert('All synthetic emails use @gmail.com', synUsers.every((u) => u.email.endsWith('@gmail.com')), true);
+  assert('All 40 users have 100% profile, DOB, emergency contact & NID', synUsers.every((u) => u.profile_completion_percentage === 100 && u.date_of_birth && u.emergency_contact_phone && u.privacy_settings?.nid_number), true);
+  assert('16 Approved worker NID verifications, 16 BTEB certificates & 80 availability slots', verifs.data.length === 16 && verifs.data.every((v) => v.status === 'Approved' && v.document_type === 'NID') && certs.data.length === 16 && slots.data.length === 80, { verifs: verifs.data.length, certs: certs.data.length, slots: slots.data.length });
+  assert('All receipts strictly in BDT with distinct staggered timestamps', rcps.data.every((r) => r.currency === 'BDT') && new Set(rcps.data.map((r) => r.paid_at.slice(0, 10))).size >= 6, { dates: new Set(rcps.data.map((r) => r.paid_at.slice(0, 10))).size });
   assert('Zero fake admins (only Primary Super Admin)', admins.data.length === 1 && admins.data[0].user_id === 'tmarlT1I0EZ0qtFq53vDGPHst1m1', admins.data);
   assert('Zero fake admin invitations', invites.data.length === 0, invites.data.length);
   assert('16 verified workers across 8 branches', wps.data.length === 16 && wps.data.every((w) => w.verification_status === 'Verified'), wps.data.length);
