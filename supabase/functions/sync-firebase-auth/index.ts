@@ -607,9 +607,7 @@ Deno.serve(async (req: Request) => {
         if (tokenAvatar) {
           insertMap.avatar_url = tokenAvatar;
         }
-        if (defaultMode === "worker" || defaultMode === "business") {
-          insertMap.active_mode = defaultMode;
-        }
+        insertMap.active_mode = defaultMode;
 
         const { error: insertErr } = await supabase
           .from("users")
