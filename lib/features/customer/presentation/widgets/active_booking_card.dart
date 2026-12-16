@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/extensions/context_extensions.dart';
 
 /// Uber/Grab-Style Active Booking Card with Real 4-Digit Security OTP
 class ActiveBookingCard extends StatelessWidget {
@@ -20,6 +21,7 @@ class ActiveBookingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isBn = context.isBengali;
     final status = booking['status']?.toString() ?? 'In Progress';
     final notes = booking['service_notes']?.toString() ?? 'Service in Progress';
     final price = (booking['agreed_price'] as num?)?.toDouble() ?? 0.0;
@@ -110,7 +112,7 @@ class ActiveBookingCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Technician: $techName • $locationZone',
+            isBn ? 'টেকনিশিয়ান: $techName • $locationZone' : 'Technician: $techName • $locationZone',
             style: const TextStyle(color: Colors.white70, fontSize: 12),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -132,8 +134,8 @@ class ActiveBookingCard extends StatelessWidget {
                     ),
                   ),
                   icon: const Icon(Icons.key_rounded, size: 16),
-                  label: const Text(
-                    'View Job OTP',
+                  label: Text(
+                    isBn ? 'জব ওটিপি দেখুন' : 'View Job OTP',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12),

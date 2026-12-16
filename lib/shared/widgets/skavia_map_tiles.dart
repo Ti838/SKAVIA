@@ -5,8 +5,8 @@ import 'package:latlong2/latlong.dart';
 
 enum SkaviaMapStyle { street, dark }
 
-/// OpenFreeMap styles plus a clearly attributed raster fallback and the
-/// service-area centroids used when a specialist profile has no GPS point.
+/// Reliable theme-aware raster map tiles (CartoDB Voyager / Dark Matter with OSM
+/// fallback) plus Dhaka service-area centroids when no GPS fix is available.
 abstract class SkaviaMapTiles {
   static const LatLng dhakaCenter = LatLng(23.7808, 90.4071);
 
@@ -42,6 +42,15 @@ abstract class SkaviaMapTiles {
   static String styleUri(SkaviaMapStyle style) =>
       'https://tiles.openfreemap.org/styles/${style == SkaviaMapStyle.dark ? 'dark' : 'positron'}';
 
+  static String rasterUrlTemplate(SkaviaMapStyle style, {bool useOsmFallback = false}) {
+    if (useOsmFallback) {
+      return 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+    }
+    return style == SkaviaMapStyle.dark
+        ? 'https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png'
+        : 'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png';
+  }
+
   static LatLng resolveZoneCoordinates(String locationText) {
     final lower = locationText.toLowerCase();
     for (final entry in _dhakaZoneCoordinates.entries) {
@@ -50,15 +59,15 @@ abstract class SkaviaMapTiles {
     return dhakaCenter;
   }
 
-  /// Keyless street tiles are used only while the vector style loads or if
-  /// the style service is temporarily unavailable.
-  static TileLayer buildFallbackTileLayer({
+  /// Fast, theme-matched raster tile layer with automatic OSM fallback on retry.
+  static TileLayer buildRasterTileLayer({
     required SkaviaMapStyle style,
     required int revision,
     ErrorTileCallBack? onTileError,
+    bool useOsmFallback = false,
   }) => TileLayer(
-    key: ValueKey('osm_${style.name}_$revision'),
-    urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    key: ValueKey('raster_${style.name}_${useOsmFallback ? 'osm' : 'carto'}_$revision'),
+    urlTemplate: rasterUrlTemplate(style, useOsmFallback: useOsmFallback),
     subdomains: const <String>[],
     maxNativeZoom: 19,
     maxZoom: 20,
@@ -66,5 +75,17 @@ abstract class SkaviaMapTiles {
     userAgentPackageName: 'com.skavia.app',
     evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
     errorTileCallback: onTileError,
+  );
+
+  /// OpenStreetMap raster fallback tile layer.
+  static TileLayer buildFallbackTileLayer({
+    required SkaviaMapStyle style,
+    required int revision,
+    ErrorTileCallBack? onTileError,
+  }) => buildRasterTileLayer(
+    style: style,
+    revision: revision,
+    onTileError: onTileError,
+    useOsmFallback: true,
   );
 }

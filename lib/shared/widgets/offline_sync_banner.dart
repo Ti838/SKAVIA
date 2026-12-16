@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../../core/extensions/context_extensions.dart';
 import '../../core/network/network_connectivity_service.dart';
 import '../../core/network/offline_sync_queue_manager.dart';
 
@@ -10,6 +11,7 @@ class OfflineSyncBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isBn = context.isBengali;
     return StreamBuilder<NetworkQualityState>(
       stream: NetworkConnectivityService.instance.stateStream,
       initialData: NetworkConnectivityService.instance.currentState,
@@ -29,7 +31,9 @@ class OfflineSyncBanner extends StatelessWidget {
           case NetworkQualityState.poorNetwork:
             bgColor = const Color(0xFFB45309); // High-contrast amber-700
             icon = Icons.network_check_rounded;
-            message = 'Slow connection detected — offline drafts active';
+            message = isBn
+                ? 'ধীর নেটওয়ার্ক — অফলাইন ড্রাফট চালু আছে'
+                : 'Slow connection detected — offline drafts active';
             break;
           case NetworkQualityState.offline:
             final count = OfflineSyncQueueManager.instance.pendingCount;
@@ -42,12 +46,16 @@ class OfflineSyncBanner extends StatelessWidget {
           case NetworkQualityState.syncing:
             bgColor = AppColors.primaryRoyal;
             icon = Icons.sync_rounded;
-            message = 'Syncing offline changes with cloud...';
+            message = isBn
+                ? 'অফলাইন পরিবর্তনগুলো সিঙ্ক হচ্ছে...'
+                : 'Syncing offline changes with cloud...';
             break;
           case NetworkQualityState.syncFailed:
             bgColor = AppColors.errorRed;
             icon = Icons.sync_problem_rounded;
-            message = 'Sync failed — tap to retry';
+            message = isBn
+                ? 'সিঙ্ক ব্যর্থ হয়েছে — আবার চেষ্টা করতে ট্যাপ করুন'
+                : 'Sync failed — tap to retry';
             break;
           case NetworkQualityState.online:
             return const SizedBox.shrink();
@@ -81,7 +89,7 @@ class OfflineSyncBanner extends StatelessWidget {
                       vertical: 2,
                     ),
                     child: Text(
-                      'RETRY',
+                      isBn ? 'আবার চেষ্টা' : 'RETRY',
                       style: TextStyle(
                         color: fgColor,
                         fontSize: 12,

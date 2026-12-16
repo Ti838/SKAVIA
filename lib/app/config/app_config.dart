@@ -38,6 +38,7 @@ class AppConfig {
   // Network timeouts
   static const Duration connectTimeout = Duration(seconds: 15);
   static const Duration receiveTimeout = Duration(seconds: 15);
+  static const Duration paymentGatewayTimeout = Duration(seconds: 40);
 
   // SSLCommerz Payment Gateway Configuration
   // Merchant credentials (SSLCOMMERZ_STORE_ID / SSLCOMMERZ_STORE_PASSWD) reside

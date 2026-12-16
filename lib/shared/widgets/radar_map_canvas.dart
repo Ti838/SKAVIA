@@ -1,7 +1,5 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
-import 'package:flutter_map_vector_tiles/flutter_map_vector_tiles.dart' as vt;
 import 'package:latlong2/latlong.dart';
 
 import '../../../app/theme/app_colors.dart';
@@ -57,13 +55,6 @@ class RadarMapCanvas extends StatefulWidget {
 
 class _RadarMapCanvasState extends State<RadarMapCanvas> {
   SkaviaMapStyle? _selectedStyle;
-  SkaviaMapStyle? _requestedStyle;
-  SkaviaMapStyle? _loadedStyle;
-  String? _requestedLanguage;
-  String? _loadedLanguage;
-  vt.Style? _vectorStyle;
-  bool _isLoadingStyle = false;
-  bool _styleLoadFailed = false;
   int _fallbackTileErrorCount = 0;
   int _fallbackTileRevision = 0;
 
@@ -74,91 +65,6 @@ class _RadarMapCanvasState extends State<RadarMapCanvas> {
         : SkaviaMapStyle.street;
   }
 
-  void _ensureStyleLoaded(SkaviaMapStyle style) {
-    final language = widget.isBn ? 'bn' : 'en';
-    if (_requestedStyle == style &&
-        _requestedLanguage == language &&
-        (_isLoadingStyle ||
-            (_loadedStyle == style && _loadedLanguage == language) ||
-            (_styleLoadFailed && _loadedLanguage == language))) {
-      return;
-    }
-    _requestedStyle = style;
-    _requestedLanguage = language;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted ||
-          _requestedStyle != style ||
-          _requestedLanguage != language) {
-        return;
-      }
-      _loadVectorStyle(style, language);
-    });
-  }
-
-  Future<void> _loadVectorStyle(SkaviaMapStyle style, String language) async {
-    if (!mounted ||
-        _requestedStyle != style ||
-        _requestedLanguage != language) {
-      return;
-    }
-    setState(() {
-      _isLoadingStyle = true;
-      _styleLoadFailed = false;
-    });
-    try {
-      final styleData = await vt.StyleReader(
-        uri: SkaviaMapTiles.styleUri(style),
-        language: language,
-        headers: kIsWeb
-            ? const {}
-            : const {
-                'User-Agent': 'SKAVIA-Mobile (https://skavia-bd.vercel.app)',
-              },
-        cache: true,
-      ).read();
-      if (!mounted ||
-          _requestedStyle != style ||
-          _requestedLanguage != language) {
-        styleData.dispose();
-        return;
-      }
-      final previousStyle = _vectorStyle;
-      setState(() {
-        _vectorStyle = styleData;
-        _loadedStyle = style;
-        _loadedLanguage = language;
-        _isLoadingStyle = false;
-        _styleLoadFailed = false;
-        _fallbackTileErrorCount = 0;
-      });
-      if (previousStyle != null && previousStyle != styleData) {
-        WidgetsBinding.instance.addPostFrameCallback(
-          (_) => previousStyle.dispose(),
-        );
-      }
-    } catch (error, stackTrace) {
-      debugPrint('[Map Style] OpenFreeMap load failed: $error\n$stackTrace');
-      if (!mounted ||
-          _requestedStyle != style ||
-          _requestedLanguage != language) {
-        return;
-      }
-      final previousStyle = _vectorStyle;
-      setState(() {
-        _vectorStyle = null;
-        _loadedStyle = style;
-        _loadedLanguage = language;
-        _isLoadingStyle = false;
-        _styleLoadFailed = true;
-      });
-      if (previousStyle != null) {
-        WidgetsBinding.instance.addPostFrameCallback(
-          (_) => previousStyle.dispose(),
-        );
-      }
-    }
-  }
-
   void _cycleMapStyle(BuildContext context) {
     final current = _effectiveStyle(context);
     final next = current == SkaviaMapStyle.street
@@ -166,8 +72,6 @@ class _RadarMapCanvasState extends State<RadarMapCanvas> {
         : SkaviaMapStyle.street;
     setState(() {
       _selectedStyle = next;
-      _requestedStyle = null;
-      _requestedLanguage = null;
       _fallbackTileErrorCount = 0;
     });
   }
@@ -181,30 +85,10 @@ class _RadarMapCanvasState extends State<RadarMapCanvas> {
     setState(() {
       _fallbackTileErrorCount = 0;
       _fallbackTileRevision++;
-      _requestedStyle = null;
-      _requestedLanguage = null;
-      _styleLoadFailed = false;
     });
   }
 
-  @override
-  void dispose() {
-    _vectorStyle?.dispose();
-    super.dispose();
-  }
-
-  String _attributionText() {
-    final style = _vectorStyle;
-    if (style == null) return '© OpenStreetMap contributors';
-    final labels = style.attributions
-        .map((attribution) => attribution.text.trim())
-        .where((text) => text.isNotEmpty)
-        .toList();
-    if (!labels.any((text) => text.toLowerCase().contains('openfreemap'))) {
-      labels.add('© OpenFreeMap');
-    }
-    return labels.join(' · ');
-  }
+  String _attributionText() => '© OpenStreetMap · CARTO';
 
   String _styleLabel(SkaviaMapStyle style) {
     return switch (style) {
@@ -218,7 +102,7 @@ class _RadarMapCanvasState extends State<RadarMapCanvas> {
     final colorScheme = Theme.of(context).colorScheme;
     final tokens = context.skavia;
     final activeStyle = _effectiveStyle(context);
-    _ensureStyleLoaded(activeStyle);
+    // Using fast theme-aware CartoDB/OSM raster tiles directly.
 
     return Stack(
       children: [
@@ -235,21 +119,9 @@ class _RadarMapCanvasState extends State<RadarMapCanvas> {
             onTap: widget.onMapTap,
           ),
           children: [
-            if (_vectorStyle != null &&
-                _loadedStyle == activeStyle &&
-                _loadedLanguage == (widget.isBn ? 'bn' : 'en'))
-              vt.VectorTileLayer(
-                key: ValueKey('openfreemap_${activeStyle.name}'),
-                theme: _vectorStyle!.theme,
-                tileProviders: _vectorStyle!.providers,
-                rasterSources: _vectorStyle!.rasterSources,
-                sprites: _vectorStyle!.sprites,
-                glyphs: _vectorStyle!.glyphs,
-                diskCacheMaximumSizeInBytes: 50 * 1024 * 1024,
-                diskCacheTtl: const Duration(days: 14),
-              )
-            else
-              SkaviaMapTiles.buildFallbackTileLayer(
+            SkaviaMapTiles.buildRasterTileLayer(
+                useOsmFallback: _fallbackTileRevision % 2 == 1,
+                
                 style: activeStyle,
                 revision: _fallbackTileRevision,
                 onTileError: (_, _, _) => _recordFallbackTileError(),
@@ -508,7 +380,7 @@ class _RadarMapCanvasState extends State<RadarMapCanvas> {
             ),
           ),
         ),
-        if (_styleLoadFailed || _fallbackTileErrorCount >= 3)
+        if (_fallbackTileErrorCount >= 3)
           Positioned(
             left: 14,
             right: 70,

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -68,7 +69,7 @@ class SslCommerzGatewayService {
                 'idempotencyKey': idempotencyKey,
             }),
           )
-          .timeout(AppConfig.receiveTimeout);
+          .timeout(AppConfig.paymentGatewayTimeout);
 
       final dynamic decoded = response.body.isNotEmpty
           ? jsonDecode(response.body)
@@ -106,6 +107,12 @@ class SslCommerzGatewayService {
             data['error']?.toString() ??
             'HTTP ${response.statusCode}: Failed to initialize payment session.',
         paymentId: data['paymentId']?.toString(),
+      );
+    } on TimeoutException {
+      return SslCommerzInitResult(
+        isSuccess: false,
+        errorMessage:
+            'Payment gateway took too long to respond. Please check your connection and try again.',
       );
     } catch (e) {
       return SslCommerzInitResult(

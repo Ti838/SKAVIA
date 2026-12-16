@@ -487,11 +487,27 @@ Deno.serve(async (req: Request) => {
       value_d: preferredChannel,
     });
 
-    const gatewayRes = await fetch(`${sslBase}/gwprocess/v4/api.php`, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: form.toString(),
-    });
+    let gatewayRes: Response;
+    try {
+      gatewayRes = await fetch(`${sslBase}/gwprocess/v4/api.php`, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: form.toString(),
+        signal: AbortSignal.timeout(22000),
+      });
+    } catch (gwErr: any) {
+      const isTimeout = gwErr?.name === "TimeoutError" || gwErr?.name === "AbortError";
+      return jsonResponse(
+        {
+          error: isTimeout
+            ? "SSLCommerz gateway timed out. Please try again."
+            : "Could not reach SSLCommerz payment gateway.",
+          paymentId: paymentRow.payment_id,
+        },
+        isTimeout ? 504 : 502,
+        corsHeaders
+      );
+    }
 
     if (!gatewayRes.ok) {
       return jsonResponse(
