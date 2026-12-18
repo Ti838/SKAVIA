@@ -304,6 +304,118 @@ async function exchangeEmailOtpForCustomToken(params: {
   return { ok: true, uid, customToken };
 }
 
+async function resumeDesktopSession(params: {
+  desktopSessionToken: string;
+}): Promise<{ ok: true; uid: string; customToken: string } | { ok: false; status: number; error: string }> {
+  const tokenRaw = params.desktopSessionToken.trim();
+  if (!tokenRaw || tokenRaw.length < 32) {
+    return { ok: false, status: 400, error: "Invalid desktop session token." };
+  }
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const saJson = Deno.env.get("FIREBASE_SERVICE_ACCOUNT_JSON");
+  if (!supabaseUrl || !serviceRoleKey || !saJson) {
+    return { ok: false, status: 500, error: "Auth bridge secrets are not configured." };
+  }
+
+  const supabase = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { persistSession: false },
+  });
+
+  const tokenHash = `sha256:${await sha256Hex(tokenRaw)}`;
+  const nowIso = new Date().toISOString();
+  const { data: sessionRow, error: sessErr } = await supabase
+    .from("user_sessions")
+    .select("id, user_id")
+    .eq("app_scope", "desktop_session_resume")
+    .eq("device_id", tokenHash)
+    .eq("is_revoked", false)
+    .gt("expires_at", nowIso)
+    .maybeSingle();
+
+  if (sessErr || !sessionRow?.user_id) {
+    return { ok: false, status: 401, error: "Desktop session is expired or revoked." };
+  }
+
+  const uid = String(sessionRow.user_id);
+  const { data: userStatusRow } = await supabase
+    .from("users")
+    .select("status, account_status")
+    .eq("user_id", uid)
+    .maybeSingle();
+  const acct = String(userStatusRow?.account_status ?? userStatusRow?.status ?? "").toLowerCase();
+  if (acct === "suspended" || acct === "banned" || acct === "deactivated") {
+    await supabase
+      .from("user_sessions")
+      .update({ is_revoked: true, revoked_at: nowIso })
+      .eq("id", sessionRow.id);
+    return { ok: false, status: 403, error: "Account is suspended." };
+  }
+
+  await supabase
+    .from("user_sessions")
+    .update({ last_active_at: nowIso })
+    .eq("id", sessionRow.id);
+
+  const { token, projectId, sa } = await fetchGoogleAccessToken(
+    saJson,
+    "https://www.googleapis.com/auth/identitytoolkit"
+  );
+  if (!token) {
+    return { ok: false, status: 500, error: "Failed to obtain Google Identity Toolkit OAuth token." };
+  }
+
+  let existingClaims: Record<string, unknown> = {};
+  const lookupRes = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${projectId}/accounts:lookup`, {
+    method: "POST",
+    headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ localId: [uid] }),
+  });
+  if (lookupRes.ok) {
+    const lookupJson = await lookupRes.json();
+    const rec = Array.isArray(lookupJson?.users) ? lookupJson.users[0] : null;
+    if (typeof rec?.customAttributes === "string" && rec.customAttributes.trim()) {
+      try {
+        const parsed = JSON.parse(rec.customAttributes);
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          existingClaims = parsed as Record<string, unknown>;
+        }
+      } catch (_) {}
+    }
+  }
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  const customToken = await signServiceAccountJwt(sa, {
+    iss: sa.client_email,
+    sub: sa.client_email,
+    aud: "https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit",
+    iat: nowSec,
+    exp: nowSec + 3600,
+    uid,
+    claims: { ...existingClaims, role: "authenticated" },
+  });
+
+  return { ok: true, uid, customToken };
+}
+
+async function revokeDesktopSession(desktopSessionToken: string): Promise<void> {
+  const tokenRaw = desktopSessionToken.trim();
+  if (!tokenRaw || tokenRaw.length < 32) return;
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!supabaseUrl || !serviceRoleKey) return;
+  const supabase = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { persistSession: false },
+  });
+  const tokenHash = `sha256:${await sha256Hex(tokenRaw)}`;
+  await supabase
+    .from("user_sessions")
+    .update({ is_revoked: true, revoked_at: new Date().toISOString() })
+    .eq("app_scope", "desktop_session_resume")
+    .eq("device_id", tokenHash);
+}
+
 async function ensureFirebaseAuthenticatedRoleClaim(uid: string): Promise<boolean> {
   const saJson = Deno.env.get("FIREBASE_SERVICE_ACCOUNT_JSON");
   if (!saJson) {
@@ -376,6 +488,13 @@ async function ensureFirebaseAuthenticatedRoleClaim(uid: string): Promise<boolea
   return true;
 }
 
+function jsonResponse(body: unknown, status = 200, corsHeaders: Record<string, string> = {}) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
 Deno.serve(async (req: Request) => {
   const corsHeaders = buildCorsHeaders(req);
 
@@ -399,6 +518,25 @@ Deno.serve(async (req: Request) => {
       } catch (_) {
         parsedBody = {};
       }
+    }
+
+    if (parsedBody.mode === "resume_desktop_session") {
+      const resumed = await resumeDesktopSession({
+        desktopSessionToken: String(parsedBody.desktopSessionToken || ""),
+      });
+      if (!resumed.ok) {
+        return jsonResponse({ ok: false, error: resumed.error }, resumed.status, corsHeaders);
+      }
+      return jsonResponse(
+        { ok: true, uid: resumed.uid, customToken: resumed.customToken },
+        200,
+        corsHeaders
+      );
+    }
+
+    if (parsedBody.mode === "revoke_desktop_session") {
+      await revokeDesktopSession(String(parsedBody.desktopSessionToken || ""));
+      return jsonResponse({ ok: true }, 200, corsHeaders);
     }
 
     if (parsedBody.mode === "exchange_email_otp") {
@@ -657,12 +795,46 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    let desktopSessionToken: string | null = null;
+    if (body.issueDesktopSession === true) {
+      const supabaseUrl = Deno.env.get("SUPABASE_URL");
+      const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+      if (supabaseUrl && serviceRoleKey) {
+        const sb = createClient(supabaseUrl, serviceRoleKey, {
+          auth: { persistSession: false },
+        });
+        const randBytes = new Uint8Array(32);
+        crypto.getRandomValues(randBytes);
+        const rawToken = base64UrlEncode(randBytes);
+        const tokenHash = `sha256:${await sha256Hex(rawToken)}`;
+        const now = new Date();
+        const expires = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+        const sid = crypto.randomUUID();
+        const { error: dsErr } = await sb.from("user_sessions").insert({
+          id: sid,
+          session_id: sid,
+          user_id: uid,
+          device_id: tokenHash,
+          app_scope: "desktop_session_resume",
+          device_os: typeof body.deviceOs === "string" ? body.deviceOs : "desktop",
+          is_revoked: false,
+          created_at: now.toISOString(),
+          last_active_at: now.toISOString(),
+          expires_at: expires.toISOString(),
+        });
+        if (!dsErr) {
+          desktopSessionToken = rawToken;
+        }
+      }
+    }
+
     return new Response(
       JSON.stringify({
         ok: true,
         uid,
         claimsUpdated,
         role: "authenticated",
+        ...(desktopSessionToken ? { desktopSessionToken } : {}),
       }),
       {
         status: 200,

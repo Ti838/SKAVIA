@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:firebase_auth/firebase_auth.dart' as fb;
@@ -7,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../app/config/app_config.dart';
+import '../../../../core/storage/secure_storage_service.dart';
 import 'desktop_google_oauth.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../profile/data/datasources/profile_remote_datasource.dart';
@@ -25,6 +27,12 @@ class AuthRemoteDataSource {
   }
 
   SupabaseClient? get _supabase => tryGetSupabaseClient();
+
+  static const String _desktopSessionTokenKey = 'desktop_session_resume_token_v1';
+  static bool get _isDesktopSessionPlatform =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.windows ||
+          defaultTargetPlatform == TargetPlatform.linux);
 
   static const String _googleWebClientId =
       '691596725478-qf8kcvtltvjh8mio4su339jh9iqp24s1.apps.googleusercontent.com';
@@ -218,6 +226,56 @@ class AuthRemoteDataSource {
       return false;
     }
     return false;
+  }
+
+  /// Restores a persisted Windows/Linux desktop session via Supabase-backed
+  /// revocable session token when Firebase C++ SDK starts without disk persistence.
+  Future<bool> restoreDesktopSessionIfAvailable() async {
+    if (!_isDesktopSessionPlatform) return false;
+    final auth = _firebaseAuth;
+    if (auth == null) return false;
+    if (auth.currentUser != null) return true;
+
+    final savedToken = await SecureStorageService().read(
+      key: _desktopSessionTokenKey,
+    );
+    if (savedToken == null || savedToken.trim().length < 32) return false;
+
+    try {
+      final response = await http
+          .post(
+            Uri.parse(AppConfig.firebaseSyncUrl),
+            headers: {
+              'Content-Type': 'application/json',
+              'apikey': AppConfig.supabaseAnonKey,
+            },
+            body: jsonEncode({
+              'mode': 'resume_desktop_session',
+              'desktopSessionToken': savedToken.trim(),
+            }),
+          )
+          .timeout(AppConfig.connectTimeout);
+
+      final decoded = response.body.isNotEmpty
+          ? jsonDecode(response.body)
+          : const <String, dynamic>{};
+      if (response.statusCode != 200 ||
+          decoded is! Map<String, dynamic> ||
+          decoded['ok'] != true) {
+        if (response.statusCode == 401 || response.statusCode == 403) {
+          await SecureStorageService().delete(key: _desktopSessionTokenKey);
+        }
+        return false;
+      }
+
+      final customToken = decoded['customToken']?.toString().trim() ?? '';
+      if (customToken.isEmpty) return false;
+      await auth.signInWithCustomToken(customToken);
+      return auth.currentUser != null;
+    } catch (e) {
+      debugPrint('[Desktop Session Restore] Notice: $e');
+      return false;
+    }
   }
 
   /// Ensures an already-signed-in Firebase session carries `role: "authenticated"`
