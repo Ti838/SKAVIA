@@ -239,6 +239,15 @@ class _LoginScreenState extends State<LoginScreen> {
         if (activeMode == null || activeMode.isEmpty) {
           Navigator.of(context).pushReplacementNamed(AppRoutes.roleSelection);
         } else {
+          await LocalCacheService.instance.putPersisted(
+            '${AppConstants.userModeStorageKey}_${user.uid}',
+            activeMode,
+          );
+          await LocalCacheService.instance.putPersisted(
+            AppConstants.userModeStorageKey,
+            activeMode,
+          );
+          if (!mounted) return;
           Navigator.of(context).pushReplacementNamed(
             AppRoutes.appShell,
             arguments: {'initialMode': activeMode},

@@ -132,6 +132,12 @@ class _SplashScreenState extends State<SplashScreen>
           }
         }
 
+        if (activeMode == null || activeMode.isEmpty) {
+          activeMode = LocalCacheService.instance
+              .get(AppConstants.userModeStorageKey)
+              ?.toString();
+        }
+
         // Route new authenticated users without an explicit activeMode to Role Selection.
         if (activeMode == null || activeMode.isEmpty) {
           isReturningUser = false;

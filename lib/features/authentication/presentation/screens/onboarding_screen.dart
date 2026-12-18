@@ -65,6 +65,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 ?.toString();
 
         if (activeMode != null && activeMode.isNotEmpty && mounted) {
+          await LocalCacheService.instance.putPersisted(
+            '${AppConstants.userModeStorageKey}_${user.uid}',
+            activeMode,
+          );
+          await LocalCacheService.instance.putPersisted(
+            AppConstants.userModeStorageKey,
+            activeMode,
+          );
+          if (!mounted) return;
           Navigator.of(context).pushReplacementNamed(
             AppRoutes.appShell,
             arguments: {'initialMode': activeMode},

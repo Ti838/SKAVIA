@@ -86,6 +86,11 @@ abstract class AppBootstrap {
         const Duration(seconds: 8),
         onTimeout: () => firebaseAuth.currentUser,
       );
+      if (firebaseAuth.currentUser == null) {
+        await AuthRemoteDataSource()
+            .restoreDesktopSessionIfAvailable()
+            .timeout(const Duration(seconds: 8));
+      }
     } catch (e) {
       debugPrint('[Firebase Session Restore] Notice: $e');
     }
