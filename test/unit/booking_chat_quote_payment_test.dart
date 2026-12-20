@@ -269,5 +269,52 @@ void main() {
       final button = tester.widget<ElevatedButton>(find.byType(ElevatedButton).first);
       expect(button.onPressed, isNull);
     });
+
+    for (final entry in <String, Size>{
+      'desktop 1280x720': const Size(1280, 720),
+      'desktop 1440x900': const Size(1440, 900),
+      'desktop 1920x1080': const Size(1920, 1080),
+      'mobile 360x800': const Size(360, 800),
+      'mobile 390x844': const Size(390, 844),
+      'mobile 412x915': const Size(412, 915),
+    }.entries) {
+      testWidgets('BookingConfirmationScreen & CheckoutEscrowScreen render cleanly at ${entry.key}', (tester) async {
+        tester.view.physicalSize = entry.value;
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const BookingConfirmationScreen(
+              workerProfileId: 'wp-1',
+              workerName: 'Jahangir Alam Sikder',
+              tradeTitle: 'Industrial & Home Electrical Engineer',
+              hourlyRate: 2000,
+              jobTitle: 'Panel Wiring',
+              location: 'Dhanmondi, Dhaka',
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+        expect(find.text('Send Request & Open Chat'), findsOneWidget);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.darkTheme,
+            home: const CheckoutEscrowScreen(
+              title: 'Electrical Service',
+              amount: 2000,
+              specialistName: 'Jahangir Alam Sikder',
+              location: 'Dhaka',
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+        expect(find.text('Checkout & Payment'), findsOneWidget);
+      });
+    }
   });
 }

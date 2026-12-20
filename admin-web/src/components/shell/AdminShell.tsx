@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { SkaviaBrandMark } from '@/components/brand/SkaviaBrandMark';
@@ -18,6 +18,8 @@ import {
   Layers,
   LayoutDashboard,
   PackageCheck,
+  PanelLeftClose,
+  PanelLeftOpen,
   Scale,
   Settings,
   Shield,
@@ -207,6 +209,34 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const { session } = useAdminSession();
   const { t, isBengali } = useTranslation();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem('skavia_admin_sidebar_collapsed') === '1') {
+        setSidebarCollapsed(true);
+      }
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileNavOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mobileNavOpen]);
+
+  function toggleSidebarCollapse() {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('skavia_admin_sidebar_collapsed', next ? '1' : '0');
+      } catch {}
+      return next;
+    });
+  }
 
   const portalHome = session.isPrimarySuperAdmin
     ? '/super-admin'
@@ -253,7 +283,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
     Governance: 'sectionGovernance',
   };
 
-  const renderSidebarContent = () => (
+  const renderSidebarContent = (collapsed = false) => (
     <div
       className="flex flex-col h-full"
       style={{ backgroundColor: 'var(--bg-sidebar)', color: 'var(--text-primary)' }}
@@ -263,13 +293,24 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <div className="h-9 w-9 rounded-lg bg-[var(--bg-surface-subtle)] border border-[var(--border-subtle)] flex items-center justify-center p-1">
             <SkaviaBrandMark variant="emblem" size={24} />
           </div>
-          <div>
-            <p className="text-sm font-bold tracking-tight text-neutral-950 dark:text-white">SKAVIA</p>
+          {!collapsed && (
+            <div>
+              <p className="text-sm font-bold tracking-tight text-neutral-950 dark:text-white">SKAVIA</p>
             <p className="text-[10px] font-mono uppercase tracking-widest text-[var(--text-muted)]">
               {session.isPrimarySuperAdmin ? 'Super Admin Portal' : session.primaryRole}
             </p>
-          </div>
+            </div>
+          )}
         </Link>
+        <button
+          type="button"
+          onClick={toggleSidebarCollapse}
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          className="hidden lg:inline-flex rounded-lg p-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-subtle)] transition"
+        >
+          {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+        </button>
         <button
           type="button"
           onClick={() => setMobileNavOpen(false)}
@@ -289,9 +330,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
           if (items.length === 0) return null;
           return (
             <div key={section}>
+              {!collapsed && (
               <p className="px-3 mb-1.5 text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] font-semibold">
                 {t[sectionLabelKeys[section]]}
               </p>
+              )}
               <ul className="space-y-0.5">
                 {items.map((item) => {
                   const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -299,6 +342,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                     <li key={item.href}>
                       <Link
                         href={item.href}
+                        title={collapsed ? (item.title ?? t[item.key]) : undefined}
                         onClick={() => setMobileNavOpen(false)}
                         className={`sakuga-spring-tap flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium transition-all ${
                           active
@@ -309,7 +353,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                         <span className={`shrink-0 ${active ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)]'}`}>
                           {item.icon}
                         </span>
-                        <span>{item.title ?? t[item.key]}</span>
+                        {!collapsed && <span className="truncate">{item.title ?? t[item.key]}</span>}
                       </Link>
                     </li>
                   );
@@ -328,6 +372,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <div className="h-8 w-8 rounded-full bg-[var(--bg-surface-subtle)] border border-[var(--border-strong)] flex items-center justify-center text-xs font-bold text-[var(--text-secondary)] shrink-0">
             {session.fullName.slice(0, 2).toUpperCase()}
           </div>
+          {!collapsed && (
           <div className="min-w-0">
             <p className="text-xs font-semibold text-[var(--text-primary)] truncate">
               {session.fullName}
@@ -337,6 +382,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               {session.primaryRole}
             </p>
           </div>
+          )}
         </div>
       </div>
     </div>
@@ -348,14 +394,14 @@ export function AdminShell({ children }: { children: ReactNode }) {
       style={{ backgroundColor: 'var(--bg-canvas)', color: 'var(--text-primary)' }}
     >
       {/* Desktop Fixed Sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0 border-r border-[var(--border-subtle)] dark:border-[var(--border-subtle)]">
-        <div className="sticky top-0 h-screen">{renderSidebarContent()}</div>
+      <aside className={`hidden lg:block shrink-0 border-r border-[var(--border-subtle)] dark:border-[var(--border-subtle)] transition-all duration-200 ${sidebarCollapsed ? 'w-[68px]' : 'w-64'}`}>
+        <div className="sticky top-0 h-screen">{renderSidebarContent(sidebarCollapsed)}</div>
       </aside>
 
       {/* Mobile Drawer Sidebar */}
       {mobileNavOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="w-64 h-full shadow-2xl border-r border-[var(--border-subtle)] dark:border-[var(--border-subtle)]">{renderSidebarContent()}</div>
+          <div className="w-64 h-full shadow-2xl border-r border-[var(--border-subtle)] dark:border-[var(--border-subtle)]">{renderSidebarContent(false)}</div>
           <div className="flex-1 bg-black/50 backdrop-blur-xs" onClick={() => setMobileNavOpen(false)} />
         </div>
       )}

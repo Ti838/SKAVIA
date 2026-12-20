@@ -81,7 +81,7 @@ export function DataTable<T>({
       {/* Desktop / Tablet Table View (>= 640px) */}
       <div className="hidden sm:block overflow-x-auto">
         <table className="w-full text-left border-collapse text-sm">
-          <thead>
+          <thead className="sticky top-0 z-10">
             <tr
               className="border-b text-xs uppercase tracking-wider"
               style={{

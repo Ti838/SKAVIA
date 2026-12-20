@@ -15,6 +15,7 @@ export default function BookingsPage() {
   const [bookings, setBookings] = useState<BookingListDto[]>([]);
   const [workers, setWorkers] = useState<WorkerDirectoryDto[]>([]);
   const [statusFilter, setStatusFilter] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
   const [selected, setSelected] = useState<BookingListDto | null>(null);
   const [actionType, setActionType] = useState<'assign_worker' | 'reschedule' | 'complete' | 'cancel'>('assign_worker');
   const [workerProfileId, setWorkerProfileId] = useState('');
@@ -111,11 +112,36 @@ export default function BookingsPage() {
       render: (r) => formatBdt(r.agreed_price),
     },
     {
+      key: 'negotiation',
+      header: 'Negotiation',
+      render: (r) => <StatusBadge status={r.negotiation_status || 'None'} />,
+    },
+    {
       key: 'status',
       header: 'Status',
       render: (r) => <StatusBadge status={r.status} />,
     },
   ];
+
+  const filteredBookings = bookings.filter((b) => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      b.service_request_id.toLowerCase().includes(q) ||
+      b.client_name.toLowerCase().includes(q) ||
+      b.worker_name.toLowerCase().includes(q) ||
+      (b.branch_name || '').toLowerCase().includes(q) ||
+      (b.negotiation_status || '').toLowerCase().includes(q)
+    );
+  });
+
+  const negotiatingCount = bookings.filter((b) =>
+    ['PendingWorkerQuote', 'AwaitingCustomerAcceptance', 'CounteredByCustomer'].includes(
+      b.negotiation_status || ''
+    )
+  ).length;
+  const awaitingPaymentCount = bookings.filter((b) => b.status === 'AwaitingPayment').length;
+  const completedCount = bookings.filter((b) => b.status === 'Completed').length;
 
   return (
     <div className="space-y-5">
@@ -127,7 +153,17 @@ export default function BookingsPage() {
           </p>
         </div>
 
-        <select
+        <div className="flex flex-wrap items-center gap-2.5">
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search client, specialist, branch..."
+            aria-label="Search bookings"
+            className="w-64 rounded-lg border px-3 py-2 text-sm outline-none"
+            style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+          />
+          <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           className="rounded-lg border px-3 py-2 text-sm outline-none"
@@ -135,6 +171,7 @@ export default function BookingsPage() {
         >
           <option value="">All Statuses</option>
           <option value="Requested">Requested</option>
+          <option value="AwaitingPayment">Awaiting Payment</option>
           <option value="Accepted">Accepted</option>
           <option value="In Progress">In Progress</option>
           <option value="Completed">Completed</option>
@@ -142,6 +179,26 @@ export default function BookingsPage() {
           <option value="Cancelled">Cancelled (App)</option>
           <option value="Rejected">Rejected</option>
         </select>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="rounded-xl border p-3.5" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
+          <p className="text-[11px] uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Total Bookings</p>
+          <p className="text-xl font-bold mt-1">{bookings.length}</p>
+        </div>
+        <div className="rounded-xl border p-3.5" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
+          <p className="text-[11px] uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>In Negotiation</p>
+          <p className="text-xl font-bold mt-1">{negotiatingCount}</p>
+        </div>
+        <div className="rounded-xl border p-3.5" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
+          <p className="text-[11px] uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Awaiting Payment</p>
+          <p className="text-xl font-bold mt-1">{awaitingPaymentCount}</p>
+        </div>
+        <div className="rounded-xl border p-3.5" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
+          <p className="text-[11px] uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Completed</p>
+          <p className="text-xl font-bold mt-1">{completedCount}</p>
+        </div>
       </div>
 
       {error && <ErrorPanel message={error} onRetry={() => void loadData()} />}
@@ -150,7 +207,7 @@ export default function BookingsPage() {
       ) : (
         <DataTable
           columns={columns}
-          rows={bookings}
+          rows={filteredBookings}
           rowKey={(r) => r.service_request_id}
           onRowClick={(r) => {
             setSelected(r);
@@ -256,7 +313,7 @@ export default function BookingsPage() {
                 <p className="text-xs font-semibold uppercase" style={{ color: 'var(--text-muted)' }}>
                   Operational Action
                 </p>
-                <select
+                  <select
                   value={actionType}
                   onChange={(e) =>
                     setActionType(
@@ -273,7 +330,7 @@ export default function BookingsPage() {
                 </select>
 
                 {actionType === 'assign_worker' && (
-                  <select
+                    <select
                     value={workerProfileId}
                     onChange={(e) => setWorkerProfileId(e.target.value)}
                     className="w-full rounded-lg border px-3 py-2 text-sm"

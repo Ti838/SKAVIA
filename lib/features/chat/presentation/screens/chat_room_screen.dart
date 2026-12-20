@@ -680,6 +680,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
 
                             return ListView.builder(
                               controller: _scrollController,
+                              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 16,
                                 vertical: 16,
