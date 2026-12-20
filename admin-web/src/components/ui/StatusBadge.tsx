@@ -16,12 +16,12 @@ const VARIANT_CLASSES: Record<string, string> = {
 function resolveVariant(status: string): keyof typeof VARIANT_CLASSES {
   const s = status.toLowerCase();
   if (
-    ['active', 'verified', 'approved', 'completed', 'resolved', 'succeeded', 'closed', 'sent', 'delivered', 'published'].includes(s)
+    ['active', 'verified', 'approved', 'completed', 'resolved', 'succeeded', 'closed', 'sent', 'delivered', 'published', 'agreed', 'released', 'paid'].includes(s)
   ) {
     return 'success';
   }
   if (
-    ['pending', 'pendingapproval', 'setupinprogress', 'investigating', 'in progress', 'requested', 'scheduled', 'contained', 'low', 'medium', 'draft'].includes(s)
+    ['pending', 'pendingapproval', 'setupinprogress', 'investigating', 'in progress', 'requested', 'scheduled', 'contained', 'low', 'medium', 'draft', 'awaitingpayment', 'awaitingcustomeracceptance', 'counteredbycustomer', 'pendingworkerquote'].includes(s)
   ) {
     return 'warning';
   }
@@ -30,7 +30,7 @@ function resolveVariant(status: string): keyof typeof VARIANT_CLASSES {
   ) {
     return 'danger';
   }
-  if (['allow', 'open', 'matched', 'confirmed', 'accepted', 'invited', 'opened', 'validated'].includes(s)) {
+  if (['allow', 'open', 'matched', 'confirmed', 'accepted', 'invited', 'opened', 'validated', 'escrowheld'].includes(s)) {
     return 'info';
   }
   return 'neutral';

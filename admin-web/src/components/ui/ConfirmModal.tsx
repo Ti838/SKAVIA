@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { SakugaButton } from '@/components/sakuga';
 
@@ -28,6 +28,18 @@ export function ConfirmModal({
   onConfirm: (reason: string) => void;
 }) {
   const [reason, setReason] = useState('');
+
+  useEffect(() => {
+    if (!open) {
+      setReason('');
+      return;
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !loading) onCancel();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, loading, onCancel]);
 
   if (!open) return null;
 

@@ -6,18 +6,28 @@ sequenceDiagram
     participant InitFn as Edge: create-sslcommerz-session
     participant SSLC as SSLCommerz v4 Gateway
     participant IpnFn as Edge: verify-sslcommerz-ipn
-    participant DB as Supabase PG (service_requests, payments, worker_earnings, reviews, reputations)
+    participant DB as Supabase PG (service_requests, booking_quotes, conversations, payments, worker_earnings)
 
-    Client->>App: Book Specialist -> Confirm Booking
-    App->>DB: Create service_requests row (Pending, Arrival OTP)
-    Client->>App: Pay via bKash / Nagad / Card / SSLCommerz
+    Client->>App: Pick Date/Time, Address, Notes -> Send Request
+    App->>DB: RPC create_booking_request -> service_requests (Requested, PendingWorkerQuote) + conversations
+    App-->>Client: Open Booking-Linked Chat (serviceRequestId)
+    Worker->>App: Submit Price Proposal via QuoteProposalSheet
+    App->>DB: RPC submit_booking_quote -> booking_quotes (Pending) + messages + notification
+    opt Counter-Offer Negotiation
+        Client->>App: Submit Counter-Offer
+        App->>DB: RPC submit_booking_quote -> Supersedes prior Pending quote
+        Worker->>App: Submit Revised Quote
+        App->>DB: RPC submit_booking_quote -> New Pending Worker quote
+    end
+    Client->>App: Accept Final Specialist Quote
+    App->>DB: RPC respond_to_booking_quote(accept) -> agreed_price locked, negotiation_status=Agreed, status=AwaitingPayment
+    Client->>App: Pay Agreed Price via SSLCommerz (bKash / Nagad / Card)
     App->>InitFn: POST /functions/v1/create-sslcommerz-session
-    InitFn->>DB: Verify order ownership, calculate 15% commission & create Pending payment
-    InitFn->>SSLC: Create v4 Gateway Session
+    InitFn->>DB: Verify ownership + negotiation_status=Agreed + read authoritative agreed_price
+    InitFn->>SSLC: Create v4 Gateway Session (Sandbox)
     SSLC-->>App: Redirect URL -> GatewayWebViewScreen
     SSLC->>IpnFn: Server-to-Server IPN + val_id
     IpnFn->>SSLC: Validate transaction via Validator API
-    IpnFn->>DB: Atomic complete_payment_transaction -> Held Escrow + Invoices + Ledger
-    Worker->>App: Arrive on-site & verify 4-digit Arrival OTP
-    Client->>App: Confirm Work Completion & Submit Review
-    DB->>DB: Trigger sync_worker_reputation_completed_jobs -> Release 85% earnings
+    IpnFn->>DB: Atomic complete_payment_transaction -> EscrowHeld + Invoices + 2010 Ledger
+    Worker->>App: Complete Work & Verify 4-Digit Job OTP
+    App->>DB: RPC verify_job_otp_and_release_escrow -> Completed + 2020/4010 Ledger + Available Earnings

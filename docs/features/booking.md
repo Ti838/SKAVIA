@@ -1,22 +1,25 @@
-# Feature: Booking Lifecycle & Arrival Verification
+# Feature: Booking Lifecycle, Negotiation & OTP Completion
 
-## 1. 7-Stage Order Lifecycle
+## 1. End-to-End Order & Negotiation Lifecycle
 
-Every service order progresses through an immutable state machine:
+Every direct service booking follows the server-enforced flow:
 
 ```
-pending ──> accepted ──> en_route ──> in_progress ──> completed ──> reviewed
-   │            │           │              │
-   └────────────┴───────────┴──────────────┴───────> cancelled / disputed
+Booking Request (Requested / PendingWorkerQuote)
+  └──> Booking-Linked Chat (conversations.service_request_id)
+         └──> Worker Price Proposal (booking_quotes: Pending / AwaitingCustomerAcceptance)
+                ├──> Customer Counter-Offer (CounteredByCustomer) ──> Worker Revised Quote
+                └──> Customer Accepts Final Quote (Agreed / AwaitingPayment)
+                       └──> SSLCommerz Server-Verified Payment (EscrowHeld)
+                              └──> Worker Accepts & Executes (Accepted / In Progress)
+                                     └──> 4-Digit Job OTP Verified (Completed / Released)
 ```
 
 ---
 
-## 2. Cryptographic Arrival Handshake (OTP)
+## 2. Server-Side Security & Payment Gating
 
-To eliminate fraudulent claims of worker visits:
-1. Upon booking acceptance, the server generates a 4-digit numeric OTP stored encrypted in `service_requests.arrival_otp`.
-2. The OTP is displayed exclusively on the customer's mobile screen.
-3. Upon physical arrival at the customer's doorstep, the worker enters the OTP in the app.
-4. Calling `verify_arrival_otp` validates the OTP in database memory and transitions status to `in_progress`.
-5. Billable labor time is calculated strictly from `arrival_verified_at`.
+1. **Idempotent Booking Creation (`create_booking_request`)**: Resolves and validates the assigned specialist's internal SKAVIA branch (`SKAVIA Home` or `SKAVIA Technical`), creates the `service_requests` row with `negotiation_status = 'PendingWorkerQuote'` and `agreed_price = 0`, and initializes the booking-linked `conversations` row.
+2. **Immutable Quote History (`booking_quotes`)**: Direct client `INSERT`/`UPDATE`/`DELETE` is blocked by RLS. All proposals, counter-offers, rejections, and acceptances run through `SECURITY DEFINER` RPCs (`submit_booking_quote`, `respond_to_booking_quote`) with row-level `FOR UPDATE` locking and partial unique index `uq_booking_quotes_one_pending`.
+3. **Price Agreement Gate (`create-sslcommerz-session`)**: Rejects checkout with HTTP `409 PRICE_AGREEMENT_REQUIRED` until `negotiation_status = 'Agreed'` and `agreed_price_accepted_at` is recorded by the booking customer.
+4. **Job OTP & Earning Release (`verify_job_otp_and_release_escrow`)**: Validates the SHA-256 OTP hash (`service_request_otps`), transitions status to `Completed`, releases `worker_earnings` from `Pending` to `Available`, and posts balanced `2010` / `2020` / `4010` ledger entries.
