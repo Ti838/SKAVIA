@@ -423,12 +423,12 @@ function LoginPortalContent({
             }}
           >
             <ArrowLeft className="h-3.5 w-3.5 text-blue-500" />
-            <span>{isBengali ? 'হোমপেজে ফিরুন' : 'Back to Website'}</span>
+            <span className="hidden sm:inline">{isBengali ? 'হোমপেজে ফিরুন' : 'Back to Website'}</span><span className="sm:hidden">{isBengali ? 'হোম' : 'Home'}</span>
           </Link>
         </div>
 
         {/* Perfectly centered SKAVIA logo and text */}
-        <div className="absolute left-1/2 -translate-x-1/2 flex items-center">
+        <div className="hidden sm:flex absolute left-1/2 -translate-x-1/2 items-center">
           <Link href="/" className="flex items-center gap-2 hover:opacity-90 transition">
             <SkaviaBrandMark variant="emblem" size={26} />
             <span className="font-heading font-extrabold text-sm tracking-tight text-slate-900 dark:text-white">
