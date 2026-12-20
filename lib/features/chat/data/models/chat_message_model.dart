@@ -7,6 +7,8 @@ class ChatMessageModel {
   final String senderId;
   final String messageText;
   final String? attachmentUrl;
+  final String? quoteId;
+  final String messageType;
   final bool isRead;
   final DateTime createdAt;
 
@@ -16,6 +18,8 @@ class ChatMessageModel {
     required this.senderId,
     required this.messageText,
     this.attachmentUrl,
+    this.quoteId,
+    this.messageType = 'text',
     this.isRead = false,
     required this.createdAt,
   });
@@ -27,6 +31,8 @@ class ChatMessageModel {
       senderId: json['sender_id'] as String? ?? '',
       messageText: json['message_text'] as String? ?? '',
       attachmentUrl: json['attachment_url'] as String?,
+      quoteId: json['quote_id']?.toString(),
+      messageType: json['message_type']?.toString() ?? 'text',
       isRead: json['is_read'] as bool? ?? false,
       createdAt: json['created_at'] != null
           ? DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now()
@@ -41,6 +47,8 @@ class ChatMessageModel {
       'sender_id': senderId,
       'message_text': messageText,
       if (attachmentUrl != null) 'attachment_url': attachmentUrl,
+      if (quoteId != null) 'quote_id': quoteId,
+      'message_type': messageType,
       'is_read': isRead,
       'created_at': createdAt.toIso8601String(),
     };

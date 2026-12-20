@@ -185,6 +185,68 @@ export default function BookingsPage() {
               )}
             </dl>
 
+            <div
+              className="rounded-xl border p-4 space-y-2.5"
+              style={{ borderColor: 'var(--border-subtle)' }}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold uppercase" style={{ color: 'var(--text-muted)' }}>
+                  Price Agreement &amp; Quote History
+                </p>
+                {selected.negotiation_status && (
+                  <StatusBadge status={selected.negotiation_status} />
+                )}
+              </div>
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div>
+                  <span style={{ color: 'var(--text-muted)' }}>Estimated: </span>
+                  <span className="font-medium">
+                    {selected.estimated_price != null ? formatBdt(selected.estimated_price) : 'N/A'}
+                  </span>
+                </div>
+                <div>
+                  <span style={{ color: 'var(--text-muted)' }}>Agreed: </span>
+                  <span className="font-semibold">
+                    {selected.agreed_price > 0 ? formatBdt(selected.agreed_price) : 'Pending'}
+                  </span>
+                </div>
+              </div>
+              {selected.agreed_price_accepted_at && (
+                <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                  Accepted at {formatDateTime(selected.agreed_price_accepted_at)}
+                </p>
+              )}
+              {selected.quotes && selected.quotes.length > 0 ? (
+                <ul className="space-y-2 pt-1">
+                  {selected.quotes.map((q) => (
+                    <li
+                      key={q.quote_id}
+                      className="rounded-lg border p-2.5 text-xs space-y-1"
+                      style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-canvas)' }}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold">
+                          {q.proposer_role} · {formatBdt(q.amount_bdt)}
+                        </span>
+                        <StatusBadge status={q.status} />
+                      </div>
+                      {q.breakdown && <p>{q.breakdown}</p>}
+                      {q.terms && (
+                        <p style={{ color: 'var(--text-muted)' }}>Terms: {q.terms}</p>
+                      )}
+                      <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                        {formatDateTime(q.created_at)}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                  No structured quote history recorded yet.
+                </p>
+              )}
+            </div>
+
             {canManage && (
               <form
                 onSubmit={handleBookingMutation}

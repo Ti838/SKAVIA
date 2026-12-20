@@ -10,12 +10,14 @@ class IncomingRequestCard extends StatelessWidget {
   final Map<String, dynamic> request;
   final VoidCallback onAccept;
   final VoidCallback onDecline;
+  final VoidCallback? onChat;
 
   const IncomingRequestCard({
     super.key,
     required this.request,
     required this.onAccept,
     required this.onDecline,
+    this.onChat,
   });
 
   @override
@@ -145,6 +147,31 @@ class IncomingRequestCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppDimensions.paddingMedium),
+          ],
+
+          if (onChat != null) ...[
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: onChat,
+                icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
+                label: const Text(
+                  'Chat & Propose Quote',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.primaryRoyal,
+                  side: const BorderSide(color: AppColors.primaryRoyal),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(
+                      AppDimensions.radiusRound,
+                    ),
+                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 11),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
           ],
 
           LayoutBuilder(

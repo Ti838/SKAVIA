@@ -1,25 +1,25 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
-import '../../../../app/config/app_config.dart';
-import '../../../../app/router/app_routes.dart';
+import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/utils/ui_feedback_helper.dart';
 import '../../../../core/utils/uuid_util.dart';
-import '../../../../core/constants/database_tables.dart';
-import '../../../../shared/motion/sakuga_vfx_overlay.dart';
-import '../../../billing/presentation/screens/checkout_escrow_screen.dart';
-import '../widgets/booking_action_button.dart';
-import '../widgets/booking_address_notes_card.dart';
-import '../widgets/booking_payment_details_card.dart';
-import '../widgets/booking_payment_method_list.dart';
-import 'booking_timeline_screen.dart';
+import '../../../chat/data/datasources/chat_remote_datasource.dart';
+import '../../../chat/presentation/screens/chat_room_screen.dart';
 
-/// Payment & Escrow Booking Confirmation Screen matching Screen 14 of SKAVIA reference design.
-/// Dispatches service request to Supabase while offering bKash, Nagad, Bank Transfer, Card, and Cash options.
+/// Booking Request Confirmation Screen.
+///
+/// Collects schedule (date & time), service address, and notes, resolves the
+/// specialist's branch, creates the booking request idempotently via
+/// `create_booking_request` (without requiring upfront payment or final price),
+/// and opens the booking-linked chat so customer and specialist can agree on
+/// the final price before payment is activated.
 class BookingConfirmationScreen extends StatefulWidget {
   final String? requirementId;
   final String workerProfileId;
@@ -46,50 +46,34 @@ class BookingConfirmationScreen extends StatefulWidget {
 }
 
 class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
-  final DateTime _selectedDate = DateTime.now().add(const Duration(hours: 2));
-  String _selectedPaymentMethod = 'bKash';
-  final TextEditingController _notesController = TextEditingController();
-  final TextEditingController _addressController = TextEditingController();
+  final _notesController = TextEditingController();
+  late final TextEditingController _addressController;
 
+  late DateTime _selectedDateTime;
+  late String _idempotencyKey;
   bool _isSubmitting = false;
 
-  final List<Map<String, dynamic>> _paymentOptions = [
-    {
-      'id': 'bKash',
-      'name': 'bKash',
-      'color': Color(0xFFD12053),
-      'icon': Icons.account_balance_wallet_rounded,
-    },
-    {
-      'id': 'Nagad',
-      'name': 'Nagad',
-      'color': Color(0xFFF7941D),
-      'icon': Icons.wallet_rounded,
-    },
-    {
-      'id': 'Bank Transfer',
-      'name': 'Bank Transfer',
-      'color': Color(0xFF2563EB),
-      'icon': Icons.account_balance_rounded,
-    },
-    {
-      'id': 'Card',
-      'name': 'Card',
-      'color': Color(0xFF475569),
-      'icon': Icons.credit_card_rounded,
-    },
-    {
-      'id': 'Cash',
-      'name': 'Cash on Completion',
-      'color': Color(0xFF059669),
-      'icon': Icons.money_rounded,
-    },
-  ];
+  String? _resolvedBranchId;
+  String? _resolvedBranchName;
+  String? _resolvedWorkerUserId;
+  double _estimatedRate = 0.0;
 
   @override
   void initState() {
     super.initState();
-    _addressController.text = widget.location;
+    _addressController = TextEditingController(text: widget.location);
+    final initial = DateTime.now().add(const Duration(hours: 2));
+    _selectedDateTime = DateTime(
+      initial.year,
+      initial.month,
+      initial.day,
+      initial.hour,
+      (initial.minute ~/ 15) * 15,
+    );
+    _estimatedRate = widget.hourlyRate;
+    _idempotencyKey =
+        'bk_${widget.workerProfileId}_${DateTime.now().microsecondsSinceEpoch}';
+    _resolveWorkerBranch();
   }
 
   @override
@@ -99,36 +83,86 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
     super.dispose();
   }
 
-  // Option A pricing: agreed quote has 0% client surcharge;
-  // 15% platform commission is included and deducted from specialist payout.
-  double get _basePrice => widget.hourlyRate > 0 ? widget.hourlyRate : 0.0;
-  bool get _hasAgreedPrice => _basePrice > 0;
-  double get _platformFee => _basePrice * AppConfig.skaviaPlatformFeePercent;
-  double get _workerShare => _basePrice - _platformFee;
-  double get _totalPrice => _basePrice;
-
-  User? _safeCurrentUser() {
+  Future<void> _resolveWorkerBranch() async {
+    if (!UuidUtil.isValidUuid(widget.workerProfileId)) return;
+    final client = tryGetSupabaseClient();
+    if (client == null) return;
     try {
-      return FirebaseAuth.instance.currentUser;
-    } catch (_) {
-      return null;
+      final wp = await client
+          .from('worker_profiles')
+          .select('user_id, branch_id, hourly_rate, branches(name)')
+          .eq('worker_profile_id', widget.workerProfileId)
+          .maybeSingle();
+      if (!mounted || wp == null) return;
+      final branch = wp['branches'] as Map<String, dynamic>?;
+      final dbRate = (wp['hourly_rate'] as num?)?.toDouble() ?? 0.0;
+      setState(() {
+        _resolvedWorkerUserId = wp['user_id']?.toString();
+        _resolvedBranchId = wp['branch_id']?.toString();
+        _resolvedBranchName = branch?['name']?.toString();
+        if (_estimatedRate <= 0 && dbRate > 0) {
+          _estimatedRate = dbRate;
+        }
+      });
+    } catch (e) {
+      debugPrint('Branch resolution lookup failed: $e');
     }
+  }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDateTime.isBefore(now) ? now : _selectedDateTime,
+      firstDate: DateTime(now.year, now.month, now.day),
+      lastDate: now.add(const Duration(days: 90)),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _selectedDateTime = DateTime(
+        picked.year,
+        picked.month,
+        picked.day,
+        _selectedDateTime.hour,
+        _selectedDateTime.minute,
+      );
+    });
+  }
+
+  Future<void> _pickTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(_selectedDateTime),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _selectedDateTime = DateTime(
+        _selectedDateTime.year,
+        _selectedDateTime.month,
+        _selectedDateTime.day,
+        picked.hour,
+        picked.minute,
+      );
+    });
   }
 
   Future<void> _submitBooking() async {
     if (_isSubmitting) return;
-    if (!_hasAgreedPrice) {
+    final user = FirebaseAuth.instance.currentUser;
+    final client = tryGetSupabaseClient();
+
+    if (user == null || client == null) {
       UiFeedbackHelper.showError(
         context,
-        'A real quote must be agreed before confirming a booking or payment.',
+        'Please sign in to create a booking request.',
       );
       return;
     }
-    final user = _safeCurrentUser();
-    if (user == null) {
+
+    if (!UuidUtil.isValidUuid(widget.workerProfileId)) {
       UiFeedbackHelper.showError(
         context,
-        'Authentication required. Please sign in to book a service.',
+        'Invalid specialist profile selected.',
       );
       return;
     }
@@ -137,129 +171,83 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
     if (address.isEmpty) {
       UiFeedbackHelper.showError(
         context,
-        'A valid delivery address is required for doorstep technician dispatch.',
+        'Please enter the service address.',
       );
       return;
     }
 
-    final client = tryGetSupabaseClient();
-    if (client == null) {
+    if (_selectedDateTime.isBefore(
+      DateTime.now().subtract(const Duration(minutes: 5)),
+    )) {
       UiFeedbackHelper.showError(
         context,
-        'Offline mode: booking confirmation requires an active backend connection.',
+        'Please select a future date and time.',
       );
       return;
     }
 
     setState(() => _isSubmitting = true);
 
-    final clientId = user.uid;
-    final extraNotes = _notesController.text.trim();
-    final isCash = _selectedPaymentMethod == 'Cash';
-
     try {
-      final effectiveWorkerProfileId =
-          UuidUtil.isValidUuid(widget.workerProfileId)
-          ? widget.workerProfileId.trim()
-          : null;
+      final notes = _notesController.text.trim();
+      final res = await client.rpc(
+        'create_booking_request',
+        params: {
+          'p_worker_profile_id': widget.workerProfileId,
+          'p_scheduled_at': _selectedDateTime.toUtc().toIso8601String(),
+          'p_address': address,
+          'p_notes': notes.isEmpty ? null : notes,
+          'p_requirement_id': UuidUtil.isValidUuid(widget.requirementId)
+              ? widget.requirementId
+              : null,
+          'p_branch_id': UuidUtil.isValidUuid(_resolvedBranchId)
+              ? _resolvedBranchId
+              : null,
+          'p_estimated_price': _estimatedRate > 0 ? _estimatedRate : null,
+          'p_idempotency_key': _idempotencyKey,
+        },
+      );
 
-      if (effectiveWorkerProfileId == null) {
-        if (mounted) {
-          UiFeedbackHelper.showError(
-            context,
-            'Please choose a verified specialist or post a requirement for algorithmic matching before confirming checkout.',
-          );
-        }
-        return;
-      }
+      final payload = res is Map<String, dynamic>
+          ? res
+          : Map<String, dynamic>.from(res as Map);
+      final requestId = payload['service_request_id']?.toString() ?? '';
+      final workerUserId =
+          payload['worker_user_id']?.toString() ?? _resolvedWorkerUserId ?? '';
+      String conversationId = payload['conversation_id']?.toString() ?? '';
 
-      final inserted = await client
-          .from(DatabaseTables.serviceRequests)
-          .insert({
-            if (UuidUtil.isValidUuid(widget.requirementId))
-              'requirement_id': widget.requirementId,
-            'client_id': clientId,
-            'worker_profile_id': effectiveWorkerProfileId,
-            'status': isCash ? 'Requested' : 'AwaitingPayment',
-            'payment_status': isCash ? 'CashPending' : 'Unpaid',
-            'escrow_status': 'None',
-            'scheduled_at': _selectedDate.toIso8601String(),
-            'agreed_price': _totalPrice,
-            // Never write plaintext Job OTP in shared service_notes.
-            'service_notes':
-                'Method:$_selectedPaymentMethod | Addr:$address${extraNotes.isNotEmpty ? ' | Notes:$extraNotes' : ''}',
-          })
-          .select('service_request_id')
-          .single();
-
-      final requestId = inserted['service_request_id']?.toString() ?? '';
       if (requestId.isEmpty) {
-        throw StateError('Database did not return a service_request_id.');
+        throw Exception('Booking request ID was not returned by the server.');
       }
 
-      if (mounted) {
-        SakugaFx.celebrate(context, radius: 52);
-        final effectiveTitle = widget.jobTitle.isNotEmpty
-            ? widget.jobTitle
-            : 'Certified Trade Service';
-
-        if (!isCash) {
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(
-              builder: (_) => CheckoutEscrowScreen(
-                title: effectiveTitle,
-                amount: _totalPrice,
-                serviceRequestId: requestId,
-                workerProfileId: effectiveWorkerProfileId,
-                specialistName: widget.workerName,
-                location: address.isNotEmpty ? address : 'Dhaka, Bangladesh',
-                initialPaymentMethod: _selectedPaymentMethod,
-              ),
-            ),
-          );
-        } else {
-          // Retrieve server-generated client-only OTP via SECURITY DEFINER RPC (when migrated).
-          var displayOtp = '----';
-          try {
-            final otpRes = await client.rpc(
-              'get_client_job_otp',
-              params: {'p_service_request_id': requestId},
-            );
-            if (otpRes is String && otpRes.isNotEmpty) {
-              displayOtp = otpRes;
-            } else if (otpRes is Map && otpRes['otp'] != null) {
-              displayOtp = otpRes['otp'].toString();
-            }
-          } catch (_) {}
-
-          if (!mounted) return;
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(
-              builder: (_) => BookingTimelineScreen(
-                requestId: requestId,
-                workerProfileId: effectiveWorkerProfileId,
-                jobTitle: effectiveTitle,
-                workerName: widget.workerName,
-                tradeTitle: widget.tradeTitle.isNotEmpty
-                    ? widget.tradeTitle
-                    : 'Certified Specialist',
-                scheduledSlot: 'Today',
-                totalPrice: _totalPrice,
-                jobOtp: displayOtp,
-                address: address.isNotEmpty ? address : 'Dhaka, Bangladesh',
-              ),
-            ),
-          );
-        }
+      if (!UuidUtil.isValidUuid(conversationId) && workerUserId.isNotEmpty) {
+        final conv = await ChatRemoteDataSource().getOrCreateConversation(
+          currentUserId: user.uid,
+          otherUserId: workerUserId,
+          serviceRequestId: requestId,
+        );
+        conversationId = conv.conversationId;
       }
+
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => ChatRoomScreen(
+            conversationId: conversationId,
+            otherParticipantName: widget.workerName,
+            otherParticipantId: workerUserId,
+            serviceRequestId: requestId,
+          ),
+        ),
+      );
     } catch (e) {
-      if (mounted) {
-        UiFeedbackHelper.showError(context, 'Failed to confirm booking: $e');
-      }
+      if (!mounted) return;
+      UiFeedbackHelper.showError(
+        context,
+        'Could not submit booking request: $e',
+      );
     } finally {
-      if (mounted) {
-        setState(() => _isSubmitting = false);
-      }
+      if (mounted) setState(() => _isSubmitting = false);
     }
   }
 
@@ -268,120 +256,397 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
     final colorScheme = context.colorScheme;
     final tokens = context.skavia;
     final isBn = context.isBengali;
-    final displayServiceTitle = widget.jobTitle.isNotEmpty
-        ? widget.jobTitle
-        : (isBn ? 'যাচাইকৃত কারিগরি সেবা' : 'Certified Trade Service');
-    final displayAmount = _hasAgreedPrice
-        ? Formatters.formatCurrency(_totalPrice, useBnDigits: isBn)
-        : (isBn ? 'কোট প্রয়োজন' : 'Quote required');
+
+    final dateText = DateFormat('EEE, d MMM yyyy').format(_selectedDateTime);
+    final timeText = DateFormat('h:mm a').format(_selectedDateTime);
 
     return Scaffold(
-      backgroundColor: tokens.sheetBg,
+      backgroundColor: tokens.canvasBg,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        scrolledUnderElevation: 0,
-        centerTitle: true,
         leading: IconButton(
-          icon: Icon(
+          icon: const Icon(
             Icons.arrow_back_ios_new_rounded,
-            color: colorScheme.onSurface,
+            color: Colors.white,
             size: 20,
           ),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
-          isBn ? 'বুকিং ও পেমেন্ট' : 'Booking & Payment',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontFamily: AppTypography.headingFont,
+          isBn ? 'বুকিং অনুরোধ' : 'Request Booking',
+          style: AppTypography.headingMedium.copyWith(
+            color: Colors.white,
             fontWeight: FontWeight.w700,
-            fontSize: 17,
-            color: colorScheme.onSurface,
           ),
+        ),
+        centerTitle: true,
+      ),
+      body: Column(
+        children: [
+          const SizedBox(height: AppDimensions.paddingSmall),
+          Expanded(
+            child: Container(
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: tokens.sheetBg,
+                borderRadius: AppDimensions.roundedSheetTop,
+              ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(AppDimensions.paddingLarge),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _SpecialistSummaryCard(
+                      workerName: widget.workerName,
+                      tradeTitle: widget.tradeTitle,
+                      location: _resolvedBranchName != null
+                          ? '${widget.location} • $_resolvedBranchName'
+                          : widget.location,
+                    ),
+                    const SizedBox(height: AppDimensions.paddingLarge),
+
+                    // Schedule Picker (Date + Time)
+                    Text(
+                      isBn ? 'তারিখ ও সময় নির্বাচন করুন' : 'Preferred Schedule',
+                      style: AppTypography.titleSmall.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: colorScheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _ScheduleChipButton(
+                            icon: Icons.calendar_today_rounded,
+                            label: isBn ? 'তারিখ' : 'Date',
+                            value: dateText,
+                            onTap: _pickDate,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _ScheduleChipButton(
+                            icon: Icons.access_time_rounded,
+                            label: isBn ? 'সময়' : 'Time',
+                            value: timeText,
+                            onTap: _pickTime,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppDimensions.paddingLarge),
+
+                    // Service Address
+                    Text(
+                      isBn ? 'সেবার ঠিকানা' : 'Service Address',
+                      style: AppTypography.titleSmall.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: colorScheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _addressController,
+                      maxLines: 2,
+                      decoration: InputDecoration(
+                        hintText: isBn
+                            ? 'বাড়ি, রোড, এলাকা লিখুন'
+                            : 'House, road, area, landmarks',
+                        prefixIcon: const Icon(Icons.location_on_outlined),
+                        filled: true,
+                        fillColor: tokens.subtleCardBg,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(color: tokens.border),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(color: tokens.border),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: AppDimensions.paddingLarge),
+
+                    // Additional Requirements / Notes
+                    Text(
+                      isBn
+                          ? 'কাজের বিবরণ (ঐচ্ছিক)'
+                          : 'Work Details & Requirements (Optional)',
+                      style: AppTypography.titleSmall.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: colorScheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _notesController,
+                      maxLines: 3,
+                      decoration: InputDecoration(
+                        hintText: isBn
+                            ? 'সমস্যা বা কাজের বিস্তারিত লিখুন...'
+                            : 'Describe the issue, equipment, or special instructions...',
+                        filled: true,
+                        fillColor: tokens.subtleCardBg,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(color: tokens.border),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(color: tokens.border),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: AppDimensions.paddingLarge),
+
+                    // Estimated Rate Banner (explicitly NOT final price)
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: tokens.subtleCardBg,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: tokens.border),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  isBn
+                                      ? 'আনুমানিক হার (চূড়ান্ত মূল্য নয়)'
+                                      : 'Estimated Rate (Not Final Price)',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    color: colorScheme.onSurface,
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                _estimatedRate > 0
+                                    ? Formatters.formatCurrency(
+                                        _estimatedRate,
+                                        useBnDigits: isBn,
+                                      )
+                                    : (isBn ? 'আলোচনা সাপেক্ষ' : 'Quote in chat'),
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                  color: tokens.brandAccent,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            isBn
+                                ? 'বুকিং অনুরোধ পাঠানোর পর চ্যাটে বিশেষজ্ঞের সাথে চূড়ান্ত মূল্য নির্ধারণ করুন। মূল্য সম্মত হওয়ার পরই পেমেন্ট চালু হবে।'
+                                : 'No payment is charged now. After sending this request, discuss details in the booking chat and accept the specialist\'s quote to activate payment.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: colorScheme.onSurfaceVariant,
+                              height: 1.4,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: AppDimensions.paddingLarge),
+
+                    // Submit Button -> Creates Request & Opens Chat
+                    SizedBox(
+                      width: double.infinity,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 52),
+                        child: ElevatedButton.icon(
+                          onPressed: _isSubmitting ? null : _submitBooking,
+                          icon: _isSubmitting
+                              ? SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: tokens.onBrandAccent,
+                                  ),
+                                )
+                              : const Icon(Icons.chat_bubble_outline_rounded),
+                          label: Text(
+                            _isSubmitting
+                                ? (isBn
+                                      ? 'অনুরোধ পাঠানো হচ্ছে...'
+                                      : 'Sending Request...')
+                                : (isBn
+                                      ? 'বুকিং পাঠান ও চ্যাট শুরু করুন'
+                                      : 'Send Request & Open Chat'),
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: tokens.brandAccent,
+                            foregroundColor: tokens.onBrandAccent,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 14,
+                              horizontal: 16,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(24),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ScheduleChipButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  final VoidCallback onTap;
+
+  const _ScheduleChipButton({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.skavia;
+    final colorScheme = context.colorScheme;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: tokens.subtleCardBg,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: tokens.border),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 18, color: AppColors.primaryRoyal),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: colorScheme.onSurface,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (!_hasAgreedPrice) ...[
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    color: tokens.subtleCardBg,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: tokens.border),
+    );
+  }
+}
+class _SpecialistSummaryCard extends StatelessWidget {
+  final String workerName;
+  final String tradeTitle;
+  final String location;
+
+  const _SpecialistSummaryCard({
+    required this.workerName,
+    required this.tradeTitle,
+    required this.location,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.skavia;
+    final colorScheme = context.colorScheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: tokens.subtleCardBg,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: tokens.border),
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 24,
+            backgroundColor: AppColors.primaryRoyal.withValues(alpha: 0.14),
+            child: const Icon(
+              Icons.engineering_rounded,
+              color: AppColors.primaryRoyal,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  workerName,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: colorScheme.onSurface,
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        isBn
-                            ? 'চূড়ান্ত মূল্য এখনো নিশ্চিত হয়নি'
-                            : 'The final price is not confirmed yet',
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w700),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        isBn
-                            ? 'কোনো অনুমানভিত্তিক মূল্য দেখানো বা চার্জ করা হবে না। কাজের বিবরণ ও আপনার প্রকৃত বাজেট দিয়ে রিকোয়েস্ট পাঠান, তারপর কোট নিশ্চিত করুন।'
-                            : 'No estimated price will be shown or charged. Submit the work details and your actual budget, then confirm a quote before booking.',
-                        style: Theme.of(context).textTheme.bodyMedium
-                            ?.copyWith(color: tokens.secondaryText),
-                      ),
-                      const SizedBox(height: 16),
-                      FilledButton.icon(
-                        onPressed: () => Navigator.of(context).pushNamed(
-                          AppRoutes.postRequirement,
-                          arguments: {'initialTitle': displayServiceTitle},
-                        ),
-                        icon: const Icon(Icons.request_quote_outlined),
-                        label: Text(
-                          isBn
-                              ? 'কোটের জন্য রিকোয়েস্ট করুন'
-                              : 'Request a quote',
-                        ),
-                      ),
-                    ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  tradeTitle,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: tokens.brandAccent,
                   ),
                 ),
-              ] else ...[
-                BookingPaymentDetailsCard(
-                  serviceTitle: displayServiceTitle,
-                  displayAmount: displayAmount,
-                  baseAmount: _workerShare,
-                  platformFee: _platformFee,
-                  totalAmount: _totalPrice,
-                ),
-                const SizedBox(height: 24),
-                BookingPaymentMethodList(
-                  paymentOptions: _paymentOptions,
-                  selectedPaymentMethod: _selectedPaymentMethod,
-                  onMethodSelected: (id) =>
-                      setState(() => _selectedPaymentMethod = id),
-                ),
-                const SizedBox(height: 12),
-                BookingAddressNotesCard(
-                  addressController: _addressController,
-                  notesController: _notesController,
-                ),
-                const SizedBox(height: 28),
-                BookingActionButton(
-                  isSubmitting: _isSubmitting,
-                  selectedPaymentMethod: _selectedPaymentMethod,
-                  displayAmount: displayAmount,
-                  onPressed: _submitBooking,
+                const SizedBox(height: 2),
+                Text(
+                  location,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ],
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

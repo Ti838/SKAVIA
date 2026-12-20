@@ -13,6 +13,8 @@ import '../../../customer/presentation/screens/live_job_feed_screen.dart';
 import '../../data/datasources/worker_remote_datasource.dart';
 import '../widgets/incoming_request_card.dart';
 import '../widgets/incoming_requests_segment_header.dart';
+import '../../../chat/data/datasources/chat_remote_datasource.dart';
+import '../../../chat/presentation/screens/chat_room_screen.dart';
 import 'active_job_screen.dart';
 
 /// Screen for Workers to review, accept, or reject incoming live service requests.
@@ -71,12 +73,12 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
       final res = await client
           .from('service_requests')
           .select(
-            'service_request_id, client_id, status, scheduled_at, agreed_price, '
+            'service_request_id, client_id, branch_id, status, negotiation_status, estimated_price, scheduled_at, agreed_price, '
             'service_notes, created_at, '
             'requirements(title, location), '
             'users(full_name)',
           )
-          .eq('status', 'Requested')
+          .inFilter('status', ['Requested', 'AwaitingPayment'])
           .eq('worker_profile_id', workerProfileId)
           .order('created_at', ascending: false)
           .limit(20);
@@ -96,6 +98,40 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
       _hasError = true;
     } finally {
       if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _openRequestChat(Map<String, dynamic> request) async {
+    final user = FirebaseAuth.instance.currentUser;
+    final reqId = request['service_request_id']?.toString() ?? '';
+    final clientId = request['client_id']?.toString() ?? '';
+    final clientName = request['client_name']?.toString() ?? 'Client';
+    if (user == null || clientId.isEmpty || !UuidUtil.isValidUuid(reqId)) return;
+    try {
+      final conv = await ChatRemoteDataSource().getOrCreateConversation(
+        currentUserId: user.uid,
+        otherUserId: clientId,
+        serviceRequestId: reqId,
+      );
+      if (!mounted) return;
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => ChatRoomScreen(
+            conversationId: conv.conversationId,
+            otherParticipantName: clientName,
+            otherParticipantId: clientId,
+            serviceRequestId: reqId,
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Could not open booking chat: $e'),
+          backgroundColor: AppColors.error,
+        ),
+      );
     }
   }
 
@@ -276,6 +312,7 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
                               request: req,
                               onAccept: () => _acceptRequest(req),
                               onDecline: () => _declineRequest(req),
+                              onChat: () => _openRequestChat(req),
                             );
                           },
                         ),

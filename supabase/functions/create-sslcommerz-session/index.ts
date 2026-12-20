@@ -189,7 +189,7 @@ Deno.serve(async (req: Request) => {
     if (serviceRequestId) {
       const { data: sr, error: srErr } = await supabase
         .from("service_requests")
-        .select("service_request_id, requirement_id, client_id, branch_id, agreed_price, status, payment_status")
+        .select("service_request_id, requirement_id, client_id, branch_id, agreed_price, agreed_price_accepted_at, negotiation_status, status, payment_status")
         .eq("service_request_id", serviceRequestId)
         .maybeSingle();
 
@@ -213,6 +213,21 @@ Deno.serve(async (req: Request) => {
       if (["Cancelled", "Rejected", "Completed"].includes(sr.status || "")) {
         return jsonResponse(
           { error: "Payments are disabled for closed or cancelled bookings." },
+          409,
+          corsHeaders
+        );
+      }
+      const negStatus = String(sr.negotiation_status || "None");
+      const requiresQuoteAcceptance =
+        ["PendingWorkerQuote", "AwaitingCustomerAcceptance", "CounteredByCustomer", "Rejected"].includes(negStatus) ||
+        (negStatus === "Agreed" && !sr.agreed_price_accepted_at);
+      if (requiresQuoteAcceptance) {
+        return jsonResponse(
+          {
+            error: "Final price must be mutually agreed in booking chat before starting payment.",
+            code: "PRICE_AGREEMENT_REQUIRED",
+            negotiationStatus: negStatus,
+          },
           409,
           corsHeaders
         );

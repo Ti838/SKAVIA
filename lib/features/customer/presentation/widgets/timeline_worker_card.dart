@@ -82,6 +82,7 @@ class TimelineWorkerCard extends StatelessWidget {
             conversationId: convId,
             otherParticipantName: workerName,
             otherParticipantId: otherUid,
+            serviceRequestId: requestId,
           ),
         ),
       );

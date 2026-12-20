@@ -192,6 +192,16 @@ export interface VerificationQueueItem {
   created_at: string;
 }
 
+export interface BookingQuoteHistoryItem {
+  quote_id: string;
+  proposer_role: string;
+  amount_bdt: number;
+  status: string;
+  breakdown: string | null;
+  terms: string | null;
+  created_at: string;
+}
+
 export interface BookingListItem {
   service_request_id: string;
   requirement_id: string | null;
@@ -204,6 +214,11 @@ export interface BookingListItem {
   status: string;
   scheduled_at: string | null;
   agreed_price: number;
+  estimated_price?: number | null;
+  negotiation_status?: string | null;
+  agreed_price_accepted_at?: string | null;
+  accepted_quote_id?: string | null;
+  quotes?: BookingQuoteHistoryItem[];
   service_notes: string | null;
   cancellation_reason: string | null;
   created_at: string;

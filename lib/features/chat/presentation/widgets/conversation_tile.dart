@@ -53,6 +53,7 @@ class ConversationTile extends StatelessWidget {
               otherParticipantName: otherName,
               otherParticipantAvatar: conversation.otherParticipantAvatar,
               otherParticipantId: otherId,
+              serviceRequestId: conversation.serviceRequestId,
             ),
           ),
         );

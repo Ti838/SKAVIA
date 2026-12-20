@@ -16,6 +16,10 @@ import '../controllers/payment_controller.dart';
 import '../widgets/order_summary_card.dart';
 import '../widgets/payment_disclaimer_card.dart';
 import '../widgets/payment_method_selector.dart';
+import '../../../chat/data/datasources/booking_quote_remote_datasource.dart';
+import '../../../chat/data/datasources/chat_remote_datasource.dart';
+import '../../../chat/data/models/booking_quote_model.dart';
+import '../../../chat/presentation/screens/chat_room_screen.dart';
 import 'gateway_webview_screen.dart';
 import 'invoice_screen.dart';
 import 'payment_success_screen.dart';
@@ -56,6 +60,8 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
   late String _selectedMethod;
   bool _isProcessing = false;
   String? _pendingPaymentId;
+  bool _isCheckingAgreement = false;
+  BookingNegotiationSummary? _negotiationSummary;
   late String _idempotencyKey;
 
   static const List<Map<String, dynamic>> _methods = [
@@ -108,6 +114,9 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
   @override
   void initState() {
     super.initState();
+    if (UuidUtil.isValidUuid(widget.serviceRequestId)) {
+      _loadServerAgreement();
+    }
     _selectedMethod = _normalizeInitialMethod(widget.initialPaymentMethod);
     if (!_supportsCashOnDelivery && _selectedMethod == 'Cash') {
       _selectedMethod = 'bKash';
@@ -131,7 +140,34 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
 
   // The client pays the agreed amount (0% surcharge). The local 15% is only a
   // preview; the server returns the approved rate for this booking before checkout.
-  double get _agreedTotal => widget.amount > 0 ? widget.amount : 0.0;
+  Future<void> _loadServerAgreement() async {
+    setState(() => _isCheckingAgreement = true);
+    try {
+      final summary = await BookingQuoteRemoteDataSource()
+          .getBookingSummary(widget.serviceRequestId!);
+      if (!mounted) return;
+      setState(() {
+        _negotiationSummary = summary;
+        _isCheckingAgreement = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _isCheckingAgreement = false);
+    }
+  }
+
+  bool get _canPayBooking {
+    if (!UuidUtil.isValidUuid(widget.serviceRequestId)) return true;
+    if (_isCheckingAgreement) return false;
+    if (_negotiationSummary == null) return false;
+    return _negotiationSummary!.canActivatePayment;
+  }
+
+  double get _agreedTotal =>
+      (_negotiationSummary != null &&
+              _negotiationSummary!.isPriceAgreed &&
+              _negotiationSummary!.agreedPrice > 0)
+          ? _negotiationSummary!.agreedPrice
+          : widget.amount > 0 ? widget.amount : 0.0;
   double get _platformFee =>
       _agreedTotal * _paymentController.platformFeePercentage;
   double get _workerAmount => _agreedTotal - _platformFee;
@@ -184,6 +220,14 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
       UiFeedbackHelper.showError(
         context,
         'A booking reference or project milestone is required before initiating online payment.',
+      );
+      return;
+    }
+
+    if (!_canPayBooking) {
+      UiFeedbackHelper.showError(
+        context,
+        'Price agreement is required in booking chat before payment.',
       );
       return;
     }
@@ -380,6 +424,14 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
     final user = _safeCurrentUser();
     if (paymentId == null || user == null || _isProcessing) return;
 
+    if (!_canPayBooking) {
+      UiFeedbackHelper.showError(
+        context,
+        'Price agreement is required in booking chat before payment.',
+      );
+      return;
+    }
+
     setState(() => _isProcessing = true);
     try {
       final settled = await _paymentController.verifyGatewayReturn(
@@ -419,6 +471,14 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
       );
       return;
     }
+    if (!_canPayBooking) {
+      UiFeedbackHelper.showError(
+        context,
+        'Price agreement is required in booking chat before payment.',
+      );
+      return;
+    }
+
     setState(() => _isProcessing = true);
     try {
       final client = tryGetSupabaseClient();
@@ -623,6 +683,95 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
 
             PaymentDisclaimerCard(selectedMethod: _selectedMethod),
 
+            if (UuidUtil.isValidUuid(widget.serviceRequestId) &&
+                !_isCheckingAgreement &&
+                _negotiationSummary != null &&
+                !_negotiationSummary!.canActivatePayment) ...[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(
+                  color: colorScheme.errorContainer.withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: colorScheme.error.withValues(alpha: 0.45),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isBn
+                          ? 'চূড়ান্ত মূল্য সম্মতি প্রয়োজন'
+                          : 'Price Agreement Required',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: colorScheme.error,
+                        fontSize: 14,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _negotiationSummary!.isPaid
+                          ? (isBn
+                                ? 'এই বুকিংয়ের পেমেন্ট ইতিমধ্যে সম্পন্ন হয়েছে।'
+                                : 'This booking has already been paid.')
+                          : (isBn
+                                ? 'পেমেন্ট শুরু করার আগে বুকিং চ্যাটে বিশেষজ্ঞের প্রস্তাবিত মূল্য গ্রহণ করুন।'
+                                : 'Accept the specialist\'s quote in booking chat before payment is activated.'),
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: colorScheme.onSurface,
+                      ),
+                    ),
+                    if (!_negotiationSummary!.isPaid) ...[
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: () async {
+                            final uid =
+                                FirebaseAuth.instance.currentUser?.uid ?? '';
+                            final workerUid =
+                                _negotiationSummary?.workerUserId ?? '';
+                            String convId = '';
+                            if (uid.isNotEmpty && workerUid.isNotEmpty) {
+                              try {
+                                final conv = await ChatRemoteDataSource()
+                                    .getOrCreateConversation(
+                                  currentUserId: uid,
+                                  otherUserId: workerUid,
+                                  serviceRequestId: widget.serviceRequestId,
+                                );
+                                convId = conv.conversationId;
+                              } catch (_) {}
+                            }
+                            if (!context.mounted) return;
+                            Navigator.of(context).pushReplacement(
+                              MaterialPageRoute(
+                                builder: (_) => ChatRoomScreen(
+                                  conversationId: convId,
+                                  otherParticipantName: widget.specialistName,
+                                  otherParticipantId: workerUid,
+                                  serviceRequestId: widget.serviceRequestId,
+                                ),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
+                          label: Text(
+                            isBn
+                                ? 'চ্যাটে মূল্য নির্ধারণ করুন'
+                                : 'Open Booking Chat to Agree on Price',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ] else
             AppButton(
               text: _isProcessing
                   ? (_selectedMethod == 'Cash'
@@ -642,7 +791,7 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
                               ? 'Pay via $_selectedMethod (Sandbox • ${Formatters.formatCurrency(_agreedTotal)})'
                               : 'Pay Securely (${Formatters.formatCurrency(_agreedTotal)})')),
               isLoading: _isProcessing,
-              onPressed: (_isProcessing || _agreedTotal <= 0)
+              onPressed: (_isProcessing || _agreedTotal <= 0 || !_canPayBooking)
                   ? null
                   : _processPayment,
             ),

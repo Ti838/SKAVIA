@@ -1,5 +1,6 @@
 import type {
   BookingListItem,
+  BookingQuoteHistoryItem,
   DisputeItem,
   ProjectSummaryItem,
   ServiceTaxonomyItem,
@@ -63,10 +64,75 @@ export class SupabaseOperationsDispatchStore {
         status: r.status,
         scheduled_at: r.scheduled_at ?? null,
         agreed_price: Number(r.agreed_price ?? 0),
+        estimated_price:
+          rawRow.estimated_price != null ? Number(rawRow.estimated_price) : null,
+        negotiation_status:
+          typeof rawRow.negotiation_status === 'string'
+            ? rawRow.negotiation_status
+            : null,
+        agreed_price_accepted_at:
+          typeof rawRow.agreed_price_accepted_at === 'string'
+            ? rawRow.agreed_price_accepted_at
+            : null,
+        accepted_quote_id:
+          typeof rawRow.accepted_quote_id === 'string'
+            ? rawRow.accepted_quote_id
+            : null,
+        quotes: [],
         service_notes: r.service_notes ?? null,
         cancellation_reason: r.cancellation_reason ?? null,
         created_at: r.created_at,
       });
+    }
+    if (out.length > 0) {
+      const bookingIds = out.map((item) => item.service_request_id);
+      const quotesByBooking = new Map<string, BookingQuoteHistoryItem[]>();
+      try {
+        const { data: srExtras } = await this.db
+          .from('service_requests')
+          .select('service_request_id, estimated_price, negotiation_status, agreed_price_accepted_at, accepted_quote_id')
+          .in('service_request_id', bookingIds);
+        const extraMap = new Map<string, Record<string, unknown>>();
+        for (const ex of srExtras ?? []) {
+          const rec = ex as Record<string, unknown>;
+          if (typeof rec.service_request_id === 'string') {
+            extraMap.set(rec.service_request_id, rec);
+          }
+        }
+        const { data: quoteRows } = await this.db
+          .from('booking_quotes')
+          .select('quote_id, service_request_id, proposer_role, amount_bdt, status, breakdown, terms, created_at')
+          .in('service_request_id', bookingIds)
+          .order('created_at', { ascending: true });
+        for (const qRow of quoteRows ?? []) {
+          const rec = qRow as Record<string, unknown>;
+          const srId = typeof rec.service_request_id === 'string' ? rec.service_request_id : '';
+          if (!srId) continue;
+          const arr = quotesByBooking.get(srId) ?? [];
+          arr.push({
+            quote_id: String(rec.quote_id ?? ''),
+            proposer_role: String(rec.proposer_role ?? 'Worker'),
+            amount_bdt: Number(rec.amount_bdt ?? 0),
+            status: String(rec.status ?? 'Pending'),
+            breakdown: typeof rec.breakdown === 'string' ? rec.breakdown : null,
+            terms: typeof rec.terms === 'string' ? rec.terms : null,
+            created_at: String(rec.created_at ?? ''),
+          });
+          quotesByBooking.set(srId, arr);
+        }
+        for (const item of out) {
+          const ex = extraMap.get(item.service_request_id);
+          if (ex) {
+            item.estimated_price = ex.estimated_price != null ? Number(ex.estimated_price) : null;
+            item.negotiation_status = typeof ex.negotiation_status === 'string' ? ex.negotiation_status : null;
+            item.agreed_price_accepted_at = typeof ex.agreed_price_accepted_at === 'string' ? ex.agreed_price_accepted_at : null;
+            item.accepted_quote_id = typeof ex.accepted_quote_id === 'string' ? ex.accepted_quote_id : null;
+          }
+          item.quotes = quotesByBooking.get(item.service_request_id) ?? [];
+        }
+      } catch {
+        // booking_quotes / negotiation columns may not exist prior to migration deployment
+      }
     }
     return out;
   }

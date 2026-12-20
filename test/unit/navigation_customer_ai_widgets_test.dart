@@ -415,15 +415,15 @@ void main() {
             ),
           );
           await tester.pump(const Duration(milliseconds: 150));
-          expect(find.byType(BookingPaymentDetailsCard), findsOneWidget);
-          expect(find.text('SKAVIA Management Fee (15%)'), findsOneWidget);
-          expect(find.text('Client Booking Surcharge'), findsOneWidget);
+          expect(find.text('Estimated Rate (Not Final Price)'), findsOneWidget);
+          // Fee breakdown now happens on CheckoutEscrowScreen after quote agreement.
+          expect(find.byType(BookingPaymentDetailsCard), findsNothing);
           expect(
             find.text(Formatters.formatCurrency(expectedTotal)),
             findsWidgets,
           );
           expect(find.textContaining(r'$'), findsNothing);
-          expect(find.text('Cash on Completion'), findsOneWidget);
+          expect(find.text('Send Request & Open Chat'), findsOneWidget);
           expect(tester.takeException(), isNull);
 
           await tester.pumpWidget(

@@ -38,6 +38,7 @@ abstract class DatabaseTables {
 
   // Execution: Service Requests & Complex Team Projects
   static const String serviceRequests = 'service_requests';
+  static const String bookingQuotes = 'booking_quotes';
   static const String projects = 'projects';
   static const String teams = 'teams';
   static const String teamMembers = 'team_members';

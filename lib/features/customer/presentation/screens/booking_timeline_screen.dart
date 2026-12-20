@@ -13,6 +13,13 @@ import '../../data/datasources/customer_remote_datasource.dart';
 import '../widgets/booking_timeline_step.dart';
 import '../widgets/cancel_booking_sheet.dart';
 import '../widgets/job_otp_banner_card.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../../../../core/utils/formatters.dart';
+import '../../../billing/presentation/screens/checkout_escrow_screen.dart';
+import '../../../chat/data/datasources/booking_quote_remote_datasource.dart';
+import '../../../chat/data/datasources/chat_remote_datasource.dart';
+import '../../../chat/data/models/booking_quote_model.dart';
+import '../../../chat/presentation/screens/chat_room_screen.dart';
 import '../widgets/timeline_worker_card.dart';
 
 /// Live booking timeline screen showing real-time service lifecycle and anti-fraud Job OTP.
@@ -51,6 +58,9 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
   // Current active step in lifecycle: 0 = Requested, 1 = Accepted, 2 = In Progress, 3 = Completed
   int _currentStep = 1;
   String? _resolvedWorkerProfileId;
+  String? _workerUserId;
+  String? _conversationId;
+  BookingNegotiationSummary? _negotiationSummary;
   late String _displayOtp;
   bool _isUpdating = false;
   bool _isCancelled = false;
@@ -95,6 +105,32 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
       if (row != null && mounted) {
         final statusStr = (row['status']?.toString() ?? '').toLowerCase();
         final wpId = row['worker_profile_id']?.toString();
+      final summary = await BookingQuoteRemoteDataSource().getBookingSummary(widget.requestId);
+      String? resolvedWorkerUid = summary?.workerUserId;
+      if ((resolvedWorkerUid == null || resolvedWorkerUid.isEmpty) &&
+          UuidUtil.isValidUuid(wpId)) {
+        final wp = await client
+            .from('worker_profiles')
+            .select('user_id')
+            .eq('worker_profile_id', wpId!)
+            .maybeSingle();
+        resolvedWorkerUid = wp?['user_id']?.toString();
+      }
+      final convRow = await client
+          .from('conversations')
+          .select('conversation_id')
+          .eq('service_request_id', widget.requestId)
+          .order('created_at', ascending: false)
+          .limit(1)
+          .maybeSingle();
+      final resolvedConvId = convRow?['conversation_id']?.toString();
+      if (mounted) {
+        setState(() {
+          _negotiationSummary = summary;
+          _workerUserId = resolvedWorkerUid;
+          _conversationId = resolvedConvId;
+        });
+      }
         setState(() {
           if (fetchedOtp != null && fetchedOtp.isNotEmpty) {
             _displayOtp = fetchedOtp;
@@ -258,6 +294,78 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
                       requestId: widget.requestId,
                       workerPhone: widget.workerPhone,
                     ),
+                    const SizedBox(height: 12),
+                    if (!_isCancelled && !_isRejected && UuidUtil.isValidUuid(widget.requestId)) ...[
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () async {
+                                final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+                                final wUid = _workerUserId ?? '';
+                                var convId = _conversationId ?? '';
+                                if (!UuidUtil.isValidUuid(convId) &&
+                                    uid.isNotEmpty &&
+                                    wUid.isNotEmpty) {
+                                  try {
+                                    final conv = await ChatRemoteDataSource()
+                                        .getOrCreateConversation(
+                                      currentUserId: uid,
+                                      otherUserId: wUid,
+                                      serviceRequestId: widget.requestId,
+                                    );
+                                    convId = conv.conversationId;
+                                  } catch (_) {}
+                                }
+                                if (!context.mounted) return;
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => ChatRoomScreen(
+                                      conversationId: convId,
+                                      otherParticipantName: widget.workerName,
+                                      otherParticipantId: wUid,
+                                      serviceRequestId: widget.requestId,
+                                    ),
+                                  ),
+                                );
+                              },
+                              icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
+                              label: const Text('Open Booking Chat'),
+                            ),
+                          ),
+                          if (_negotiationSummary?.canActivatePayment == true) ...[
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: ElevatedButton.icon(
+                                onPressed: () {
+                                  final agreed = _negotiationSummary!.agreedPrice;
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => CheckoutEscrowScreen(
+                                        title: widget.tradeTitle,
+                                        amount: agreed,
+                                        serviceRequestId: widget.requestId,
+                                        workerProfileId: _resolvedWorkerProfileId,
+                                        specialistName: widget.workerName,
+                                        location: widget.address,
+                                      ),
+                                    ),
+                                  );
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.success,
+                                  foregroundColor: Colors.white,
+                                ),
+                                icon: const Icon(Icons.lock_outline_rounded, size: 18),
+                                label: Text(
+                                  'Pay ${Formatters.formatCurrency(_negotiationSummary!.agreedPrice)}',
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: AppDimensions.paddingLarge),
 
                     // Tracking Stepper
