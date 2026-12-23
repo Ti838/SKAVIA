@@ -99,7 +99,7 @@ class _AnimatedServiceShowcaseState extends State<AnimatedServiceShowcase> {
     final textScale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 2.2);
     return Container(
       width: double.infinity,
-      height: widget.height * textScale,
+      height: widget.height * (textScale <= 1.0 ? 1.0 : (textScale + 0.12)),
       decoration: BoxDecoration(
         color: tokens.cardBg,
         borderRadius: BorderRadius.circular(22),

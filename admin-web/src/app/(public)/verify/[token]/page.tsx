@@ -1,4 +1,4 @@
-﻿import Link from 'next/link';
+import Link from 'next/link';
 import { getServerEnvConfig } from '@/server/config/env';
 import { createFinancialEcosystemServiceFromEnv } from '@/server/finance/financial-ecosystem-service';
 
@@ -11,14 +11,18 @@ export default async function PublicDocumentVerifyPage({
 }) {
   const { token } = await params;
   const decoded = decodeURIComponent(token);
-  const cfg = getServerEnvConfig();
   let result: Awaited<ReturnType<ReturnType<typeof createFinancialEcosystemServiceFromEnv>['verifyPublicDocument']>> = {
     verified: false,
   };
 
-  if (cfg.supabaseUrl && cfg.supabaseServiceRoleKey) {
-    const svc = createFinancialEcosystemServiceFromEnv(cfg.supabaseUrl, cfg.supabaseServiceRoleKey);
-    result = await svc.verifyPublicDocument(decoded);
+  try {
+    const cfg = getServerEnvConfig();
+    if (cfg.supabaseUrl && cfg.supabaseServiceRoleKey) {
+      const svc = createFinancialEcosystemServiceFromEnv(cfg.supabaseUrl, cfg.supabaseServiceRoleKey);
+      result = await svc.verifyPublicDocument(decoded);
+    }
+  } catch {
+    result = { verified: false };
   }
 
   return (
