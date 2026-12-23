@@ -96,9 +96,10 @@ class _AnimatedServiceShowcaseState extends State<AnimatedServiceShowcase> {
       alpha: isDark ? 0.24 : 0.08,
     );
 
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 2.2);
     return Container(
       width: double.infinity,
-      height: widget.height,
+      height: widget.height * textScale,
       decoration: BoxDecoration(
         color: tokens.cardBg,
         borderRadius: BorderRadius.circular(22),
@@ -133,31 +134,39 @@ class _AnimatedServiceShowcaseState extends State<AnimatedServiceShowcase> {
                     ),
                   ),
                   const SizedBox(width: 7),
-                  Text(
-                    'SKAVIA Service Marketplace',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: tokens.brandAccent,
-                      letterSpacing: 0.4,
+                  Expanded(
+                    child: Text(
+                      'SKAVIA Service Marketplace',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: tokens.brandAccent,
+                        letterSpacing: 0.4,
+                      ),
                     ),
                   ),
-                  const Spacer(),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 2.5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: tokens.subtleCardBg,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      'Local availability',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        color: tokens.secondaryText,
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: tokens.subtleCardBg,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        'Local availability',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: tokens.secondaryText,
+                        ),
                       ),
                     ),
                   ),
@@ -234,7 +243,10 @@ class _AnimatedServiceShowcaseState extends State<AnimatedServiceShowcase> {
                                 ),
                               ),
                               const SizedBox(height: 6),
-                              Row(
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
                                   Container(
                                     padding: const EdgeInsets.symmetric(
@@ -255,6 +267,8 @@ class _AnimatedServiceShowcaseState extends State<AnimatedServiceShowcase> {
                                     ),
                                     child: Text(
                                       item.badge,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
                                         fontSize: 9.5,
                                         fontWeight: FontWeight.w700,
@@ -264,17 +278,14 @@ class _AnimatedServiceShowcaseState extends State<AnimatedServiceShowcase> {
                                       ),
                                     ),
                                   ),
-                                  const SizedBox(width: 6),
-                                  Flexible(
-                                    child: Text(
-                                      '• ${item.secondaryBadge}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 9.5,
-                                        fontWeight: FontWeight.w600,
-                                        color: tokens.mutedText,
-                                      ),
+                                  Text(
+                                    '• ${item.secondaryBadge}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: tokens.mutedText,
                                     ),
                                   ),
                                 ],

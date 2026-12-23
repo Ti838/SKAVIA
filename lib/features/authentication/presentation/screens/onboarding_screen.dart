@@ -346,12 +346,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                                 ),
                                           ),
                                           const SizedBox(width: 10),
-                                          const Text(
-                                            'Continue with Google',
-                                            style: TextStyle(
-                                              fontSize: 14.5,
-                                              fontWeight: FontWeight.w600,
-                                              letterSpacing: 0.1,
+                                          const Flexible(
+                                            child: Text(
+                                              'Continue with Google',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 14.5,
+                                                fontWeight: FontWeight.w600,
+                                                letterSpacing: 0.1,
+                                              ),
                                             ),
                                           ),
                                         ],
