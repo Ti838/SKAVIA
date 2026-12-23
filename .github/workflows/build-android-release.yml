@@ -6,7 +6,12 @@ on:
       release_note_summary:
         description: 'Short label for this build artifact (optional)'
         required: false
-        default: 'arm-universal-release'
+        default: 'universal-release'
+      publish_github_release:
+        description: 'Explicitly create/update a public GitHub Release (leave false for artifact-only review)'
+        type: boolean
+        required: false
+        default: false
   push:
     tags:
       - 'v*.*.*'
@@ -16,23 +21,23 @@ permissions:
 
 jobs:
   build-android-release:
-    name: Build & Verify Signed APK + Play AAB
+    name: Build & Verify Signed Universal/Split APKs + Play AAB
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 40
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Verify shared team signing secrets are configured
+      - name: Verify Android release signing secrets are configured
         env:
-          KEYSTORE_B64: ${{ secrets.SKAVIA_KEYSTORE_BASE64 }}
-          KEYSTORE_PASS: ${{ secrets.SKAVIA_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.SKAVIA_KEY_ALIAS }}
-          KEY_PASS: ${{ secrets.SKAVIA_KEY_PASSWORD }}
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 || secrets.SKAVIA_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || secrets.SKAVIA_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || secrets.SKAVIA_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.SKAVIA_KEY_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASS" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASS" ]; then
-            echo "::error::Missing Android signing secrets. Add SKAVIA_KEYSTORE_BASE64, SKAVIA_KEYSTORE_PASSWORD, SKAVIA_KEY_ALIAS, and SKAVIA_KEY_PASSWORD in GitHub Repo Settings -> Secrets."
+            echo "::error::Missing Android signing secrets. Provide ANDROID_KEYSTORE_BASE64/PASSWORD/ALIAS/KEY_PASSWORD (or SKAVIA_KEYSTORE_*) in GitHub Repo Settings -> Secrets."
             exit 1
           fi
 
@@ -50,38 +55,47 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Decode shared SKAVIA release keystore
+      - name: Decode SKAVIA release keystore
         env:
-          KEYSTORE_B64: ${{ secrets.SKAVIA_KEYSTORE_BASE64 }}
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 || secrets.SKAVIA_KEYSTORE_BASE64 }}
         run: |
           echo "$KEYSTORE_B64" | base64 --decode > android/skavia-release.jks
 
-      - name: Verify release consistency & Flutter dependencies
+      - name: Verify release consistency, static analysis, and Flutter tests
         run: |
           node scripts/check-release-consistency.mjs
           flutter pub get
           flutter analyze --no-pub lib test
           flutter test --no-pub
 
-      - name: Build universal signed ARM (armeabi-v7a + arm64-v8a) release APK
+      - name: Build universal signed APK (arm64-v8a + armeabi-v7a + x86_64)
         env:
           SKAVIA_KEYSTORE_FILE: skavia-release.jks
-          SKAVIA_KEYSTORE_PASSWORD: ${{ secrets.SKAVIA_KEYSTORE_PASSWORD }}
-          SKAVIA_KEY_ALIAS: ${{ secrets.SKAVIA_KEY_ALIAS }}
-          SKAVIA_KEY_PASSWORD: ${{ secrets.SKAVIA_KEY_PASSWORD }}
+          SKAVIA_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || secrets.SKAVIA_KEYSTORE_PASSWORD }}
+          SKAVIA_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || secrets.SKAVIA_KEY_ALIAS }}
+          SKAVIA_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.SKAVIA_KEY_PASSWORD }}
         run: |
-          flutter build apk --release --target-platform android-arm,android-arm64 --dart-define=SKAVIA_WEB_ORIGIN=https://skavia-bd.vercel.app
+          flutter build apk --release --dart-define=SKAVIA_WEB_ORIGIN=https://skavia-bd.vercel.app
+
+      - name: Build ABI-specific signed APKs (--split-per-abi)
+        env:
+          SKAVIA_KEYSTORE_FILE: skavia-release.jks
+          SKAVIA_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || secrets.SKAVIA_KEYSTORE_PASSWORD }}
+          SKAVIA_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || secrets.SKAVIA_KEY_ALIAS }}
+          SKAVIA_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.SKAVIA_KEY_PASSWORD }}
+        run: |
+          flutter build apk --release --split-per-abi --dart-define=SKAVIA_WEB_ORIGIN=https://skavia-bd.vercel.app
 
       - name: Build Play Store signed Android App Bundle (.aab)
         env:
           SKAVIA_KEYSTORE_FILE: skavia-release.jks
-          SKAVIA_KEYSTORE_PASSWORD: ${{ secrets.SKAVIA_KEYSTORE_PASSWORD }}
-          SKAVIA_KEY_ALIAS: ${{ secrets.SKAVIA_KEY_ALIAS }}
-          SKAVIA_KEY_PASSWORD: ${{ secrets.SKAVIA_KEY_PASSWORD }}
+          SKAVIA_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || secrets.SKAVIA_KEYSTORE_PASSWORD }}
+          SKAVIA_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || secrets.SKAVIA_KEY_ALIAS }}
+          SKAVIA_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.SKAVIA_KEY_PASSWORD }}
         run: |
           flutter build appbundle --release --dart-define=SKAVIA_WEB_ORIGIN=https://skavia-bd.vercel.app
 
-      - name: Verify signatures & compute SHA-256 checksums
+      - name: Verify signatures, metadata, ABIs, and generate SHA-256 checksums
         id: meta
         run: |
           RAW_VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}')
@@ -92,27 +106,50 @@ jobs:
           AAB_PATH="build/app/outputs/bundle/release/app-release.aab"
 
           APKSIGNER=$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" -name apksigner 2>/dev/null | sort -V | tail -n 1)
-          if [ -n "$APKSIGNER" ]; then
-            "$APKSIGNER" verify --print-certs "$APK_PATH"
-          else
-            jarsigner -verify "$APK_PATH"
-          fi
+          AAPT2=$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" -name aapt2 2>/dev/null | sort -V | tail -n 1)
+
+          for f in build/app/outputs/flutter-apk/app*-release.apk; do
+            if [ -n "$APKSIGNER" ]; then
+              "$APKSIGNER" verify --print-certs "$f"
+            else
+              jarsigner -verify "$f"
+            fi
+          done
           jarsigner -verify "$AAB_PATH" | tee /dev/stderr | grep -q "jar verified."
 
-          APK_SHA256=$(sha256sum "$APK_PATH" | awk '{print $1}')
-          AAB_SHA256=$(sha256sum "$AAB_PATH" | awk '{print $1}')
-          SIZE_BYTES=$(stat -c%s "$APK_PATH")
-          SIZE_MB=$(awk "BEGIN {printf \"%.2f\", $SIZE_BYTES / 1048576}")
-          AAB_MB=$(awk "BEGIN {printf \"%.2f\", $(stat -c%s "$AAB_PATH") / 1048576}")
+          if [ -n "$AAPT2" ]; then
+            "$AAPT2" dump badging "$APK_PATH" | grep -E '^(package:|sdkVersion:|targetSdkVersion:|native-code:)' || true
+          fi
 
-          cp "$APK_PATH" "skavia-latest.apk"
-          cp "$APK_PATH" "skavia-v${VERSION_NAME}.apk"
           cp "$APK_PATH" "SKAVIA-Android-Universal.apk"
+          cp "$APK_PATH" "skavia-v${VERSION_NAME}.apk"
+          cp "build/app/outputs/flutter-apk/app-arm64-v8a-release.apk" "SKAVIA-Android-arm64-v8a.apk"
+          cp "build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk" "SKAVIA-Android-armeabi-v7a.apk"
+          cp "build/app/outputs/flutter-apk/app-x86_64-release.apk" "SKAVIA-Android-x86_64.apk"
           cp "$AAB_PATH" "SKAVIA-Android-Release.aab"
 
-          sha256sum skavia-latest.apk skavia-v${VERSION_NAME}.apk SKAVIA-Android-Universal.apk SKAVIA-Android-Release.aab > checksums-sha256.txt
+          sha256sum SKAVIA-Android-Universal.apk skavia-v${VERSION_NAME}.apk SKAVIA-Android-arm64-v8a.apk SKAVIA-Android-armeabi-v7a.apk SKAVIA-Android-x86_64.apk SKAVIA-Android-Release.aab > checksums-sha256.txt
 
-          echo "raw_version=$RAW_VERSION" >> "$GITHUB_OUTPUT"
+          APK_SHA256=$(sha256sum SKAVIA-Android-Universal.apk | awk '{print $1}')
+          AAB_SHA256=$(sha256sum SKAVIA-Android-Release.aab | awk '{print $1}')
+          SIZE_MB=$(awk "BEGIN {printf \"%.2f\", $(stat -c%s SKAVIA-Android-Universal.apk) / 1048576}")
+          AAB_MB=$(awk "BEGIN {printf \"%.2f\", $(stat -c%s SKAVIA-Android-Release.aab) / 1048576}")
+
+          cat > release-metadata.json <<EOF
+          {
+            "packageId": "com.example.skavia",
+            "versionName": "${VERSION_NAME}",
+            "versionCode": "${BUILD_NUM}",
+            "minSdk": 24,
+            "targetSdk": 36,
+            "abis": ["arm64-v8a", "armeabi-v7a", "x86_64"],
+            "universalApkSha256": "${APK_SHA256}",
+            "aabSha256": "${AAB_SHA256}",
+            "commitSha": "${GITHUB_SHA}",
+            "builtAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          }
+          EOF
+
           echo "version=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "build_num=$BUILD_NUM" >> "$GITHUB_OUTPUT"
           echo "sha256=$APK_SHA256" >> "$GITHUB_OUTPUT"
@@ -120,29 +157,39 @@ jobs:
           echo "size_mb=$SIZE_MB" >> "$GITHUB_OUTPUT"
           echo "aab_mb=$AAB_MB" >> "$GITHUB_OUTPUT"
 
-          {
-            echo "### SKAVIA Production Signed Android Release"
-            echo "- **Version:** `$VERSION_NAME` (Build #`$BUILD_NUM`)"
-            echo "- **APK Size:** `${SIZE_MB} MB` · SHA-256: `$APK_SHA256`"
-            echo "- **AAB Size:** `${AAB_MB} MB` · SHA-256: `$AAB_SHA256`"
-          } >> "$GITHUB_STEP_SUMMARY"
-
       - name: Clean up decoded keystore from runner
         if: always()
         run: rm -f android/skavia-release.jks
 
-      - name: Create or Update GitHub Release
+      - name: Upload signed Android artifacts, checksums, and metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: skavia-android-${{ steps.meta.outputs.version }}-${{ github.run_number }}
+          path: |
+            SKAVIA-Android-Universal.apk
+            skavia-v${{ steps.meta.outputs.version }}.apk
+            SKAVIA-Android-arm64-v8a.apk
+            SKAVIA-Android-armeabi-v7a.apk
+            SKAVIA-Android-x86_64.apk
+            SKAVIA-Android-Release.aab
+            checksums-sha256.txt
+            release-metadata.json
+          retention-days: 30
+
+      - name: Explicitly publish GitHub Release (only when requested or tagged)
         uses: softprops/action-gh-release@v2
-        if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
+        if: startsWith(github.ref, 'refs/tags/') || inputs.publish_github_release == true
         with:
           name: SKAVIA Production Release v${{ steps.meta.outputs.version }} (Build #${{ steps.meta.outputs.build_num }})
           tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v{0}', steps.meta.outputs.version) }}
           files: |
-            skavia-latest.apk
-            skavia-v${{ steps.meta.outputs.version }}.apk
             SKAVIA-Android-Universal.apk
+            SKAVIA-Android-arm64-v8a.apk
+            SKAVIA-Android-armeabi-v7a.apk
+            SKAVIA-Android-x86_64.apk
             SKAVIA-Android-Release.aab
             checksums-sha256.txt
+            release-metadata.json
           body: |
             ## SKAVIA Official Android Production Release v${{ steps.meta.outputs.version }}
             - **Build Number:** `${{ steps.meta.outputs.build_num }}`
@@ -152,13 +199,3 @@ jobs:
           draft: false
           prerelease: false
           generate_release_notes: true
-
-      - name: Upload signed Android backup artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: skavia-android-${{ steps.meta.outputs.version }}-${{ github.run_number }}
-          path: |
-            skavia-latest.apk
-            SKAVIA-Android-Release.aab
-            checksums-sha256.txt
-          retention-days: 30
