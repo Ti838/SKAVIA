@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.1] - 2026-12-23
+
+### Performance, Auth Recovery & Booking Negotiation Release
+- **Booking Quote Negotiation & Payment Gate**: Added `booking_quotes` negotiation workflow and automatic branch resolution (Migration 39).
+- **Database & Admin Performance (Migration 40)**: Added `get_admin_dashboard_metrics` and `admin_global_search` PostgreSQL RPCs with 4 composite indexes, parallelized session/booking queries, and memoized global React contexts.
+- **Flutter Session & Desktop Auth Hardening**: Added desktop loopback Google OAuth, cold-restart session restore, explicit logout desktop token cleanup, offline `active_mode` persistence, and reconnect claim sync.
+- **Admin Web UI Fixes**: Fixed TopBar two-line wrapping and HR grid alignment.
+
 ## [1.0.0] - 2026-12-15
 
 ### Fresh V1.0.0 Production Release
