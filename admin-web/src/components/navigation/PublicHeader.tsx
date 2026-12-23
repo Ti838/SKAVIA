@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useState } from 'react';
 import Link from 'next/link';
@@ -187,13 +187,15 @@ export function PublicHeader({
           </nav>
 
           {/* Right Action Controls */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            {/* Segmented Vercel Theme Switcher - Sleek Compact in Header */}
-            <VercelThemeToggle
-              themeMode={themeMode}
-              onSelectTheme={handleSelectTheme}
-              compact
-            />
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+            {/* Segmented Vercel Theme Switcher - Visible >=380px (also available in MobileNavDrawer for 320px) */}
+            <div className="hidden min-[380px]:flex">
+              <VercelThemeToggle
+                themeMode={themeMode}
+                onSelectTheme={handleSelectTheme}
+                compact
+              />
+            </div>
 
             {/* High-Contrast Primary CTA (Vercel Style) */}
             <SakugaLink
