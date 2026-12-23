@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useEffect } from 'react';
 import Link from 'next/link';
@@ -63,6 +63,7 @@ export function MobileNavDrawer({
     { label: 'Branches', href: '/our-branches', icon: Building2 },
     { label: 'Services Directory', href: '/services-catalog', icon: Layers },
     { label: 'How It Works', href: '/how-it-works', icon: CalendarClock },
+    { label: 'Pricing & Fees', href: '/pricing', icon: Layers },
     { label: 'Trust & Safety', href: '/experience', icon: ShieldCheck },
     { label: 'For Specialists', href: '/specialists', icon: Wrench },
     { label: 'Enterprise Solutions', href: '/business', icon: Building2 },

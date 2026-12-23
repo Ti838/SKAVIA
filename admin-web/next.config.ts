@@ -1,4 +1,4 @@
-import path from 'node:path';
+﻿import path from 'node:path';
 import type { NextConfig } from 'next';
 
 const securityHeaders = [
@@ -39,6 +39,10 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: '/system-admin', destination: '/security', permanent: false },
+      { source: '/branches/corp', destination: '/branches/biz', permanent: true },
+      { source: '/trust-safety', destination: '/experience', permanent: true },
+      { source: '/become-a-worker', destination: '/specialists', permanent: true },
+      { source: '/help', destination: '/faq', permanent: true },
     ];
   },
   async headers() {

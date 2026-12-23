@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -8,6 +8,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/services/media_picker_service.dart';
 import '../../../../core/services/notification_service.dart';
+import '../../../../core/services/presence_service.dart';
 import '../../../../core/storage/remote_storage_datasource.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/supabase_guard.dart';
@@ -16,6 +17,7 @@ import '../../../../core/utils/uuid_util.dart';
 import '../../../../core/constants/database_tables.dart';
 import '../../../../shared/empty_states/empty_data_view.dart';
 import '../../../../shared/error_states/error_view.dart';
+import '../../../../shared/widgets/presence_status_badge.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 import '../../../authentication/presentation/controllers/auth_controller.dart';
 import '../../../billing/presentation/screens/checkout_escrow_screen.dart';
@@ -67,6 +69,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
   late String _conversationId;
   String? _serviceRequestId;
   BookingNegotiationSummary? _bookingSummary;
+  UserPresenceSnapshot? _otherPresence;
+  StreamSubscription<UserPresenceSnapshot?>? _presenceSub;
   Stream<List<ChatMessageModel>>? _messagesStream;
   Stream<List<BookingQuoteModel>>? _quotesStream;
 
@@ -79,6 +83,15 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
         ? widget.serviceRequestId!.trim()
         : null;
 
+    if (widget.otherParticipantId.trim().isNotEmpty) {
+      _presenceSub = PresenceService.instance
+          .watchUserPresence(widget.otherParticipantId)
+          .listen((snap) {
+            if (mounted && snap != null) {
+              setState(() => _otherPresence = snap);
+            }
+          });
+    }
     if (UuidUtil.isValidUuid(_conversationId)) {
       _messagesStream = _chatDataSource.getMessagesStream(_conversationId);
       _markRead();
@@ -157,6 +170,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
 
   @override
   void dispose() {
+    _presenceSub?.cancel();
+    if (widget.otherParticipantId.trim().isNotEmpty) {
+      PresenceService.instance.unwatchUserPresence(widget.otherParticipantId);
+    }
     _messageController.dispose();
     _scrollController.dispose();
     _authController.dispose();
@@ -407,27 +424,27 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     Color accentColor;
     if (summary.isPaid) {
       statusLabel = isBn
-          ? 'পেমেন্ট সম্পন্ন (${Formatters.formatCurrency(summary.agreedPrice, useBnDigits: isBn)})'
+          ? 'à¦ªà§‡à¦®à§‡à¦¨à§à¦Ÿ à¦¸à¦®à§à¦ªà¦¨à§à¦¨ (${Formatters.formatCurrency(summary.agreedPrice, useBnDigits: isBn)})'
           : 'Payment Confirmed (${Formatters.formatCurrency(summary.agreedPrice)})';
       accentColor = AppColors.success;
     } else if (summary.isPriceAgreed) {
       statusLabel = isBn
-          ? 'চূড়ান্ত মূল্য নির্ধারিত: ${Formatters.formatCurrency(summary.agreedPrice, useBnDigits: isBn)}'
+          ? 'à¦šà§‚à§œà¦¾à¦¨à§à¦¤ à¦®à§‚à¦²à§à¦¯ à¦¨à¦¿à¦°à§à¦§à¦¾à¦°à¦¿à¦¤: ${Formatters.formatCurrency(summary.agreedPrice, useBnDigits: isBn)}'
           : 'Agreed Price: ${Formatters.formatCurrency(summary.agreedPrice)}';
       accentColor = AppColors.success;
     } else if (summary.negotiationStatus == 'AwaitingCustomerAcceptance') {
       statusLabel = isBn
-          ? 'বিশেষজ্ঞের প্রস্তাব পর্যালোচনার অপেক্ষায়'
+          ? 'à¦¬à¦¿à¦¶à§‡à¦·à¦œà§à¦žà§‡à¦° à¦ªà§à¦°à¦¸à§à¦¤à¦¾à¦¬ à¦ªà¦°à§à¦¯à¦¾à¦²à§‹à¦šà¦¨à¦¾à¦° à¦…à¦ªà§‡à¦•à§à¦·à¦¾à§Ÿ'
           : 'Price proposal awaiting customer acceptance';
       accentColor = AppColors.warning;
     } else if (summary.negotiationStatus == 'CounteredByCustomer') {
       statusLabel = isBn
-          ? 'গ্রাহক পাল্টা প্রস্তাব পাঠিয়েছেন'
+          ? 'à¦—à§à¦°à¦¾à¦¹à¦• à¦ªà¦¾à¦²à§à¦Ÿà¦¾ à¦ªà§à¦°à¦¸à§à¦¤à¦¾à¦¬ à¦ªà¦¾à¦ à¦¿à§Ÿà§‡à¦›à§‡à¦¨'
           : 'Customer sent a counter-offer';
       accentColor = AppColors.secondaryViolet;
     } else {
       statusLabel = isBn
-          ? 'মূল্য নির্ধারণের জন্য চ্যাটে আলোচনা করুন'
+          ? 'à¦®à§‚à¦²à§à¦¯ à¦¨à¦¿à¦°à§à¦§à¦¾à¦°à¦£à§‡à¦° à¦œà¦¨à§à¦¯ à¦šà§à¦¯à¦¾à¦Ÿà§‡ à¦†à¦²à§‹à¦šà¦¨à¦¾ à¦•à¦°à§à¦¨'
           : 'Discuss scope & agree on price before payment';
       accentColor = tokens.brandAccent;
     }
@@ -465,7 +482,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                     if (summary.branchName != null &&
                         summary.branchName!.isNotEmpty)
                       Text(
-                        '${isBn ? 'শাখা' : 'Branch'}: ${summary.branchName!}',
+                        '${isBn ? 'à¦¶à¦¾à¦–à¦¾' : 'Branch'}: ${summary.branchName!}',
                         style: TextStyle(
                           fontSize: 11,
                           color: tokens.secondaryText,
@@ -490,7 +507,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
               icon: const Icon(Icons.lock_outline_rounded, size: 15),
               label: Text(
                 isBn
-                    ? 'পেমেন্ট করুন (${Formatters.formatCurrency(summary.agreedPrice, useBnDigits: isBn)})'
+                    ? 'à¦ªà§‡à¦®à§‡à¦¨à§à¦Ÿ à¦•à¦°à§à¦¨ (${Formatters.formatCurrency(summary.agreedPrice, useBnDigits: isBn)})'
                     : 'Pay ${Formatters.formatCurrency(summary.agreedPrice)}',
                 style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
               ),
@@ -513,7 +530,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
               ),
               icon: const Icon(Icons.request_quote_rounded, size: 15),
               label: Text(
-                isBn ? 'মূল্য প্রস্তাব দিন' : 'Propose Price',
+                isBn ? 'à¦®à§‚à¦²à§à¦¯ à¦ªà§à¦°à¦¸à§à¦¤à¦¾à¦¬ à¦¦à¦¿à¦¨' : 'Propose Price',
                 style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
               ),
             ),
@@ -549,14 +566,26 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(
-                roomTitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: colorScheme.onSurface,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    roomTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: colorScheme.onSurface,
+                    ),
+                  ),
+                  if (_otherPresence != null)
+                    PresenceStatusBadge(
+                      snapshot: _otherPresence,
+                      isBengali: context.isBengali,
+                      compact: true,
+                    ),
+                ],
               ),
             ),
           ],

@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -13,6 +13,8 @@ import '../core/services/app_language_service.dart';
 import '../core/services/app_theme_service.dart';
 import '../core/services/fcm_push_service.dart';
 import '../core/services/notification_service.dart';
+import '../core/services/presence_service.dart';
+import '../core/services/session_lifecycle_service.dart';
 import '../core/services/sound_haptic_preferences.dart';
 import '../core/storage/local_cache_service.dart';
 import '../core/storage/remote_storage_datasource.dart';
@@ -69,6 +71,7 @@ abstract class AppBootstrap {
       _guard('Theme Init', AppThemeService.init),
       _guard('Language Init', AppLanguageService.init),
       _guard('SoundPrefs Init', SoundHapticPreferences.instance.init),
+      _guard('Presence Init', PresenceService.instance.init),
       _guard(
         'Firebase Init',
         () => Firebase.initializeApp(
@@ -103,7 +106,7 @@ abstract class AppBootstrap {
         accessToken: AppConfig.enableFirebaseSupabaseJwtBridge
             ? () async {
                 try {
-                  return await FirebaseAuth.instance.currentUser?.getIdToken();
+                  return await SessionLifecycleService.instance.getValidAccessToken();
                 } catch (_) {
                   return null;
                 }
@@ -117,6 +120,7 @@ abstract class AppBootstrap {
     // cold-start feed can fail even though the user is already signed in.
     try {
       final restoredUser = FirebaseAuth.instance.currentUser;
+      SessionLifecycleService.instance.startListening();
       if (restoredUser != null) {
         await AuthRemoteDataSource().ensureSessionClaimsReady().timeout(
           const Duration(seconds: 8),

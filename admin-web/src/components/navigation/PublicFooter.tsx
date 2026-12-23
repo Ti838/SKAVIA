@@ -1,4 +1,4 @@
-import Image from 'next/image';
+﻿import Image from 'next/image';
 import Link from 'next/link';
 import { Smartphone } from 'lucide-react';
 import { SkaviaBrandMark } from '@/components/brand/SkaviaBrandMark';
@@ -49,6 +49,8 @@ export function PublicFooter() {
               <li><Link href="/our-branches" className={linkClass}>Branches</Link></li>
               <li><Link href="/services-catalog" className={linkClass}>Published Services</Link></li>
               <li><Link href="/how-it-works" className={linkClass}>How service requests work</Link></li>
+              <li><Link href="/pricing" className={linkClass}>Pricing &amp; Fees</Link></li>
+              <li><Link href="/experience" className={linkClass}>Trust &amp; Safety</Link></li>
               <li><Link href="/about" className={linkClass}>About SKAVIA</Link></li>
               <li><Link href="/download" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--brand-primary)] hover:underline"><Smartphone className="h-4 w-4" />Download Mobile App</Link></li>
             </ul>
@@ -62,12 +64,14 @@ export function PublicFooter() {
               <li><Link href="/careers" className={linkClass}>Careers</Link></li>
               <li><Link href="/privacy" className={linkClass}>Privacy Policy</Link></li>
               <li><Link href="/terms" className={linkClass}>Terms &amp; Conditions</Link></li>
+              <li><Link href="/refund-policy" className={linkClass}>Refund &amp; Cancellation</Link></li>
+              <li><Link href="/community-guidelines" className={linkClass}>Community Guidelines</Link></li>
             </ul>
           </div>
         </div>
 
         <div className="flex flex-col items-center justify-between gap-3 border-t pt-6 text-xs text-[var(--text-muted)] sm:flex-row" style={{ borderColor: 'var(--border-subtle)' }}>
-          <p>© {new Date().getFullYear()} SKAVIA</p>
+          <p>Â© {new Date().getFullYear()} SKAVIA</p>
           <a href="https://bita-studio.vercel.app/" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--brand-primary)]">Engineered by BITA STUDIO</a>
         </div>
       </div>

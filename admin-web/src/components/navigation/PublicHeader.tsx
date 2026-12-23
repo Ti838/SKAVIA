@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState } from 'react';
 import Link from 'next/link';
@@ -33,12 +33,12 @@ export function PublicHeader({
   const branches = [
     { code: 'HOME', name: 'SKAVIA Home', desc: 'Plumbing, leak detection, sanitary & cleaning', href: '/branches/home' },
     { code: 'TECH', name: 'SKAVIA Technical', desc: 'HVAC cooling, gas charging & electrical', href: '/branches/technical' },
-    { code: 'AGRI', name: 'SKAVIA Agriculture', desc: 'Drip irrigation & pump automation', href: '/services-catalog' },
-    { code: 'LOGI', name: 'SKAVIA Logistics', desc: 'Trade equipment transport & dispatch', href: '/services-catalog' },
-    { code: 'DIGI', name: 'SKAVIA Digital', desc: 'Cat6 cabling, PoE CCTV & POS networking', href: '/services-catalog' },
-    { code: 'BIZ', name: 'SKAVIA Business', desc: 'Turnkey commercial fit-outs & SLAs', href: '/business' },
-    { code: 'CONS', name: 'SKAVIA Construction', desc: 'Civil renovation & gypsum partitions', href: '/services-catalog' },
-    { code: 'EVNT', name: 'SKAVIA Events', desc: 'Staging & high-voltage power distribution', href: '/services-catalog' },
+    { code: 'AGRI', name: 'SKAVIA Agriculture', desc: 'Drip irrigation & pump automation', href: '/branches/agri' },
+    { code: 'LOGI', name: 'SKAVIA Logistics', desc: 'Trade equipment transport & dispatch', href: '/branches/logi' },
+    { code: 'DIGI', name: 'SKAVIA Digital', desc: 'Cat6 cabling, PoE CCTV & POS networking', href: '/branches/digi' },
+    { code: 'BIZ', name: 'SKAVIA Business', desc: 'Turnkey commercial fit-outs & SLAs', href: '/branches/biz' },
+    { code: 'CONS', name: 'SKAVIA Construction', desc: 'Civil renovation & gypsum partitions', href: '/branches/cons' },
+    { code: 'EVNT', name: 'SKAVIA Events', desc: 'Staging & high-voltage power distribution', href: '/branches/evnt' },
   ];
 
   const navLinks = [

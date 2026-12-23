@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -11,6 +11,8 @@ import '../../../../core/constants/app_constants.dart';
 import '../../../../core/services/app_language_service.dart';
 import '../../../../core/services/location_service.dart';
 import '../../../../core/services/notification_service.dart';
+import '../../../../core/services/presence_service.dart';
+import '../../../../core/services/session_lifecycle_service.dart';
 import '../../../../core/utils/job_otp_util.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/utils/uuid_util.dart';
@@ -108,6 +110,7 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
 
   void _scheduleNotificationPermissionCheck() {
     _permissionTimer?.cancel();
+    PresenceService.instance.stopHeartbeat();
     _permissionTimer = Timer(const Duration(milliseconds: 1600), () async {
       if (!mounted) return;
       try {
@@ -124,6 +127,8 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    unawaited(PresenceService.instance.updateOwnPresence(UserPresenceStatus.online));
+    PresenceService.instance.startHeartbeat();
     AppUpdateProvider.instance.addListener(_onUpdateStateChanged);
     ProfileController.shared.addListener(_onProfileChanged);
     NotificationCenterController.instance.addListener(_onNotificationsChanged);
@@ -174,11 +179,19 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      unawaited(PresenceService.instance.updateOwnPresence(UserPresenceStatus.online));
+      PresenceService.instance.startHeartbeat();
       unawaited(
         AppUpdateProvider.instance
             .checkForUpdates(trigger: 'foreground_resume')
             .then<void>((_) {}, onError: (_, _) {}),
       );
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
+      unawaited(PresenceService.instance.updateOwnPresence(UserPresenceStatus.away));
+    } else if (state == AppLifecycleState.detached) {
+      PresenceService.instance.stopHeartbeat();
+      unawaited(PresenceService.instance.updateOwnPresence(UserPresenceStatus.offline));
     }
   }
 
@@ -241,6 +254,7 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
   @override
   void dispose() {
     _permissionTimer?.cancel();
+    PresenceService.instance.stopHeartbeat();
     WidgetsBinding.instance.removeObserver(this);
     AppUpdateProvider.instance.removeListener(_onUpdateStateChanged);
     ProfileController.shared.removeListener(_onProfileChanged);
@@ -473,6 +487,8 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
   }
 
   Future<void> _handleLogout() async {
+    unawaited(PresenceService.instance.clearOnLogout());
+    SessionLifecycleService.instance.markUnauthenticated();
     setState(() {
       _activeClientBooking = null;
       _workerEarnings = 0.0;

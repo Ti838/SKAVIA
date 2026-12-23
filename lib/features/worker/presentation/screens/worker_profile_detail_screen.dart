@@ -1,11 +1,13 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/services/presence_service.dart';
 import '../../../../core/utils/ui_feedback_helper.dart';
 import '../../../../shared/widgets/app_app_bar.dart';
+import '../../../../shared/widgets/presence_status_badge.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 import '../../../chat/data/datasources/chat_remote_datasource.dart';
 import '../../data/datasources/worker_profile_remote_datasource.dart';
@@ -52,6 +54,8 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
   List<Map<String, dynamic>> _availabilitySlots = const [];
   String? _workerUserId;
   bool _loadingDetails = false;
+  Stream<UserPresenceSnapshot?>? _presenceStream;
+  String? _watchedUid;
 
   @override
   void initState() {
@@ -74,6 +78,11 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
         final fetchedUserId = details['workerUserId']?.toString().trim() ?? '';
         if (fetchedUserId.isNotEmpty) {
           _workerUserId = fetchedUserId;
+          if (_watchedUid != fetchedUserId) {
+            if (_watchedUid != null) PresenceService.instance.unwatchUserPresence(_watchedUid!);
+            _watchedUid = fetchedUserId;
+            _presenceStream = PresenceService.instance.watchUserPresence(fetchedUserId);
+          }
         }
         if (liveSkills.isNotEmpty) {
           _displaySkills = liveSkills;
@@ -107,6 +116,14 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
     } catch (_) {
       return '';
     }
+  }
+
+  @override
+  void dispose() {
+    if (_watchedUid != null) {
+      PresenceService.instance.unwatchUserPresence(_watchedUid!);
+    }
+    super.dispose();
   }
 
   @override
@@ -169,6 +186,18 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
               ),
               const SizedBox(height: 4),
 
+              if (_presenceStream != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: StreamBuilder<UserPresenceSnapshot?>(
+                    initialData: _watchedUid != null ? PresenceService.instance.getCachedPresence(_watchedUid!) : null,
+                    stream: _presenceStream,
+                    builder: (context, snap) => PresenceStatusBadge(
+                      snapshot: snap.data,
+                      isBengali: context.isBengali,
+                    ),
+                  ),
+                ),
               Text(
                 widget.title,
                 textAlign: TextAlign.center,
@@ -204,7 +233,7 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
                 )
               else
                 Text(
-                  'New Specialist • No reviews yet',
+                  'New Specialist â€¢ No reviews yet',
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w500,
@@ -449,7 +478,7 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
                           border: Border.all(color: tokens.border),
                         ),
                         child: Text(
-                          '$day $start–$end'.trim(),
+                          '$day $startâ€“$end'.trim(),
                           style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w600,

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState } from 'react';
 import Link from 'next/link';
@@ -16,6 +16,7 @@ import { HeroAtmosphere } from './HeroAtmosphere';
 import { SakugaButton, SakugaLink } from '@/components/sakuga';
 import type { PublicLiveSnapshot } from '@/server/public/public-live-snapshot';
 import type { DbBranchRow, PublicServiceDetail } from '../data/services-catalog-data';
+import { getBranchSlugForCode } from '../data/branch-landing-data';
 import {
   getBusinessHighlights,
   getIndividualHighlights,
@@ -93,7 +94,7 @@ export function HeroSection({
             {liveBranches.map((b) => (
               <Link
                 key={b.branch_id}
-                href="/services-catalog"
+                href={`/branches/${getBranchSlugForCode(b.code)}`}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white/70 dark:bg-[var(--bg-surface-subtle)]/70 text-neutral-700 dark:text-neutral-300 hover:text-neutral-950 dark:hover:text-white hover:border-neutral-400 dark:hover:border-neutral-600 transition-all backdrop-blur-xs"
               >
                 <span className="font-mono text-[10px] font-bold text-[var(--brand-primary)] dark:text-[var(--brand-primary)]">

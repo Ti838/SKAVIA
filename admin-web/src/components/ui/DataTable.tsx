@@ -1,6 +1,6 @@
-'use client';
+﻿'use client';
 
-import type { ReactNode } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 
 export interface TableColumn<T> {
   key: string;
@@ -24,6 +24,14 @@ export function DataTable<T>({
   emptyTitle?: string;
   emptyDescription?: string;
 }) {
+  const handleRowKeyDown = (e: KeyboardEvent<HTMLElement>, row: T) => {
+    if (!onRowClick) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      onRowClick(row);
+    }
+  };
+
   if (rows.length === 0) {
     return (
       <div
@@ -56,9 +64,14 @@ export function DataTable<T>({
         {rows.map((row) => (
           <div
             key={rowKey(row)}
+            role={onRowClick ? 'button' : undefined}
+            tabIndex={onRowClick ? 0 : undefined}
             onClick={onRowClick ? () => onRowClick(row) : undefined}
+            onKeyDown={onRowClick ? (e) => handleRowKeyDown(e, row) : undefined}
             className={`p-4 space-y-2.5 transition ${
-              onRowClick ? 'cursor-pointer active:bg-blue-50/50 dark:active:bg-slate-800/50' : ''
+              onRowClick
+                ? 'cursor-pointer active:bg-blue-50/50 dark:active:bg-slate-800/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500'
+                : ''
             }`}
           >
             {columns.map((col, idx) => (
@@ -106,9 +119,13 @@ export function DataTable<T>({
             {rows.map((row) => (
               <tr
                 key={rowKey(row)}
+                tabIndex={onRowClick ? 0 : undefined}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
+                onKeyDown={onRowClick ? (e) => handleRowKeyDown(e, row) : undefined}
                 className={`border-b last:border-b-0 transition ${
-                  onRowClick ? 'cursor-pointer hover:bg-blue-50/40 dark:hover:bg-slate-800/40' : ''
+                  onRowClick
+                    ? 'cursor-pointer hover:bg-blue-50/40 dark:hover:bg-slate-800/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500'
+                    : ''
                 }`}
                 style={{ borderColor: 'var(--border-subtle)' }}
               >

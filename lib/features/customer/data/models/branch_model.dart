@@ -1,4 +1,4 @@
-/// Canonical parent Specialization Branch aligned with PostgreSQL `branches`
+﻿/// Canonical parent Specialization Branch aligned with PostgreSQL `branches`
 /// and SKAVIA SRS / Phase 1 Decision 4 (8 Branches Taxonomy).
 class BranchModel {
   final String branchId;
@@ -19,7 +19,7 @@ class BranchModel {
     return BranchModel(
       branchId: json['branch_id']?.toString() ?? '',
       name: json['name'] as String? ?? 'SKAVIA Branch',
-      code: (json['code'] as String? ?? 'TECH').toUpperCase(),
+      code: ((json['code'] as String? ?? 'TECH').trim().toUpperCase() == 'CORP' ? 'BIZ' : (json['code'] as String? ?? 'TECH').trim().toUpperCase()),
       description: json['description'] as String? ?? '',
       isActive: json['is_active'] as bool? ?? true,
     );

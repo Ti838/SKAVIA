@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import Link from 'next/link';
 import { ArrowRight, Building2, Home, Layers, Smartphone, Zap } from 'lucide-react';
@@ -6,6 +6,7 @@ import { HeroAtmosphere } from '../components/HeroAtmosphere';
 import { PublicPageShell } from '../components/PublicPageShell';
 import { SakugaLink } from '@/components/sakuga';
 import type { DbBranchRow, PublicServiceDetail } from '../data/services-catalog-data';
+import { getBranchSlugForCode } from '../data/branch-landing-data';
 
 export function BranchesOverviewScreen({
   liveBranches = [],
@@ -153,12 +154,7 @@ export function BranchesOverviewScreen({
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
                   {liveBranches.map((branch) => {
                     const count = serviceCountByBranch[branch.code] ?? 0;
-                    const detailHref =
-                      branch.code === 'HOME'
-                        ? '/branches/home'
-                        : branch.code === 'TECH'
-                          ? '/branches/technical'
-                          : '/services-catalog';
+                    const detailHref = `/branches/${getBranchSlugForCode(branch.code)}`;
                     return (
                       <article
                         key={branch.branch_id}

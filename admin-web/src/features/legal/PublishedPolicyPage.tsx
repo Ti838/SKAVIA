@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useEffect, useState } from 'react';
 
@@ -16,7 +16,15 @@ type PublishedPolicy = {
   effective_at: string;
 };
 
-export function PublishedPolicyPage({ policyCode, fallbackTitle }: { policyCode: string; fallbackTitle: string }) {
+export function PublishedPolicyPage({
+  policyCode,
+  fallbackTitle,
+  fallbackSummary,
+}: {
+  policyCode: string;
+  fallbackTitle: string;
+  fallbackSummary?: string;
+}) {
   const [policy, setPolicy] = useState<PublishedPolicy | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'empty' | 'error'>('loading');
 
@@ -40,17 +48,49 @@ export function PublishedPolicyPage({ policyCode, fallbackTitle }: { policyCode:
     return () => abort.abort();
   }, [policyCode]);
 
-  return <main className="mx-auto min-h-[70vh] max-w-4xl px-5 py-12 md:py-20">
-    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-600">SKAVIA · Legal</p>
-    {state === 'loading' && <div className="mt-4"><h1 className="text-2xl font-bold">{fallbackTitle}</h1><p className="mt-3 text-sm text-neutral-500" role="status">Loading current policy…</p></div>}
-    {state === 'empty' && <section className="mt-6 rounded-2xl border border-amber-300 bg-amber-50 p-6 text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100"><h1 className="text-2xl font-bold">{fallbackTitle}</h1><p className="mt-3 text-sm">No legally reviewed version of this policy is currently published. Please check back later or contact SKAVIA support.</p></section>}
-    {state === 'error' && <section className="mt-6 rounded-xl border border-red-300 bg-red-50 p-4 text-red-800 dark:bg-red-950/30 dark:text-red-200" role="alert"><h1 className="text-2xl font-bold">{fallbackTitle}</h1><p className="mt-2 text-sm">The current policy could not be loaded. Please retry later.</p></section>}
-    {policy && <article className="mt-6 rounded-2xl border bg-white p-6 shadow-sm dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)] md:p-10">
-      <h1 className="text-3xl font-bold">{policy.title}</h1>
-      <p className="mt-3 text-sm text-neutral-500">{policy.policy_code} · Version {policy.version} · {policy.language_code} · {policy.jurisdiction} · Effective {new Date(policy.effective_at).toLocaleDateString()}</p>
-      {policy.summary && <p className="mt-6 rounded-xl bg-[var(--bg-surface-subtle)] p-4 text-sm dark:bg-[var(--bg-surface-subtle)]">{policy.summary}</p>}
-      <pre className="mt-8 whitespace-pre-wrap break-words font-sans text-sm leading-7 text-neutral-800 dark:text-neutral-200">{policy.body_markdown}</pre>
-      <p className="mt-10 border-t pt-4 text-[11px] text-neutral-500">SHA-256 content hash: {policy.content_sha256}</p>
-    </article>}
-  </main>;
+  return (
+    <main className="mx-auto min-h-[70vh] max-w-4xl px-5 py-12 md:py-20">
+      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-600">SKAVIA · Legal</p>
+      {state === 'loading' && (
+        <div className="mt-4">
+          <h1 className="text-2xl font-bold">{fallbackTitle}</h1>
+          <p className="mt-3 text-sm text-neutral-500" role="status">Loading current policy…</p>
+        </div>
+      )}
+      {state === 'empty' && (
+        <section className="mt-6 space-y-4 rounded-2xl border border-amber-300 bg-amber-50 p-6 text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
+          <h1 className="text-2xl font-bold">{fallbackTitle}</h1>
+          {fallbackSummary && <p className="text-sm leading-relaxed">{fallbackSummary}</p>}
+          <p className="text-xs opacity-80">
+            No formally signed legal document is currently published for {policyCode}. Please check back later or contact SKAVIA support.
+          </p>
+        </section>
+      )}
+      {state === 'error' && (
+        <section className="mt-6 rounded-xl border border-red-300 bg-red-50 p-4 text-red-800 dark:bg-red-950/30 dark:text-red-200" role="alert">
+          <h1 className="text-2xl font-bold">{fallbackTitle}</h1>
+          <p className="mt-2 text-sm">The current policy could not be loaded. Please retry later.</p>
+        </section>
+      )}
+      {policy && (
+        <article className="mt-6 rounded-2xl border bg-white p-6 shadow-sm dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)] md:p-10">
+          <h1 className="text-3xl font-bold">{policy.title}</h1>
+          <p className="mt-3 text-sm text-neutral-500">
+            {policy.policy_code} · Version {policy.version} · {policy.language_code} · {policy.jurisdiction} · Effective {new Date(policy.effective_at).toLocaleDateString()}
+          </p>
+          {policy.summary && (
+            <p className="mt-6 rounded-xl bg-[var(--bg-surface-subtle)] p-4 text-sm dark:bg-[var(--bg-surface-subtle)]">
+              {policy.summary}
+            </p>
+          )}
+          <pre className="mt-8 whitespace-pre-wrap break-words font-sans text-sm leading-7 text-neutral-800 dark:text-neutral-200">
+            {policy.body_markdown}
+          </pre>
+          <p className="mt-10 border-t pt-4 text-[11px] text-neutral-500">
+            SHA-256 content hash: {policy.content_sha256}
+          </p>
+        </article>
+      )}
+    </main>
+  );
 }

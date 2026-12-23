@@ -1,6 +1,6 @@
-'use client';
+﻿'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -18,6 +18,38 @@ export function ServicesCatalogScreen({
 }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedBranch, setSelectedBranch] = useState<string>('ALL');
+
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const rawBranch = params.get('branch')?.trim().toUpperCase();
+      if (rawBranch) {
+        setSelectedBranch(rawBranch === 'CORP' ? 'BIZ' : rawBranch);
+      }
+      const rawQ = params.get('q')?.trim();
+      if (rawQ) {
+        setSearchQuery(rawQ);
+      }
+    } catch {
+      // Ignore SSR/non-browser environments
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const rawBranch = params.get('branch')?.trim().toUpperCase();
+      if (rawBranch) {
+        setSelectedBranch(rawBranch === 'CORP' ? 'BIZ' : rawBranch);
+      }
+      const rawQ = params.get('q')?.trim();
+      if (rawQ) {
+        setSearchQuery(rawQ);
+      }
+    } catch {
+      // Ignore SSR/non-browser environments
+    }
+  }, []);
   const activeBranches = Array.from(
     new Map(services.map((service) => [service.branchCode, service.branchNameEn])).entries(),
   );
@@ -124,6 +156,18 @@ export function ServicesCatalogScreen({
                       ? 'There are no public service listings yet. Please check again later.'
                       : 'No published listing matches your search. Try another search or branch.'}
                   </p>
+                  {(selectedBranch !== 'ALL' || searchQuery.trim() !== '') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedBranch('ALL');
+                        setSearchQuery('');
+                      }}
+                      className="mt-5 inline-flex items-center gap-2 rounded-full bg-[var(--brand-primary)] px-5 py-2 text-xs font-semibold text-[var(--on-brand-primary)] transition hover:brightness-110"
+                    >
+                      Reset filters
+                    </button>
+                  )}
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

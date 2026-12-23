@@ -1,0 +1,5 @@
+﻿# SKAVIA — Button, Action & API Mapping (Phase 0)
+- **Public Website Actions:** Theme toggle (`localStorage` `skavia-theme` + `data-theme`), Mobile Nav Drawer, Services Mega-Dropdown, Hero Watch Story Modal, Workflow Tabs (`requirement`/`assembly`/`delivery`), Contact Form (`POST /api/public/contact`), Careers Form (`POST /api/public/careers`), Download OS Auto-Detect (`GET /api/public/distribution`, `GET /api/public/releases/[releaseId]/download`), Verify Token (`GET /api/public/verify/[token]`).
+- **Gap:** Hero branch pills & `PublicHeader` dropdown for `AGRI`/`LOGI`/`DIGI`/`CONS`/`EVNT` route to `/services-catalog` instead of dedicated `/branches/[code]` landing pages.
+- **Admin Portal Actions:** All CRUD, Maker-Checker approvals, Step-Up MFA, Passkey enrollment, Release publishing, and CSV exports map to `admin-web/src/app/api/admin/**` with Zod validation, RBAC checks, and audit logging.
+- **Mobile Actions:** Booking -> Chat -> `booking_quotes` proposal/counter/accept -> SSLCommerz checkout -> 4-digit Arrival OTP -> Review/Dispute. Admin routes in Flutter fail closed via `ProtectedAdminRoute`.

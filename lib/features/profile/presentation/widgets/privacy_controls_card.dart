@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/services/presence_service.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../controllers/profile_controller.dart';
 import '../../../navigation/presentation/widgets/legal_policies_sheet.dart';
@@ -24,6 +25,8 @@ class PrivacyControlsCard extends StatelessWidget {
         privacy['share_phone_with_assigned_specialist'] as bool? ?? true;
     final dataConsent = privacy['data_sharing_consent'] as bool? ?? true;
     final visibility = privacy['profile_visibility']?.toString() ?? 'public';
+    final showOnlineStatus = privacy['show_online_status'] as bool? ?? PresenceService.instance.showOnlineStatus;
+    final showLastSeen = privacy['show_last_seen'] as bool? ?? PresenceService.instance.showLastSeen;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -166,6 +169,60 @@ class PrivacyControlsCard extends StatelessWidget {
                   final next = Map<String, dynamic>.from(privacy);
                   next['data_sharing_consent'] = val;
                   controller.updatePrivacySettings(next);
+                },
+              ),
+              Divider(color: tokens.subtleBorder, height: 12),
+              SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  'Show Online Status',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: colorScheme.onSurface,
+                  ),
+                ),
+                subtitle: Text(
+                  'Allow clients and team members to see when you are active',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                value: showOnlineStatus,
+                activeThumbColor: tokens.brandAccent,
+                onChanged: (val) {
+                  final next = Map<String, dynamic>.from(privacy);
+                  next['show_online_status'] = val;
+                  controller.updatePrivacySettings(next);
+                  PresenceService.instance.setPrivacyPreferences(showOnlineStatus: val);
+                },
+              ),
+              Divider(color: tokens.subtleBorder, height: 12),
+              SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  'Show Last Seen Timestamp',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: colorScheme.onSurface,
+                  ),
+                ),
+                subtitle: Text(
+                  'Display your last active time when offline',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                value: showLastSeen,
+                activeThumbColor: tokens.brandAccent,
+                onChanged: (val) {
+                  final next = Map<String, dynamic>.from(privacy);
+                  next['show_last_seen'] = val;
+                  controller.updatePrivacySettings(next);
+                  PresenceService.instance.setPrivacyPreferences(showLastSeen: val);
                 },
               ),
               Divider(color: tokens.subtleBorder, height: 12),
