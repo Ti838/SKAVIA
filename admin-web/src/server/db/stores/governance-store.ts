@@ -16,6 +16,75 @@ export class SupabaseGovernanceStore {
   ) {}
 
   async getDashboardMetrics(branchFilter: string[] | null): Promise<DashboardMetrics> {
+    if (branchFilter && branchFilter.length === 0) {
+      const auditRes = await this.identity.listAuditLogs({ limit: 8 });
+      return {
+        totalCustomers: 0,
+        totalWorkers: 0,
+        verifiedWorkers: 0,
+        pendingVerifications: 0,
+        activeBookings: 0,
+        openDisputes: 0,
+        completedPaymentsVolume: 0,
+        pendingFinancialApprovals: 0,
+        openSecurityIncidents: 0,
+        branchBreakdown: [],
+        recentAuditLogs: auditRes,
+      };
+    }
+
+    try {
+      const [rpcRes, auditRes] = await Promise.all([
+        this.db.rpc('get_admin_dashboard_metrics', { p_branch_ids: branchFilter }),
+        this.identity.listAuditLogs({ limit: 8 }),
+      ]);
+      if (!rpcRes.error && rpcRes.data && typeof rpcRes.data === 'object') {
+        const d = rpcRes.data as Record<string, unknown>;
+        const rawBreakdown = Array.isArray(d.branchBreakdown) ? d.branchBreakdown : [];
+        return {
+          totalCustomers: Number(d.totalCustomers ?? 0),
+          totalWorkers: Number(d.totalWorkers ?? 0),
+          verifiedWorkers: Number(d.verifiedWorkers ?? 0),
+          pendingVerifications: Number(d.pendingVerifications ?? 0),
+          activeBookings: Number(d.activeBookings ?? 0),
+          openDisputes: Number(d.openDisputes ?? 0),
+          completedPaymentsVolume: Number(d.completedPaymentsVolume ?? 0),
+          pendingFinancialApprovals: Number(d.pendingFinancialApprovals ?? 0),
+          openSecurityIncidents: Number(d.openSecurityIncidents ?? 0),
+          branchBreakdown: rawBreakdown.map((item) => {
+            const b = item as Record<string, unknown>;
+            return {
+              branch_id: String(b.branch_id ?? ''),
+              code: String(b.code ?? ''),
+              name: String(b.name ?? ''),
+              activeBookings: Number(b.activeBookings ?? 0),
+              workersCount: Number(b.workersCount ?? 0),
+              volumeBdt: Number(b.volumeBdt ?? 0),
+            };
+          }),
+          recentAuditLogs: auditRes,
+        };
+      }
+    } catch {
+      // Fallback to JS aggregation when RPC is not yet deployed or mocked in unit tests
+    }
+
+    return this.getDashboardMetricsLegacy(branchFilter);
+  }
+
+  async getDashboardMetricsLegacy(branchFilter: string[] | null): Promise<DashboardMetrics> {
+    let paymentsQuery = this.db
+      .from('payments')
+      .select('payment_id, branch_id, total_amount, status')
+      .eq('status', 'Completed');
+    let approvalsQuery = this.db
+      .from('maker_checker_approvals')
+      .select('approval_id, branch_id')
+      .eq('status', 'Pending');
+    if (branchFilter && branchFilter.length > 0) {
+      paymentsQuery = paymentsQuery.in('branch_id', branchFilter);
+      approvalsQuery = approvalsQuery.in('branch_id', branchFilter);
+    }
     const [branchesRes, workersRes, bookingsRes, verifRes, disputesRes, paymentsRes, approvalsRes, incidentsRes, auditRes, custRes] =
       await Promise.all([
         this.directory.listBranches(branchFilter),
@@ -23,8 +92,8 @@ export class SupabaseGovernanceStore {
         this.dispatch.listBookings({ branchFilter }),
         this.directory.listVerifications({ branchFilter, status: 'Pending' }),
         this.dispatch.listDisputes({ branchFilter, status: 'Investigating' }),
-        this.db.from('payments').select('payment_id, branch_id, total_amount, status'),
-        this.db.from('maker_checker_approvals').select('approval_id, branch_id').eq('status', 'Pending'),
+        branchFilter && branchFilter.length === 0 ? Promise.resolve({ data: [] }) : paymentsQuery,
+        branchFilter && branchFilter.length === 0 ? Promise.resolve({ data: [] }) : approvalsQuery,
         this.db.from('security_incidents').select('incident_id').in('status', ['Open', 'Investigating']),
         this.identity.listAuditLogs({ limit: 8 }),
         this.directory.listCustomers({ branchFilter }),
@@ -77,10 +146,43 @@ export class SupabaseGovernanceStore {
   async globalSearch(query: string, branchFilter: string[] | null) {
     const q = query.trim().toLowerCase();
     if (!q) return [];
-    const [customers, workers, bookings, branches] = await Promise.all([
+    if (branchFilter && branchFilter.length === 0) return [];
+
+    try {
+      const rpcRes = await this.db.rpc('admin_global_search', {
+        p_query: q,
+        p_branch_ids: branchFilter,
+      });
+      if (!rpcRes.error && Array.isArray(rpcRes.data)) {
+        return rpcRes.data as Array<{
+          type: 'customer' | 'worker' | 'booking' | 'branch';
+          id: string;
+          title: string;
+          subtitle: string;
+          href: string;
+        }>;
+      }
+    } catch {
+      // Fallback when RPC is not yet deployed or mocked in unit tests
+    }
+
+    return this.globalSearchLegacy(q, branchFilter);
+  }
+
+  async globalSearchLegacy(q: string, branchFilter: string[] | null) {
+    let bookingQuery = this.db
+      .from('service_requests')
+      .select('service_request_id, branch_id, status, users!service_requests_client_id_fkey(full_name), worker_profiles(branch_id, users(full_name))')
+      .order('created_at', { ascending: false })
+      .limit(50);
+    if (branchFilter && branchFilter.length > 0) {
+      bookingQuery = bookingQuery.in('branch_id', branchFilter);
+    }
+
+    const [customers, workers, bookingsRes, branches] = await Promise.all([
       this.directory.listCustomers({ branchFilter, search: q }),
       this.directory.listWorkers({ branchFilter, search: q }),
-      this.dispatch.listBookings({ branchFilter }),
+      bookingQuery,
       this.directory.listBranches(branchFilter),
     ]);
 
@@ -91,11 +193,33 @@ export class SupabaseGovernanceStore {
     for (const w of workers.slice(0, 4)) {
       hits.push({ type: 'worker', id: w.worker_profile_id, title: w.full_name, subtitle: `${w.title} • ${w.branch_name ?? 'Unassigned'}`, href: `/workers?q=${encodeURIComponent(w.worker_profile_id)}` });
     }
-    for (const b of bookings.filter((x) => x.service_request_id.toLowerCase().includes(q) || x.client_name.toLowerCase().includes(q)).slice(0, 4)) {
+    const bookingHits: Array<{ service_request_id: string; client_name: string; worker_name: string; status: string }> = [];
+    for (const r of bookingsRes.data ?? []) {
+      const row = r as Record<string, unknown>;
+      const wp = Array.isArray(row.worker_profiles) ? row.worker_profiles[0] : row.worker_profiles;
+      const wpRec = (wp ?? null) as Record<string, unknown> | null;
+      const effBranchId = (row.branch_id as string | null) ?? (wpRec?.branch_id as string | null) ?? null;
+      if (branchFilter && (!effBranchId || !branchFilter.includes(effBranchId))) continue;
+      const joinedClient = row['users!service_requests_client_id_fkey'] ?? row.users;
+      const cObj = (Array.isArray(joinedClient) ? joinedClient[0] : joinedClient) as { full_name?: string } | null;
+      const wuRaw = wpRec?.users;
+      const wuObj = (Array.isArray(wuRaw) ? wuRaw[0] : wuRaw) as { full_name?: string } | null;
+      const srId = String(row.service_request_id ?? '');
+      const clientName = cObj?.full_name ?? 'Client';
+      if (!srId.toLowerCase().includes(q) && !clientName.toLowerCase().includes(q)) continue;
+      bookingHits.push({
+        service_request_id: srId,
+        client_name: clientName,
+        worker_name: wuObj?.full_name ?? 'Assigned Specialist',
+        status: String(row.status ?? ''),
+      });
+      if (bookingHits.length >= 4) break;
+    }
+    for (const b of bookingHits) {
       hits.push({ type: 'booking', id: b.service_request_id, title: `Booking ${b.service_request_id.slice(0, 8)}`, subtitle: `${b.client_name} -> ${b.worker_name} (${b.status})`, href: `/bookings?id=${encodeURIComponent(b.service_request_id)}` });
     }
     for (const br of branches.filter((x) => x.name.toLowerCase().includes(q) || x.code.toLowerCase().includes(q))) {
-      hits.push({ type: 'branch', id: br.branch_id, title: br.name, subtitle: `Branch Code: ${br.code}`, href: `/branches` });
+      hits.push({ type: 'branch', id: br.branch_id, title: br.name, subtitle: `Branch Code: ${br.code}`, href: '/branches' });
     }
     return hits.slice(0, 12);
   }

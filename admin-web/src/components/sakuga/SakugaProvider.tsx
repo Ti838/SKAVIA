@@ -11,6 +11,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -82,8 +83,10 @@ export function SakugaProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  const contextValue = useMemo(() => ({ showToast }), [showToast]);
+
   return (
-    <SakugaToastContext.Provider value={{ showToast }}>
+    <SakugaToastContext.Provider value={contextValue}>
       {children}
       <div
         aria-live="polite"

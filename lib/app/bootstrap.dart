@@ -128,8 +128,10 @@ abstract class AppBootstrap {
 
     // 2. Initialize Notification Channels, FCM Push & Auth-Scoped Inbox (audio player deferred lazily)
     await _guard('NotificationService Init', () async {
-      await NotificationService.instance.initialize();
-      await FcmPushService.instance.initialize();
+      await Future.wait([
+        NotificationService.instance.initialize(),
+        FcmPushService.instance.initialize(),
+      ]);
       NotificationService.instance.onNotificationTapped.listen(
         _handleNotificationPayload,
       );

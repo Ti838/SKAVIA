@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { translations, type LanguageCode, type TranslationDictionary } from './translations';
 
 interface LanguageContextValue {
@@ -27,7 +27,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     } catch {}
   }, []);
 
-  const setLanguage = (lang: LanguageCode) => {
+  const setLanguage = useCallback((lang: LanguageCode) => {
     setLanguageState(lang);
     try {
       localStorage.setItem('skavia-lang', lang);
@@ -35,19 +35,22 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       document.documentElement.setAttribute('data-lang', lang);
       document.cookie = `skavia-lang=${lang}; path=/; max-age=31536000; SameSite=Lax`;
     } catch {}
-  };
+  }, []);
 
-  const toggleLanguage = () => {
+  const toggleLanguage = useCallback(() => {
     setLanguage(language === 'en' ? 'bn' : 'en');
-  };
+  }, [language, setLanguage]);
 
-  const value: LanguageContextValue = {
-    language,
-    setLanguage,
-    toggleLanguage,
-    t: translations[language],
-    isBengali: language === 'bn',
-  };
+  const value = useMemo<LanguageContextValue>(
+    () => ({
+      language,
+      setLanguage,
+      toggleLanguage,
+      t: translations[language],
+      isBengali: language === 'bn',
+    }),
+    [language, setLanguage, toggleLanguage]
+  );
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }

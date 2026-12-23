@@ -88,10 +88,17 @@ export class SupabaseOperationsDispatchStore {
       const bookingIds = out.map((item) => item.service_request_id);
       const quotesByBooking = new Map<string, BookingQuoteHistoryItem[]>();
       try {
-        const { data: srExtras } = await this.db
-          .from('service_requests')
-          .select('service_request_id, estimated_price, negotiation_status, agreed_price_accepted_at, accepted_quote_id')
-          .in('service_request_id', bookingIds);
+        const [{ data: srExtras }, { data: quoteRows }] = await Promise.all([
+          this.db
+            .from('service_requests')
+            .select('service_request_id, estimated_price, negotiation_status, agreed_price_accepted_at, accepted_quote_id')
+            .in('service_request_id', bookingIds),
+          this.db
+            .from('booking_quotes')
+            .select('quote_id, service_request_id, proposer_role, amount_bdt, status, breakdown, terms, created_at')
+            .in('service_request_id', bookingIds)
+            .order('created_at', { ascending: true }),
+        ]);
         const extraMap = new Map<string, Record<string, unknown>>();
         for (const ex of srExtras ?? []) {
           const rec = ex as Record<string, unknown>;
@@ -99,11 +106,6 @@ export class SupabaseOperationsDispatchStore {
             extraMap.set(rec.service_request_id, rec);
           }
         }
-        const { data: quoteRows } = await this.db
-          .from('booking_quotes')
-          .select('quote_id, service_request_id, proposer_role, amount_bdt, status, breakdown, terms, created_at')
-          .in('service_request_id', bookingIds)
-          .order('created_at', { ascending: true });
         for (const qRow of quoteRows ?? []) {
           const rec = qRow as Record<string, unknown>;
           const srId = typeof rec.service_request_id === 'string' ? rec.service_request_id : '';

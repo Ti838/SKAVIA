@@ -87,7 +87,10 @@ export async function resolveVerifiedAdminSession(
     );
   }
 
-  const session = await repo.getAdminSession(parsed.sessionId);
+  const [session, identity] = await Promise.all([
+    repo.getAdminSession(parsed.sessionId),
+    repo.resolveAdminIdentity(parsed.userId),
+  ]);
   if (!session || session.user_id !== parsed.userId) {
     throw new AuthorizationError(
       'SESSION_INVALID',
@@ -112,7 +115,6 @@ export async function resolveVerifiedAdminSession(
     );
   }
 
-  const identity = await repo.resolveAdminIdentity(parsed.userId);
   if (!identity) {
     throw new AuthorizationError(
       'ROLE_REVOKED',
