@@ -16,3 +16,11 @@
   - Live Smoke Check: `/` (`200`), `/api/health` (`200`), `/sitemap.xml` (`200`), `/robots.txt` (`200`); new local routes `/pricing`, `/branches/agri`, `/cookie-policy` return `404` on live until authorized commit/push/deploy.
 - **Supabase (`mfsrvtvgjrwrwapkmlxg`):** `40/40` migrations through `20261223000001` synced; `20261223000002_user_presence_and_privacy.sql` is local-only (`remote: ""`) pending owner authorization.
 - **Secret Scan:** `0` hardcoded private keys, service-role keys, or payment passwords found in `admin-web/src`, `lib`, or `supabase/migrations`.
+
+## Post-Release Verification (2026-12-23)
+- **GitHub `origin/main`:** Pushed commit `8019d783de3dbc235a6fc9b7a53141d470bb1845`.
+- **Vercel Production (`https://skavia-bd.vercel.app`):** Deployment `dpl_BjJwFGrt2UfaXDggv2Utoy3ewKvw` is `READY` (`0` runtime errors); all 8 branch pages, `/pricing`, `/refund-policy`, `/community-guidelines`, `/cookie-policy`, `/sitemap.xml`, `/robots.txt`, `/api/health`, `/branches/corp` (308), and admin auth boundaries (307/401) verified live.
+
+## Supabase Presence Migration Applied (2026-12-23)
+- Backup verified at `C:\Users\Hp\skavia-backups\pre-presence-20261223\`.
+- Applied `20261223000002_user_presence_and_privacy.sql` to `mfsrvtvgjrwrwapkmlxg` (`41/41` synced, `supabase db lint --remote` = `0` errors).
