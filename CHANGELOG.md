@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.2] - 2026-12-24
+
+### Universal Android Compatibility, Multi-Device Presence & Responsive Polish
+- **Multi-Device Presence & Session Lifecycle (Migration 41)**: Added PresenceService 35s heartbeat, 90s stale expiry, per-device aggregation, privacy enforcement, and single-flight token refresh.
+- **Universal Android Build (1.0.2+3)**: Verified rm64-v8a, rmeabi-v7a, and x86_64 ABIs, 16KB ELF PT_LOAD & zipalign -P 16 alignment, and API 24–36 manifest compatibility.
+- **Responsive UI Fixes**: Fixed OnboardingScreen / AnimatedServiceShowcase 320dp 2.0x textScale and 800x360 landscape overflows, plus 320px Public Website navbar clipping.
 ## [1.0.1] - 2026-12-23
 
 ### Performance, Auth Recovery & Booking Negotiation Release
