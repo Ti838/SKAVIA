@@ -115,7 +115,7 @@ export function TopBar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
                   data-testid="branch-scope-select"
                   value={selectedBranchId}
                   onChange={(e) => setSelectedBranchId(e.target.value)}
-                  className="rounded-lg border px-2.5 py-1.5 text-xs font-semibold outline-none focus:ring-2 focus:ring-blue-500"
+                  className="max-w-[175px] xl:max-w-[240px] truncate rounded-lg border px-2.5 py-1.5 text-xs font-semibold outline-none focus:ring-2 focus:ring-blue-500"
                   style={{
                     backgroundColor: 'var(--bg-canvas)',
                     borderColor: 'var(--border-subtle)',
@@ -136,11 +136,11 @@ export function TopBar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}
-            className="hidden sm:inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs transition hover:border-blue-400"
+            className="hidden sm:inline-flex items-center gap-2 whitespace-nowrap shrink-0 rounded-lg border px-3 py-1.5 text-xs transition hover:border-blue-400"
             style={{
               backgroundColor: 'var(--bg-canvas)',
               borderColor: 'var(--border-subtle)',
@@ -149,7 +149,7 @@ export function TopBar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
           >
             <Search className="h-3.5 w-3.5" />
             <span>{isBengali ? 'অনুসন্ধান...' : 'Search...'}</span>
-            <kbd className="rounded bg-[var(--bg-surface-subtle)] px-1.5 py-0.5 text-[10px] font-mono-code text-[var(--text-secondary)]">
+            <kbd className="whitespace-nowrap shrink-0 rounded bg-[var(--bg-surface-subtle)] px-1.5 py-0.5 text-[10px] font-mono-code text-[var(--text-secondary)]">
               Ctrl K
             </kbd>
           </button>
@@ -165,7 +165,7 @@ export function TopBar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
                     ? (isBengali ? 'ব্রাঞ্চ ম্যানেজার পোর্টাল' : 'Branch Manager Portal')
                     : (isBengali ? 'অ্যাডমিন পোর্টাল' : 'Admin Portal')
             }
-            className="inline-flex max-w-[2rem] items-center gap-1.5 rounded-full border border-blue-500/20 bg-blue-500/10 px-2.5 py-1.5 text-[10px] font-semibold text-blue-800 dark:text-blue-200 sm:max-w-none"
+            className="inline-flex max-w-[2rem] items-center gap-1.5 whitespace-nowrap shrink-0 rounded-full border border-blue-500/20 bg-blue-500/10 px-2.5 py-1.5 text-[10px] font-semibold text-blue-800 dark:text-blue-200 sm:max-w-none"
           >
             <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
             <span className="hidden sm:inline">
@@ -183,7 +183,7 @@ export function TopBar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
             type="button"
             onClick={openStepUp}
             title={isBengali ? 'স্টেপ-আপ এমএফএ অনুমোদন' : 'Manage Step-Up MFA Authorization'}
-            className={`hidden md:inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${
+            className={`hidden md:inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-full border px-2.5 py-1 text-xs font-medium ${
               stepUpActive
                 ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800/70 text-emerald-800 dark:text-emerald-200'
                 : 'bg-[var(--bg-surface-subtle)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
@@ -210,7 +210,7 @@ export function TopBar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
             type="button"
             onClick={toggleLanguage}
             aria-label={isBengali ? 'Switch language to English' : 'Switch language to Bengali'}
-            className="rounded-lg border px-2.5 py-1.5 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="whitespace-nowrap shrink-0 rounded-lg border px-2.5 py-1.5 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800"
             style={{ borderColor: 'var(--border-subtle)' }}
           >
             {isBengali ? 'EN' : 'বাংলা'}
@@ -219,7 +219,7 @@ export function TopBar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
           <button
             type="button"
             onClick={handleLogout}
-            className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-700 dark:hover:text-red-300 hover:border-red-200 dark:hover:border-red-800/70 transition"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg border px-2.5 py-1.5 text-xs font-medium hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-700 dark:hover:text-red-300 hover:border-red-200 dark:hover:border-red-800/70 transition"
             style={{ borderColor: 'var(--border-subtle)' }}
           >
             <LogOut className="h-3.5 w-3.5" />

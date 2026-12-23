@@ -197,7 +197,7 @@ export default function HrPortalScreen({
         <LoadingPanel label="Loading HR operations & internal staff directory..." />
       ) : (
         <div className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div className={`grid grid-cols-1 ${[canManageDepartments, canManageRecruitment, canInviteStaff].filter(Boolean).length >= 3 ? 'lg:grid-cols-3' : [canManageDepartments, canManageRecruitment, canInviteStaff].filter(Boolean).length === 2 ? 'md:grid-cols-2' : ''} gap-5 items-start`}>
             {canManageDepartments && <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -430,7 +430,7 @@ export default function HrPortalScreen({
                 description="Invited employees appear here with their SKV-STF employee ID once they complete single-use onboarding."
               />
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className={`grid grid-cols-1 ${data.staff.length > 1 ? 'md:grid-cols-2' : ''} gap-3`}>
                 {data.staff.map((s) => (
                   <div key={s.staff_id} className="space-y-2">
                   <div

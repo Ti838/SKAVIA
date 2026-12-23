@@ -649,7 +649,9 @@ class AuthRemoteDataSource {
     latestDeliveryChannel = null;
     latestTargetEmail = null;
     latestTargetPhone = null;
-    final futures = <Future<void>>[];
+    final futures = <Future<void>>[
+      SecureStorageService().delete(key: _desktopSessionTokenKey).catchError((_) {}),
+    ];
     if (_firebaseAuth != null) {
       futures.add(_firebaseAuth!.signOut());
     }

@@ -136,6 +136,12 @@ class _SplashScreenState extends State<SplashScreen>
           activeMode = LocalCacheService.instance
               .get(AppConstants.userModeStorageKey)
               ?.toString();
+          if (activeMode == null || activeMode.isEmpty) {
+            try {
+              final prefs = await SharedPreferences.getInstance();
+              activeMode = prefs.getString(AppConstants.userModeStorageKey);
+            } catch (_) {}
+          }
         }
 
         // Route new authenticated users without an explicit activeMode to Role Selection.

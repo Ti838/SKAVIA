@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/constants/app_constants.dart';
@@ -126,6 +127,11 @@ class DashboardRepository {
           mode,
         );
         LocalCacheService.instance.put(AppConstants.userModeStorageKey, mode);
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString('${AppConstants.userModeStorageKey}_$userId', mode);
+          await prefs.setString(AppConstants.userModeStorageKey, mode);
+        } catch (_) {}
       }
       return res;
     } catch (e) {
@@ -160,7 +166,9 @@ class DashboardRepository {
         }
         if (name == 'Individual Customer') hasCustomer = true;
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[DashboardRepository] getAuthorizedRoles user_roles error: $e');
+    }
 
     try {
       final cust = await client
@@ -177,7 +185,9 @@ class DashboardRepository {
           }
         }
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[DashboardRepository] getAuthorizedRoles customer_profiles error: $e');
+    }
 
     try {
       final wp = await client
@@ -194,7 +204,9 @@ class DashboardRepository {
           hasWorker = true;
         }
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[DashboardRepository] getAuthorizedRoles worker_profiles error: $e');
+    }
 
     return AuthorizedRoleSummary(
       hasCustomer: hasCustomer,

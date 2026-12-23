@@ -165,17 +165,20 @@ abstract class AppBootstrap {
                 .then<void>((_) {}, onError: (_, _) {}),
           );
         } else {
-          unawaited(FcmPushService.instance.deactivateCurrentSession());
-          RemoteStorageDataSource.clearSignedUrlCache();
-          NotificationCenterController.instance.clearSession();
-          LocalCacheService.instance.remove(AppConstants.userModeStorageKey);
-          if (hadAuthenticatedUser) {
-            hadAuthenticatedUser = false;
-            SkaviaApp.rootNavigatorKey.currentState?.pushNamedAndRemoveUntil(
-              AppRoutes.login,
-              (_) => false,
-            );
-          }
+          unawaited(Future<void>.delayed(const Duration(milliseconds: 350), () {
+            if (FirebaseAuth.instance.currentUser != null) return;
+            unawaited(FcmPushService.instance.deactivateCurrentSession());
+            RemoteStorageDataSource.clearSignedUrlCache();
+            NotificationCenterController.instance.clearSession();
+            LocalCacheService.instance.remove(AppConstants.userModeStorageKey);
+            if (hadAuthenticatedUser) {
+              hadAuthenticatedUser = false;
+              SkaviaApp.rootNavigatorKey.currentState?.pushNamedAndRemoveUntil(
+                AppRoutes.login,
+                (_) => false,
+              );
+            }
+          }));
         }
       });
     });
@@ -183,6 +186,12 @@ abstract class AppBootstrap {
     // 3. Initialize Network Monitoring & Offline Sync Engine with Live Replay
     try {
       NetworkConnectivityService.instance.startMonitoring();
+      NetworkConnectivityService.instance.stateStream.listen((netState) {
+        if (netState == NetworkQualityState.online &&
+            FirebaseAuth.instance.currentUser != null) {
+          unawaited(AuthRemoteDataSource().ensureSessionClaimsReady());
+        }
+      });
       OfflineSyncQueueManager.instance.registerBackendHandler(
         OfflineSyncReplayHandler.replay,
       );
