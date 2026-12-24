@@ -26,54 +26,63 @@ export default async function PublicDocumentVerifyPage({
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-14 text-slate-900">
-      <div className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <p className="text-xs font-semibold uppercase tracking-widest text-blue-700">
+    <main
+      className="min-h-screen px-4 py-14"
+      style={{ backgroundColor: 'var(--bg-canvas)', color: 'var(--text-primary)' }}
+    >
+      <div
+        className="mx-auto max-w-xl rounded-2xl border p-6 sm:p-8 shadow-sm"
+        style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+      >
+        <p className="text-xs font-semibold uppercase tracking-widest" style={{ color: 'var(--brand-primary)' }}>
           SKAVIA Document Authenticity Portal
         </p>
         <h1 className="mt-2 text-2xl font-bold tracking-tight">
           {result.verified ? 'Verified SKAVIA Financial Document' : 'Document Not Found or Unverified'}
         </h1>
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm" style={{ color: 'var(--text-secondary)' }}>
           {result.verified
             ? 'This document matches an official record in SKAVIA. Personal customer/worker contact details are hidden for privacy protection.'
             : 'No verified financial document matched this reference number or verification code.'}
         </p>
 
         {result.verified && (
-          <dl className="mt-6 divide-y divide-slate-100 rounded-xl border border-slate-200 bg-slate-50/60 px-4 text-sm">
-            <div className="flex justify-between py-3">
-              <dt className="text-slate-500">Document Number</dt>
-              <dd className="font-mono font-semibold">{result.documentNumber}</dd>
+          <dl
+            className="mt-6 divide-y divide-[var(--border-subtle)] rounded-xl border px-4 text-sm"
+            style={{ backgroundColor: 'var(--bg-surface-subtle)', borderColor: 'var(--border-subtle)' }}
+          >
+            <div className="flex justify-between gap-3 py-3">
+              <dt style={{ color: 'var(--text-muted)' }}>Document Number</dt>
+              <dd className="font-mono font-semibold text-right break-all">{result.documentNumber}</dd>
             </div>
-            <div className="flex justify-between py-3">
-              <dt className="text-slate-500">Type</dt>
-              <dd className="font-medium capitalize">{String(result.documentType).replace(/_/g, ' ')}</dd>
+            <div className="flex justify-between gap-3 py-3">
+              <dt style={{ color: 'var(--text-muted)' }}>Type</dt>
+              <dd className="font-medium capitalize text-right">{String(result.documentType).replace(/_/g, ' ')}</dd>
             </div>
-            <div className="flex justify-between py-3">
-              <dt className="text-slate-500">Status</dt>
-              <dd className="font-semibold text-emerald-700">{result.status}</dd>
+            <div className="flex justify-between gap-3 py-3">
+              <dt style={{ color: 'var(--text-muted)' }}>Status</dt>
+              <dd className="font-semibold text-emerald-700 dark:text-emerald-300 text-right">{result.status}</dd>
             </div>
-            <div className="flex justify-between py-3">
-              <dt className="text-slate-500">Verified Amount</dt>
-              <dd className="font-semibold">{result.currency} {Number(result.totalBdt ?? 0).toFixed(2)}</dd>
+            <div className="flex justify-between gap-3 py-3">
+              <dt style={{ color: 'var(--text-muted)' }}>Verified Amount</dt>
+              <dd className="font-semibold text-right">{result.currency} {Number(result.totalBdt ?? 0).toFixed(2)}</dd>
             </div>
-            <div className="flex justify-between py-3">
-              <dt className="text-slate-500">Issued At</dt>
-              <dd>{result.issuedAt ? new Date(result.issuedAt).toUTCString() : 'N/A'}</dd>
+            <div className="flex justify-between gap-3 py-3">
+              <dt style={{ color: 'var(--text-muted)' }}>Issued At</dt>
+              <dd className="text-right">{result.issuedAt ? new Date(result.issuedAt).toUTCString() : 'N/A'}</dd>
             </div>
             {result.branchName && (
-              <div className="flex justify-between py-3">
-                <dt className="text-slate-500">Branch</dt>
-                <dd>{result.branchName}</dd>
+              <div className="flex justify-between gap-3 py-3">
+                <dt style={{ color: 'var(--text-muted)' }}>Branch</dt>
+                <dd className="text-right">{result.branchName}</dd>
               </div>
             )}
           </dl>
         )}
 
-        <div className="mt-6 flex items-center justify-between text-xs text-slate-500">
+        <div className="mt-6 flex items-center justify-between gap-3 text-xs" style={{ color: 'var(--text-muted)' }}>
           <span>Every Skill. Every Opportunity.</span>
-          <Link href="/" className="font-semibold text-blue-700 hover:underline">
+          <Link href="/" className="font-semibold hover:underline" style={{ color: 'var(--brand-primary)' }}>
             Return to SKAVIA
           </Link>
         </div>

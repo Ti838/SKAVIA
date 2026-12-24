@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -398,7 +398,7 @@ export function FinancialEcosystemPanel({
           )}
 
           {emailDocId && (
-            <form onSubmit={(e) => void handleSendEmailDoc(e)} className="grid grid-cols-1 md:grid-cols-4 gap-2 rounded-lg border p-3 bg-slate-50" style={{ borderColor: 'var(--border-subtle)' }}>
+            <form onSubmit={(e) => void handleSendEmailDoc(e)} className="grid grid-cols-1 md:grid-cols-4 gap-2 rounded-lg border p-3 bg-[var(--bg-surface-subtle)]" style={{ borderColor: 'var(--border-subtle)' }}>
               <input
                 type="email"
                 required
@@ -451,19 +451,19 @@ export function FinancialEcosystemPanel({
                       <td className="py-2.5 pr-3 text-right font-semibold">{formatBdt(doc.total_bdt)}</td>
                       <td className="py-2.5 pr-3">{formatDateTime(doc.issued_at)}</td>
                       <td className="py-2.5 text-right space-x-1.5 whitespace-nowrap">
-                        <a href={`/api/admin/finance/documents/${doc.document_id}?layout=a4`} className="inline-flex items-center gap-1 rounded border px-2 py-1 hover:bg-slate-50" title="Download A4 PDF">
+                        <a href={`/api/admin/finance/documents/${doc.document_id}?layout=a4`} className="inline-flex items-center gap-1 rounded border px-2 py-1 hover:bg-[var(--bg-surface-subtle)]" title="Download A4 PDF">
                           <Download className="h-3 w-3" /> A4
                         </a>
-                        <a href={`/api/admin/finance/documents/${doc.document_id}?layout=thermal80`} className="inline-flex items-center gap-1 rounded border px-2 py-1 hover:bg-slate-50" title="80mm Receipt">
+                        <a href={`/api/admin/finance/documents/${doc.document_id}?layout=thermal80`} className="inline-flex items-center gap-1 rounded border px-2 py-1 hover:bg-[var(--bg-surface-subtle)]" title="80mm Receipt">
                           <Printer className="h-3 w-3" /> 80mm
                         </a>
-                        <a href={`/verify/${encodeURIComponent(doc.document_number)}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded border px-2 py-1 hover:bg-slate-50" title="Public QR Verification">
+                        <a href={`/verify/${encodeURIComponent(doc.document_number)}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded border px-2 py-1 hover:bg-[var(--bg-surface-subtle)]" title="Public QR Verification">
                           <ExternalLink className="h-3 w-3" /> Verify
                         </a>
-                        <button type="button" onClick={() => { void navigator.clipboard?.writeText(doc.document_number); setNotice(`Copied ${doc.document_number}`); }} className="inline-flex items-center gap-1 rounded border px-2 py-1 hover:bg-slate-50" title="Copy Number">
+                        <button type="button" onClick={() => { void navigator.clipboard?.writeText(doc.document_number); setNotice(`Copied ${doc.document_number}`); }} className="inline-flex items-center gap-1 rounded border px-2 py-1 hover:bg-[var(--bg-surface-subtle)]" title="Copy Number">
                           <Copy className="h-3 w-3" />
                         </button>
-                        <button type="button" onClick={() => setEmailDocId(doc.document_id)} className="inline-flex items-center gap-1 rounded border px-2 py-1 hover:bg-slate-50" title="Email PDF">
+                        <button type="button" onClick={() => setEmailDocId(doc.document_id)} className="inline-flex items-center gap-1 rounded border px-2 py-1 hover:bg-[var(--bg-surface-subtle)]" title="Email PDF">
                           <Mail className="h-3 w-3" />
                         </button>
                       </td>
