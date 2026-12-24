@@ -189,7 +189,7 @@ class AiChatView extends StatelessWidget {
                                               : colorScheme.error,
                                         ),
                                         label: Text(
-                                          ': ',
+                                          '${ev['tool']}: ${ev['status']}',
                                           style: const TextStyle(fontSize: 10.5),
                                         ),
                                       ))

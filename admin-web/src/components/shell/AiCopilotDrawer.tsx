@@ -527,14 +527,18 @@ export function AiCopilotDrawer({
                         {copiedId === m.id ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
                         {copiedId === m.id ? 'Copied' : 'Copy'}
                       </button>
-                      {m.error && idx > 0 && activeThread.messages[idx - 1]?.role === 'user' && (
+                      {idx > 0 && activeThread.messages[idx - 1]?.role === 'user' && !generating && (
                         <button
                           type="button"
                           onClick={() => void sendPrompt(activeThread.messages[idx - 1]!.content)}
-                          className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 font-medium"
+                          className={`inline-flex items-center gap-1 ${
+                            m.error
+                              ? 'text-blue-600 dark:text-blue-400 font-medium'
+                              : 'hover:opacity-100 opacity-80'
+                          }`}
                         >
                           <RotateCcw className="h-3 w-3" />
-                          Retry
+                          {m.error ? 'Retry' : 'Regenerate'}
                         </button>
                       )}
                       {m.provider && <span className="ml-auto font-mono-code text-[10px]">{m.provider}</span>}
