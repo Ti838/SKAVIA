@@ -7,6 +7,8 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/constants/app_assets.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/services/skavia_ai_service.dart';
+import '../../../../core/utils/uuid_util.dart';
+import '../../data/ai_conversation_store.dart';
 import '../widgets/ai_analyzing_view.dart';
 import '../widgets/ai_chat_view.dart';
 import '../widgets/ai_results_view.dart';
@@ -25,12 +27,16 @@ class SkaviaAiScreen extends StatefulWidget {
   final AiScreenMode initialMode;
   final String? initialPrompt;
   final Map<String, dynamic>? analysisData;
+  final String appContext;
+  final String? workflowHint;
 
   const SkaviaAiScreen({
     super.key,
     this.initialMode = AiScreenMode.chat,
     this.initialPrompt,
     this.analysisData,
+    this.appContext = 'customer',
+    this.workflowHint,
   });
 
   @override
@@ -63,12 +69,41 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
     'Preparing recommendations...',
   ];
 
-  final List<Map<String, dynamic>> _quickSuggestions = [
-    {'icon': Icons.ac_unit, 'label': 'AC Repair in Gulshan'},
-    {'icon': Icons.flash_on, 'label': 'Emergency Electrician'},
-    {'icon': Icons.videocam_rounded, 'label': 'CCTV & POS Network Setup'},
-    {'icon': Icons.plumbing, 'label': 'Fix bathroom pipe'},
-  ];
+  List<AiConversation> _conversations = [];
+  String? _activeConversationId;
+
+  List<Map<String, dynamic>> get _quickSuggestions {
+    switch (widget.appContext) {
+      case 'worker':
+        return [
+          {'icon': Icons.work_outline_rounded, 'label': 'Show open matching job leads'},
+          {'icon': Icons.account_balance_wallet_outlined, 'label': 'Check my recent earnings & payouts'},
+          {'icon': Icons.request_quote_outlined, 'label': 'Help me draft a service proposal'},
+          {'icon': Icons.assignment_outlined, 'label': 'Check my active service requests'},
+        ];
+      case 'business':
+        return [
+          {'icon': Icons.business_center_outlined, 'label': 'Summarize my active business projects'},
+          {'icon': Icons.architecture_rounded, 'label': 'Plan a multi-branch office setup'},
+          {'icon': Icons.insights_rounded, 'label': 'Review project budgets & milestones'},
+          {'icon': Icons.category_outlined, 'label': 'Compare SKAVIA branch services'},
+        ];
+      case 'team_leader':
+        return [
+          {'icon': Icons.groups_rounded, 'label': 'Summarize team tasks & deadlines'},
+          {'icon': Icons.checklist_rounded, 'label': 'Explain high-priority team tasks'},
+          {'icon': Icons.engineering_outlined, 'label': 'Coordinate specialist task allocation'},
+          {'icon': Icons.trending_up_rounded, 'label': 'Check team progress status'},
+        ];
+      default:
+        return [
+          {'icon': Icons.ac_unit, 'label': 'AC Repair in Gulshan'},
+          {'icon': Icons.flash_on, 'label': 'Emergency Electrician'},
+          {'icon': Icons.videocam_rounded, 'label': 'CCTV & POS Network Setup'},
+          {'icon': Icons.receipt_long_outlined, 'label': 'Check my booking status'},
+        ];
+    }
+  }
 
   @override
   void initState() {
@@ -243,8 +278,26 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
 
   Future<void> _restoreHistory() async {
     try {
+      final loaded = await AiConversationStore.loadConversations();
+      if (!mounted) return;
+      if (loaded.isNotEmpty) {
+        _conversations = loaded;
+        final active = loaded.firstWhere(
+          (c) => !c.isDeleted && c.appContext == widget.appContext,
+          orElse: () => loaded.firstWhere((c) => !c.isDeleted, orElse: () => loaded.first),
+        );
+        if (!active.isDeleted && active.messages.isNotEmpty && _messages.length <= 1 && (widget.initialPrompt == null || widget.initialPrompt!.trim().isEmpty)) {
+          setState(() {
+            _activeConversationId = active.id;
+            _messages
+              ..clear()
+              ..addAll(active.messages);
+          });
+          return;
+        }
+      }
       final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString('skavia_mobile_ai_history_v1');
+      final raw = prefs.getString(AiConversationStore.legacyHistoryKey);
       if (raw == null || raw.isEmpty || !mounted) return;
       final decoded = jsonDecode(raw) as List<dynamic>;
       final restored = decoded
@@ -263,10 +316,212 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
 
   Future<void> _persistHistory() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final trimmed = _messages.length > 40 ? _messages.sublist(_messages.length - 40) : _messages;
-      await prefs.setString('skavia_mobile_ai_history_v1', jsonEncode(trimmed));
+      final trimmed = _messages.length > 40 ? _messages.sublist(_messages.length - 40) : List<Map<String, String>>.from(_messages);
+
+      final uid = AiConversationStore.resolveCurrentUserId();
+      final now = DateTime.now();
+      final existingIdx = _activeConversationId == null
+          ? -1
+          : _conversations.indexWhere((c) => c.id == _activeConversationId);
+      if (existingIdx >= 0) {
+        _conversations[existingIdx].messages = trimmed;
+        _conversations[existingIdx].updatedAt = now;
+        await AiConversationStore.saveConversations(_conversations, userId: uid);
+        await AiConversationStore.syncConversationRemote(_conversations[existingIdx]);
+      } else {
+        final firstUser = trimmed.firstWhere(
+          (m) => m['role'] == 'user' && (m['content']?.trim().isNotEmpty ?? false),
+          orElse: () => {'content': 'SKAVIA ${widget.appContext} AI'},
+        );
+        final rawTitle = (firstUser['content'] ?? 'SKAVIA AI').trim();
+        final conv = AiConversation(
+          id: UuidUtil.generateUuidV4(),
+          userId: uid,
+          title: rawTitle.length > 42 ? '${rawTitle.substring(0, 42)}...' : rawTitle,
+          appContext: widget.appContext,
+          roleSnapshot: widget.appContext,
+          createdAt: now,
+          updatedAt: now,
+          messages: trimmed,
+        );
+        _activeConversationId = conv.id;
+        _conversations.insert(0, conv);
+        await AiConversationStore.saveConversations(_conversations, userId: uid);
+        await AiConversationStore.syncConversationRemote(conv);
+      }
     } catch (_) {}
+  }
+
+  void _startNewConversation() {
+    setState(() {
+      _activeConversationId = null;
+      _messages
+        ..clear()
+        ..add({
+          'role': 'assistant',
+          'content': 'Hello! I am SKAVIA AI (${widget.appContext.replaceAll('_', ' ')} assistant). How can I help you today?',
+        });
+    });
+  }
+
+  Future<void> _openConversationsSheet() async {
+    final loaded = await AiConversationStore.loadConversations();
+    if (!mounted) return;
+    setState(() => _conversations = loaded);
+    String searchQuery = '';
+    bool showDeleted = false;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetCtx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final filtered = _conversations.where((c) {
+            if (showDeleted != c.isDeleted) return false;
+            if (searchQuery.trim().isEmpty) return true;
+            final q = searchQuery.toLowerCase();
+            return c.title.toLowerCase().contains(q) ||
+                c.appContext.toLowerCase().contains(q) ||
+                c.messages.any((m) => (m['content'] ?? '').toLowerCase().contains(q));
+          }).toList();
+
+          return SafeArea(
+            child: Padding(
+              padding: EdgeInsets.only(
+                left: 16,
+                right: 16,
+                top: 14,
+                bottom: MediaQuery.of(ctx).viewInsets.bottom + 16,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'AI Conversations',
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: () {
+                          Navigator.pop(sheetCtx);
+                          _startNewConversation();
+                        },
+                        icon: const Icon(Icons.add_comment_outlined, size: 18),
+                        label: const Text('New Chat'),
+                      ),
+                    ],
+                  ),
+                  TextField(
+                    decoration: const InputDecoration(
+                      prefixIcon: Icon(Icons.search, size: 18),
+                      hintText: 'Search conversations...',
+                      isDense: true,
+                      border: OutlineInputBorder(),
+                    ),
+                    onChanged: (v) => setSheetState(() => searchQuery = v),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      FilterChip(
+                        label: const Text('Active'),
+                        selected: !showDeleted,
+                        onSelected: (_) => setSheetState(() => showDeleted = false),
+                      ),
+                      const SizedBox(width: 8),
+                      FilterChip(
+                        label: const Text('Deleted'),
+                        selected: showDeleted,
+                        onSelected: (_) => setSheetState(() => showDeleted = true),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Flexible(
+                    child: filtered.isEmpty
+                        ? const Padding(
+                            padding: EdgeInsets.all(20),
+                            child: Text('No conversations found.'),
+                          )
+                        : ListView.builder(
+                            shrinkWrap: true,
+                            itemCount: filtered.length,
+                            itemBuilder: (_, idx) {
+                              final conv = filtered[idx];
+                              return ListTile(
+                                dense: true,
+                                title: Text(conv.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                                subtitle: Text('${conv.appContext.toUpperCase()} • ${conv.messages.length} msgs'),
+                                onTap: conv.isDeleted
+                                    ? null
+                                    : () {
+                                        Navigator.pop(sheetCtx);
+                                        setState(() {
+                                          _activeConversationId = conv.id;
+                                          _messages
+                                            ..clear()
+                                            ..addAll(conv.messages);
+                                        });
+                                      },
+                                trailing: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (!conv.isDeleted)
+                                      IconButton(
+                                        icon: const Icon(Icons.edit_outlined, size: 18),
+                                        tooltip: 'Rename',
+                                        onPressed: () async {
+                                          final ctrl = TextEditingController(text: conv.title);
+                                          final newName = await showDialog<String>(
+                                            context: ctx,
+                                            builder: (dCtx) => AlertDialog(
+                                              title: const Text('Rename Conversation'),
+                                              content: TextField(controller: ctrl, autofocus: true),
+                                              actions: [
+                                                TextButton(onPressed: () => Navigator.pop(dCtx), child: const Text('Cancel')),
+                                                FilledButton(onPressed: () => Navigator.pop(dCtx, ctrl.text.trim()), child: const Text('Save')),
+                                              ],
+                                            ),
+                                          );
+                                          if (newName != null && newName.isNotEmpty) {
+                                            conv.title = newName;
+                                            conv.updatedAt = DateTime.now();
+                                            await AiConversationStore.saveConversations(_conversations);
+                                            await AiConversationStore.syncConversationRemote(conv);
+                                            setSheetState(() {});
+                                          }
+                                        },
+                                      ),
+                                    IconButton(
+                                      icon: Icon(
+                                        conv.isDeleted ? Icons.restore_from_trash : Icons.delete_outline,
+                                        size: 18,
+                                      ),
+                                      tooltip: conv.isDeleted ? 'Restore' : 'Delete',
+                                      onPressed: () async {
+                                        conv.isDeleted = !conv.isDeleted;
+                                        conv.updatedAt = DateTime.now();
+                                        await AiConversationStore.saveConversations(_conversations);
+                                        await AiConversationStore.syncConversationRemote(conv);
+                                        setSheetState(() {});
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
   }
 
   void _stopGenerating() {
@@ -294,6 +549,8 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
       final ai = SkaviaAiService();
       final reply = await ai.askSkaviaAi(
         prompt: trimmed,
+        appContext: widget.appContext,
+        workflowHint: widget.workflowHint,
         conversationHistory: _messages
             .take(_messages.length - 1)
             .map(
@@ -539,7 +796,14 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
             ),
           ],
         ),
-        actions: compactModeBar ? null : [_buildModeTogglePill(context)],
+        actions: [
+          IconButton(
+            icon: Icon(Icons.history_rounded, color: colorScheme.onSurface),
+            tooltip: 'Conversations',
+            onPressed: _openConversationsSheet,
+          ),
+          if (!compactModeBar) _buildModeTogglePill(context),
+        ],
       ),
       body: SafeArea(
         child: Column(

@@ -12,6 +12,7 @@ import { invalidatePublicReleaseSnapshotCache } from '@/server/releases/public-r
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
+const COMPLETED_PUBLISH_IDEMPOTENCY = new Map<string, unknown>();
 
 export async function POST(
   req: Request,
@@ -147,6 +148,9 @@ export async function POST(
       }
 
       if (input.action === 'publish') {
+        if (input.idempotencyKey && COMPLETED_PUBLISH_IDEMPOTENCY.has(`${releaseId}:${input.idempotencyKey}`)) {
+          return NextResponse.json(COMPLETED_PUBLISH_IDEMPOTENCY.get(`${releaseId}:${input.idempotencyKey}`));
+        }
         const [allReleases, signingPolicy] = await Promise.all([
           repo.listReleases({ platform: target.platform }),
           repo.getReleaseSigningPolicy(),
@@ -181,6 +185,10 @@ export async function POST(
           ipAddress,
         });
 
+        if (input.idempotencyKey) {
+          if (COMPLETED_PUBLISH_IDEMPOTENCY.size >= 200) COMPLETED_PUBLISH_IDEMPOTENCY.clear();
+          COMPLETED_PUBLISH_IDEMPOTENCY.set(`${releaseId}:${input.idempotencyKey}`, result);
+        }
         return NextResponse.json(result);
       }
 

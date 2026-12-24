@@ -894,6 +894,28 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
       final targetProjectId = _resolvedProjectId ?? widget.projectId ?? '';
       return [
       IconButton(
+        tooltip: 'AI Team & Task Assistant',
+        visualDensity: VisualDensity.compact,
+        constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+        padding: const EdgeInsets.all(6),
+        icon: Icon(
+          Icons.auto_awesome_rounded,
+          color: colorScheme.primary,
+          size: 20,
+        ),
+        onPressed: () {
+          Navigator.pushNamed(
+            context,
+            AppRoutes.skaviaAi,
+            arguments: {
+              'appContext': 'team_leader',
+              'workflowHint': 'team_coordination_summary',
+              'initialPrompt': 'Summarize team tasks, priorities, and progress for $_title',
+            },
+          );
+        },
+      ),
+      IconButton(
         tooltip: 'Kanban Task Board',
         visualDensity: VisualDensity.compact,
         constraints: const BoxConstraints(minWidth: 36, minHeight: 36),

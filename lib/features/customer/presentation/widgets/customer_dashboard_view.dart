@@ -206,7 +206,7 @@ class CustomerDashboardView extends StatelessWidget {
                 color: colorScheme.secondaryContainer.withValues(alpha: 0.65),
                 borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
                 child: InkWell(
-                  onTap: () => Navigator.pushNamed(context, AppRoutes.skaviaAi),
+                  onTap: () => Navigator.pushNamed(context, AppRoutes.skaviaAi, arguments: {'appContext': 'customer', 'workflowHint': 'customer_discovery'}),
                   borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(

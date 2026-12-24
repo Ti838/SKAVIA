@@ -80,8 +80,16 @@ export default function ReleasesScreen() {
     apkUrl?: string;
     fileName?: string;
     fileSizeBytes?: number | null;
+    publishedAt?: string | null;
+    releaseNotes?: string;
     assetsByPlatform?: Partial<Record<'android' | 'windows' | 'linux' | 'macos', { platform: string; url: string; fileName: string; fileSizeBytes: number | null }>>;
+    androidVariants?: Array<{ arch: string; fileName: string; url: string; fileSizeBytes: number | null }>;
+    aabAsset?: { fileName: string; url: string; fileSizeBytes: number | null } | null;
+    ciRun?: { runId: number; runNumber: number; status: string; conclusion: string | null; headBranch: string; headSha: string; createdAt: string; htmlUrl: string } | null;
+    pendingPermanentAsset?: boolean;
   } | null>(null);
+  const [confirmPublishLatest, setConfirmPublishLatest] = useState(false);
+  const [oneStepPublishing, setOneStepPublishing] = useState(false);
 
   const loadReleases = useCallback(async () => {
     setLoading(true);
@@ -208,6 +216,80 @@ export default function ReleasesScreen() {
       setPendingConfirm(null);
     } finally {
       setActionLoading(false);
+    }
+  }
+
+  async function handleOneStepPublishLatest() {
+    if (!githubRelease?.available || !githubRelease.apkUrl) return;
+    setOneStepPublishing(true);
+    setError(null);
+    setBanner(null);
+    try {
+      const inspectedRes = await apiFetch<{
+        inspected: {
+          packageName: string;
+          versionName: string;
+          buildNumber: number;
+          fileName: string;
+          sha256Checksum: string;
+          signingCertSha256: string | null;
+        };
+      }>('/api/admin/releases/inspect', {
+        method: 'POST',
+        body: JSON.stringify({
+          platform: 'android',
+          storagePath: githubRelease.apkUrl,
+          fileName: githubRelease.fileName || 'skavia-latest.apk',
+        }),
+      });
+      const meta = inspectedRes.inspected;
+      const minSupported = Math.max(1, currentStable?.min_supported_build ?? 1);
+      const createdRes = await apiFetch<{ release: AppReleaseDto }>('/api/admin/releases', {
+        method: 'POST',
+        body: JSON.stringify({
+          platform: 'android',
+          storagePath: githubRelease.apkUrl,
+          fileName: meta.fileName || githubRelease.fileName || 'skavia-latest.apk',
+          channel: 'stable',
+          versionName: meta.versionName,
+          buildNumber: meta.buildNumber,
+          minSupportedBuild: minSupported,
+          releaseNotes:
+            githubRelease.releaseNotes?.trim() && githubRelease.releaseNotes.trim().length >= 10
+              ? githubRelease.releaseNotes.trim()
+              : `SKAVIA Android v${meta.versionName} (Build #${meta.buildNumber}) verified release.`,
+          isMandatory: false,
+          notifyUsers: true,
+          allowInitialSigningPin: !signingPolicy?.pinnedSigningCertSha256,
+        }),
+      });
+      const idempotencyKey = `one-step-${createdRes.release.release_id}-${meta.buildNumber}`;
+      const publishedRes = await apiFetch<{ release: AppReleaseDto; notifiedUsersCount: number }>(
+        `/api/admin/releases/${createdRes.release.release_id}/action`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'publish',
+            notifyUsers: true,
+            confirmed: true,
+            idempotencyKey,
+          }),
+        }
+      );
+      setConfirmPublishLatest(false);
+      setBanner(
+        `Published SKAVIA v${publishedRes.release.version_name} (#${publishedRes.release.build_number}) to production. Previous release archived cleanly.`
+      );
+      await loadReleases();
+    } catch (err) {
+      setError(
+        err instanceof AdminApiError
+          ? err.message
+          : 'Failed verifying and publishing the latest GitHub release.'
+      );
+      setConfirmPublishLatest(false);
+    } finally {
+      setOneStepPublishing(false);
     }
   }
 
@@ -448,46 +530,114 @@ export default function ReleasesScreen() {
         </div>
       )}
 
-      {isGithubPending && githubRelease && (
+      {/* Centralized Release Control Center: Current Production vs Latest Eligible Build */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div
-          className="rounded-xl border p-4 flex flex-wrap items-center justify-between gap-4 shadow-sm"
+          className="rounded-xl border p-5 space-y-3"
+          style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+              Current Production Release (Android)
+            </span>
+            {currentStable ? <StatusBadge status={currentStable.status} /> : null}
+          </div>
+          {currentStable ? (
+            <>
+              <div className="flex flex-wrap items-baseline gap-2">
+                <span className="text-2xl font-extrabold">v{currentStable.version_name}</span>
+                <span className="font-mono-code text-xs px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-800">
+                  Build #{currentStable.build_number}
+                </span>
+                <span className="text-xs font-semibold">
+                  {currentStable.is_mandatory ? 'Mandatory Update' : 'Optional Update'}
+                </span>
+              </div>
+              <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+                Published: {formatDateTime(currentStable.published_at)} · Size: {formatBytes(currentStable.file_size_bytes)} · Arch: {currentStable.arch || 'universal'}
+              </p>
+              <p className="text-xs line-clamp-2" style={{ color: 'var(--text-muted)' }}>
+                {currentStable.release_notes}
+              </p>
+            </>
+          ) : (
+            <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+              No active production Android release published yet.
+            </p>
+          )}
+        </div>
+
+        <div
+          className="rounded-xl border p-5 space-y-3"
           style={{
-            backgroundColor: 'rgba(16, 185, 129, 0.08)',
-            borderColor: '#10b981',
+            backgroundColor: isGithubPending ? 'rgba(16, 185, 129, 0.06)' : 'var(--bg-surface)',
+            borderColor: isGithubPending ? '#10b981' : 'var(--border-subtle)',
           }}
         >
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow">
-              <Sparkles className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  Auto-Detected GitHub Release Build
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+              Latest Eligible Build (GitHub + CI)
+            </span>
+            {githubRelease?.ciRun ? (
+              <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full border" style={{ borderColor: 'var(--border-subtle)' }}>
+                CI #{githubRelease.ciRun.runNumber} · {githubRelease.ciRun.conclusion || githubRelease.ciRun.status}
+              </span>
+            ) : null}
+          </div>
+          {githubRelease?.available ? (
+            <>
+              <div className="flex flex-wrap items-baseline gap-2">
+                <span className="text-xl font-bold">
+                  {githubRelease.tagName || `v${githubRelease.versionName}`}
                 </span>
                 {typeof githubRelease.fileSizeBytes === 'number' && (
                   <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
                     {formatBytes(githubRelease.fileSizeBytes)}
                   </span>
                 )}
+                {githubRelease.androidVariants && githubRelease.androidVariants.length > 0 && (
+                  <span className="text-[11px] font-mono-code" style={{ color: 'var(--text-secondary)' }}>
+                    APKs: {githubRelease.androidVariants.map((v) => v.arch).join(', ')}
+                  </span>
+                )}
               </div>
-              <h3 className="text-sm font-semibold mt-0.5">
-                SKAVIA {githubRelease.tagName || `v${githubRelease.versionName}`} is ready on GitHub Releases and pending your approval.
-              </h3>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setTab('publish')}
-            className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold text-white transition shadow-sm hover:opacity-95"
-            style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
-          >
-            <CheckCircle2 className="h-4 w-4" />
-            <span>1-Click Review &amp; Approve</span>
-          </button>
+              {githubRelease.ciRun && (
+                <p className="text-[11px] font-mono-code" style={{ color: 'var(--text-muted)' }}>
+                  Branch: {githubRelease.ciRun.headBranch} · Commit: {githubRelease.ciRun.headSha.slice(0, 7)}
+                  {githubRelease.aabAsset ? ` · AAB: ${githubRelease.aabAsset.fileName}` : ''}
+                </p>
+              )}
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                {isGithubPending ? (
+                  <button
+                    type="button"
+                    disabled={oneStepPublishing}
+                    onClick={() => setConfirmPublishLatest(true)}
+                    className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold text-white transition shadow-sm hover:opacity-95 disabled:opacity-50"
+                    style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
+                  >
+                    <Sparkles className="h-4 w-4" />
+                    <span>{oneStepPublishing ? 'Publishing...' : 'Publish Latest Release'}</span>
+                  </button>
+                ) : (
+                  <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                    Current production is already up to date with {githubRelease.tagName || `v${githubRelease.versionName}`}.
+                  </span>
+                )}
+                {githubRelease.pendingPermanentAsset && (
+                  <span className="text-[11px] text-amber-600 dark:text-amber-400">
+                    Newer CI run detected without permanent GitHub Release asset yet.
+                  </span>
+                )}
+              </div>
+            </>
+          ) : (
+            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+              No permanent GitHub Release APK detected yet. Trigger the release workflow with permanent release publishing enabled or use Custom Upload.
+            </p>
+          )}
         </div>
-      )}
+      </div>
 
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -746,6 +896,16 @@ export default function ReleasesScreen() {
         release={selectedRelease}
         onClose={() => setSelectedRelease(null)}
         onRequestAction={setPendingConfirm}
+      />
+
+      <ConfirmModal
+        open={confirmPublishLatest}
+        title="Confirm Publish Latest Release"
+        description={`Verify & publish ${githubRelease?.tagName || `v${githubRelease?.versionName || ''}`} to Android stable production? Current live release (v${currentStable?.version_name || 'none'} #${currentStable?.build_number || 0}) will be archived automatically.`}
+        confirmLabel={oneStepPublishing ? 'Verifying & Publishing...' : 'Publish Latest Release'}
+        loading={oneStepPublishing}
+        onCancel={() => setConfirmPublishLatest(false)}
+        onConfirm={() => void handleOneStepPublishLatest()}
       />
 
       <ConfirmModal

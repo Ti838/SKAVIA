@@ -17,6 +17,7 @@ import type { StoreDbClient } from './base';
 
 const RELEASE_BUCKET = 'app-releases';
 const SIGNING_POLICY_KEY = 'app_release_signing_policy';
+const ACTIVE_PUBLISH_LOCKS = new Set<string>();
 const APP_RELEASE_SELECT_COLUMNS =
   'release_id, platform, arch, installer_type, channel, package_name, version_name, build_number, min_supported_build, min_sdk_version, target_sdk_version, release_notes, is_mandatory, status, is_current, storage_bucket, storage_path, file_name, file_size_bytes, sha256_checksum, signing_cert_sha256, signing_schemes, notify_users, notifications_dispatched_at, rolled_back_from_release_id, suspension_reason, created_by, validated_by, published_by, validated_at, published_at, suspended_at, archived_at, created_at, updated_at';
 
@@ -322,57 +323,83 @@ export class SupabaseReleasesStore {
       throw new ReleaseValidationError('RELEASE_NOT_FOUND', 'App release not found.', 404);
     }
 
-    const now = new Date().toISOString();
+    const lockKey = `${target.platform}:${target.channel}`;
+    if (ACTIVE_PUBLISH_LOCKS.has(lockKey)) {
+      throw new ReleaseValidationError(
+        'RELEASE_PUBLISH_IN_PROGRESS',
+        `Another release publish operation is already in progress for ${target.platform} (${target.channel}).`,
+        409
+      );
+    }
 
-    // Archive all superseded published releases on this platform/channel so only one release stays Live/Published
-    const { error: clearErr } = await this.db
-      .from('app_releases')
-      .update({
-        is_current: false,
-        status: 'archived',
-        archived_at: now,
-        updated_at: now,
-      })
-      .eq('platform', target.platform)
-      .eq('channel', target.channel)
-      .eq('status', 'published')
-      .neq('release_id', target.release_id);
-    if (clearErr) throw new Error(clearErr.message);
+    ACTIVE_PUBLISH_LOCKS.add(lockKey);
+    try {
+      const now = new Date().toISOString();
+      const { data: priorCurrent } = await this.db
+        .from('app_releases')
+        .select('release_id')
+        .eq('platform', target.platform)
+        .eq('channel', target.channel)
+        .eq('status', 'published')
+        .eq('is_current', true)
+        .neq('release_id', target.release_id)
+        .maybeSingle();
 
-    // Promote storage object to immutable releases path if currently in staging
-    let finalStoragePath = target.storage_path;
-    if (target.storage_path.startsWith('staging/')) {
-      const destPath = `releases/${target.platform}/${target.channel}/v${target.version_name}-b${target.build_number}/${target.release_id}.apk`;
-      const { error: copyErr } = await this.db.storage
-        .from(RELEASE_BUCKET)
-        .copy(target.storage_path, destPath);
-      if (!copyErr) {
-        finalStoragePath = destPath;
-        await this.db.storage.from(RELEASE_BUCKET).remove([target.storage_path]).catch(() => undefined);
+      // Archive all superseded published releases on this platform/channel so only one release stays Live/Published
+      const { error: clearErr } = await this.db
+        .from('app_releases')
+        .update({
+          is_current: false,
+          status: 'archived',
+          archived_at: now,
+          updated_at: now,
+        })
+        .eq('platform', target.platform)
+        .eq('channel', target.channel)
+        .eq('status', 'published')
+        .neq('release_id', target.release_id);
+      if (clearErr) throw new Error(clearErr.message);
+
+      // Promote storage object to immutable releases path if currently in staging
+      let finalStoragePath = target.storage_path;
+      if (target.storage_path.startsWith('staging/')) {
+        const destPath = `releases/${target.platform}/${target.channel}/v${target.version_name}-b${target.build_number}/${target.release_id}.apk`;
+        const { error: copyErr } = await this.db.storage
+          .from(RELEASE_BUCKET)
+          .copy(target.storage_path, destPath);
+        if (!copyErr) {
+          finalStoragePath = destPath;
+          await this.db.storage.from(RELEASE_BUCKET).remove([target.storage_path]).catch(() => undefined);
+        }
       }
-    }
 
-    const shouldNotify = input.notifyUsers ?? target.notify_users;
-    const { data, error } = await this.db
-      .from('app_releases')
-      .update({
-        status: 'published',
-        is_current: true,
-        storage_path: finalStoragePath,
-        notify_users: shouldNotify,
-        published_by: input.actorUserId,
-        published_at: target.published_at ?? now,
-        updated_at: now,
-      })
-      .eq('release_id', target.release_id)
-      .select(APP_RELEASE_SELECT_COLUMNS)
-      .single();
+      const shouldNotify = input.notifyUsers ?? target.notify_users;
+      const { data, error } = await this.db
+        .from('app_releases')
+        .update({
+          status: 'published',
+          is_current: true,
+          storage_path: finalStoragePath,
+          notify_users: shouldNotify,
+          published_by: input.actorUserId,
+          published_at: target.published_at ?? now,
+          updated_at: now,
+        })
+        .eq('release_id', target.release_id)
+        .select(APP_RELEASE_SELECT_COLUMNS)
+        .single();
 
-    if (error || !data) {
-      throw new Error(error?.message ?? 'Failed publishing release.');
-    }
+      if (error || !data) {
+        if (priorCurrent?.release_id) {
+          await this.db
+            .from('app_releases')
+            .update({ status: 'published', is_current: true, archived_at: null, updated_at: now })
+            .eq('release_id', priorCurrent.release_id);
+        }
+        throw new Error(error?.message ?? 'Failed publishing release.');
+      }
 
-    const published = data as AppReleaseDto;
+      const published = data as AppReleaseDto;
     let notifiedUsersCount = 0;
 
     if (shouldNotify && published.platform === 'android' && !published.notifications_dispatched_at) {
@@ -386,7 +413,10 @@ export class SupabaseReleasesStore {
       }
     }
 
-    return { release: published, notifiedUsersCount };
+      return { release: published, notifiedUsersCount };
+    } finally {
+      ACTIVE_PUBLISH_LOCKS.delete(lockKey);
+    }
   }
 
   private async dispatchMobileUpdateNotifications(release: AppReleaseDto): Promise<number> {

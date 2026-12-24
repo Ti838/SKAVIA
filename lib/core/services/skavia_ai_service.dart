@@ -30,6 +30,8 @@ class SkaviaAiService {
   Future<String> askSkaviaAi({
     required String prompt,
     List<Map<String, String>>? conversationHistory,
+    String appContext = 'customer',
+    String? workflowHint,
   }) async {
     final trimmedPrompt = prompt.trim();
     if (trimmedPrompt.isEmpty) {
@@ -68,6 +70,9 @@ class SkaviaAiService {
               body: jsonEncode({
                 'mode': 'chat',
                 'prompt': trimmedPrompt,
+                'app_context': appContext,
+                if (workflowHint != null && workflowHint.trim().isNotEmpty)
+                  'workflow_hint': workflowHint.trim(),
                 'messages': historyPayload,
               }),
             )

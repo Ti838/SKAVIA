@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Building2, LogOut, Menu, Search, ShieldCheck, Sparkles } from 'lucide-react';
-import { AiCopilotDrawer } from './AiCopilotDrawer';
+import { Building2, LogOut, Menu, Search, ShieldCheck } from 'lucide-react';
 import { signOutFirebaseClient } from '@/lib/firebase-client';
 import { useAdminSession } from './SessionProvider';
 import { CommandPalette } from './CommandPalette';
@@ -16,7 +15,6 @@ export function TopBar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
     useAdminSession();
   const { isBengali, toggleLanguage } = useTranslation();
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [aiOpen, setAiOpen] = useState(false);
   const [themeMode, setThemeMode] = useState<ThemeMode>('system');
   const [systemDark, setSystemDark] = useState(true);
 
@@ -52,10 +50,7 @@ export function TopBar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
         e.preventDefault();
         setPaletteOpen((v) => !v);
       }
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') {
-        e.preventDefault();
-        setAiOpen((v) => !v);
-      }
+
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -201,17 +196,6 @@ export function TopBar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
               : isBengali ? 'স্টেপ-আপ যাচাই' : 'Verify Step-Up'}
           </button>
 
-          <button
-            type="button"
-            onClick={() => setAiOpen(true)}
-            title="SKAVIA AI Copilot (Ctrl+J)"
-            aria-label="Open SKAVIA AI Copilot"
-            className="hidden sm:inline-flex items-center gap-1 whitespace-nowrap shrink-0 rounded-lg border px-2.5 py-1.5 text-xs font-medium hover:bg-[var(--bg-surface-subtle)] transition"
-            style={{ borderColor: 'var(--border-subtle)' }}
-          >
-            <Sparkles className="h-3.5 w-3.5" style={{ color: 'var(--brand-primary)' }} />
-            <span>AI</span>
-          </button>
 
           <VercelThemeToggle
             themeMode={themeMode}
@@ -247,7 +231,6 @@ export function TopBar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
       </header>
 
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
-      <AiCopilotDrawer open={aiOpen} onClose={() => setAiOpen(false)} />
     </>
   );
 }

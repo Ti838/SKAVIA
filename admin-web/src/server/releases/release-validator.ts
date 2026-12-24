@@ -23,6 +23,38 @@ export class ReleaseValidationError extends Error {
 
 export const DEFAULT_SKAVIA_PACKAGE_NAME = 'com.example.skavia';
 
+export function compareSemverStrict(a: string, b: string): number {
+  const pa = (a.trim().replace(/^v/i, '').split(/[+-]/)[0] ?? '').split('.').map((n) => parseInt(n, 10) || 0);
+  const pb = (b.trim().replace(/^v/i, '').split(/[+-]/)[0] ?? '').split('.').map((n) => parseInt(n, 10) || 0);
+  const len = Math.max(pa.length, pb.length, 3);
+  for (let i = 0; i < len; i += 1) {
+    const da = pa[i] ?? 0;
+    const db = pb[i] ?? 0;
+    if (da !== db) return da > db ? 1 : -1;
+  }
+  return 0;
+}
+
+export function pickAuthoritativeCurrentRelease(
+  releases: AppReleaseDto[],
+  platform: AppReleasePlatform,
+  channel: AppReleaseChannel
+): AppReleaseDto | null {
+  const candidates = releases
+    .filter(
+      (r) =>
+        r.platform === platform &&
+        r.channel === channel &&
+        r.status === 'published' &&
+        r.is_current
+    )
+    .sort((a, b) => {
+      if (b.build_number !== a.build_number) return b.build_number - a.build_number;
+      return compareSemverStrict(b.version_name, a.version_name);
+    });
+  return candidates[0] ?? null;
+}
+
 export function assertReleaseMatchesApkAndPolicy(params: {
   inspected: InspectedApkMetadata;
   input: {
@@ -101,14 +133,26 @@ export function assertReleaseMatchesApkAndPolicy(params: {
     );
   }
 
-  const highestPublished = sameChannel
+  const highestPublishedRecord = sameChannel
     .filter((r) => r.status === 'published' || r.status === 'archived')
-    .reduce((max, r) => Math.max(max, r.build_number), 0);
+    .sort((a, b) => b.build_number - a.build_number)[0];
+  const highestPublished = highestPublishedRecord?.build_number ?? 0;
 
   if (highestPublished > 0 && input.buildNumber <= highestPublished) {
     throw new ReleaseValidationError(
       'INVALID_VERSION_SEQUENCE',
       `Invalid version sequence: channel "${input.channel}" already reached build #${highestPublished}. New releases must advance strictly above #${highestPublished} (use Rollback to reactivate a prior release).`,
+      422
+    );
+  }
+
+  if (
+    highestPublishedRecord &&
+    compareSemverStrict(input.versionName, highestPublishedRecord.version_name) < 0
+  ) {
+    throw new ReleaseValidationError(
+      'INVALID_VERSION_SEQUENCE',
+      `Semantic version ${input.versionName} is lower than existing release ${highestPublishedRecord.version_name}.`,
       422
     );
   }
@@ -173,7 +217,14 @@ export function assertPublishSequenceAllowed(params: {
 }): void {
   const { target, existingReleases, signingPolicy } = params;
 
-  if (target.status !== 'validated' && target.status !== 'published') {
+  if (target.status === 'published') {
+    throw new ReleaseValidationError(
+      'ALREADY_PUBLISHED',
+      `Release v${target.version_name} (#${target.build_number}) is already published.`,
+      409
+    );
+  }
+  if (target.status !== 'validated') {
     throw new ReleaseValidationError(
       'RELEASE_NOT_VALIDATED',
       `Release must be in "validated" state before publishing (current state: "${target.status}").`,
@@ -228,10 +279,14 @@ export function assertPublishSequenceAllowed(params: {
       r.release_id !== target.release_id
   );
 
-  if (activeCurrent && target.build_number < activeCurrent.build_number) {
+  if (
+    activeCurrent &&
+    (target.build_number <= activeCurrent.build_number ||
+      compareSemverStrict(target.version_name, activeCurrent.version_name) < 0)
+  ) {
     throw new ReleaseValidationError(
       'INVALID_VERSION_SEQUENCE',
-      `Normal publish cannot lower build number from #${activeCurrent.build_number} to #${target.build_number}. Use the explicit Rollback action instead.`,
+      `Normal publish cannot lower or duplicate active production v${activeCurrent.version_name} (#${activeCurrent.build_number}) with v${target.version_name} (#${target.build_number}). Use Rollback instead.`,
       422
     );
   }

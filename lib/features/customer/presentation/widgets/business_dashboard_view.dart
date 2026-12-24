@@ -4,6 +4,7 @@ import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../ai_assistant/presentation/widgets/contextual_ai_card.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/skavia_badge.dart';
@@ -44,6 +45,15 @@ class BusinessDashboardView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        ContextualAiCard(
+          title: isBn ? '??? ???????? ? ?????? ???????' : 'AI Project Planning & Insights',
+          subtitle: isBn
+              ? '???????? ???????, ????? ? ??????-??????? ??? ??????? ????'
+              : 'Plan projects, review budgets, or analyze branch capacity',
+          appContext: 'business',
+          workflowHint: 'business_project_planning',
+        ),
+        const SizedBox(height: 12),
         // Operational Workspace Header Card (Clean White + Subtle Violet Role Badge)
         Container(
           width: double.infinity,

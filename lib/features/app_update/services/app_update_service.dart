@@ -53,6 +53,7 @@ class AppUpdateService {
   onNewReleaseNotifier;
 
   DateTime? _lastNetworkCheckAt;
+  Future<AppUpdateDownloadResult>? _activeDownload;
 
   AppUpdateService({
     AppReleaseRepository? repository,
@@ -228,6 +229,32 @@ class AppUpdateService {
   }
 
   Future<AppUpdateDownloadResult> downloadVerifyAndInstall({
+    required AppReleaseInfo release,
+    required bool Function() isCancelled,
+    required void Function(int receivedBytes, int totalBytes) onProgress,
+    required VoidCallback onVerifyingChecksum,
+  }) async {
+    final existing = _activeDownload;
+    if (existing != null) {
+      return existing;
+    }
+    final future = _performDownloadVerifyAndInstall(
+      release: release,
+      isCancelled: isCancelled,
+      onProgress: onProgress,
+      onVerifyingChecksum: onVerifyingChecksum,
+    );
+    _activeDownload = future;
+    try {
+      return await future;
+    } finally {
+      if (identical(_activeDownload, future)) {
+        _activeDownload = null;
+      }
+    }
+  }
+
+  Future<AppUpdateDownloadResult> _performDownloadVerifyAndInstall({
     required AppReleaseInfo release,
     required bool Function() isCancelled,
     required void Function(int receivedBytes, int totalBytes) onProgress,

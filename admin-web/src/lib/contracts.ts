@@ -642,6 +642,7 @@ export const ReleaseLifecycleActionSchema = z.discriminatedUnion('action', [
     action: z.literal('publish'),
     notifyUsers: z.boolean().optional(),
     confirmed: z.literal(true),
+    idempotencyKey: z.string().trim().min(6).max(120).optional(),
   }),
   z.object({
     action: z.literal('suspend'),

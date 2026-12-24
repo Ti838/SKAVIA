@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../ai_assistant/presentation/widgets/contextual_ai_card.dart';
 import '../../../../shared/motion/sakuga_toggle.dart';
 import '../../../../shared/widgets/skavia_badge.dart';
 import 'worker_incoming_requests_list.dart';
@@ -77,6 +78,15 @@ class _WorkerDashboardViewState extends State<WorkerDashboardView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        ContextualAiCard(
+          title: isBn ? '??? ?? ? ????????? ???????????????' : 'AI Job & Proposal Assistant',
+          subtitle: isBn
+              ? '??????? ??? ?????? ? ????????? ?????? ???? ????'
+              : 'Find matching leads, review earnings, or draft quotes',
+          appContext: 'worker',
+          workflowHint: 'worker_job_matching',
+        ),
+        const SizedBox(height: 12),
         // 1. Online / Offline Availability Card
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),

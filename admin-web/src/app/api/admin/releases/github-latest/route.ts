@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { withAdminRoute } from '@/server/http/guard';
+import { compareSemverStrict } from '@/server/releases/release-validator';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 15;
@@ -9,6 +10,17 @@ export interface GitHubPlatformAssetInfo {
   url: string;
   fileName: string;
   fileSizeBytes: number | null;
+}
+
+export interface GitHubCiRunInfo {
+  runId: number;
+  runNumber: number;
+  status: string;
+  conclusion: string | null;
+  headBranch: string;
+  headSha: string;
+  createdAt: string;
+  htmlUrl: string;
 }
 
 export interface GitHubLatestReleaseInfo {
@@ -22,6 +34,11 @@ export interface GitHubLatestReleaseInfo {
   publishedAt?: string | null;
   releaseNotes?: string;
   assetsByPlatform?: Partial<Record<'android' | 'windows' | 'linux' | 'macos', GitHubPlatformAssetInfo>>;
+  androidVariants?: Array<{ arch: string; fileName: string; url: string; fileSizeBytes: number | null }>;
+  aabAsset?: { fileName: string; url: string; fileSizeBytes: number | null } | null;
+  checksumsUrl?: string | null;
+  ciRun?: GitHubCiRunInfo | null;
+  pendingPermanentAsset?: boolean;
 }
 
 interface GitHubReleaseAsset {
@@ -108,15 +125,61 @@ async function detectViaGitHubRestApi(repo: string): Promise<GitHubLatestRelease
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const res = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
-    headers,
-    cache: 'no-store',
-    signal: AbortSignal.timeout(6000),
-  });
-  if (!res.ok) return null;
+  const [releasesRes, runsRes] = await Promise.allSettled([
+    fetch(`https://api.github.com/repos/${repo}/releases?per_page=15`, {
+      headers,
+      cache: 'no-store',
+      signal: AbortSignal.timeout(6000),
+    }),
+    fetch(`https://api.github.com/repos/${repo}/actions/workflows/build-android-release.yml/runs?per_page=5`, {
+      headers,
+      cache: 'no-store',
+      signal: AbortSignal.timeout(6000),
+    }),
+  ]);
 
-  const data = (await res.json()) as GitHubLatestApiPayload;
-  if (!data.tag_name || data.draft) return null;
+  let ciRun: GitHubCiRunInfo | null = null;
+  if (runsRes.status === 'fulfilled' && runsRes.value.ok) {
+    try {
+      const runsPayload = (await runsRes.value.json()) as { workflow_runs?: Array<Record<string, unknown>> };
+      const eligibleRuns = (runsPayload.workflow_runs || []).filter(
+        (r) => r.head_branch === 'main' || String(r.head_branch || '').startsWith('v')
+      );
+      const latestRun = eligibleRuns[0] ?? runsPayload.workflow_runs?.[0];
+      if (latestRun && typeof latestRun.id === 'number') {
+        ciRun = {
+          runId: latestRun.id,
+          runNumber: Number(latestRun.run_number || 0),
+          status: String(latestRun.status || 'unknown'),
+          conclusion: latestRun.conclusion ? String(latestRun.conclusion) : null,
+          headBranch: String(latestRun.head_branch || 'main'),
+          headSha: String(latestRun.head_sha || ''),
+          createdAt: String(latestRun.created_at || ''),
+          htmlUrl: String(latestRun.html_url || ''),
+        };
+      }
+    } catch {}
+  }
+
+  if (releasesRes.status !== 'fulfilled' || !releasesRes.value.ok) return null;
+  const list = (await releasesRes.value.json()) as GitHubLatestApiPayload[];
+  const eligible = (Array.isArray(list) ? list : [])
+    .filter((r) => Boolean(r.tag_name) && !r.draft)
+    .sort((a, b) => {
+      const cmp = compareSemverStrict(b.tag_name || '', a.tag_name || '');
+      if (cmp !== 0) return cmp;
+      return new Date(b.published_at || 0).getTime() - new Date(a.published_at || 0).getTime();
+    });
+
+  const data = eligible.find((r) => {
+    const assets = (Array.isArray(r.assets) ? r.assets : []).map((a) => ({
+      name: a.name || '',
+      url: a.browser_download_url || '',
+      size: typeof a.size === 'number' ? a.size : null,
+    }));
+    return Object.keys(pickAssetsByPlatform(assets)).length > 0;
+  });
+  if (!data?.tag_name) return null;
 
   const assets = (Array.isArray(data.assets) ? data.assets : [])
     .filter((a): a is GitHubReleaseAsset & { name: string; browser_download_url: string } =>
@@ -129,7 +192,26 @@ async function detectViaGitHubRestApi(repo: string): Promise<GitHubLatestRelease
     }));
 
   const assetsByPlatform = pickAssetsByPlatform(assets);
-  if (Object.keys(assetsByPlatform).length === 0) return null;
+  const androidVariants = assets
+    .filter((a) => a.name.toLowerCase().endsWith('.apk'))
+    .map((a) => {
+      const lower = a.name.toLowerCase();
+      const arch = lower.includes('arm64')
+        ? 'arm64-v8a'
+        : lower.includes('armeabi') || lower.includes('v7a')
+          ? 'armeabi-v7a'
+          : lower.includes('x86_64')
+            ? 'x86_64'
+            : 'universal';
+      return { arch, fileName: a.name, url: a.url, fileSizeBytes: a.size };
+    });
+  const aab = assets.find((a) => a.name.toLowerCase().endsWith('.aab'));
+  const checksums = assets.find((a) => a.name.toLowerCase().includes('checksums'));
+  const releaseTs = data.published_at ? new Date(data.published_at).getTime() : 0;
+  const ciTs = ciRun?.createdAt ? new Date(ciRun.createdAt).getTime() : 0;
+  const pendingPermanentAsset = Boolean(
+    ciRun && ciRun.conclusion === 'success' && ciTs > releaseTs + 60_000
+  );
 
   return {
     available: true,
@@ -142,6 +224,11 @@ async function detectViaGitHubRestApi(repo: string): Promise<GitHubLatestRelease
     publishedAt: data.published_at ?? null,
     releaseNotes: data.body?.trim() || '',
     assetsByPlatform,
+    androidVariants,
+    aabAsset: aab ? { fileName: aab.name, url: aab.url, fileSizeBytes: aab.size } : null,
+    checksumsUrl: checksums?.url ?? null,
+    ciRun,
+    pendingPermanentAsset,
   };
 }
 

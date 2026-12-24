@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.3] - 2026-12-24
+
+### Centralized Multi-Role AI, Cross-Device Sync & Release Center Hardening
+- **Centralized Multi-Role AI**: Added role-aware AI assistance across Customer, Worker, Business, and Team Leader workflows backed by server-side `analyze-requirement` Edge Function tools and cross-device `ai_conversations` / `ai_messages` RLS persistence (Migration 43).
+- **Web Zero-AI Policy**: Removed AI Copilot UI and `/api/admin/ai` from all Public and Admin Web portals.
+- **Release Center & App Update Hardening**: Added semantic version + `build_number` authority, concurrency & idempotency protection, CI/GitHub latest build detection, and duplicate-download guard in `AppUpdateService`.
+
 ## [1.0.2] - 2026-12-24
 
 ### Universal Android Compatibility, Multi-Device Presence & Responsive Polish

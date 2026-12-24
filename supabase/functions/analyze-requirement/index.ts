@@ -261,14 +261,15 @@ Deno.serve(async (req: any) => {
 
     if (mode === "chat") {
       const prompt = typeof body?.prompt === "string" ? body.prompt.trim() : "";
+      const rawCtx = typeof body?.app_context === "string" ? body.app_context.trim().toLowerCase() : "";
+      const requestedContext = (rawCtx === "worker" || rawCtx === "business" || rawCtx === "team_leader") ? rawCtx : "customer";
+      const workflowHint = typeof body?.workflow_hint === "string" ? body.workflow_hint.trim().slice(0, 120) : "";
       const rawMessages = Array.isArray(body?.messages) ? body.messages : [];
       const history: Array<{ role: string; content: string }> = [];
       for (const item of rawMessages.slice(-12)) {
         const role = item?.role === "assistant" ? "assistant" : item?.role === "user" ? "user" : null;
         const content = typeof item?.content === "string" ? item.content.trim().slice(0, 3000) : "";
-        if (role && content) {
-          history.push({ role, content });
-        }
+        if (role && content) history.push({ role, content });
       }
 
       if (!prompt && history.length === 0) {
@@ -278,141 +279,156 @@ Deno.serve(async (req: any) => {
         );
       }
 
-      // Execute authorized read-only SKAVIA platform tools scoped to callerUid
-      const toolTimeline: Array<{
-        tool: string;
-        status: "completed" | "failed";
-        summary: string;
-        timestamp: string;
-      }> = [];
+      const toolTimeline: Array<{ tool: string; status: "completed" | "failed"; summary: string; timestamp: string }> = [];
       const retrievedContextParts: string[] = [];
       const lowerPrompt = prompt.toLowerCase();
       const sbUrl = Deno.env.get("SUPABASE_URL")?.trim() || "";
       const sbServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")?.trim() || "";
+
+      let resolvedRole = "customer";
+      let effectiveContext = requestedContext;
 
       if (sbUrl && sbServiceKey) {
         const adminSb = createClient(sbUrl, sbServiceKey, {
           auth: { persistSession: false, autoRefreshToken: false },
         });
 
-        let resolvedUser: { user_id: string; role: string } | null = null;
+        let workerProfile: any = null;
+        let orgProfiles: any[] = [];
+        let teamLeaderMemberships: any[] = [];
+
         try {
           const { data: u } = await adminSb
             .from("users")
-            .select("user_id, role")
-            .or(`firebase_uid.eq.${callerUid},user_id.eq.${callerUid}`)
+            .select("user_id, full_name, active_mode, location")
+            .eq("user_id", callerUid)
             .maybeSingle();
           if (u?.user_id) {
-            resolvedUser = { user_id: String(u.user_id), role: String(u.role || "customer") };
+            resolvedRole = String(u.active_mode || "customer");
           }
+
+          const { data: wp } = await adminSb
+            .from("worker_profiles")
+            .select("worker_profile_id, branch_id, title, verification_status, is_available, completed_jobs, rating_average")
+            .eq("user_id", callerUid)
+            .maybeSingle();
+          if (wp?.worker_profile_id) {
+            workerProfile = wp;
+            const { data: tm } = await adminSb
+              .from("team_members")
+              .select("team_id, is_team_leader")
+              .eq("worker_profile_id", wp.worker_profile_id);
+            teamLeaderMemberships = tm || [];
+          }
+
+          const { data: orgs } = await adminSb
+            .from("organization_profiles")
+            .select("organization_id, name, branch_id")
+            .eq("owner_user_id", callerUid)
+            .limit(5);
+          orgProfiles = orgs || [];
         } catch {
-          // Ignore identity lookup failure; public catalog tools still work safely
+          // Safe degradation if identity lookup fails
         }
 
-        if (/service|branch|price|cost|ac|plumb|electr|agri|digi|tech|logi|evnt|cons|biz|clean|repair/.test(lowerPrompt)) {
+        if (requestedContext === "worker" && !workerProfile && resolvedRole !== "worker") {
+          effectiveContext = "customer";
+        } else if (requestedContext === "business" && orgProfiles.length === 0 && resolvedRole !== "business") {
+          effectiveContext = "customer";
+        } else if (requestedContext === "team_leader" && !teamLeaderMemberships.some((m: any) => m.is_team_leader)) {
+          effectiveContext = workerProfile ? "worker" : "customer";
+        }
+
+        retrievedContextParts.push(
+          `Verified Caller: uid=${callerUid}, server_active_mode=${resolvedRole}, authorized_app_context=${effectiveContext}${workflowHint ? `, workflow=${workflowHint}` : ""}. Policy: 15% SKAVIA / 85% Worker / 0% Client surcharge.`
+        );
+
+        if (/service|branch|price|cost|ac|plumb|electr|agri|digi|tech|logi|evnt|cons|biz|clean|repair|discover|catalog/.test(lowerPrompt)) {
           try {
-            const { data: branches } = await adminSb
-              .from("branches")
-              .select("code, name_en")
-              .eq("is_active", true)
-              .limit(10);
-            const { data: services } = await adminSb
-              .from("services")
-              .select("name_en, base_price_bdt, is_public_price_visible")
-              .eq("is_active", true)
-              .limit(12);
+            const { data: branches } = await adminSb.from("branches").select("code, name_en").eq("is_active", true).limit(10);
+            const { data: services } = await adminSb.from("services").select("name_en, base_price_bdt, is_public_price_visible").eq("is_active", true).limit(12);
             const branchSummary = (branches || []).map((b: any) => `${b.code} (${b.name_en})`).join(", ");
-            const svcSummary = (services || [])
-              .map((s: any) =>
-                s.is_public_price_visible && s.base_price_bdt != null
-                  ? `${s.name_en}: BDT ${s.base_price_bdt}`
-                  : s.name_en
-              )
-              .join("; ");
-            if (branchSummary || svcSummary) {
-              retrievedContextParts.push(
-                `Verified SKAVIA Catalog: Active Branches=[${branchSummary || "none"}]. Sample Active Services=[${svcSummary || "none"}]. Platform Fee Policy: 15% SKAVIA / 85% Worker / 0% Client surcharge.`
-              );
-            }
-            toolTimeline.push({
-              tool: "lookup_branches_and_services",
-              status: "completed",
-              summary: `Loaded ${(branches || []).length} active branches and ${(services || []).length} catalog services.`,
-              timestamp: new Date().toISOString(),
-            });
+            const svcSummary = (services || []).map((s: any) => s.is_public_price_visible && s.base_price_bdt != null ? `${s.name_en}: BDT ${s.base_price_bdt}` : s.name_en).join("; ");
+            retrievedContextParts.push(`Catalog: Branches=[${branchSummary || "none"}]. Services=[${svcSummary || "none"}].`);
+            toolTimeline.push({ tool: "lookup_branches_and_services", status: "completed", summary: `Loaded ${(branches || []).length} branches and ${(services || []).length} services.`, timestamp: new Date().toISOString() });
           } catch {
-            toolTimeline.push({
-              tool: "lookup_branches_and_services",
-              status: "failed",
-              summary: "Could not query active branches/services.",
-              timestamp: new Date().toISOString(),
-            });
+            toolTimeline.push({ tool: "lookup_branches_and_services", status: "failed", summary: "Could not query active branches/services.", timestamp: new Date().toISOString() });
           }
         }
 
-        if (resolvedUser && /booking|order|job|status|request|project|history/.test(lowerPrompt)) {
+        if (/booking|request|order|job|status|history|schedule|proposal|quote/.test(lowerPrompt)) {
           try {
-            const { data: bookings } = await adminSb
-              .from("bookings")
-              .select("booking_id, status, agreed_price_bdt, created_at")
-              .or(`client_id.eq.${resolvedUser.user_id},worker_id.eq.${resolvedUser.user_id}`)
-              .order("created_at", { ascending: false })
-              .limit(5);
-            const bkSummary = (bookings || [])
-              .map((b: any) => `${String(b.booking_id).slice(0, 8)} (${b.status}, BDT ${b.agreed_price_bdt ?? 0})`)
-              .join("; ");
-            retrievedContextParts.push(
-              `Caller (${resolvedUser.role}) Recent Bookings (last 5): [${bkSummary || "no bookings found"}].`
-            );
-            toolTimeline.push({
-              tool: "get_my_bookings_summary",
-              status: "completed",
-              summary: `Retrieved ${(bookings || []).length} recent booking(s) for verified caller.`,
-              timestamp: new Date().toISOString(),
-            });
+            let query = adminSb.from("service_requests").select("service_request_id, status, payment_status, escrow_status, scheduled_at, created_at").order("created_at", { ascending: false }).limit(5);
+            query = (effectiveContext === "worker" && workerProfile) ? query.eq("worker_profile_id", workerProfile.worker_profile_id) : query.eq("client_id", callerUid);
+            const { data: reqs } = await query;
+            const reqSummary = (reqs || []).map((r: any) => `${String(r.service_request_id).slice(0, 8)} (${r.status}, Pay:${r.payment_status}, Escrow:${r.escrow_status})`).join("; ");
+            retrievedContextParts.push(`Service Requests (${effectiveContext}): [${reqSummary || "none found"}].`);
+            toolTimeline.push({ tool: "get_my_service_requests", status: "completed", summary: `Retrieved ${(reqs || []).length} authorized service request(s).`, timestamp: new Date().toISOString() });
           } catch {
-            toolTimeline.push({
-              tool: "get_my_bookings_summary",
-              status: "failed",
-              summary: "Failed to read caller booking records.",
-              timestamp: new Date().toISOString(),
-            });
+            toolTimeline.push({ tool: "get_my_service_requests", status: "failed", summary: "Failed to read service requests.", timestamp: new Date().toISOString() });
           }
         }
 
-        if (resolvedUser && /wallet|balance|payout|earning|escrow|money|taka/.test(lowerPrompt)) {
+        if (effectiveContext === "worker" && workerProfile && /match|lead|requirement|opportun|proposal|quote|job|profile|availab/.test(lowerPrompt)) {
           try {
-            const { data: wallet } = await adminSb
-              .from("wallets")
-              .select("available_balance_bdt, escrow_balance_bdt")
-              .eq("user_id", resolvedUser.user_id)
-              .maybeSingle();
-            if (wallet) {
-              retrievedContextParts.push(
-                `Caller Wallet: Available=BDT ${wallet.available_balance_bdt ?? 0}, Escrow=BDT ${wallet.escrow_balance_bdt ?? 0}.`
-              );
-            }
-            toolTimeline.push({
-              tool: "get_my_wallet_summary",
-              status: "completed",
-              summary: wallet ? "Retrieved caller wallet & escrow balances." : "No wallet record found yet.",
-              timestamp: new Date().toISOString(),
-            });
+            const { data: openReqs } = await adminSb.from("requirements").select("title, status, location").eq("status", "Open").order("created_at", { ascending: false }).limit(6);
+            retrievedContextParts.push(`Worker Profile: ${workerProfile.title}, Verification=${workerProfile.verification_status}, Available=${workerProfile.is_available}, Completed=${workerProfile.completed_jobs}. Open Requirements: [${(openReqs || []).map((r: any) => `${r.title} (${r.location || "Dhaka"})`).join("; ") || "none open"}].`);
+            toolTimeline.push({ tool: "get_worker_matching_opportunities", status: "completed", summary: `Checked worker status and ${(openReqs || []).length} open requirement(s).`, timestamp: new Date().toISOString() });
           } catch {
-            toolTimeline.push({
-              tool: "get_my_wallet_summary",
-              status: "failed",
-              summary: "Failed to read wallet balance.",
-              timestamp: new Date().toISOString(),
-            });
+            toolTimeline.push({ tool: "get_worker_matching_opportunities", status: "failed", summary: "Failed to query open requirements.", timestamp: new Date().toISOString() });
+          }
+        }
+
+        if (/wallet|balance|payout|earning|escrow|money|taka|payment|invoice/.test(lowerPrompt)) {
+          try {
+            if (effectiveContext === "worker" && workerProfile) {
+              const { data: earnings } = await adminSb.from("worker_earnings").select("amount, status").eq("worker_profile_id", workerProfile.worker_profile_id).order("created_at", { ascending: false }).limit(5);
+              const { data: payouts } = await adminSb.from("payout_requests").select("amount, channel, status").eq("worker_profile_id", workerProfile.worker_profile_id).order("created_at", { ascending: false }).limit(5);
+              retrievedContextParts.push(`Worker Earnings: [${(earnings || []).map((e: any) => `BDT ${e.amount} (${e.status})`).join("; ") || "none"}]. Payouts: [${(payouts || []).map((p: any) => `BDT ${p.amount} via ${p.channel} (${p.status})`).join("; ") || "none"}].`);
+              toolTimeline.push({ tool: "get_my_payments_and_earnings", status: "completed", summary: `Retrieved ${(earnings || []).length} earning(s) and ${(payouts || []).length} payout(s).`, timestamp: new Date().toISOString() });
+            } else {
+              const { data: payments } = await adminSb.from("payments").select("total_amount, skavia_fee").eq("client_id", callerUid).order("created_at", { ascending: false }).limit(5);
+              retrievedContextParts.push(`Client Payments: [${(payments || []).map((p: any) => `BDT ${p.total_amount} (Fee BDT ${p.skavia_fee})`).join("; ") || "none"}].`);
+              toolTimeline.push({ tool: "get_my_payments_and_earnings", status: "completed", summary: `Retrieved ${(payments || []).length} payment record(s).`, timestamp: new Date().toISOString() });
+            }
+          } catch {
+            toolTimeline.push({ tool: "get_my_payments_and_earnings", status: "failed", summary: "Failed to read payment/earning records.", timestamp: new Date().toISOString() });
+          }
+        }
+
+        if (effectiveContext === "business" && /project|insight|business|plan|budget|team|milestone|org|company/.test(lowerPrompt)) {
+          try {
+            const { data: projects } = await adminSb.from("projects").select("title, status, total_budget").eq("client_id", callerUid).order("created_at", { ascending: false }).limit(6);
+            retrievedContextParts.push(`Organizations: [${orgProfiles.map((o: any) => o.name).join(", ") || "none"}]. Business Projects: [${(projects || []).map((p: any) => `${p.title} (${p.status}, Budget BDT ${p.total_budget ?? 0})`).join("; ") || "none"}].`);
+            toolTimeline.push({ tool: "get_business_projects_and_insights", status: "completed", summary: `Loaded ${orgProfiles.length} organization(s) and ${(projects || []).length} project(s).`, timestamp: new Date().toISOString() });
+          } catch {
+            toolTimeline.push({ tool: "get_business_projects_and_insights", status: "failed", summary: "Failed to load business projects.", timestamp: new Date().toISOString() });
+          }
+        }
+
+        if (effectiveContext === "team_leader" && teamLeaderMemberships.length > 0 && /team|task|member|progress|assign|coordinat|summary|deadline/.test(lowerPrompt)) {
+          try {
+            const teamIds = teamLeaderMemberships.map((m: any) => m.team_id);
+            const { data: teams } = await adminSb.from("teams").select("team_id, project_id, name, status").in("team_id", teamIds).limit(5);
+            const projectIds = (teams || []).map((t: any) => t.project_id).filter(Boolean);
+            let tasksSummary = "no tasks";
+            let taskCount = 0;
+            if (projectIds.length > 0) {
+              const { data: tasks } = await adminSb.from("tasks").select("title, status, priority").in("project_id", projectIds).order("deadline", { ascending: true }).limit(8);
+              taskCount = (tasks || []).length;
+              tasksSummary = (tasks || []).map((tk: any) => `${tk.title} [${tk.status}, ${tk.priority}]`).join("; ");
+            }
+            retrievedContextParts.push(`Teams: [${(teams || []).map((t: any) => `${t.name} (${t.status})`).join(", ") || "none"}]. Tasks: [${tasksSummary}].`);
+            toolTimeline.push({ tool: "get_team_coordination_summary", status: "completed", summary: `Loaded ${(teams || []).length} team(s) and ${taskCount} task(s).`, timestamp: new Date().toISOString() });
+          } catch {
+            toolTimeline.push({ tool: "get_team_coordination_summary", status: "failed", summary: "Failed to load team coordination tasks.", timestamp: new Date().toISOString() });
           }
         }
       }
 
-      const contextSystemAddon =
-        retrievedContextParts.length > 0
-          ? `\n\nAuthorized Backend Tool Results (use ONLY these verified facts, never invent other records):\n${retrievedContextParts.join("\n")}`
-          : "";
+      const contextSystemAddon = retrievedContextParts.length > 0
+        ? `\n\nAuthorized Backend Tool Results (use ONLY these verified facts, never invent other records):\n${retrievedContextParts.join("\n")}`
+        : "";
       const chatMessages: Array<{ role: string; content: string }> = [
         { role: "system", content: CHAT_SYSTEM_PROMPT + contextSystemAddon },
         ...history,
@@ -424,36 +440,19 @@ Deno.serve(async (req: any) => {
         }
       }
 
-      const result = await callCloudLlm(chatMessages, {
-        temperature: 0.65,
-        maxTokens: 1024,
-        requireJson: false,
-      });
-
+      const result = await callCloudLlm(chatMessages, { temperature: 0.65, maxTokens: 1024, requireJson: false });
       if (!result) {
         return new Response(
-          JSON.stringify({
-            error: "LIVE_AI_UNAVAILABLE",
-            message: "No cloud AI provider responded. Please retry shortly.",
-            is_ai_assisted: false,
-            tool_timeline: toolTimeline,
-          }),
+          JSON.stringify({ error: "LIVE_AI_UNAVAILABLE", message: "No cloud AI provider responded. Please retry shortly.", is_ai_assisted: false, resolved_role: resolvedRole, app_context: effectiveContext, tool_timeline: toolTimeline }),
           { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
 
       return new Response(
-        JSON.stringify({
-          reply: result.content,
-          provider: result.provider,
-          model: result.model,
-          is_ai_assisted: true,
-          tool_timeline: toolTimeline,
-        }),
+        JSON.stringify({ reply: result.content, provider: result.provider, model: result.model, is_ai_assisted: true, resolved_role: resolvedRole, app_context: effectiveContext, tool_timeline: toolTimeline }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
-
     const description = body?.description;
     if (!description || typeof description !== "string" || description.trim().length > 2000) {
       return new Response(
