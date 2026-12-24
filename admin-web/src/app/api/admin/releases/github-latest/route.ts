@@ -80,7 +80,7 @@ function pickAssetsByPlatform(assets: Array<{ name: string; url: string; size: n
 
   const androidAssets = assets.filter((a) => classifyAssetPlatform(a.name) === 'android');
   const preferredApk =
-    androidAssets.find((a) => a.name.toLowerCase() === 'skavia-latest.apk') ?? androidAssets[0];
+    androidAssets.find((a) => a.name.toLowerCase() === 'skavia-latest.apk') ?? androidAssets.find((a) => a.name.toLowerCase().includes('universal')) ?? androidAssets[0];
   if (preferredApk) {
     map.android = {
       platform: 'android',
