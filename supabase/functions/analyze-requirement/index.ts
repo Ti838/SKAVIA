@@ -300,7 +300,7 @@ Deno.serve(async (req: any) => {
           const { data: u } = await adminSb
             .from("users")
             .select("user_id, role")
-            .or(irebase_uid.eq.,user_id.eq.)
+            .or(`firebase_uid.eq.${callerUid},user_id.eq.${callerUid}`)
             .maybeSingle();
           if (u?.user_id) {
             resolvedUser = { user_id: String(u.user_id), role: String(u.role || "customer") };
@@ -321,23 +321,23 @@ Deno.serve(async (req: any) => {
               .select("name_en, base_price_bdt, is_public_price_visible")
               .eq("is_active", true)
               .limit(12);
-            const branchSummary = (branches || []).map((b: any) => ${b.code} ()).join(", ");
+            const branchSummary = (branches || []).map((b: any) => `${b.code} (${b.name_en})`).join(", ");
             const svcSummary = (services || [])
               .map((s: any) =>
                 s.is_public_price_visible && s.base_price_bdt != null
-                  ? ${s.name_en}: BDT 
+                  ? `${s.name_en}: BDT ${s.base_price_bdt}`
                   : s.name_en
               )
               .join("; ");
             if (branchSummary || svcSummary) {
               retrievedContextParts.push(
-                Verified SKAVIA Catalog: Active Branches=[]. Sample Active Services=[]. Platform Fee Policy: 15% SKAVIA / 85% Worker / 0% Client surcharge.
+                `Verified SKAVIA Catalog: Active Branches=[${branchSummary || "none"}]. Sample Active Services=[${svcSummary || "none"}]. Platform Fee Policy: 15% SKAVIA / 85% Worker / 0% Client surcharge.`
               );
             }
             toolTimeline.push({
               tool: "lookup_branches_and_services",
               status: "completed",
-              summary: Loaded  active branches and  catalog services.,
+              summary: `Loaded ${(branches || []).length} active branches and ${(services || []).length} catalog services.`,
               timestamp: new Date().toISOString(),
             });
           } catch {
@@ -355,19 +355,19 @@ Deno.serve(async (req: any) => {
             const { data: bookings } = await adminSb
               .from("bookings")
               .select("booking_id, status, agreed_price_bdt, created_at")
-              .or(client_id.eq.,worker_id.eq.)
+              .or(`client_id.eq.${resolvedUser.user_id},worker_id.eq.${resolvedUser.user_id}`)
               .order("created_at", { ascending: false })
               .limit(5);
             const bkSummary = (bookings || [])
-              .map((b: any) => ${String(b.booking_id).slice(0, 8)} (, BDT ))
+              .map((b: any) => `${String(b.booking_id).slice(0, 8)} (${b.status}, BDT ${b.agreed_price_bdt ?? 0})`)
               .join("; ");
             retrievedContextParts.push(
-              Caller () Recent Bookings (last 5): [].
+              `Caller (${resolvedUser.role}) Recent Bookings (last 5): [${bkSummary || "no bookings found"}].`
             );
             toolTimeline.push({
               tool: "get_my_bookings_summary",
               status: "completed",
-              summary: Retrieved  recent booking(s) for verified caller.,
+              summary: `Retrieved ${(bookings || []).length} recent booking(s) for verified caller.`,
               timestamp: new Date().toISOString(),
             });
           } catch {
@@ -389,7 +389,7 @@ Deno.serve(async (req: any) => {
               .maybeSingle();
             if (wallet) {
               retrievedContextParts.push(
-                Caller Wallet: Available=BDT , Escrow=BDT .
+                `Caller Wallet: Available=BDT ${wallet.available_balance_bdt ?? 0}, Escrow=BDT ${wallet.escrow_balance_bdt ?? 0}.`
               );
             }
             toolTimeline.push({
@@ -411,9 +411,8 @@ Deno.serve(async (req: any) => {
 
       const contextSystemAddon =
         retrievedContextParts.length > 0
-          ? \n\nAuthorized Backend Tool Results (use ONLY these verified facts, never invent other records):\n
+          ? `\n\nAuthorized Backend Tool Results (use ONLY these verified facts, never invent other records):\n${retrievedContextParts.join("\n")}`
           : "";
-
       const chatMessages: Array<{ role: string; content: string }> = [
         { role: "system", content: CHAT_SYSTEM_PROMPT + contextSystemAddon },
         ...history,
