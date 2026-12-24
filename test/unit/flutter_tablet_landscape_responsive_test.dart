@@ -30,6 +30,8 @@ void main() {
 
   final viewports = <String, Size>{
     'tablet-768x1024': const Size(768, 1024),
+    'small-tablet-600x960': const Size(600, 960),
+    'desktop-1280x800': const Size(1280, 800),
     'landscape-800x360': const Size(800, 360),
   };
 
