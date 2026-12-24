@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../core/constants/app_assets.dart';
 import '../../../../core/extensions/context_extensions.dart';
@@ -11,6 +14,8 @@ class AiChatView extends StatelessWidget {
   final ScrollController scrollController;
   final TextEditingController textController;
   final ValueChanged<String> onSendMessage;
+  final VoidCallback? onStopGenerating;
+  final VoidCallback? onNewChat;
 
   const AiChatView({
     super.key,
@@ -20,6 +25,8 @@ class AiChatView extends StatelessWidget {
     required this.scrollController,
     required this.textController,
     required this.onSendMessage,
+    this.onStopGenerating,
+    this.onNewChat,
   });
 
   @override
@@ -160,6 +167,79 @@ class AiChatView extends StatelessWidget {
                           height: 1.4,
                         ),
                       ),
+                      if (!isUser) ...[
+                        if ((msg['timeline'] ?? '').isNotEmpty && msg['timeline'] != '[]')
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Wrap(
+                              spacing: 6,
+                              runSpacing: 4,
+                              children: (jsonDecode(msg['timeline']!) as List<dynamic>)
+                                  .whereType<Map>()
+                                  .map((ev) => Chip(
+                                        visualDensity: VisualDensity.compact,
+                                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                        avatar: Icon(
+                                          ev['status'] == 'completed'
+                                              ? Icons.check_circle_outline
+                                              : Icons.error_outline,
+                                          size: 13,
+                                          color: ev['status'] == 'completed'
+                                              ? tokens.success
+                                              : colorScheme.error,
+                                        ),
+                                        label: Text(
+                                          ': ',
+                                          style: const TextStyle(fontSize: 10.5),
+                                        ),
+                                      ))
+                                  .toList(),
+                            ),
+                          ),
+                        const SizedBox(height: 4),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            InkWell(
+                              onTap: () {
+                                Clipboard.setData(ClipboardData(text: content));
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Copied response to clipboard'),
+                                    duration: Duration(seconds: 1),
+                                  ),
+                                );
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 4),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.copy_rounded, size: 13, color: tokens.mutedText),
+                                    const SizedBox(width: 4),
+                                    Text('Copy', style: TextStyle(fontSize: 11, color: tokens.mutedText)),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            if ((msg['isError'] == 'true' || msg['error'] == 'true') && index > 0 && messages[index - 1]['role'] == 'user')
+                              Padding(
+                                padding: const EdgeInsets.only(left: 10),
+                                child: InkWell(
+                                  onTap: () => onSendMessage(messages[index - 1]['content'] ?? ''),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.refresh_rounded, size: 13, color: colorScheme.primary),
+                                      const SizedBox(width: 3),
+                                      Text('Retry', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: colorScheme.primary)),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -240,16 +320,25 @@ class AiChatView extends StatelessWidget {
               const SizedBox(width: 8),
               Container(
                 decoration: BoxDecoration(
-                  color: context.skavia.brandAccent,
+                  color: isGenerating && onStopGenerating != null
+                      ? colorScheme.error
+                      : context.skavia.brandAccent,
                   shape: BoxShape.circle,
                 ),
                 child: IconButton(
+                  tooltip: isGenerating ? 'Stop generating' : 'Send message',
                   icon: Icon(
-                    Icons.send_rounded,
-                    color: context.skavia.onBrandAccent,
+                    isGenerating && onStopGenerating != null
+                        ? Icons.stop_rounded
+                        : Icons.send_rounded,
+                    color: isGenerating && onStopGenerating != null
+                        ? colorScheme.onError
+                        : context.skavia.onBrandAccent,
                     size: 20,
                   ),
-                  onPressed: () => onSendMessage(textController.text),
+                  onPressed: isGenerating && onStopGenerating != null
+                      ? onStopGenerating
+                      : () => onSendMessage(textController.text),
                 ),
               ),
             ],

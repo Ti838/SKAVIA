@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/constants/app_assets.dart';
@@ -51,6 +54,7 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
   ];
 
   bool _isGenerating = false;
+  int _generationToken = 0;
 
   final List<String> _analysisChecklist = [
     'Reviewing requirement scope...',
@@ -72,6 +76,7 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
     _currentMode = widget.initialMode;
     _liveAnalysisData = widget.analysisData;
     _liveProvider = widget.analysisData?['provider']?.toString();
+    _restoreHistory();
     if (widget.initialMode == AiScreenMode.chat &&
         widget.initialPrompt != null &&
         widget.initialPrompt!.trim().isNotEmpty) {
@@ -236,9 +241,46 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
     }
   }
 
+  Future<void> _restoreHistory() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString('skavia_mobile_ai_history_v1');
+      if (raw == null || raw.isEmpty || !mounted) return;
+      final decoded = jsonDecode(raw) as List<dynamic>;
+      final restored = decoded
+          .whereType<Map>()
+          .map((m) => m.map((k, v) => MapEntry(k.toString(), v?.toString() ?? '')))
+          .toList();
+      if (restored.isNotEmpty && _messages.length <= 1) {
+        setState(() {
+          _messages
+            ..clear()
+            ..addAll(restored);
+        });
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _persistHistory() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final trimmed = _messages.length > 40 ? _messages.sublist(_messages.length - 40) : _messages;
+      await prefs.setString('skavia_mobile_ai_history_v1', jsonEncode(trimmed));
+    } catch (_) {}
+  }
+
+  void _stopGenerating() {
+    if (!_isGenerating) return;
+    setState(() {
+      _generationToken += 1;
+      _isGenerating = false;
+    });
+  }
+
   Future<void> _sendMessage(String userText) async {
     final trimmed = userText.trim();
     if (trimmed.isEmpty || _isGenerating) return;
+    final token = ++_generationToken;
 
     setState(() {
       _messages.add({'role': 'user', 'content': trimmed});
@@ -246,6 +288,7 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
     });
     _textController.clear();
     _scrollToBottom();
+    _persistHistory();
 
     try {
       final ai = SkaviaAiService();
@@ -262,16 +305,21 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
             .toList(),
       );
 
-      if (mounted) {
+      if (mounted && token == _generationToken) {
         setState(() {
-          _messages.add({'role': 'assistant', 'content': reply});
+          _messages.add({
+            'role': 'assistant',
+            'content': reply,
+            if (ai.lastToolTimeline.isNotEmpty) 'timeline': jsonEncode(ai.lastToolTimeline),
+          });
           _liveProvider = ai.lastProvider ?? _liveProvider;
           _isGenerating = false;
         });
+        _persistHistory();
         _scrollToBottom();
       }
     } catch (e) {
-      if (mounted) {
+      if (mounted && token == _generationToken) {
         setState(() {
           _messages.add({
             'role': 'assistant',
@@ -280,6 +328,7 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
           });
           _isGenerating = false;
         });
+        _persistHistory();
         _scrollToBottom();
       }
     }
@@ -331,6 +380,7 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
           scrollController: _scrollController,
           textController: _textController,
           onSendMessage: _sendMessage,
+          onStopGenerating: _stopGenerating,
         );
     }
   }

@@ -278,8 +278,144 @@ Deno.serve(async (req: any) => {
         );
       }
 
+      // Execute authorized read-only SKAVIA platform tools scoped to callerUid
+      const toolTimeline: Array<{
+        tool: string;
+        status: "completed" | "failed";
+        summary: string;
+        timestamp: string;
+      }> = [];
+      const retrievedContextParts: string[] = [];
+      const lowerPrompt = prompt.toLowerCase();
+      const sbUrl = Deno.env.get("SUPABASE_URL")?.trim() || "";
+      const sbServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")?.trim() || "";
+
+      if (sbUrl && sbServiceKey) {
+        const adminSb = createClient(sbUrl, sbServiceKey, {
+          auth: { persistSession: false, autoRefreshToken: false },
+        });
+
+        let resolvedUser: { user_id: string; role: string } | null = null;
+        try {
+          const { data: u } = await adminSb
+            .from("users")
+            .select("user_id, role")
+            .or(irebase_uid.eq.,user_id.eq.)
+            .maybeSingle();
+          if (u?.user_id) {
+            resolvedUser = { user_id: String(u.user_id), role: String(u.role || "customer") };
+          }
+        } catch {
+          // Ignore identity lookup failure; public catalog tools still work safely
+        }
+
+        if (/service|branch|price|cost|ac|plumb|electr|agri|digi|tech|logi|evnt|cons|biz|clean|repair/.test(lowerPrompt)) {
+          try {
+            const { data: branches } = await adminSb
+              .from("branches")
+              .select("code, name_en")
+              .eq("is_active", true)
+              .limit(10);
+            const { data: services } = await adminSb
+              .from("services")
+              .select("name_en, base_price_bdt, is_public_price_visible")
+              .eq("is_active", true)
+              .limit(12);
+            const branchSummary = (branches || []).map((b: any) => ${b.code} ()).join(", ");
+            const svcSummary = (services || [])
+              .map((s: any) =>
+                s.is_public_price_visible && s.base_price_bdt != null
+                  ? ${s.name_en}: BDT 
+                  : s.name_en
+              )
+              .join("; ");
+            if (branchSummary || svcSummary) {
+              retrievedContextParts.push(
+                Verified SKAVIA Catalog: Active Branches=[]. Sample Active Services=[]. Platform Fee Policy: 15% SKAVIA / 85% Worker / 0% Client surcharge.
+              );
+            }
+            toolTimeline.push({
+              tool: "lookup_branches_and_services",
+              status: "completed",
+              summary: Loaded  active branches and  catalog services.,
+              timestamp: new Date().toISOString(),
+            });
+          } catch {
+            toolTimeline.push({
+              tool: "lookup_branches_and_services",
+              status: "failed",
+              summary: "Could not query active branches/services.",
+              timestamp: new Date().toISOString(),
+            });
+          }
+        }
+
+        if (resolvedUser && /booking|order|job|status|request|project|history/.test(lowerPrompt)) {
+          try {
+            const { data: bookings } = await adminSb
+              .from("bookings")
+              .select("booking_id, status, agreed_price_bdt, created_at")
+              .or(client_id.eq.,worker_id.eq.)
+              .order("created_at", { ascending: false })
+              .limit(5);
+            const bkSummary = (bookings || [])
+              .map((b: any) => ${String(b.booking_id).slice(0, 8)} (, BDT ))
+              .join("; ");
+            retrievedContextParts.push(
+              Caller () Recent Bookings (last 5): [].
+            );
+            toolTimeline.push({
+              tool: "get_my_bookings_summary",
+              status: "completed",
+              summary: Retrieved  recent booking(s) for verified caller.,
+              timestamp: new Date().toISOString(),
+            });
+          } catch {
+            toolTimeline.push({
+              tool: "get_my_bookings_summary",
+              status: "failed",
+              summary: "Failed to read caller booking records.",
+              timestamp: new Date().toISOString(),
+            });
+          }
+        }
+
+        if (resolvedUser && /wallet|balance|payout|earning|escrow|money|taka/.test(lowerPrompt)) {
+          try {
+            const { data: wallet } = await adminSb
+              .from("wallets")
+              .select("available_balance_bdt, escrow_balance_bdt")
+              .eq("user_id", resolvedUser.user_id)
+              .maybeSingle();
+            if (wallet) {
+              retrievedContextParts.push(
+                Caller Wallet: Available=BDT , Escrow=BDT .
+              );
+            }
+            toolTimeline.push({
+              tool: "get_my_wallet_summary",
+              status: "completed",
+              summary: wallet ? "Retrieved caller wallet & escrow balances." : "No wallet record found yet.",
+              timestamp: new Date().toISOString(),
+            });
+          } catch {
+            toolTimeline.push({
+              tool: "get_my_wallet_summary",
+              status: "failed",
+              summary: "Failed to read wallet balance.",
+              timestamp: new Date().toISOString(),
+            });
+          }
+        }
+      }
+
+      const contextSystemAddon =
+        retrievedContextParts.length > 0
+          ? \n\nAuthorized Backend Tool Results (use ONLY these verified facts, never invent other records):\n
+          : "";
+
       const chatMessages: Array<{ role: string; content: string }> = [
-        { role: "system", content: CHAT_SYSTEM_PROMPT },
+        { role: "system", content: CHAT_SYSTEM_PROMPT + contextSystemAddon },
         ...history,
       ];
       if (prompt) {
@@ -301,6 +437,7 @@ Deno.serve(async (req: any) => {
             error: "LIVE_AI_UNAVAILABLE",
             message: "No cloud AI provider responded. Please retry shortly.",
             is_ai_assisted: false,
+            tool_timeline: toolTimeline,
           }),
           { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
@@ -312,6 +449,7 @@ Deno.serve(async (req: any) => {
           provider: result.provider,
           model: result.model,
           is_ai_assisted: true,
+          tool_timeline: toolTimeline,
         }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );

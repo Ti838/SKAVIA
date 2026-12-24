@@ -21,6 +21,7 @@ class SkaviaAiService {
 
   String? lastProvider;
   bool lastIsAiAssisted = false;
+  List<Map<String, dynamic>> lastToolTimeline = const [];
 
   static const Duration _aiRequestTimeout = Duration(seconds: 25);
 
@@ -81,6 +82,8 @@ class SkaviaAiService {
           if (reply != null && reply.isNotEmpty && isAi) {
             lastProvider = data['provider']?.toString() ?? 'groq';
             lastIsAiAssisted = true;
+            final rawTimeline = data['tool_timeline'];
+            lastToolTimeline = rawTimeline is List ? rawTimeline.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList() : const [];
             return reply;
           }
           backendError = 'Empty response from live AI backend.';
