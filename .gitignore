@@ -71,3 +71,7 @@ supabase/.temp/
 
 .vercel
 .env*
+
+# Organized local/CI release binaries (keep metadata/docs tracked)
+releases/**/*.apk
+releases/**/*.aab
