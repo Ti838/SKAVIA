@@ -531,9 +531,9 @@ export function PublishReleasePanel({
           {(
             [
               ['android', 'Android (.apk)'],
-              ['windows', 'Windows Desktop (.zip)'],
-              ['linux', 'Linux Desktop (.tar.gz)'],
-              ['macos', 'macOS Universal (.zip)'],
+              ['windows', 'Windows Desktop (.exe)'],
+              ['linux', 'Linux Desktop (.deb)'],
+              ['macos', 'macOS Universal (.dmg)'],
             ] as const
           ).map(([platKey, platLabel]) => (
             <button

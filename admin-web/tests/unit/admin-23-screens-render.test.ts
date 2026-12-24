@@ -45,42 +45,49 @@ const e = React.createElement;
 
 function makeSession(overrides: Partial<AdminSessionContext>): AdminSessionContext {
   return {
-    adminId: 'adm-test-1',
+    sessionId: 'sess-test-1',
     userId: 'usr-test-1',
-    firebaseUid: 'fb-test-1',
     email: 'admin@skavia.test',
     fullName: 'Test Admin',
+    roles: ['Super Admin'],
     primaryRole: 'Super Admin',
-    assignedRoles: ['Super Admin'],
+    isPrimarySuperAdmin: true,
+    portalSurface: 'superadmin',
+    effectivePermissions: [...PERMISSION_KEYS],
+    branchScoped: false,
     assignedBranches: [
       {
         branch_id: 'br-agri',
         code: 'AGRI',
-        name_en: 'SKAVIA Agriculture',
-        name_bn: 'স্কাভিয়া কৃষি',
+        name: 'SKAVIA Agriculture',
+        description: 'Agricultural engineering',
+        manager_id: null,
+        is_active: true,
+        created_at: new Date().toISOString(),
       },
     ],
     assignedWorkspaces: [
       'dashboard',
-      'workers',
-      'customers',
+      'companies',
+      'branches',
+      'admins',
       'services',
       'projects',
       'verifications',
       'finance',
-      'accounting',
+      'payments',
       'support',
       'hr',
-      'operations',
+      'security',
+      'reports',
+      'settings',
     ],
-    effectivePermissions: [...PERMISSION_KEYS],
-    branchScoped: false,
-    isPrimarySuperAdmin: true,
-    sessionId: 'sess-test-1',
-    portal: 'super_admin',
-    stepUpVerifiedAt: new Date().toISOString(),
+    defaultWorkspace: 'dashboard',
+    permissionVersion: 1,
+    mfaVerified: true,
+    mfaMethod: 'passkey',
     stepUpExpiresAt: new Date(Date.now() + 600_000).toISOString(),
-    authMethod: 'passkey',
+    expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
     ...overrides,
   };
 }
@@ -118,23 +125,23 @@ describe('All 23 Admin Web Portal Screens — Deterministic Role, Shell & Permis
   const superAdmin = makeSession({
     primaryRole: 'Super Admin',
     isPrimarySuperAdmin: true,
-    portal: 'super_admin',
+    portalSurface: 'superadmin',
   });
 
   const companyAdmin = makeSession({
     primaryRole: 'Company Admin',
-    assignedRoles: ['Company Admin'],
+    roles: ['Company Admin'],
     isPrimarySuperAdmin: false,
     branchScoped: false,
-    portal: 'company_admin',
+    portalSurface: 'admin',
   });
 
   const branchManager = makeSession({
     primaryRole: 'Branch Manager',
-    assignedRoles: ['Branch Manager'],
+    roles: ['Branch Manager'],
     isPrimarySuperAdmin: false,
     branchScoped: true,
-    portal: 'branch_manager',
+    portalSurface: 'admin',
     effectivePermissions: [
       'branch.analytics.view',
       'booking.view',
@@ -260,10 +267,10 @@ describe('All 23 Admin Web Portal Screens — Deterministic Role, Shell & Permis
   it('hides restricted navigation links when permissions are stripped (least-privilege isolation)', () => {
     const minimalSession = makeSession({
       primaryRole: 'Branch Manager',
-      assignedRoles: ['Branch Manager'],
+      roles: ['Branch Manager'],
       isPrimarySuperAdmin: false,
       branchScoped: true,
-      portal: 'branch_manager',
+      portalSurface: 'admin',
       effectivePermissions: ['branch.analytics.view'],
     });
     const minHtml = renderInAdminShell(e(DashboardScreen), minimalSession);
