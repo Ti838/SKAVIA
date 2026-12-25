@@ -5,9 +5,9 @@ import { getPublicLiveSnapshot } from '@/server/public/public-live-snapshot';
 export const revalidate = 30;
 
 export const metadata: Metadata = {
-  title: 'SKAVIA Branches — SKAVIA Home, Technical & Active Divisions | SKAVIA',
+  title: 'Branches | SKAVIA',
   description:
-    'Explore SKAVIA Home, SKAVIA Technical, and all officially configured active specialization branches.',
+    'Eight SKAVIA branches for home, technical, construction, business and other skilled work.',
 };
 
 export default async function PublicBranchesPage() {
@@ -15,7 +15,6 @@ export default async function PublicBranchesPage() {
   return (
     <BranchesOverviewScreen
       liveBranches={snapshot.branches}
-      liveServices={snapshot.services}
     />
   );
 }

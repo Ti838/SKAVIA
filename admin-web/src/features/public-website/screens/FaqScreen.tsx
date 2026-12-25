@@ -21,38 +21,38 @@ const EXTENDED_FAQS: CategorizedFaq[] = [
   {
     category: 'general',
     categoryLabelEn: 'General & Safety',
-    qEn: 'What makes SKAVIA different from other listing platforms?',
-    aEn: 'SKAVIA offers a live service catalog and an app workflow for requests, assignment status, support, and payment records. Check the current catalog and terms before booking.',
+    qEn: 'What is SKAVIA?',
+    aEn: 'An app for booking skilled work. You send a request, agree the price with a specialist, and follow the job until it is finished.',
   },
   {
     category: 'otp',
-    categoryLabelEn: 'Booking confirmation',
-    qEn: 'How do in-app booking confirmation codes work?',
-    aEn: 'Some booking flows use an in-app code to record an arrival or completion step. Follow the instructions shown for your booking. A code is a record of that step and does not guarantee the service outcome.',
+    categoryLabelEn: 'Completion code',
+    qEn: 'When should I share my completion code?',
+    aEn: 'Only after you have checked the finished work. Sharing the code completes the job and releases the payment. Do not share it when the specialist arrives.',
   },
   {
     category: 'payments',
     categoryLabelEn: 'Payment & settlement',
-    qEn: 'How are commission and settlement amounts calculated?',
-    aEn: 'The current default is 15% platform / 85% specialist / 0% broker. An approved commission rule is saved for each new booking, and backend records calculate amounts from that booking rate. Refunds and payouts follow their approval and payment-provider workflows.',
+    qEn: 'What does SKAVIA charge?',
+    aEn: 'You pay the price you agreed, with nothing added. Our standard fee is 15% of that price, and the specialist receives the other 85%.',
   },
   {
     category: 'general',
     categoryLabelEn: 'General & Safety',
-    qEn: 'How are disputes or property damage incidents handled?',
-    aEn: 'For a service issue, submit a support ticket in the app or call SKAVIA at 01779976858. The operations team reviews the submitted information; any refund is subject to eligibility and the required finance approval.',
+    qEn: 'What if something goes wrong?',
+    aEn: 'Report it in the app or call us at 01779976858 before you share your completion code. Our team reviews each case, including any refund.',
   },
   {
     category: 'workers',
     categoryLabelEn: 'Specialists & Payouts',
     qEn: 'How much do specialists earn and when are they paid?',
-    aEn: 'The specialist share is calculated from the approved commission rate recorded for that booking. Payout requests are reviewed through the finance team before they are sent.',
+    aEn: 'Specialists normally receive 85% of the agreed price. Our finance team checks each payout request before it is sent.',
   },
   {
     category: 'corporate',
-    categoryLabelEn: 'Corporate Contracts',
-    qEn: 'Can corporate clients book multi-trade teams for commercial facilities?',
-    aEn: 'Use the contact form to describe a commercial project. Team structure, milestones, service availability, and payment terms need to be confirmed for each project before work starts.',
+    categoryLabelEn: 'For businesses',
+    qEn: 'Can I book a team for my business?',
+    aEn: 'Yes. Tell us about the project through the contact form, and we will agree the team, stages and payments with you before work starts.',
   },
 ];
 
@@ -104,7 +104,7 @@ export function FaqScreen() {
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search FAQs (e.g. OTP, Escrow, Verification, Dispute, Payout)..."
+                  placeholder="Search questions"
                   className={`w-full pl-11 pr-4 py-3 rounded-2xl border text-xs sm:text-sm outline-none transition ${
                     t.dark
                       ? 'bg-slate-900 border-slate-800 text-white placeholder-slate-500 focus:border-[#15E7CA]'
@@ -140,7 +140,7 @@ export function FaqScreen() {
                       : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
                   }`}
                 >
-                  Arrival OTP
+                  Completion code
                 </button>
 
                 <button
@@ -154,7 +154,7 @@ export function FaqScreen() {
                       : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
                   }`}
                 >
-                  Payment &amp; Settlement
+                  Payments
                 </button>
 
                 <button
@@ -168,7 +168,7 @@ export function FaqScreen() {
                       : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
                   }`}
                 >
-                  Specialist Earnings
+                  For specialists
                 </button>
 
                 <button
@@ -182,7 +182,7 @@ export function FaqScreen() {
                       : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
                   }`}
                 >
-                  Corporate Contracts
+                  For businesses
                 </button>
               </div>
             </div>
@@ -249,7 +249,7 @@ export function FaqScreen() {
                   Still have questions?
                 </h2>
                 <p className={`text-xs sm:text-sm max-w-lg mx-auto ${t.textSecondary}`}>
-                  Reach our central operations desk directly or download the mobile app to get started.
+                  Call or message us and we will help.
                 </p>
                 <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
                   <Link

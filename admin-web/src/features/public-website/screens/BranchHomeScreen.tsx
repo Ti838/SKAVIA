@@ -72,7 +72,7 @@ export function BranchHomeScreen({
                     Before someone comes to your home
                   </h2>
                   <p className={`text-sm sm:text-base leading-relaxed ${t.textSecondary}`}>
-                    Review the assigned specialist’s profile and booking details before confirming. Available checks and arrival steps can vary by service and branch.
+                    Look at the specialist’s profile and agree the price before you confirm.
                   </p>
                 </div>
 

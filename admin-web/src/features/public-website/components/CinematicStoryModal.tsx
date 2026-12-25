@@ -217,7 +217,7 @@ export function CinematicStoryModal({
           }}
         >
           <span className="text-xs text-[var(--text-muted)]">
-            Request · dispatch · arrival · settlement
+            Request · agree · check · confirm
           </span>
           <SakugaLink
             href={apkUrl}
