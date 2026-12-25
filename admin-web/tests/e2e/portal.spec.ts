@@ -40,8 +40,8 @@ test.describe('SKAVIA 4-Surface Architecture E2E Security & UI', () => {
     await page.goto('/our-branches');
     await expect(page).toHaveURL(/\/our-branches$/);
     await expect(page.getByRole('heading', { name: /SKAVIA Branches/i })).toBeVisible();
-    await expect(page.getByText('SKAVIA Home').first()).toBeVisible();
-    await expect(page.getByText('SKAVIA Technical').first()).toBeVisible();
+    await expect(page.getByRole('link', { name: /Plumbing, cleaning, carpentry/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /AC, electrical, CCTV/ })).toBeVisible();
 
     await page.goto('/privacy');
     await expect(page).toHaveURL(/\/privacy$/);
