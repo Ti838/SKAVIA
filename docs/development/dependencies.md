@@ -8,7 +8,7 @@
 | `device_info_plus` | `^13.3.0` | Hardware telemetry | Safely reads manufacturer, model, SDK int, and ABIs. |
 | `geolocator` | `^14.1.1` | Location services | GPS availability & Haversine technician dispatch. |
 | `permission_handler` | `^11.3.1` | Permissions | Runtime permissions check for camera, location, and alerts. |
-| `flutter_local_notifications` | `^18.0.1` | System alerts | Urgent dispatch notifications and arrival OTP alerts. |
+| `flutter_local_notifications` | `^18.0.1` | System alerts | Urgent dispatch notifications and booking updates. |
 | `shared_preferences` | `^2.5.5` | Key-value store | User preferences and non-sensitive UI state cache. |
 | `flutter_secure_storage` | `^9.2.4` | Keystore encryption | Encrypted authentication tokens & user credentials. |
 | `http` | `^1.6.0` | Network client | Edge ping latency probe & in-app update binary download. |

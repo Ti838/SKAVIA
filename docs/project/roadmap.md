@@ -3,7 +3,7 @@
 ## Phase 1: Core Foundation (Completed)
 - [x] Feature-first modular clean architecture.
 - [x] 8 standard trade categories with bilingual support (en/bn).
-- [x] 7-stage order lifecycle with cryptographic arrival OTP.
+- [x] 7-stage order lifecycle with customer completion code.
 - [x] Atomic escrow financial ledger & SSLCommerz gateway.
 - [x] Device detection, 5G/4G smart APK recommendation & in-app diagnostics.
 

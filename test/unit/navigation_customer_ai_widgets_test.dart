@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -24,6 +26,7 @@ import 'package:skavia/features/customer/presentation/screens/category_catalog_s
 import 'package:skavia/features/customer/presentation/screens/customer_dashboard_screen.dart';
 import 'package:skavia/features/customer/presentation/screens/live_job_feed_screen.dart';
 import 'package:skavia/features/customer/presentation/screens/post_requirement_screen.dart';
+import 'package:skavia/features/customer/presentation/widgets/active_booking_card.dart';
 import 'package:skavia/features/customer/presentation/widgets/booking_payment_details_card.dart';
 import 'package:skavia/features/customer/presentation/widgets/candidate_match_card.dart';
 import 'package:skavia/features/customer/presentation/widgets/job_otp_dialog.dart';
@@ -107,6 +110,34 @@ void main() {
         );
       },
     );
+
+    testWidgets('the home booking card opens the full booking', (tester) async {
+      var opened = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          home: Scaffold(
+            body: ActiveBookingCard(
+              booking: const {'status': 'Accepted', 'service_notes': 'AC'},
+              locationZone: 'Banani',
+              onViewOtp: () {},
+              onOpenChat: () {},
+              onOpenBooking: () => opened++,
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('View booking'));
+      expect(opened, 1);
+      // No phone number, so no call button that would do nothing.
+      expect(find.byIcon(Icons.phone_rounded), findsNothing);
+
+      // The home screen has to wire it up, or customers cannot cancel or review.
+      final home = File(
+        'lib/features/navigation/presentation/screens/main_scaffold_screen.dart',
+      ).readAsStringSync();
+      expect(home, contains('onOpenBooking: _openActiveBooking'));
+    });
 
     test('suggestedBookingStart never suggests the middle of the night', () {
       expect(

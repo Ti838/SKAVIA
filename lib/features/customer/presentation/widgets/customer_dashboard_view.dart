@@ -36,6 +36,7 @@ class CustomerDashboardView extends StatelessWidget {
   final VoidCallback onOpenChat;
   final VoidCallback? onOpenProjectsTab;
   final VoidCallback onViewOtp;
+  final VoidCallback? onOpenBooking;
   final VoidCallback onCallHelpline;
   final void Function(
     String serviceName,
@@ -61,6 +62,7 @@ class CustomerDashboardView extends StatelessWidget {
     required this.onOpenChat,
     this.onOpenProjectsTab,
     required this.onViewOtp,
+    this.onOpenBooking,
     required this.onCallHelpline,
     required this.onQuickBookService,
     this.activeTechCount = 0,
@@ -135,6 +137,7 @@ class CustomerDashboardView extends StatelessWidget {
             locationZone: currentLocationZone,
             onViewOtp: onViewOtp,
             onOpenChat: onOpenChat,
+            onOpenBooking: onOpenBooking,
           ),
           const SizedBox(height: 16),
         ],

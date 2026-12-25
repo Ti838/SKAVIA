@@ -33,7 +33,7 @@ The repository currently declares the Android application ID `com.example.skavia
 **SKAVIA** is a multi-role skilled workforce and turnkey services platform designed for the Bangladesh market across **8 specialization branches** (`HOME`, `TECH`, `AGRI`, `LOGI`, `DIGI`, `BIZ`, `CONS`, `EVNT`) and **7 roles** (Individual Customer, Worker, Business Client / Organization, Team Leader, Branch Manager, Company Admin, Super Admin).
 
 Core product controls represented in the database, Edge Function, TypeScript, and Dart source (production deployment must be verified separately):
-1. **Physical Arrival Handshake OTP:** Cryptographic 4-digit arrival OTP vaulted on PostgreSQL with 5-attempt lockout before completion release.
+1. **Completion code:** The customer shares a private 4-digit code only after checking the finished work. Entering it completes the job and releases the payment. The server allows five wrong attempts, then locks for 15 minutes.
 2. **85/15 Escrow & Commission Invariant:** `15%` platform fee (`commission_rules.platform_fee_percent = 0.1500`), `85%` specialist / team pool allocation, and `0%` customer surcharge.
 3. **AI Requirement Intake & Real Skill Matching:** Edge Function (`analyze-requirement`) + persisted `requirement_analyses` & `requirement_skills` + real `worker_skills` overlap ranking via `MatchingScoringEngine`.
 4. **Realtime Messaging & Push Dispatch:** Participant-validated `conversations` / `messages` streams backed by `send-push-notification` Edge Function and `FcmPushService` (`fcm_tokens`).
@@ -64,15 +64,15 @@ SKAVIA/
 │   ├── src/app/                       # (auth), (portal), (public), (staff-portal), api/
 │   ├── src/features/                  # Domain UI features, 4 portals & public-website
 │   ├── public/                        # Brand images/ and public videos/ (APKs served via Supabase Storage / GitHub Releases)
-│   └── tests/                         # 21 Vitest unit/integration suites & Playwright E2E suite
+│   └── tests/                         # 30 Vitest suites & Playwright E2E suite
 │
 ├── supabase/                          # Supabase PostgreSQL 17 Backend
-│   ├── migrations/                    # 36 Sequential SQL migrations (synced with linked production project)
+│   ├── migrations/                    # 43 sequential SQL migrations
 │   ├── functions/                     # 5 Deno Edge Functions
 │   └── seed.sql                       # Reference catalog, 8 branches, 48 permissions, 15% commission rule
 │
 ├── scripts/                           # Helper CLI scripts (start-admin-web.cmd, deploy-release.ps1)
-├── test/                              # Flutter Automated Test Suite (31 domain & widget test files)
+├── test/                              # Flutter Automated Test Suite (40 test files)
 └── docs/                              # Lowercase kebab-case Engineering, Maintenance & Diagram Docs (20 .mmd)
 ```
 

@@ -37,7 +37,7 @@ All Flutter mobile workflows, Next.js Admin Web portals, and Supabase Edge Funct
    - `post_comments`, `post_likes`: Community feed interactions.
 
 6. **Service Requests, Projects, Teams, Tasks & Milestones (`07_bookings_projects_teams_and_milestones.sql`)**
-   - `service_requests`, `post_bids`, `service_request_otps`: Direct dispatch bookings, competitive worker bids, and 4-digit arrival handshake OTP vault (hashed + 5-attempt lockout).
+   - `service_requests`, `post_bids`, `service_request_otps`: Direct dispatch bookings, competitive worker bids, and 4-digit completion code vault (hashed + 5-attempt lockout).
    - `projects`, `teams`, `team_members`, `tasks`, `project_milestones`: Complex commercial engagements, Team Leader assignments, task deliverables/revisions, and generated-column milestone fee splits (`skavia_fee_bdt`, `worker_pool_bdt`).
 
 7. **Messaging, Notifications, Reviews & Disputes (`08_messaging_notifications_reviews_and_disputes.sql`)**

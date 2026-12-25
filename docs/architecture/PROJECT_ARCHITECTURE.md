@@ -79,7 +79,7 @@ Uses Feature-First Clean Architecture (`data/`, `domain/`, `presentation/`):
 
 ## 4. Database & Edge Functions (`supabase/`)
 
-- **Migrations (`supabase/migrations/`)**: 35 sequential PostgreSQL 17 SQL migrations (`20261204000001`–`20261212000009`) defining RLS policies, triggers, arrival OTP verification, escrow ledger atomicity, maker-checker constraints, and archive controls.
+- **Migrations (`supabase/migrations/`)**: 35 sequential PostgreSQL 17 SQL migrations (`20261204000001`–`20261212000009`) defining RLS policies, triggers, completion code verification, escrow ledger atomicity, maker-checker constraints, and archive controls.
 - **Edge Functions (`supabase/functions/`)**:
   1. `analyze-requirement`
   2. `create-sslcommerz-session`

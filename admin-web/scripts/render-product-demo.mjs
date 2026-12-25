@@ -21,7 +21,8 @@ const voiceoverLines = [
   'Welcome to SKAVIA. This is an illustrative walkthrough of the service workflow.',
   'Choose a catalog service, describe the work, and review your request before sending.',
   'Review profile information and follow assignment status for your booking.',
-  'Use the private arrival code when the app asks you to confirm the handoff.',
+  // Shown, not spoken: the recorded line here gave wrong advice about the code.
+  'Check the finished work first. Then share your completion code. It releases the payment.',
   'Example only. The default split is eighty-five percent specialist, fifteen percent platform, zero broker. Approved rates can differ.',
   'Check the booking, payment, and completion records in SKAVIA.',
 ];
@@ -112,7 +113,7 @@ try {
     [
       '-y', '-i', silentVideoPath, '-i', voiceoverPath,
       '-map', '0:v:0', '-map', '1:a:0',
-      '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11,apad',
+      '-af', "volume=enable='between(t,14.66,18.96)':volume=0,loudnorm=I=-16:TP=-1.5:LRA=11,apad",
       '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k',
       '-ar', '48000',
       '-t', String(durationSeconds), '-movflags', '+faststart', videoPath,

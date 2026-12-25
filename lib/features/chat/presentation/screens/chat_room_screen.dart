@@ -29,6 +29,7 @@ import '../widgets/booking_quote_card.dart';
 import '../widgets/chat_input_bar.dart';
 import '../widgets/chat_message_bubble.dart';
 import '../widgets/quote_proposal_sheet.dart';
+import '../../../customer/presentation/screens/booking_timeline_screen.dart';
 
 class ChatRoomScreen extends StatefulWidget {
   final String conversationId;
@@ -302,6 +303,30 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     ).then((_) => _refreshBookingSummary());
   }
 
+  /// Also the way back to a finished booking, for example to leave a review.
+  void _openBookingStatus() {
+    final summary = _bookingSummary;
+    if (summary == null) return;
+    final scheduled = summary.scheduledAt?.toLocal();
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => BookingTimelineScreen(
+          requestId: summary.serviceRequestId,
+          jobTitle: 'SKAVIA booking',
+          workerName: widget.otherParticipantName,
+          tradeTitle: summary.branchName ?? 'Specialist',
+          scheduledSlot: scheduled == null
+              ? ''
+              : DateFormat('EEE, d MMM, h:mm a').format(scheduled),
+          totalPrice: summary.agreedPrice,
+          jobOtp: '',
+          address: '',
+          workerProfileId: summary.workerProfileId,
+        ),
+      ),
+    ).then((_) => _refreshBookingSummary());
+  }
+
   Future<void> _sendMessage() async {
     final text = _messageController.text.trim();
     if (text.isEmpty || _isSending || _isUploadingAttachment) return;
@@ -493,6 +518,11 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
               ),
             ],
           ),
+          if (isCustomer)
+            TextButton(
+              onPressed: _openBookingStatus,
+              child: Text(isBn ? 'বুকিং দেখুন' : 'View booking'),
+            ),
           if (isCustomer && summary.canActivatePayment)
             ElevatedButton.icon(
               onPressed: _openCheckoutFromAgreement,

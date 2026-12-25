@@ -37,7 +37,7 @@ The public website contains **zero administrative UI, zero internal metrics, zer
 | `/services-catalog/[slug]` | **Service Detail** | Deep-dive trade SOP, required tool inventory, material quality charter, diagnostic checklist, and direct app booking CTA. |
 | `/branches/home` | **SKAVIA Home** | Specialization branch showcase for sanitary, plumbing, carpentry, and deep cleaning with safety protocols. |
 | `/branches/technical` | **SKAVIA Technical** | Specialization branch showcase for inverter AC servicing, gas charging, DB board balancing, and security systems. |
-| `/how-it-works` | **How It Works** | 4-stage service lifecycle: Natural Requirement Scoping &rarr; Specialist Dispatch &rarr; 4-Digit Arrival OTP Handshake &rarr; Escrow Release. |
+| `/how-it-works` | **How It Works** | 4-stage service lifecycle: Natural Requirement Scoping &rarr; Specialist Dispatch &rarr; Work Done &rarr; Customer Shares Completion Code, Which Releases Payment. |
 | `/experience` | **Customer Experience** | Property protection charter, biometric NID verification, centralized dispute arbitration, digital invoicing. |
 | `/specialists` | **Specialists Charter** | Specialist empowerment, 90% direct earnings charter, weekly bank/MFS settlements, branded safety gear, dignity code. |
 | `/business` | **Enterprise Solutions** | Turnkey commercial fit-outs, preventive facility maintenance SLAs, multi-site retail POS rollouts, dedicated Team Leaders. |
