@@ -271,7 +271,7 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                     ? EmptyDataView(
                         icon: Icons.receipt_long_outlined,
                         title: 'No Transactions Found',
-                        message: 'Your completed service payments, escrow settlements, and itemized VAT invoices will appear here.',
+                        message: 'Your payments and receipts will appear here.',
                         actionText: 'Refresh',
                         onAction: _loadHistory,
                       )
@@ -375,7 +375,7 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                                   alignment: WrapAlignment.spaceBetween,
                                   children: [
                                     Text(
-                                      '${item.receiptNumber ?? item.invoiceNumber} â€¢ ${item.paymentMethod}',
+                                      '${item.receiptNumber ?? item.invoiceNumber} • ${item.paymentMethod}',
                                       style: TextStyle(
                                         fontSize: 12,
                                         color: colorScheme.onSurfaceVariant,
@@ -395,7 +395,7 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  '${Formatters.formatDateTime(item.paidAt)} â€¢ Tap for itemized invoice',
+                                  '${Formatters.formatDateTime(item.paidAt)} • Tap for itemized invoice',
                                   style: TextStyle(
                                     fontSize: 11,
                                     color: tokens.mutedText,

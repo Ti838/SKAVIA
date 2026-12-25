@@ -392,7 +392,7 @@ export function SakugaTooltip({
       {open && (
         <span
           role="tooltip"
-          className="sakuga-pop-in pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-slate-900 dark:bg-slate-100 px-2.5 py-1 text-xs font-semibold text-white dark:text-slate-900 shadow-lg"
+          className="sakuga-pop-in pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 -translate-x-1/2 whitespace-nowrap rounded-lg bg-slate-900 dark:bg-slate-100 px-2.5 py-1 text-xs font-semibold text-white dark:text-slate-900 shadow-sm"
         >
           {content}
         </span>

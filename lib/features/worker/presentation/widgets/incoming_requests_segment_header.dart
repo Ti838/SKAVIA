@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../core/extensions/context_extensions.dart';
 
-/// Radar status banner and segment tab switcher (Direct vs Open Jobs) for IncomingRequestsScreen.
+/// Segment tab switcher (Direct vs Open Jobs) for IncomingRequestsScreen.
 class IncomingRequestsSegmentHeader extends StatelessWidget {
   final int selectedSegment;
   final int directCount;
@@ -26,64 +25,14 @@ class IncomingRequestsSegmentHeader extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: AppDimensions.paddingLarge,
-            vertical: AppDimensions.paddingSmall,
-          ),
-          child: Container(
-            padding: const EdgeInsets.all(AppDimensions.paddingMedium),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(AppDimensions.radiusLarge),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.24)),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: const BoxDecoration(
-                    color: AppColors.success,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.radar_rounded,
-                    color: Colors.white,
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(width: AppDimensions.paddingMedium),
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Radar Dispatch Active',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      Text(
-                        'You are visible to customers in your service area',
-                        style: TextStyle(color: Colors.white70, fontSize: 12),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppDimensions.paddingLarge,
             vertical: 4,
           ),
           child: Container(
             constraints: const BoxConstraints(minHeight: 40),
             padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.18),
-              borderRadius: BorderRadius.circular(20),
+              color: tokens.subtleCardBg,
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
               children: [
@@ -99,7 +48,7 @@ class IncomingRequestsSegmentHeader extends StatelessWidget {
                         color: selectedSegment == 0
                             ? tokens.cardBg
                             : Colors.transparent,
-                        borderRadius: BorderRadius.circular(18),
+                        borderRadius: BorderRadius.circular(9),
                       ),
                       alignment: Alignment.center,
                       child: Text(
@@ -107,11 +56,11 @@ class IncomingRequestsSegmentHeader extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w800,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
                           color: selectedSegment == 0
                               ? tokens.brandAccent
-                              : Colors.white,
+                              : tokens.secondaryText,
                         ),
                       ),
                     ),
@@ -129,19 +78,19 @@ class IncomingRequestsSegmentHeader extends StatelessWidget {
                         color: selectedSegment == 1
                             ? tokens.cardBg
                             : Colors.transparent,
-                        borderRadius: BorderRadius.circular(18),
+                        borderRadius: BorderRadius.circular(9),
                       ),
                       alignment: Alignment.center,
                       child: Text(
-                        'Open Jobs Feed',
+                        'Open jobs',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w800,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
                           color: selectedSegment == 1
                               ? tokens.brandAccent
-                              : Colors.white,
+                              : tokens.secondaryText,
                         ),
                       ),
                     ),

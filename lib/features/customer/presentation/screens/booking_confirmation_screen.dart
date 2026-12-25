@@ -12,6 +12,7 @@ import '../../../../core/utils/ui_feedback_helper.dart';
 import '../../../../core/utils/uuid_util.dart';
 import '../../../chat/data/datasources/chat_remote_datasource.dart';
 import '../../../chat/presentation/screens/chat_room_screen.dart';
+import '../../../../core/utils/user_error_text.dart';
 
 /// Booking Request Confirmation Screen.
 ///
@@ -45,6 +46,25 @@ class BookingConfirmationScreen extends StatefulWidget {
       _BookingConfirmationScreenState();
 }
 
+/// First sensible slot to suggest: at least two hours away, between 8 AM and
+/// 6 PM. Customers can still pick any future time themselves.
+DateTime suggestedBookingStart(DateTime now) {
+  final earliest = now.add(const Duration(hours: 2));
+  if (earliest.hour < 8) {
+    return DateTime(earliest.year, earliest.month, earliest.day, 10);
+  }
+  if (earliest.hour >= 18) {
+    return DateTime(earliest.year, earliest.month, earliest.day + 1, 10);
+  }
+  return DateTime(
+    earliest.year,
+    earliest.month,
+    earliest.day,
+    earliest.hour,
+    (earliest.minute ~/ 15) * 15,
+  );
+}
+
 class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
   final _notesController = TextEditingController();
   late final TextEditingController _addressController;
@@ -62,14 +82,7 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
   void initState() {
     super.initState();
     _addressController = TextEditingController(text: widget.location);
-    final initial = DateTime.now().add(const Duration(hours: 2));
-    _selectedDateTime = DateTime(
-      initial.year,
-      initial.month,
-      initial.day,
-      initial.hour,
-      (initial.minute ~/ 15) * 15,
-    );
+    _selectedDateTime = suggestedBookingStart(DateTime.now());
     _estimatedRate = widget.hourlyRate;
     _idempotencyKey =
         'bk_${widget.workerProfileId}_${DateTime.now().microsecondsSinceEpoch}';
@@ -90,12 +103,12 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
     try {
       final wp = await client
           .from('worker_profiles')
-          .select('user_id, branch_id, hourly_rate, branches(name)')
+          .select('user_id, branch_id, expected_rate, branches(name)')
           .eq('worker_profile_id', widget.workerProfileId)
           .maybeSingle();
       if (!mounted || wp == null) return;
       final branch = wp['branches'] as Map<String, dynamic>?;
-      final dbRate = (wp['hourly_rate'] as num?)?.toDouble() ?? 0.0;
+      final dbRate = (wp['expected_rate'] as num?)?.toDouble() ?? 0.0;
       setState(() {
         _resolvedWorkerUserId = wp['user_id']?.toString();
         _resolvedBranchId = wp['branch_id']?.toString();
@@ -244,7 +257,7 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
       if (!mounted) return;
       UiFeedbackHelper.showError(
         context,
-        'Could not submit booking request: $e',
+        'Could not submit booking request. ${userErrorText(e)}',
       );
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
@@ -257,7 +270,7 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
     final tokens = context.skavia;
     final isBn = context.isBengali;
 
-    final dateText = DateFormat('EEE, d MMM yyyy').format(_selectedDateTime);
+    final dateText = DateFormat('EEE, d MMM').format(_selectedDateTime);
     final timeText = DateFormat('h:mm a').format(_selectedDateTime);
 
     return Scaffold(
@@ -266,17 +279,13 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: Colors.white,
-            size: 20,
-          ),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
           isBn ? 'বুকিং অনুরোধ' : 'Request Booking',
           style: AppTypography.headingMedium.copyWith(
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -358,11 +367,11 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
                         filled: true,
                         fillColor: tokens.subtleCardBg,
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(12),
                           borderSide: BorderSide(color: tokens.border),
                         ),
                         enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(12),
                           borderSide: BorderSide(color: tokens.border),
                         ),
                       ),
@@ -390,11 +399,11 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
                         filled: true,
                         fillColor: tokens.subtleCardBg,
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(12),
                           borderSide: BorderSide(color: tokens.border),
                         ),
                         enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(12),
                           borderSide: BorderSide(color: tokens.border),
                         ),
                       ),
@@ -498,7 +507,7 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
                               horizontal: 16,
                             ),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(24),
+                              borderRadius: BorderRadius.circular(12),
                             ),
                           ),
                         ),
@@ -534,12 +543,12 @@ class _ScheduleChipButton extends StatelessWidget {
     final colorScheme = context.colorScheme;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(12),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
           color: tokens.subtleCardBg,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(color: tokens.border),
         ),
         child: Row(
@@ -598,7 +607,7 @@ class _SpecialistSummaryCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: tokens.subtleCardBg,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: tokens.border),
       ),
       child: Row(

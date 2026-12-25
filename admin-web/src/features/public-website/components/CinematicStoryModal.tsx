@@ -106,7 +106,7 @@ export function CinematicStoryModal({
     >
       <div
         ref={playerRef}
-        className="skavia-story-modal relative flex h-[92dvh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border shadow-2xl sm:rounded-3xl"
+        className="skavia-story-modal relative flex h-[92dvh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border shadow-2xl sm:rounded-2xl"
         style={{
           borderColor: 'var(--border-subtle)',
           backgroundColor: 'var(--bg-surface)',

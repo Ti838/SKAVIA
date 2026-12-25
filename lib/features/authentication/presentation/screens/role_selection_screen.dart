@@ -12,6 +12,7 @@ import '../../../../core/utils/supabase_guard.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../profile/presentation/controllers/profile_controller.dart';
 import '../widgets/role_option_card.dart';
+import '../../../../core/utils/user_error_text.dart';
 
 /// Screen allowing new and existing users to select their intent and active role.
 /// Zero initial pre-selection enforces deliberate user choice and persists both
@@ -45,7 +46,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
       'id': 'business',
       'titleEn': 'I Represent a Business / Organization',
       'titleBn': 'ব্যবসা বা প্রতিষ্ঠান (টার্নকি প্রজেক্ট)',
-      'subtitleEn': 'Assemble multidisciplinary specialist teams, manage turnkey commercial fit-outs, milestone escrow & VAT invoices.',
+      'subtitleEn': 'Plan maintenance, fit-outs and larger projects with a team.',
       'subtitleBn': 'অফিস রিনোভেশন, টিম হায়ার, মাইলস্টোন এসক্রো ও ভ্যাট ইনভয়েস ম্যানেজমেন্ট।',
       'icon': Icons.business_center_rounded,
       'color': AppColors.successGreen,
@@ -140,7 +141,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
         setState(() => _isSaving = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Could not save role profile: $e'),
+            content: Text('Could not save role profile. ${userErrorText(e)}'),
             backgroundColor: AppColors.error,
           ),
         );

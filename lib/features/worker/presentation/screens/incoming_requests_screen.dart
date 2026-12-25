@@ -16,6 +16,7 @@ import '../widgets/incoming_requests_segment_header.dart';
 import '../../../chat/data/datasources/chat_remote_datasource.dart';
 import '../../../chat/presentation/screens/chat_room_screen.dart';
 import 'active_job_screen.dart';
+import '../../../../core/utils/user_error_text.dart';
 
 /// Screen for Workers to review, accept, or reject incoming live service requests.
 /// Aligned with SKAVIA SRS Section 3.1.H (FR-H02) and table `service_requests`.
@@ -128,7 +129,7 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Could not open booking chat: $e'),
+          content: Text('Could not open booking chat. ${userErrorText(e)}'),
           backgroundColor: AppColors.error,
         ),
       );
@@ -240,11 +241,7 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
         leading: widget.isTab
             ? null
             : IconButton(
-                icon: const Icon(
-                  Icons.arrow_back_ios_new_rounded,
-                  color: Colors.white,
-                  size: 20,
-                ),
+                icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
                 onPressed: () => Navigator.of(context).pop(),
               ),
         title: Text(
@@ -252,7 +249,7 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: AppTypography.headingMedium.copyWith(
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w700,
           ),
         ),

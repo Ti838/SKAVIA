@@ -345,10 +345,10 @@ Deno.serve(async (req: any) => {
 
         if (/service|branch|price|cost|ac|plumb|electr|agri|digi|tech|logi|evnt|cons|biz|clean|repair|discover|catalog/.test(lowerPrompt)) {
           try {
-            const { data: branches } = await adminSb.from("branches").select("code, name_en").eq("is_active", true).limit(10);
-            const { data: services } = await adminSb.from("services").select("name_en, base_price_bdt, is_public_price_visible").eq("is_active", true).limit(12);
-            const branchSummary = (branches || []).map((b: any) => `${b.code} (${b.name_en})`).join(", ");
-            const svcSummary = (services || []).map((s: any) => s.is_public_price_visible && s.base_price_bdt != null ? `${s.name_en}: BDT ${s.base_price_bdt}` : s.name_en).join("; ");
+            const { data: branches } = await adminSb.from("branches").select("code, name").eq("is_active", true).limit(10);
+            const { data: services } = await adminSb.from("services").select("name, base_price, is_price_public").eq("is_published", true).limit(12);
+            const branchSummary = (branches || []).map((b: any) => `${b.code} (${b.name})`).join(", ");
+            const svcSummary = (services || []).map((s: any) => s.is_price_public && s.base_price != null ? `${s.name}: BDT ${s.base_price}` : s.name).join("; ");
             retrievedContextParts.push(`Catalog: Branches=[${branchSummary || "none"}]. Services=[${svcSummary || "none"}].`);
             toolTimeline.push({ tool: "lookup_branches_and_services", status: "completed", summary: `Loaded ${(branches || []).length} branches and ${(services || []).length} services.`, timestamp: new Date().toISOString() });
           } catch {

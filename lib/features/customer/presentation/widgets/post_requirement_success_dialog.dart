@@ -162,7 +162,9 @@ class PostRequirementSuccessDialog extends StatelessWidget {
             foregroundColor: Colors.white,
             minimumSize: const Size(0, 44),
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-            shape: const StadiumBorder(),
+            shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
           ),
           onPressed: () {
             Navigator.pop(context);

@@ -4,13 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../app/router/app_routes.dart';
 import '../../../../core/constants/app_assets.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/storage/local_cache_service.dart';
+import '../../../../core/utils/supabase_guard.dart';
 import '../../../../shared/widgets/skavia_brand_image.dart';
 import '../../../app_update/providers/app_update_provider.dart';
 import '../../../navigation/data/repositories/dashboard_repository.dart';
@@ -83,9 +83,18 @@ class _SplashScreenState extends State<SplashScreen>
         const Duration(seconds: 8),
         onTimeout: () => firebaseAuth.currentUser,
       );
+      if (firebaseAuth.currentUser == null) {
+        try {
+          await firebaseAuth
+              .authStateChanges()
+              .firstWhere((u) => u != null)
+              .timeout(const Duration(milliseconds: 1200));
+        } catch (_) {}
+      }
       final firebaseUser = firebaseAuth.currentUser;
-      final supabaseSession = Supabase.instance.client.auth.currentSession;
-      final supabaseUser = Supabase.instance.client.auth.currentUser;
+      final sbClient = tryGetSupabaseClient();
+      final supabaseSession = sbClient?.auth.currentSession;
+      final supabaseUser = sbClient?.auth.currentUser;
 
       if (firebaseUser != null ||
           supabaseSession != null ||

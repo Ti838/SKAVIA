@@ -7,20 +7,14 @@ import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/storage/local_cache_service.dart';
+import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/skavia_brand_image.dart';
 import '../../../navigation/data/repositories/dashboard_repository.dart';
 import '../../../navigation/presentation/widgets/legal_policies_sheet.dart';
 import '../../../profile/presentation/controllers/profile_controller.dart';
 import '../controllers/auth_controller.dart';
-import '../widgets/animated_service_showcase.dart';
 
-/// Redesigned SKAVIA Welcome / Authentication Landing Screen.
-/// Clean, Linear/Apple-grade minimal aesthetic:
-/// - Crisp SKAVIA header with verified brand mark
-/// - Continuous Animated Service Showcase highlighting real workforce branches
-/// - High-clarity typography ("Everything You Need, All in One Place.")
-/// - Direct "Sign In", "Create Account", and official "Continue with Google" actions
-/// - Guaranteed zero overflow across compact, standard, and large screens
+/// Welcome screen: what SKAVIA does, then create an account or sign in.
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -104,6 +98,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final colorScheme = theme.colorScheme;
+    final isBn = context.isBengali;
 
     final backgroundColor = isDark ? const Color(0xFF05080F) : Colors.white;
     final primaryTextColor = isDark ? Colors.white : const Color(0xFF0F172A);
@@ -135,138 +130,76 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       children: [
                         const SizedBox(height: 12),
 
-                        // 1. Top Header Brand Bar
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Container(
-                              width: 32,
-                              height: 32,
-                              padding: const EdgeInsets.all(5),
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: isDark
-                                    ? Colors.white.withValues(alpha: 0.06)
-                                    : const Color(0xFFF1F5F9),
-                                border: Border.all(color: borderColor),
-                              ),
-                              child: SkaviaBrandImage(
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              SkaviaBrandImage(
                                 assetPath: AppAssets.emblem,
-                                width: 22,
-                                height: 22,
+                                width: 36,
+                                height: 36,
                                 fit: BoxFit.contain,
-                                errorBuilder: (_, _, _) => const Icon(
+                                errorBuilder: (_, _, _) => Icon(
                                   Icons.engineering_rounded,
-                                  size: 18,
-                                  color: Color(0xFF003399),
+                                  size: 32,
+                                  color: colorScheme.primary,
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 10),
-                            Text(
-                              AppStrings.appName,
-                              style: TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w800,
-                                color: primaryTextColor,
-                                letterSpacing: 2.5,
+                              const SizedBox(width: 10),
+                              Text(
+                                AppStrings.appName,
+                                style: theme.textTheme.titleLarge,
                               ),
-                            ),
-                          ],
-                        ),
-
-                        SizedBox(height: isSmallScreen ? 12 : 20),
-
-                        // 2. Professional SKAVIA Ecosystem Showcase Card
-                        AnimatedServiceShowcase(
-                          height: isSmallScreen ? 145 : 160,
-                        ),
-
-                        SizedBox(height: isSmallScreen ? 14 : 22),
-
-                        // 3. Typography: Headline & Description
-                        Text(
-                          'Find help for\nyour next job.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: isSmallScreen ? 24 : 28,
-                            fontWeight: FontWeight.w800,
-                            color: primaryTextColor,
-                            height: 1.18,
-                            letterSpacing: -0.6,
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 10),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                        SizedBox(height: isSmallScreen ? 28 : 56),
+                        Align(
+                          alignment: Alignment.centerLeft,
                           child: Text(
-                            'Browse available service options, review real profiles, and request help where specialists are available.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w400,
-                              color: secondaryTextColor,
-                              height: 1.45,
+                            isBn
+                                ? 'ঘর ও ব্যবসার কাজে দক্ষ মানুষ।'
+                                : 'Skilled help for your home and business.',
+                            style: theme.textTheme.displayLarge?.copyWith(
+                              fontSize: isSmallScreen ? 28 : 34,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
+                        ),
+                        const SizedBox(height: 28),
+                        _WelcomePoint(
+                          icon: Icons.edit_note_rounded,
+                          text: isBn
+                              ? 'আপনার কী কাজ দরকার তা জানান'
+                              : 'Tell us what you need done',
+                        ),
+                        _WelcomePoint(
+                          icon: Icons.handshake_outlined,
+                          text: isBn
+                              ? 'কাজ শুরুর আগেই দাম ঠিক করুন'
+                              : 'Agree the price before work starts',
+                        ),
+                        _WelcomePoint(
+                          icon: Icons.task_alt_rounded,
+                          text: isBn
+                              ? 'কাজ দেখে নিয়ে তারপর নিশ্চিত করুন'
+                              : 'Check the work before you confirm it',
                         ),
 
                         const Spacer(),
-                        SizedBox(height: isSmallScreen ? 16 : 24),
-
-                        // 4. Action Buttons Stack
-                        // Primary: Sign In
-                        SizedBox(
-                          width: double.infinity,
-                          height: 50,
-                          child: ElevatedButton(
-                            onPressed: () {
-                              Navigator.of(context).pushNamed(AppRoutes.login);
-                            },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF003399),
-                              foregroundColor: Colors.white,
-                              elevation: 0,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                            ),
-                            child: const Text(
-                              'Sign In',
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.2,
-                              ),
-                            ),
-                          ),
+                        const SizedBox(height: 24),
+                        AppButton(
+                          text: isBn ? 'অ্যাকাউন্ট খুলুন' : 'Create account',
+                          onPressed: () => Navigator.of(context)
+                              .pushNamed(AppRoutes.register),
                         ),
-                        const SizedBox(height: 10),
-
-                        // Secondary: Create Account
-                        SizedBox(
-                          width: double.infinity,
-                          height: 50,
-                          child: OutlinedButton(
-                            onPressed: () {
-                              Navigator.of(context)
-                                  .pushNamed(AppRoutes.register);
-                            },
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: primaryTextColor,
-                              side: BorderSide(color: borderColor, width: 1.2),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                            ),
-                            child: const Text(
-                              'Create Account',
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
+                        const SizedBox(height: 12),
+                        AppButton(
+                          text: isBn ? 'সাইন ইন' : 'Sign in',
+                          variant: AppButtonVariant.outline,
+                          onPressed: () =>
+                              Navigator.of(context).pushNamed(AppRoutes.login),
                         ),
                         const SizedBox(height: 14),
 
@@ -315,7 +248,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                     width: 1.2,
                                   ),
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(14),
+                                    borderRadius: BorderRadius.circular(12),
                                   ),
                                 ),
                                 child: isLoading
@@ -441,6 +374,28 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             );
           },
         ),
+      ),
+    );
+  }
+}
+
+class _WelcomePoint extends StatelessWidget {
+  final IconData icon;
+  final String text;
+
+  const _WelcomePoint({required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Row(
+        children: [
+          Icon(icon, size: 24, color: theme.colorScheme.primary),
+          const SizedBox(width: 14),
+          Expanded(child: Text(text, style: theme.textTheme.bodyLarge)),
+        ],
       ),
     );
   }

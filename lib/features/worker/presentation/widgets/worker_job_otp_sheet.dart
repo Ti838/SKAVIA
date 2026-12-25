@@ -6,6 +6,7 @@ import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/utils/uuid_util.dart';
 import '../../../../shared/widgets/app_button.dart';
+import '../../../../core/utils/user_error_text.dart';
 
 /// Modal bottom sheet for workers to enter customer 4-digit OTP.
 /// Verifies server-side via `verify_job_otp_and_release_escrow` RPC when
@@ -102,7 +103,7 @@ class _WorkerJobOtpSheetState extends State<WorkerJobOtpSheet> {
         if (!mounted) return;
         setState(() {
           _isVerifyingOtp = false;
-          _errorText = 'Unable to verify OTP with server: $e';
+          _errorText = 'Unable to verify OTP with server. ${userErrorText(e)}';
         });
       }
       return;

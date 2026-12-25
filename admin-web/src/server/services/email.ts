@@ -561,7 +561,7 @@ export async function sendRecruitmentUpdateEmail(params: {
   message: string;
   idempotencyKey?: string;
 }): Promise<EmailSendResult> {
-  const subject = `SKAVIA Careers Update â€” ${params.jobTitle} (${params.status})`;
+  const subject = `SKAVIA Careers Update — ${params.jobTitle} (${params.status})`;
   const html = `
     <div style="font-family: sans-serif; max-width: 560px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px;">
       <h2 style="margin-top: 0; color: #003399;">SKAVIA Recruitment Update</h2>
@@ -650,7 +650,7 @@ export async function sendUserOtpEmail(params: {
     `Your 6-digit SKAVIA verification code is: ${params.otp}`,
     '',
     'This code expires in 5 minutes. Never share it with anyone.',
-    'â€” SKAVIA Security Team',
+    '— SKAVIA Security Team',
   ]
     .filter(Boolean)
     .join('\n');
@@ -851,7 +851,7 @@ export async function sendPayoutDisbursedEmail(params: {
   gatewayPayoutRef: string;
 }): Promise<EmailSendResult> {
   const shortRef = params.payoutId.slice(0, 8).toUpperCase();
-  const subject = `SKAVIA Payout Disbursed â€” BDT ${params.amountBdt.toFixed(2)}`;
+  const subject = `SKAVIA Payout Disbursed — BDT ${params.amountBdt.toFixed(2)}`;
   const html = buildBrandedServiceHtml({
     accentHex: '#059669',
     eyebrow: 'SKAVIA Specialist Earnings',

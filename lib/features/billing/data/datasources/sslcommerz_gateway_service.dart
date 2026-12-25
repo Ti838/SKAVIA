@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
 
 import '../../../../app/config/app_config.dart';
+import '../../../../core/utils/user_error_text.dart';
 
 /// SSLCommerz Gateway Backend Communication Service.
 /// Delegates session initialization strictly to the Supabase Edge Function
@@ -105,7 +106,7 @@ class SslCommerzGatewayService {
         isSuccess: false,
         errorMessage:
             data['error']?.toString() ??
-            'HTTP ${response.statusCode}: Failed to initialize payment session.',
+            'We could not start the payment. Please try again.',
         paymentId: data['paymentId']?.toString(),
       );
     } on TimeoutException {
@@ -117,7 +118,7 @@ class SslCommerzGatewayService {
     } catch (e) {
       return SslCommerzInitResult(
         isSuccess: false,
-        errorMessage: 'Network exception during payment initialization: $e',
+        errorMessage: 'Network exception during payment initialization. ${userErrorText(e)}',
       );
     }
   }

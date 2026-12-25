@@ -106,7 +106,7 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
 
               Text(
                 isCash
-                    ? 'Booking Confirmed — Cash on Delivery'
+                    ? 'Booking Confirmed — Cash on Completion'
                     : (AppConfig.sslCommerzIsSandbox
                           ? 'Sandbox Payment Verified'
                           : 'Payment Verified & Escrow Locked'),
@@ -221,7 +221,7 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                   minimumSize: const Size(double.infinity, 48),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(
-                      AppDimensions.radiusRound,
+                      AppDimensions.radiusMd,
                     ),
                   ),
                 ),

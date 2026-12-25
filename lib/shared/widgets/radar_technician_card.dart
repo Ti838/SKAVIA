@@ -267,7 +267,7 @@ class RadarTechnicianCard extends StatelessWidget {
 
                 final bookButton = ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryRoyal,
+                    backgroundColor: AppColors.primaryBlue,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,

@@ -25,25 +25,25 @@ export function BranchTechnicalScreen({
       {(t) => (
         <div className="space-y-16 pb-16 sm:pb-24">
           {/* Hero */}
-          <section className="relative px-4 sm:px-6 lg:px-8 pt-6 pb-12 sm:pt-8 sm:pb-16 overflow-hidden">
+          <section className="relative px-4 sm:px-6 lg:px-8 py-16 sm:py-20 overflow-hidden">
             <HeroAtmosphere dark={t.dark} variant="technical" />
 
-            <div className="max-w-4xl mx-auto text-center space-y-4 relative z-10">
-              <h1 className="font-heading font-extrabold text-3xl sm:text-5xl lg:text-6xl tracking-tight text-neutral-900 dark:text-white">
-                SKAVIA Technical —
-                <span className="block mt-1 sm:mt-2 bg-gradient-to-r from-[#003399] via-[#3898EC] to-[#15E7CA] bg-clip-text text-transparent">
-                  Advanced HVAC, Power &amp; Security.
+            <div className="max-w-6xl mx-auto space-y-4 relative z-10">
+              <h1 className="font-heading font-bold text-3xl sm:text-5xl lg:text-5xl tracking-tight max-w-4xl text-white">
+                AC, electrical
+                <span className="block mt-1 sm:mt-2 text-white">
+                  and CCTV work.
                 </span>
               </h1>
 
-              <p className="mt-4 text-base sm:text-lg leading-relaxed max-w-2xl mx-auto text-neutral-600 dark:text-neutral-400">
+              <p className="mt-4 text-base sm:text-lg leading-relaxed max-w-2xl text-blue-100">
                 Engineered solutions for residential and industrial HVAC cooling, electrical load distribution, IP CCTV camera grids, and enterprise network deployment.
               </p>
 
-              <div className="pt-2 flex flex-wrap items-center justify-center gap-4">
+              <div className="pt-2 flex flex-wrap items-center gap-4">
                 <SakugaLink
                   href="/download"
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-xs sm:text-sm font-semibold text-white shadow-lg shadow-blue-900/25 bg-gradient-to-r from-[#003399] to-[#3898EC] hover:from-[#002266] hover:to-[#2563eb] transition-all active:scale-[0.98]"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-xs sm:text-sm font-semibold text-[#003399] bg-white hover:bg-blue-50 transition-all active:scale-[0.98]"
                 >
                   <Smartphone className="h-4 w-4" />
                   <span>Request Technical Dispatch</span>
@@ -52,11 +52,7 @@ export function BranchTechnicalScreen({
 
                 <SakugaLink
                   href="/services-catalog"
-                  className={`inline-flex items-center gap-2 px-6 py-3 rounded-full text-xs sm:text-sm font-semibold border transition-all active:scale-[0.98] ${
-                    t.dark
-                      ? 'border-slate-800 bg-slate-900/80 text-white hover:bg-slate-800'
-                      : 'border-slate-300 bg-white text-slate-900 hover:bg-slate-50'
-                  }`}
+                  className={`inline-flex items-center gap-2 px-6 py-3 rounded-xl text-xs sm:text-sm font-semibold border transition-all active:scale-[0.98] border-white/40 text-white hover:bg-white/10`}
                 >
                   <span>View Technical Catalog</span>
                 </SakugaLink>
@@ -67,10 +63,10 @@ export function BranchTechnicalScreen({
           {/* Engineering Rigor & Instrumentation */}
           <section className="px-4 sm:px-6 lg:px-8">
             <div className="max-w-6xl mx-auto">
-              <div className={`rounded-3xl border p-8 sm:p-12 space-y-8 ${t.railBorder} ${t.cardBg}`}>
+              <div className={`rounded-2xl border p-8 sm:p-12 space-y-8 ${t.railBorder} ${t.cardBg}`}>
                 <div className="max-w-2xl space-y-3">
-                  <span className="text-xs font-mono-code uppercase tracking-wider text-[#3898EC] font-semibold">
-                    ENGINEERING PROTOCOLS
+                  <span className="text-xs font-medium text-[var(--brand-primary)] font-semibold">
+                    Good to know
                   </span>
                   <h2 className={`text-2xl sm:text-3xl font-extrabold ${t.textPrimary}`}>
                     Measured Diagnostics Over Guesswork
@@ -120,8 +116,8 @@ export function BranchTechnicalScreen({
             <div className="max-w-6xl mx-auto space-y-8">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                 <div className="space-y-2">
-                  <span className="text-xs font-mono-code uppercase tracking-wider text-[#3898EC] font-semibold">
-                    TECHNICAL TRADE CATALOG
+                  <span className="text-xs font-medium text-[var(--brand-primary)] font-semibold">
+                    Services
                   </span>
                   <h2 className={`text-2xl sm:text-3xl font-extrabold ${t.textPrimary}`}>
                     Core High-Voltage &amp; Precision Services
@@ -138,7 +134,7 @@ export function BranchTechnicalScreen({
               </div>
 
               {techServices.length === 0 ? (
-                <div className={`text-center py-16 px-4 rounded-3xl border ${t.railBorder} ${t.cardBg}`}>
+                <div className={`text-center py-16 px-4 rounded-2xl border ${t.railBorder} ${t.cardBg}`}>
                   <p className={`text-base font-semibold ${t.textPrimary}`}>
                     No technical services published yet
                   </p>
@@ -151,7 +147,7 @@ export function BranchTechnicalScreen({
                   {techServices.map((service) => (
                     <div
                       key={service.slug}
-                      className={`rounded-3xl border p-6 flex flex-col justify-between space-y-6 ${t.railBorder} ${t.cardBg} hover:border-[#3898EC]/40 transition`}
+                      className={`rounded-2xl border p-6 flex flex-col justify-between space-y-6 ${t.railBorder} ${t.cardBg} hover:border-[#3898EC]/40 transition`}
                     >
                       <div className="space-y-4">
                         <div className="flex items-center justify-between">

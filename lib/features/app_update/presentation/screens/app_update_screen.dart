@@ -528,11 +528,11 @@ class _AppUpdateScreenState extends State<AppUpdateScreen>
           ElevatedButton.icon(
             onPressed: _provider.openInstallPermissionSettings,
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryRoyal,
+              backgroundColor: AppColors.primaryBlue,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 14),
               shape: const RoundedRectangleBorder(
-                borderRadius: AppDimensions.roundedPill,
+                borderRadius: AppDimensions.roundedControl,
               ),
             ),
             icon: const Icon(Icons.settings_outlined),
@@ -595,7 +595,7 @@ class _AppUpdateScreenState extends State<AppUpdateScreen>
               elevation: 0,
               padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 18),
               shape: const RoundedRectangleBorder(
-                borderRadius: AppDimensions.roundedPill,
+                borderRadius: AppDimensions.roundedControl,
               ),
             ),
             icon: const Icon(Icons.download_for_offline_rounded),

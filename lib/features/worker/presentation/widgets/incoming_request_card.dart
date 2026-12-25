@@ -164,7 +164,7 @@ class IncomingRequestCard extends StatelessWidget {
                   side: const BorderSide(color: AppColors.primaryRoyal),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(
-                      AppDimensions.radiusRound,
+                      AppDimensions.radiusMd,
                     ),
                   ),
                   padding: const EdgeInsets.symmetric(vertical: 11),
@@ -186,7 +186,7 @@ class IncomingRequestCard extends StatelessWidget {
                   side: const BorderSide(color: AppColors.error),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(
-                      AppDimensions.radiusRound,
+                      AppDimensions.radiusMd,
                     ),
                   ),
                   padding: const EdgeInsets.symmetric(vertical: 12),

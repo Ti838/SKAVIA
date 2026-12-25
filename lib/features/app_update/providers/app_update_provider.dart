@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../data/models/app_release_model.dart';
 import '../services/android_installer_bridge.dart';
 import '../services/app_update_service.dart';
+import '../../../core/utils/user_error_text.dart';
 
 enum AppUpdatePhase {
   idle,
@@ -191,7 +192,7 @@ class AppUpdateProvider extends ChangeNotifier {
       notifyListeners();
     } catch (e) {
       _phase = AppUpdatePhase.error;
-      _errorMessage = 'Failed downloading or verifying update: $e';
+      _errorMessage = 'Failed downloading or verifying update. ${userErrorText(e)}';
       notifyListeners();
     }
   }

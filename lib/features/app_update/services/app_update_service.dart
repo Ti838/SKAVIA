@@ -323,7 +323,7 @@ class AppUpdateService {
       if (streamedResponse.statusCode < 200 ||
           streamedResponse.statusCode >= 300) {
         throw HttpException(
-          'APK download returned HTTP ${streamedResponse.statusCode}.',
+          'The update could not be downloaded. Please try again later.',
         );
       }
 

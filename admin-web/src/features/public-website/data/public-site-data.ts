@@ -168,7 +168,7 @@ export const INITIAL_DISTRIBUTION: DistributionInfo = {
       isMandatory: false,
       publishedAt: null,
       channel: 'stable',
-      distributionMethod: 'Windows x64 Portable Release Archive (Pending Super Admin Publish)',
+      distributionMethod: 'Not available yet',
       signingStatus: 'unpublished',
     },
     linux: {
@@ -190,7 +190,7 @@ export const INITIAL_DISTRIBUTION: DistributionInfo = {
       isMandatory: false,
       publishedAt: null,
       channel: 'stable',
-      distributionMethod: 'Linux x64 GTK3 Release Bundle (Pending Super Admin Publish)',
+      distributionMethod: 'Not available yet',
       signingStatus: 'unpublished',
     },
     macos: {
@@ -212,7 +212,7 @@ export const INITIAL_DISTRIBUTION: DistributionInfo = {
       isMandatory: false,
       publishedAt: null,
       channel: 'stable',
-      distributionMethod: 'Requires Apple Developer ID Certificate & Notarization for Public Gatekeeper',
+      distributionMethod: 'Not available yet',
       signingStatus: 'apple_signing_required',
     },
     ios: {
@@ -234,7 +234,7 @@ export const INITIAL_DISTRIBUTION: DistributionInfo = {
       isMandatory: false,
       publishedAt: null,
       channel: 'stable',
-      distributionMethod: 'Requires Apple Developer Program Enrollment for TestFlight / App Store',
+      distributionMethod: 'Not available yet',
       signingStatus: 'apple_signing_required',
     },
   },
@@ -379,7 +379,7 @@ export function getWorkflowTabs(isBengali = false): Array<{
       step: isBengali ? '০৩ · ডেলিভারি' : '03 · Deliver',
       title: isBengali ? 'ট্র্যাকড বাস্তবায়ন, নিরাপদ এসক্রো ও রেপুটেশন' : 'Tracked Execution, Settlement & Reputation',
       subtitle: isBengali
-        ? 'শারীরিক আগমন নিশ্চিতকরণ (৪-সংখ্যার ওটিপি), স্বচ্ছ কাজের অগ্রগতি, সুরক্ষিত এসক্রো পেমেন্ট ও স্থায়ী রেপুটেশন রেকর্ড।'
+        ? 'কাজের অগ্রগতি দেখুন, শেষ কাজ যাচাই করুন, তারপর কোড দিয়ে নিশ্চিত করুন।'
         : 'The app records request progress, confirmation, payment status, completion and reviews where those actions are available.',
     },
   ];
@@ -416,9 +416,9 @@ export function getLifecycleSteps(isBengali = false): Array<{
     },
     {
       n: isBengali ? '৪' : '4',
-      title: isBengali ? 'তত্ত্বাবধানে বাস্তবায়ন ও আগমন ওটিপি' : 'Supervised Execution & OTP',
+      title: isBengali ? 'কাজ ও অগ্রগতি' : 'Work and progress',
       desc: isBengali
-        ? '৪-সংখ্যার গোপন আগমন ওটিপির মাধ্যমে কর্মীর উপস্থিতি নিশ্চিত করে কাজের সূচনা ও অগ্রগতি পর্যবেক্ষণ।'
+        ? 'অ্যাপে কাজের অগ্রগতি দেখুন।'
         : 'Check the assignment and confirmation status shown for the booking.',
     },
     {
@@ -443,14 +443,14 @@ export const LIFECYCLE_STEPS = getLifecycleSteps(false);
 export function getIndividualHighlights(isBengali = false): string[] {
   return isBengali
     ? [
-        'জাতীয় পরিচয়পত্র ও দক্ষতা যাচাইকৃত কর্মী নিকটবর্তী দূরত্ব বিবেচনায় বরাদ্দ',
-        'কাজ শুরুর পূর্বে ৪-সংখ্যার গোপন আগমন হ্যান্ডশেক ওটিপি',
-        'স্বচ্ছ নির্ধারিত সেবামূল্য এবং সুস্পষ্ট বিরোধ নিষ্পত্তি গ্যারান্টি',
+        'বিশেষজ্ঞের প্রোফাইল দেখে বেছে নিন',
+        'কাজ শুরুর আগেই দাম ঠিক করুন',
+        'কাজ দেখে নিয়ে তারপর নিশ্চিত করুন',
       ]
     : [
-        'Specialist profile review status shown where available',
-        'In-app confirmation flow where the booking supports it',
-        'Review the final price and applicable service terms before confirming',
+        'See the specialist’s profile',
+        'Agree the price before work starts',
+        'Check the finished work before you confirm it',
       ];
 }
 
@@ -464,9 +464,9 @@ export function getBusinessHighlights(isBengali = false): string[] {
         'ধাপভিত্তিক মাইলস্টোন অগ্রগতি, প্রাতিষ্ঠানিক ইনভয়েস ও লিখিত সাইন-অফ',
       ]
     : [
-        'Submit a business inquiry to discuss a project scope',
-        'Availability and team structure confirmed per project',
-        'Milestones, invoices, and sign-off are subject to agreed project terms',
+        'Tell us about your project',
+        'Get a team that fits the work',
+        'Agree milestones and payments in advance',
       ];
 }
 
@@ -478,28 +478,28 @@ export function getWorkerOnboardingSteps(isBengali = false): Array<{
 }> {
   return [
     {
-      step: isBengali ? 'ধাপ ১ · অ্যাপ ইনস্টল ও সাইন আপ' : 'Step 1 · Install & Sign Up',
+      step: isBengali ? 'ধাপ ১ · অ্যাপ ইনস্টল ও সাইন আপ' : '1. Get the app',
       detail: isBengali
         ? 'স্ক্যাভিয়া অ্যাপটি ডাউনলোড করুন এবং গুগল, ফোন ওটিপি অথবা ইমেইল দিয়ে সাইন আপ করুন।'
-        : 'Download the SKAVIA app and choose an available sign-in method.',
+        : 'Install SKAVIA and create your account.',
     },
     {
-      step: isBengali ? 'ধাপ ২ · ওয়ার্কার মোডে যান ও তথ্য জমা দিন' : 'Step 2 · Switch to Worker Mode & Submit Details',
+      step: isBengali ? 'ধাপ ২ · ওয়ার্কার মোডে যান ও তথ্য জমা দিন' : '2. Add your details',
       detail: isBengali
         ? 'প্রয়োজনীয় পরিচয়, দক্ষতা ও লোকেশন তথ্য প্রশাসনিক পর্যালোচনার জন্য জমা দিন।'
-        : 'Submit the identity, skills, and location details requested for administrative review.',
+        : 'Choose worker mode, then add your skills, area and ID for review.',
     },
     {
-      step: isBengali ? 'ধাপ ৩ · কাজ গ্রহণ করুন ও টিম লিডার হোন' : 'Step 3 · Receive Assignments & Lead Teams',
+      step: isBengali ? 'ধাপ ৩ · কাজ গ্রহণ করুন ও টিম লিডার হোন' : '3. Take jobs',
       detail: isBengali
         ? 'অনুমোদনের পর কাজ ও টিম ফিচারের জন্য অ্যাপে দেওয়া অনুমতি অনুসরণ করুন।'
-        : 'After review, access to assignments and team features depends on account permissions and availability.',
+        : 'After your profile is reviewed, you can accept jobs near you.',
     },
     {
-      step: isBengali ? 'ধাপ ৪ · ৮৫% ডিফল্ট শেয়ার ও সেটেলমেন্ট' : 'Step 4 · 85% Default Share & Settlement',
+      step: isBengali ? 'ধাপ ৪ · ৮৫% ডিফল্ট শেয়ার ও সেটেলমেন্ট' : '4. Keep 85%',
       detail: isBengali
         ? 'বর্তমান ডিফল্ট ৮৫% কর্মী / ১৫% প্ল্যাটফর্ম / ০% ব্রোকার। নতুন বুকিংয়ে কোম্পানির অনুমোদিত কমিশন রুলে হার বদলাতে পারে; আপনার শেয়ার বুকিংয়ে সংরক্ষিত হার থেকে হিসাব হয়। পেআউট ফাইন্যান্স রিভিউয়ের পর প্রক্রিয়া হয়।'
-        : 'The current default is 85% specialist / 15% platform / 0% broker. A company-approved rule may change the rate for new bookings; your share uses the rate saved for that booking. Finance reviews payout requests.',
+        : 'You normally keep 85% of each job. The rate is saved with the booking, and our finance team reviews payouts.',
     },
   ];
 }
@@ -514,31 +514,31 @@ export function getMobileFeatures(isBengali = false): Array<{
   return [
     {
       icon: Users,
-      title: isBengali ? 'সমন্বিত ক্লায়েন্ট ও ওয়ার্কার মোড' : 'Unified Client & Worker Mode',
+      title: isBengali ? 'সমন্বিত ক্লায়েন্ট ও ওয়ার্কার মোড' : 'One app for both',
       desc: isBengali
         ? 'একটি অ্যাপেই কোনো অতিরিক্ত একাউন্ট ছাড়াই ক্লায়েন্ট ও কর্মী মোডে সহজে স্যুইচ করুন।'
-        : 'Use the account modes available in the SKAVIA app.',
+        : 'Book services or work as a specialist.',
     },
     {
       icon: KeyRound,
-      title: isBengali ? '৪-সংখ্যার কাজ শুরুর ওটিপি' : '4-Digit Job Start OTP',
+      title: isBengali ? 'কাজ শেষের কোড' : 'Completion code',
       desc: isBengali
-        ? 'আপনার ঠিকানায় কর্মীর শারীরিক আগমন নিশ্চিত না হওয়া পর্যন্ত কোনো বিলিং গণনা শুরু হয় না।'
-        : 'Use the confirmation flow shown for a booking, if one is provided.',
+        ? 'কাজ দেখে নেওয়ার পরই কোডটি দিন। কোড দিলে পেমেন্ট ছাড় হয়।'
+        : 'Share it only after you have checked the finished work.',
     },
     {
       icon: CalendarClock,
-      title: isBengali ? 'প্রকল্প ও টিম পরিচালনা' : 'Project & Team Coordination',
+      title: isBengali ? 'প্রকল্প ও টিম পরিচালনা' : 'Projects and teams',
       desc: isBengali
         ? 'রিয়েল-টাইম যোগাযোগ, কাজের অগ্রগতি পর্যবেক্ষণ এবং টিম লিডারের তত্ত্বাবধান টুলস।'
-        : 'View project, team, and task information available to your account.',
+        : 'Follow tasks and progress on bigger jobs.',
     },
     {
       icon: BadgeCheck,
-      title: isBengali ? 'রেটিং ও পেমেন্ট রেকর্ড' : 'Ratings & Payment Records',
+      title: isBengali ? 'রেটিং ও পেমেন্ট রেকর্ড' : 'Ratings and payments',
       desc: isBengali
         ? 'শতভাগ স্বচ্ছ পেমেন্ট হিস্ট্রি, স্পষ্ট কমিশন এবং যাচাইকৃত কাজের রেটিং ব্যবস্থাপনা।'
-        : 'Review the payment and rating records shown for your account.',
+        : 'See your payments and reviews.',
     },
   ];
 }
@@ -553,34 +553,34 @@ export function getFaqItems(isBengali = false): Array<{
     {
       q: isBengali
         ? 'স্ক্যাভিয়া কি একটি উন্মুক্ত ফ্রিল্যান্স মার্কেটপ্লেস নাকি সরাসরি পরিচালিত সেবা প্ল্যাটফর্ম?'
-        : 'Is SKAVIA an open freelance marketplace or a managed service platform?',
+        : 'What is SKAVIA?',
       a: isBengali
-        ? 'স্ক্যাভিয়া কোনো উন্মুক্ত বিজ্ঞাপনী সাইট বা মধ্যস্বত্বভোগী ফ্রিল্যান্স মার্কেটপ্লেস নয়। এটি ৮টি বিশেষায়িত শাখার সমন্বয়ে একক প্রতিষ্ঠান হিসেবে পরিচালিত। ক্লায়েন্টকে নম্বর দিয়ে ছেড়ে না দিয়ে, স্ক্যাভিয়া প্রয়োজন বিশ্লেষণ করে, যাচাইকৃত কর্মী বা টিম লিডারসহ দল পাঠায় এবং কাজের সন্তোষজনক সমাপ্তি পর্যন্ত পূর্ণ দায়িত্ব নেয়।'
-        : 'SKAVIA provides a service catalog and app workflow for submitting requests, reviewing assignment status, and keeping booking records together. Availability, scope, and terms are confirmed for each booking.',
+        ? 'স্ক্যাভিয়া দক্ষ কাজের জন্য বুকিং অ্যাপ। আপনি কাজের অনুরোধ পাঠান, বিশেষজ্ঞের সাথে দাম ঠিক করেন এবং শেষ পর্যন্ত কাজের অগ্রগতি দেখেন।'
+        : 'SKAVIA is an app for booking skilled work. You send a request, agree the price with a specialist and follow the job until it is finished.',
     },
     {
       q: isBengali
         ? 'গ্রাহক ও কর্মীরা কীভাবে স্ক্যাভিয়ায় নিবন্ধন বা সেবা গ্রহণ শুরু করবেন?'
-        : 'How do clients and workers register or start using SKAVIA?',
+        : 'How do I start?',
       a: isBengali
         ? 'সকল গ্রাহক সেবা অর্ডার, প্রজেক্ট সমন্বয় এবং কর্মীদের নিবন্ধন সম্পূর্ণভাবে অফিসিয়াল স্ক্যাভিয়া মোবাইল অ্যাপের মাধ্যমে সম্পন্ন হয় (একটি অ্যাপেই ক্লায়েন্ট মোড এবং কেওয়াইসি যাচাইকৃত ওয়ার্কার মোড অন্তর্ভুক্ত)। ওয়েবসাইটে কোনো উন্মুক্ত পাবলিক অ্যাকাউন্ট খোলার প্রয়োজন নেই।'
-        : 'All customer requests, service orders, project coordination, and worker onboarding take place exclusively through the official SKAVIA Mobile Application (one app supporting unified Client Mode and Worker Mode after KYC verification). There is no separate public web app account signup.',
+        : 'Install the SKAVIA app and create an account. Customers and specialists use the same app.',
     },
     {
       q: isBengali
         ? 'স্ক্যাভিয়ার ৮টি বিশেষায়িত অপারেশনাল শাখা কী কী?'
-        : 'What are the 8 SKAVIA Specialization Branches?',
+        : 'What kinds of work do you cover?',
       a: isBengali
         ? 'স্ক্যাভিয়ার ৮টি অভ্যন্তরীণ শাখা হলো: হোম, এগ্রিকালচার, টেকনিক্যাল, লজিস্টিকস, ডিজিটাল, বিজনেস, কনস্ট্রাকশন এবং ইভেন্টস। এগুলো পৃথক কোনো বাইরের কোম্পানি নয়, বরং স্ক্যাভিয়ার কেন্দ্রীয় তত্ত্বাবধানে পরিচালিত অপারেশনাল ইউনিট।'
-        : 'SKAVIA operates specialized internal branches under one accountable organization: Home, Agriculture, Technical, Logistics, Digital, Business, Construction, and Events. These are operational specialization units, not independent third-party companies.',
+        : 'We have eight branches: Home, Agriculture, Technical, Logistics, Digital, Business, Construction and Events.',
     },
     {
       q: isBengali
         ? 'দক্ষ পেশাজীবী ও কারিগররা কীভাবে স্ক্যাভিয়ায় কর্মী হিসেবে যুক্ত হবেন?'
-        : 'How can skilled professionals join as a SKAVIA Worker?',
+        : 'How do I join as a specialist?',
       a: isBengali
         ? 'অ্যাপে Worker Mode থাকলে সেখানে চাওয়া পরিচয় ও দক্ষতার তথ্য জমা দিন। SKAVIA-র review ও account status অনুযায়ী assignment পাওয়া যেতে পারে। সরকারি biometric বা NID database verification-এর দাবি করা হচ্ছে না।'
-        : 'If Worker Mode is available in the app, submit the identity and skills information it requests. Assignment eligibility depends on SKAVIA review and the account status shown in the app. This page does not claim government biometric or NID database verification.',
+        : 'Create an account in the app, choose worker mode and add your ID and skills. You can take jobs after our team reviews your profile. This review is not a government identity check.',
     },
   ];
 }

@@ -94,7 +94,7 @@ export function MobileNavDrawer({
         <div
           className="sticky top-0 z-10 flex items-center justify-between px-4 py-3.5 border-b backdrop-blur-md"
           style={{
-            backgroundColor: 'rgb(var(--bg-surface-rgb) / 0.95)',
+            backgroundColor: 'rgba(var(--bg-surface-rgb), 0.98)',
             borderColor: 'var(--border-subtle)',
           }}
         >
@@ -142,7 +142,7 @@ export function MobileNavDrawer({
 
         {/* Navigation Content */}
         <div className="flex-1 px-3 py-4 space-y-1">
-          <p className="text-[10px] font-mono-code uppercase tracking-wider text-slate-400 px-3 mb-2 font-bold">
+          <p className="text-[10px] font-medium text-slate-400 px-3 mb-2 font-bold">
             Navigation Menu
           </p>
 
@@ -173,7 +173,7 @@ export function MobileNavDrawer({
         <div
           className="sticky bottom-0 p-4 border-t backdrop-blur-md space-y-2"
           style={{
-            backgroundColor: 'rgb(var(--bg-surface-rgb) / 0.95)',
+            backgroundColor: 'rgba(var(--bg-surface-rgb), 0.98)',
             borderColor: 'var(--border-subtle)',
           }}
         >

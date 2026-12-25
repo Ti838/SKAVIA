@@ -205,7 +205,9 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
                 style: FilledButton.styleFrom(
                   backgroundColor: tokens.brandAccent,
                   foregroundColor: tokens.onBrandAccent,
-                  shape: const StadiumBorder(),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
                 child: const Text('Back to Dashboard'),
               ),
@@ -227,11 +229,7 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: Colors.white,
-            size: 20,
-          ),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
@@ -239,17 +237,14 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: AppTypography.headingMedium.copyWith(
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w700,
           ),
         ),
         actions: [
           if (_jobPhase < 3)
             IconButton(
-              icon: const Icon(
-                Icons.report_problem_outlined,
-                color: Colors.white,
-              ),
+              icon: const Icon(Icons.report_problem_outlined),
               tooltip: 'Report Issue / Escalate',
               onPressed: () {
                 Navigator.pushNamed(

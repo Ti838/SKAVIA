@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../app/theme/app_colors.dart';
+
 import '../../../../app/theme/app_dimensions.dart';
 import 'earnings_metric_tile.dart';
 
@@ -32,9 +34,8 @@ class WorkerBalanceCard extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(AppDimensions.paddingLarge),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.14),
+          color: AppColors.primaryBlue,
           borderRadius: BorderRadius.circular(AppDimensions.radiusLarge),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.24)),
         ),
         child: Column(
           children: [
@@ -68,7 +69,7 @@ class WorkerBalanceCard extends StatelessWidget {
                 if (refundRecoveryDue > 0)
                   EarningsMetricTile(
                     label: 'Refund Recovery Due',
-                    value: 'à§³ ${refundRecoveryDue.toStringAsFixed(0)}',
+                    value: '৳ ${refundRecoveryDue.toStringAsFixed(0)}',
                   ),
                 EarningsMetricTile(
                   label: 'Pending Escrow',

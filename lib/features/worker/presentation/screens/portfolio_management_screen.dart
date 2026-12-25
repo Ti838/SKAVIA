@@ -13,6 +13,7 @@ import '../../../../shared/widgets/app_app_bar.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/storage_network_image.dart';
 import '../../data/datasources/worker_profile_remote_datasource.dart';
+import '../../../../core/utils/user_error_text.dart';
 
 /// Screen enabling skilled workers to showcase past projects and verified work samples
 /// backed by PostgreSQL `portfolio_items` and Supabase Storage `portfolios` (`FR-B06`).
@@ -86,7 +87,7 @@ class _PortfolioManagementScreenState extends State<PortfolioManagementScreen> {
       }
     } catch (e) {
       if (mounted) {
-        UiFeedbackHelper.showError(context, 'Failed removing sample: $e');
+        UiFeedbackHelper.showError(context, 'Failed removing sample. ${userErrorText(e)}');
       }
     }
   }
@@ -243,7 +244,7 @@ class _PortfolioManagementScreenState extends State<PortfolioManagementScreen> {
                             if (mounted) {
                               UiFeedbackHelper.showError(
                                 context,
-                                'Could not publish portfolio item: $e',
+                                'Could not publish portfolio item. ${userErrorText(e)}',
                               );
                             }
                           }

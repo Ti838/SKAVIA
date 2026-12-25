@@ -195,7 +195,7 @@ class _AboutSkaviaScreenState extends State<AboutSkaviaScreen> {
                                       Navigator.of(context)
                                           .pushNamed(AppRoutes.appUpdate),
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppColors.primaryRoyal,
+                                    backgroundColor: AppColors.primaryBlue,
                                     foregroundColor: Colors.white,
                                   ),
                                   icon: const Icon(

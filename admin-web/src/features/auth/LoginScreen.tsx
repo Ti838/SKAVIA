@@ -15,7 +15,6 @@ import {
   KeyRound,
   Lock,
   ShieldAlert,
-  ShieldCheck,
 } from 'lucide-react';
 import { SkaviaBrandMark } from '@/components/brand/SkaviaBrandMark';
 import { PlatformFooter } from '@/components/navigation/PlatformFooter';
@@ -395,21 +394,10 @@ function LoginPortalContent({
     <div
       className={`min-h-screen relative flex flex-col justify-between p-4 sm:p-6 transition-colors duration-300 ${
         effectiveDark
-          ? 'bg-[#05080F] text-slate-100 skavia-subtle-mesh-dark'
-          : 'bg-[#F8FAFC] text-slate-900 skavia-subtle-mesh-light'
+          ? 'bg-[#05080F] text-slate-100'
+          : 'bg-[#F8FAFC] text-slate-900'
       }`}
     >
-      {/* Seamless Ambient Lighting with Zero-Banding Falloff */}
-      <div 
-        className="absolute inset-0 pointer-events-none select-none overflow-hidden" 
-        style={{
-          background: effectiveDark
-            ? 'radial-gradient(ellipse 85% 55% at 50% 0%, rgba(0, 51, 153, 0.25) 0%, rgba(21, 231, 202, 0.08) 45%, transparent 100%)'
-            : 'radial-gradient(ellipse 85% 55% at 50% 0%, rgba(0, 51, 153, 0.08) 0%, rgba(56, 152, 236, 0.05) 45%, transparent 100%)'
-        }}
-        aria-hidden="true"
-      />
-
       {/* Top Header / Bar */}
       <header className="relative z-10 w-full max-w-5xl mx-auto flex items-center justify-between py-2 sm:py-4">
         <div className="flex items-center">
@@ -468,34 +456,17 @@ function LoginPortalContent({
       {/* Main Authentication Box */}
       <main className="relative z-10 w-full max-w-md mx-auto my-auto py-6 sm:py-8">
         <div
-          className="rounded-3xl border p-6 sm:p-8 shadow-2xl backdrop-blur-xl space-y-6"
+          className="rounded-2xl border p-6 sm:p-8 shadow-sm space-y-6"
           style={{
             backgroundColor: 'var(--bg-surface)',
             borderColor: 'var(--border-subtle)',
           }}
         >
-          {/* Header Branding with Ambient Glow */}
+          {/* Portal name */}
           <div className="flex flex-col items-center text-center space-y-3">
-            <div className="relative flex items-center justify-center h-14 w-14 rounded-2xl bg-gradient-to-br from-blue-600/20 via-indigo-600/10 to-transparent border border-blue-500/20 shadow-inner">
-              <SkaviaBrandMark variant="emblem" size={32} />
-              <div className="absolute inset-0 rounded-2xl bg-blue-500/15 blur-sm -z-10 animate-pulse" />
-            </div>
+            <SkaviaBrandMark variant="emblem" size={40} />
 
             <div className="space-y-1.5">
-              <div
-                className="inline-flex items-center gap-2 rounded-full px-3 py-0.5 text-[11px] font-mono-code font-semibold border"
-                style={{
-                  borderColor: 'rgba(0, 51, 153, 0.25)',
-                  backgroundColor: 'var(--bg-surface-subtle)',
-                  color: 'var(--brand-primary)',
-                }}
-              >
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                <span>
-                  {isBengali ? 'এক্সিকিউটিভ অথরাইজেশন গেটওয়ে' : 'Executive Platform Gateway'}
-                </span>
-              </div>
-
               <h1 className="font-heading text-2xl font-extrabold tracking-tight" style={{ color: 'var(--text-primary)' }}>
                 {(isBengali ? portalTitleBn : portalTitle) ?? defaultPortalTitle}
               </h1>
@@ -514,7 +485,7 @@ function LoginPortalContent({
             >
               <div className="flex items-center gap-2 font-semibold mb-1">
                 <ShieldAlert className="h-4 w-4 text-amber-700 dark:text-amber-300" />
-                {isBengali ? 'ফায়ারবেস কনফিগারেশন অনুপস্থিত' : 'External Firebase Web Config Missing'}
+                {isBengali ? 'ফায়ারবেস কনফিগারেশন অনুপস্থিত' : 'Sign-in is not set up on this server'}
               </div>
               <p className="leading-relaxed">
                 Set <code className="font-mono-code">NEXT_PUBLIC_FIREBASE_API_KEY</code>,{' '}
@@ -552,7 +523,7 @@ function LoginPortalContent({
                   }}
                 >
                   <Fingerprint className="h-4 w-4 text-[var(--brand-primary)] dark:text-[#15E7CA]" />
-                  <span>{isBengali ? 'পাসকি / বায়োমেট্রিক' : 'Passkey / Biometric'}</span>
+                  <span>{isBengali ? 'পাসকি / বায়োমেট্রিক' : 'Passkey'}</span>
                 </button>
 
                 <button
@@ -573,7 +544,7 @@ function LoginPortalContent({
                     height={15}
                     className="object-contain"
                   />
-                  <span>{isBengali ? 'গুগল ওয়ার্কস্পেস' : 'Google Workspace'}</span>
+                  <span>{isBengali ? 'গুগল ওয়ার্কস্পেস' : 'Google'}</span>
                 </button>
               </div>
 
@@ -583,10 +554,10 @@ function LoginPortalContent({
                   <div className="w-full border-t" style={{ borderColor: 'var(--border-subtle)' }} />
                 </div>
                 <span
-                  className="relative px-3 text-[11px] font-mono-code uppercase tracking-wider text-slate-400"
+                  className="relative px-3 text-[11px] font-medium text-slate-400"
                   style={{ backgroundColor: 'var(--bg-surface)' }}
                 >
-                  {isBengali ? 'অথবা কর্পোরেট ইমেইল' : 'or corporate credentials'}
+                  {isBengali ? 'অথবা কর্পোরেট ইমেইল' : 'or use your email'}
                 </span>
               </div>
 
@@ -595,7 +566,7 @@ function LoginPortalContent({
                 <div className="space-y-1.5">
                   <label
                     htmlFor="admin-identifier"
-                    className="block text-xs font-semibold uppercase tracking-wider"
+                    className="block text-xs font-semibold"
                     style={{ color: 'var(--text-secondary)' }}
                   >
                     {isBengali ? 'এডমিন ইমেইল বা ইউজারনেম' : 'Admin Email or Username'}
@@ -621,7 +592,7 @@ function LoginPortalContent({
                   <div className="flex items-center justify-between">
                     <label
                       htmlFor="admin-password"
-                      className="block text-xs font-semibold uppercase tracking-wider"
+                      className="block text-xs font-semibold"
                       style={{ color: 'var(--text-secondary)' }}
                     >
                       {isBengali ? 'পাসওয়ার্ড' : 'Password'}
@@ -634,7 +605,7 @@ function LoginPortalContent({
                       <KeyRound className="h-3 w-3" />
                       {recoveryMode
                         ? (isBengali ? 'পাসওয়ার্ডে ফিরুন' : 'Hide Recovery')
-                        : (isBengali ? 'জরুরি রিকভারি কোড?' : 'Emergency Recovery Code?')}
+                        : (isBengali ? 'জরুরি রিকভারি কোড?' : 'Use a recovery code')}
                     </button>
                   </div>
 
@@ -673,7 +644,7 @@ function LoginPortalContent({
                   <div className="space-y-1.5 pt-1">
                     <label
                       htmlFor="recovery-code"
-                      className="block text-xs font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400"
+                      className="block text-xs font-semibold text-amber-600 dark:text-amber-400"
                     >
                       {isBengali ? 'এককালীন জরুরি রিকভারি কোড' : 'Single-Use Recovery Code'}
                     </label>
@@ -697,7 +668,7 @@ function LoginPortalContent({
                 <button
                   type="submit"
                   disabled={loading || !firebaseConfigured}
-                  className="sakuga-spring-tap w-full flex items-center justify-center gap-2 rounded-xl py-3 px-4 text-sm font-bold text-white shadow-lg transition-all disabled:opacity-50 hover:opacity-95"
+                  className="sakuga-spring-tap w-full flex items-center justify-center gap-2 rounded-xl py-3 px-4 text-sm font-bold text-white shadow-sm transition-all disabled:opacity-50 hover:opacity-95"
                   style={{
                     backgroundColor: 'var(--brand-primary)',
                     color: 'var(--on-brand-primary)',
@@ -706,10 +677,10 @@ function LoginPortalContent({
                   <Lock className="h-4 w-4" />
                   <span>
                     {loading
-                      ? (isBengali ? 'পরিচয়পত্র যাচাই করা হচ্ছে...' : 'Verifying Credentials...')
+                      ? (isBengali ? 'পরিচয়পত্র যাচাই করা হচ্ছে...' : 'Signing in...')
                       : isSuperAdminView
-                        ? (isBengali ? 'সুপার এডমিন লগইন' : 'Sign In to Super Admin')
-                        : (isBengali ? 'এডমিন পোর্টাল লগইন' : 'Sign In to Admin Portal')}
+                        ? (isBengali ? 'সুপার এডমিন লগইন' : 'Sign in')
+                        : (isBengali ? 'এডমিন পোর্টাল লগইন' : 'Sign in')}
                   </span>
                 </button>
               </form>
@@ -728,18 +699,6 @@ function LoginPortalContent({
               onSubmit={handleMfaSubmit}
             />
           )}
-
-          {/* Security & RBAC Guarantee Badges */}
-          <div
-            className="pt-4 border-t flex items-center justify-between text-[11px] font-mono-code"
-            style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
-          >
-            <span className="flex items-center gap-1">
-              <ShieldCheck className="h-3.5 w-3.5 text-teal-500" />
-              <span>{isBengali ? 'কঠোর আরব্যাক ও অডিট' : 'Fail-Closed RBAC'}</span>
-            </span>
-            <span>{isBengali ? 'পাসকি (FIDO2) সমর্থিত' : 'FIDO2 Passkey Enforced'}</span>
-          </div>
 
         </div>
       </main>

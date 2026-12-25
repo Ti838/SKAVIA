@@ -249,7 +249,7 @@ void main() {
       expect(find.text('Time'), findsOneWidget);
       expect(find.text('Estimated Rate (Not Final Price)'), findsOneWidget);
       expect(find.text('Send Request & Open Chat'), findsOneWidget);
-      expect(find.text('Select Payment Rail'), findsNothing);
+      expect(find.text('How would you like to pay?'), findsNothing);
     });
 
     testWidgets('CheckoutEscrowScreen renders and disables Pay button when amount is zero', (tester) async {

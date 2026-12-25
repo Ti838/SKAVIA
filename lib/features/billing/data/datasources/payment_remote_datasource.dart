@@ -1,8 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/constants/database_tables.dart';
 import '../models/payment_transaction_model.dart';
+import '../../../../core/utils/user_error_text.dart';
 
 /// Remote DataSource for handling authoritative payment queries and verification in Supabase.
 class PaymentRemoteDataSource {
@@ -139,8 +141,9 @@ class PaymentRemoteDataSource {
             : null,
       );
     } catch (e) {
-      throw Exception(
-        'Server settlement required: Payment must be confirmed by SSLCommerz IPN Edge Function. Details: $e',
+      debugPrint('[PaymentRemoteDataSource] completion rejected: $e');
+      throw const UserFacingException(
+        'Server settlement required. Your payment is not confirmed yet, so check its status again shortly.',
       );
     }
   }

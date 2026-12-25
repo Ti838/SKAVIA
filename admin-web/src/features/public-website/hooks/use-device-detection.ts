@@ -381,9 +381,9 @@ export function evaluatePlatformRecommendation(params: {
     return {
       verdictTone: 'info',
       badgeLabel: 'Windows Build Not Yet Published',
-      headline: `${osFull} detected — Desktop build pending Super Admin publication`,
+      headline: `The Windows app is not available yet`,
       explanation:
-        'Your PC is running Windows. The Windows x64 desktop build is compiled in CI, awaiting Super Admin publication, or you can scan the QR code to install SKAVIA on your Android phone.',
+        'You can use SKAVIA on an Android phone instead.',
       actionHint: 'Switch to the Android tab / QR code for immediate mobile access, or check back once Windows is published.',
     };
   }
@@ -412,9 +412,9 @@ export function evaluatePlatformRecommendation(params: {
     return {
       verdictTone: 'info',
       badgeLabel: 'Linux Build Not Yet Published',
-      headline: `${osFull} detected — Linux bundle pending Super Admin publication`,
+      headline: `The Linux app is not available yet`,
       explanation:
-        'Your system is running Linux. Once Super Admin publishes the Linux x64 GTK3 bundle from Release Management, the direct download activates automatically here.',
+        'You can use SKAVIA on an Android phone instead.',
       actionHint: 'Transfer the signed Android APK via QR code for your smartphone in the meantime.',
     };
   }
@@ -427,8 +427,8 @@ export function evaluatePlatformRecommendation(params: {
         badgeLabel: 'Android Release Pending',
         headline: `${osFull} detected — No Android APK published yet`,
         explanation:
-          'Your device runs Android, but Super Admin has not published an active Android release yet.',
-        actionHint: 'Wait for the Super Admin team to publish an official signed APK.',
+          'The Android app is not available to download yet.',
+        actionHint: 'Please check back soon.',
       };
     }
     if (telemetry.isAndroidVersionSupported === false) {

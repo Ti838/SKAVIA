@@ -343,11 +343,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                       children: [
                         IconButton(
                           onPressed: () => Navigator.pop(context),
-                          icon: const Icon(
-                            Icons.arrow_back_ios_new_rounded,
-                            color: Colors.white,
-                            size: 22,
-                          ),
+                          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 22),
                         ),
                         const Spacer(),
                         Container(
@@ -382,7 +378,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                             fontFamily: AppTypography.headingFont,
                             fontSize: 28,
                             fontWeight: FontWeight.w800,
-                            color: Colors.white,
+                            color: Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -391,7 +387,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                           style: TextStyle(
                             fontFamily: AppTypography.bodyFont,
                             fontSize: 14,
-                            color: Colors.white.withValues(alpha: 0.9),
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                             height: 1.4,
                           ),
                         ),

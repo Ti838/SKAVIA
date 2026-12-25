@@ -255,7 +255,7 @@ describe('All 23 Admin Web Portal Screens — Deterministic Role, Shell & Permis
 
     const companyHtml = renderInAdminShell(e(DashboardScreen), companyAdmin);
     expect(companyHtml).toContain('/company-admin');
-    expect(companyHtml).toContain('Company-Wide Operations Console');
+    expect(companyHtml).toContain('Company overview');
     expect(companyHtml).not.toContain('/releases');
 
     const branchHtml = renderInAdminShell(e(DashboardScreen), branchManager);

@@ -21,7 +21,7 @@ export default function GlobalRouteError({
       style={{ backgroundColor: 'var(--bg-canvas)', color: 'var(--text-primary)' }}
     >
       <div
-        className="w-full max-w-md rounded-2xl border p-8 text-center space-y-5 shadow-xl"
+        className="w-full max-w-md rounded-2xl border p-8 text-center space-y-5 shadow-sm"
         style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
       >
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400">

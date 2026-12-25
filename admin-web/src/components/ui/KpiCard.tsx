@@ -18,18 +18,8 @@ export function KpiCard({
   href?: string;
   tone?: 'royal' | 'sky' | 'aqua' | 'peach' | 'danger' | 'neutral';
 }) {
-  const accentColor =
-    tone === 'royal'
-      ? '#003399'
-      : tone === 'sky'
-        ? '#3898EC'
-        : tone === 'aqua'
-          ? '#0D9488'
-          : tone === 'peach'
-            ? '#EA580C'
-            : tone === 'danger'
-              ? '#DC2626'
-              : '#475569';
+  // Colour is kept for things that need attention, so they stand out.
+  const iconColor = tone === 'danger' ? 'var(--status-danger)' : 'var(--text-muted)';
 
   const card = (
     <div
@@ -41,7 +31,7 @@ export function KpiCard({
     >
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+          <p className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
             {label}
           </p>
           <p
@@ -53,8 +43,8 @@ export function KpiCard({
         </div>
         {icon && (
           <div
-            className="h-9 w-9 rounded-lg flex items-center justify-center shrink-0 text-white"
-            style={{ backgroundColor: accentColor }}
+            className="shrink-0"
+            style={{ color: iconColor }}
           >
             {icon}
           </div>

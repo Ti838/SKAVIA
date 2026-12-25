@@ -4,6 +4,7 @@ import '../../../../app/config/app_config.dart';
 import '../../data/datasources/payment_remote_datasource.dart';
 import '../../data/datasources/sslcommerz_gateway_service.dart';
 import '../../data/models/payment_transaction_model.dart';
+import '../../../../core/utils/user_error_text.dart';
 
 enum PaymentState {
   initial,
@@ -153,7 +154,7 @@ class PaymentController extends ChangeNotifier {
       return result;
     } catch (e) {
       _state = PaymentState.failed;
-      _errorMessage = 'Payment initialization failed: $e';
+      _errorMessage = 'Payment initialization failed. ${userErrorText(e)}';
       notifyListeners();
       return SslCommerzInitResult(isSuccess: false, errorMessage: _errorMessage);
     }
@@ -209,7 +210,7 @@ class PaymentController extends ChangeNotifier {
       return false;
     } catch (e) {
       _state = PaymentState.failed;
-      _errorMessage = 'Unable to verify backend settlement: $e';
+      _errorMessage = 'Unable to verify backend settlement. ${userErrorText(e)}';
       notifyListeners();
       return false;
     }
@@ -278,7 +279,7 @@ class PaymentController extends ChangeNotifier {
       }
     } catch (e) {
       _state = PaymentState.failed;
-      _errorMessage = 'Payment error: $e';
+      _errorMessage = 'Payment error. ${userErrorText(e)}';
       notifyListeners();
       return null;
     }
@@ -343,7 +344,7 @@ class PaymentController extends ChangeNotifier {
       return true;
     } catch (e) {
       _state = PaymentState.failed;
-      _errorMessage = 'Failed to record completed payment: $e';
+      _errorMessage = 'Failed to record completed payment. ${userErrorText(e)}';
       notifyListeners();
       return false;
     }

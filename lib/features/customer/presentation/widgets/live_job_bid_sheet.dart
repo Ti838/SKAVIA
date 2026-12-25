@@ -9,6 +9,7 @@ import '../../../../core/utils/ui_feedback_helper.dart';
 import '../../../../core/utils/uuid_util.dart';
 import '../../../../core/constants/database_tables.dart';
 import '../../data/models/requirement_model.dart';
+import '../../../../core/utils/user_error_text.dart';
 
 /// Modal bottom sheet for workers to submit direct bids to client requirements
 class LiveJobBidSheet extends StatefulWidget {
@@ -205,7 +206,7 @@ class _LiveJobBidSheetState extends State<LiveJobBidSheet> {
     } catch (e) {
       if (mounted) {
         setState(() => _isSubmitting = false);
-        UiFeedbackHelper.showError(context, 'Failed to submit proposal: $e');
+        UiFeedbackHelper.showError(context, 'Failed to submit proposal. ${userErrorText(e)}');
       }
     }
   }

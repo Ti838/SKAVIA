@@ -22,7 +22,7 @@ export function PublicFooter() {
               <SkaviaBrandMark variant="emblem" size={34} />
               <span className="flex flex-col">
                 <span className="font-heading text-base font-extrabold tracking-tight text-[var(--text-primary)]">SKAVIA</span>
-                <span className="text-[10px] font-mono tracking-wider text-[var(--text-muted)]">WORKFORCE &amp; SERVICES</span>
+                <span className="text-[10px] text-[var(--text-muted)]">WORKFORCE &amp; SERVICES</span>
               </span>
             </Link>
             <p className="max-w-md text-sm leading-relaxed text-[var(--text-secondary)]">
@@ -37,14 +37,14 @@ export function PublicFooter() {
             >
               <Image src="/images/bita-studio-logo.png" alt="BITA STUDIO" width={36} height={36} className="h-8 w-auto object-contain" />
               <span className="flex flex-col">
-                <span className="text-[10px] font-mono tracking-wider text-[var(--text-muted)]">A PRODUCT OF BITA STUDIO</span>
+                <span className="text-[10px] text-[var(--text-muted)]">A PRODUCT OF BITA STUDIO</span>
                 <span className="text-xs font-bold text-[var(--text-primary)]">Building Ideas. Engineering the Future.</span>
               </span>
             </a>
           </div>
 
           <div className="space-y-3">
-            <h2 className="text-xs font-mono font-semibold uppercase tracking-wider text-[var(--text-primary)]">Explore</h2>
+            <h2 className="text-xs font-semibold text-[var(--text-primary)]">Explore</h2>
             <ul className="space-y-2.5">
               <li><Link href="/our-branches" className={linkClass}>Branches</Link></li>
               <li><Link href="/services-catalog" className={linkClass}>Published Services</Link></li>
@@ -57,7 +57,7 @@ export function PublicFooter() {
           </div>
 
           <div className="space-y-3">
-            <h2 className="text-xs font-mono font-semibold uppercase tracking-wider text-[var(--text-primary)]">Help &amp; policies</h2>
+            <h2 className="text-xs font-semibold text-[var(--text-primary)]">Help &amp; policies</h2>
             <ul className="space-y-2.5">
               <li><Link href="/contact" className={linkClass}>Contact</Link></li>
               <li><Link href="/faq" className={linkClass}>FAQ</Link></li>
@@ -71,7 +71,7 @@ export function PublicFooter() {
         </div>
 
         <div className="flex flex-col items-center justify-between gap-3 border-t pt-6 text-xs text-[var(--text-muted)] sm:flex-row" style={{ borderColor: 'var(--border-subtle)' }}>
-          <p>Â© {new Date().getFullYear()} SKAVIA</p>
+          <p>© {new Date().getFullYear()} SKAVIA</p>
           <a href="https://bita-studio.vercel.app/" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--brand-primary)]">Engineered by BITA STUDIO</a>
         </div>
       </div>

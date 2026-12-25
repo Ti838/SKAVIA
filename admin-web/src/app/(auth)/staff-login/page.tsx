@@ -144,7 +144,7 @@ function StaffLoginContent() {
       </header>
 
       <main className="relative z-10 mx-auto my-auto w-full max-w-md py-6 sm:py-8">
-        <section className="space-y-6 rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-2xl sm:p-8">
+        <section className="space-y-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-sm sm:p-8">
           <div className="space-y-3 text-center">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-blue-500/20 bg-blue-600/10">
               <SkaviaBrandMark variant="emblem" size={32} />
@@ -237,7 +237,7 @@ function StaffLoginContent() {
                 <button
                   type="submit"
                   disabled={busy || !isFirebaseWebConfigured()}
-                  className="min-h-11 w-full rounded-xl bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--on-brand-primary)] shadow-lg transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="min-h-11 w-full rounded-xl bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--on-brand-primary)] shadow-sm transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {busy
                     ? (isBengali ? 'কর্মী প্রোফাইল যাচাই হচ্ছে...' : 'Verifying staff profile...')

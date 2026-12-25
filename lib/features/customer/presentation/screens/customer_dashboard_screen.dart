@@ -9,9 +9,7 @@ import '../../../../app/router/app_routes.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/services/location_service.dart';
 import '../../../../core/services/notification_service.dart';
-import '../../../../core/utils/job_otp_util.dart';
 import '../../../../core/utils/supabase_guard.dart';
-import '../../../../core/utils/uuid_util.dart';
 import '../../../../shared/dialogs/notification_permission_sheet.dart';
 import '../../../authentication/presentation/controllers/auth_controller.dart';
 import '../../../navigation/data/repositories/dashboard_repository.dart';
@@ -104,9 +102,6 @@ class _CustomerDashboardScreenState extends State<CustomerDashboardScreen>
 
   void _scheduleNotificationPermissionCheck() {
     _permissionTimer?.cancel();
-    _refreshTimer?.cancel();
-    WidgetsBinding.instance.removeObserver(this);
-    _bookingChannel?.unsubscribe();
     _permissionTimer = Timer(const Duration(milliseconds: 1500), () async {
       if (!mounted) return;
       try {
@@ -121,7 +116,10 @@ class _CustomerDashboardScreenState extends State<CustomerDashboardScreen>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _permissionTimer?.cancel();
+    _refreshTimer?.cancel();
+    _bookingChannel?.unsubscribe();
     _authController.dispose();
     _searchController.dispose();
     super.dispose();
@@ -190,27 +188,9 @@ class _CustomerDashboardScreenState extends State<CustomerDashboardScreen>
   }
 
   Future<void> _handleViewOtp() async {
-    final booking = _activeClientBooking;
-    if (booking == null) return;
-    final id = booking['service_request_id']?.toString() ?? 'REQ';
-    var otp = JobOtpUtil.extractOtp(
-      booking['service_notes']?.toString(),
-      fallbackRequestId: id,
-    );
-    final client = tryGetSupabaseClient();
-    if (client != null && UuidUtil.isValidUuid(id)) {
-      try {
-        final raw = await client.rpc(
-          'get_client_job_otp',
-          params: {'p_service_request_id': id},
-        );
-        if (raw is Map && raw['success'] == true && raw['otp'] != null) {
-          otp = raw['otp'].toString();
-        }
-      } catch (_) {}
-    }
-    if (!mounted) return;
-    JobOtpDialog.show(context, bookingId: id, otpCode: otp);
+    final id = _activeClientBooking?['service_request_id']?.toString();
+    if (id == null) return;
+    await JobOtpDialog.loadAndShow(context, bookingId: id);
   }
 
   @override

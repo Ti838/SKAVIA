@@ -6,6 +6,7 @@ import '../../../../core/utils/category_resolver.dart';
 import '../../../../core/utils/uuid_util.dart';
 import '../../domain/entities/match_result_entity.dart';
 import '../../domain/services/matching_scoring_engine.dart';
+import '../../../../core/utils/user_error_text.dart';
 
 /// State Controller managing candidate matches evaluation and ranking
 /// for Customer & Business Client requirements (SRS Section 3.1.G).
@@ -190,7 +191,7 @@ class MatchingController extends ChangeNotifier {
         _matches = [];
       }
     } catch (e) {
-      _errorMessage = 'Error retrieving matching specialists: $e';
+      _errorMessage = 'Error retrieving matching specialists. ${userErrorText(e)}';
     } finally {
       _isLoading = false;
       notifyListeners();

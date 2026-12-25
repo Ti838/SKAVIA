@@ -366,7 +366,7 @@ class _DeviceDiagnosticsScreenState extends State<DeviceDiagnosticsScreen> {
           title: isBn ? 'নোটিফিকেশন' : 'Notification Service',
           value: isBn
               ? 'জরুরি ডিসপ্যাচ ও ৪-সংখ্যার ওটিপি'
-              : 'Urgent dispatch alerts & arrival OTP handoff',
+              : 'Urgent booking alerts',
           trailing: perm.notifications == DiagnosticStatus.permissionRequired
               ? TextButton(
                   onPressed: () => _requestPermission(Permission.notification),

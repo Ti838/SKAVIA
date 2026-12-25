@@ -233,7 +233,7 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
                 )
               else
                 Text(
-                  'New Specialist â€¢ No reviews yet',
+                  'New Specialist • No reviews yet',
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w500,
@@ -478,7 +478,7 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
                           border: Border.all(color: tokens.border),
                         ),
                         child: Text(
-                          '$day $startâ€“$end'.trim(),
+                          '$day $start–$end'.trim(),
                           style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w600,

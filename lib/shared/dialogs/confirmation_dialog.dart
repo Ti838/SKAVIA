@@ -98,7 +98,7 @@ class ConfirmationDialog extends StatelessWidget {
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     shape: const RoundedRectangleBorder(
-                      borderRadius: AppDimensions.roundedPill,
+                      borderRadius: AppDimensions.roundedControl,
                     ),
                   ),
                   onPressed: onConfirm,

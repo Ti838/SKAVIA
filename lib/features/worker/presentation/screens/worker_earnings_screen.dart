@@ -10,6 +10,7 @@ import '../../data/datasources/worker_remote_datasource.dart';
 import '../widgets/earnings_metric_tile.dart';
 import '../widgets/worker_balance_card.dart';
 import '../widgets/worker_withdrawal_sheet.dart';
+import '../../../../core/utils/user_error_text.dart';
 
 /// Screen displaying Worker Earnings, Escrow Releases, and bKash/Nagad Payouts.
 /// Pulls authoritative live balances from Supabase RPC `get_worker_wallet_summary`
@@ -336,7 +337,7 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Withdrawal request failed: $e'),
+          content: Text('Withdrawal request failed. ${userErrorText(e)}'),
           backgroundColor: context.skavia.error,
         ),
       );
@@ -376,11 +377,7 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: Colors.white,
-            size: 20,
-          ),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
@@ -388,7 +385,7 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: AppTypography.headingMedium.copyWith(
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -464,8 +461,8 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
                           width: double.infinity,
                           child: AppButton(
                             text: _availableBalance > 0
-                                ? 'Instant Cashout (bKash / Nagad)'
-                                : 'Instant Cashout (৳0 Available)',
+                                ? 'Request payout'
+                                : 'No balance to withdraw',
                             isLoading: _isSubmittingWithdrawal,
                             onPressed: _isSubmittingWithdrawal
                                 ? null

@@ -16,6 +16,7 @@ import '../../../../shared/widgets/app_app_bar.dart';
 import '../../../../shared/widgets/skavia_badge.dart';
 import '../widgets/invoice_breakdown_section.dart';
 import '../widgets/invoice_parties_section.dart';
+import '../../../../core/utils/user_error_text.dart';
 
 /// Official itemized digital invoice screen with tax breakdown, payment rail details, and sharing.
 class InvoiceScreen extends StatelessWidget {
@@ -160,7 +161,7 @@ class InvoiceScreen extends StatelessWidget {
       }
     } catch (e) {
       if (context.mounted) {
-        UiFeedbackHelper.showError(context, 'Failed exporting PDF: $e');
+        UiFeedbackHelper.showError(context, 'Failed exporting PDF. ${userErrorText(e)}');
       }
     }
   }

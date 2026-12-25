@@ -92,7 +92,7 @@ export function CareersScreen() {
       {() => (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-12 space-y-8">
       <div className="space-y-2">
-        <span className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-widest text-blue-600 dark:text-blue-400">
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-600 dark:text-blue-400">
           <Briefcase className="h-4 w-4" />
           SKAVIA Internal Careers
         </span>

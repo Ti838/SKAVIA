@@ -113,7 +113,7 @@ export default function FinancePage() {
           actionType: 'PAYOUT_APPROVAL',
           entityId: payout.payout_id,
           amount: payout.amount,
-          reason: `Disburse à§³${payout.amount} via ${payout.channel} (${payout.destination_masked}) to ${payout.worker_name}`,
+          reason: `Disburse ৳${payout.amount} via ${payout.channel} (${payout.destination_masked}) to ${payout.worker_name}`,
           idempotencyKey: `payout-mc-${payout.payout_id}`,
           branchId: selectedBranchId || null,
         }),

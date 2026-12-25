@@ -168,7 +168,7 @@ class EmailLoginForm extends StatelessWidget {
                     foregroundColor: colorScheme.onPrimary,
                     elevation: 0,
                     shape: const RoundedRectangleBorder(
-                      borderRadius: AppDimensions.roundedPill,
+                      borderRadius: AppDimensions.roundedControl,
                     ),
                   ),
                   child: authController.isLoading

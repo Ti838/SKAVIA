@@ -25,25 +25,25 @@ export function AboutScreen({ liveBranches = [] }: { liveBranches?: DbBranchRow[
       {(t) => (
         <div className="space-y-20 pb-16 sm:pb-24">
           {/* Hero Section */}
-          <section className="relative px-4 sm:px-6 lg:px-8 pt-6 pb-12 sm:pt-8 sm:pb-16 overflow-hidden">
+          <section className="relative px-4 sm:px-6 lg:px-8 py-16 sm:py-20 overflow-hidden">
             <HeroAtmosphere dark={t.dark} variant="subpage" />
 
-            <div className="max-w-4xl mx-auto text-center space-y-4 relative z-10">
-              <h1 className="font-heading font-extrabold text-3xl sm:text-5xl lg:text-6xl tracking-tight text-neutral-900 dark:text-white">
-                Explain Your Requirement.
-                <span className="block mt-1 sm:mt-2 bg-gradient-to-r from-[#003399] via-[#3898EC] to-[#15E7CA] bg-clip-text text-transparent">
-                  SKAVIA helps coordinate service requests.
+            <div className="max-w-6xl mx-auto space-y-4 relative z-10">
+              <h1 className="font-heading font-bold text-3xl sm:text-5xl lg:text-5xl tracking-tight max-w-4xl text-white">
+                One place to book
+                <span className="block mt-1 sm:mt-2 text-white">
+                  skilled work in Bangladesh.
                 </span>
               </h1>
 
-              <p className="mt-4 text-base sm:text-lg leading-relaxed max-w-2xl mx-auto text-neutral-600 dark:text-neutral-400">
-                SKAVIA provides a platform for publishing service listings and submitting service requirements. Listings and availability depend on the current catalog and operating coverage.
+              <p className="mt-4 text-base sm:text-lg leading-relaxed max-w-2xl text-blue-100">
+                SKAVIA connects homes and businesses with skilled specialists, and keeps the request, price, payment and support for each job together.
               </p>
 
-              <div className="pt-2 flex flex-wrap items-center justify-center gap-4">
+              <div className="pt-2 flex flex-wrap items-center gap-4">
                 <SakugaLink
                   href="/download"
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-xs sm:text-sm font-semibold text-white shadow-lg shadow-blue-900/25 bg-gradient-to-r from-[#003399] to-[#1D4ED8] hover:from-[#002266] hover:to-[#1e40af] transition-all active:scale-[0.98]"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-xs sm:text-sm font-semibold text-[#003399] bg-white hover:bg-blue-50 transition-all active:scale-[0.98]"
                 >
                   <Smartphone className="h-4 w-4" />
                   <span>Download Mobile App</span>
@@ -52,11 +52,7 @@ export function AboutScreen({ liveBranches = [] }: { liveBranches?: DbBranchRow[
 
                 <SakugaLink
                   href="/services-catalog"
-                  className={`inline-flex items-center gap-2 px-6 py-3 rounded-full text-xs sm:text-sm font-semibold border transition-all active:scale-[0.98] ${
-                    t.dark
-                      ? 'border-slate-800 bg-slate-900/80 text-white hover:bg-slate-800'
-                      : 'border-slate-300 bg-white text-slate-900 hover:bg-slate-50'
-                  }`}
+                  className={`inline-flex items-center gap-2 px-6 py-3 rounded-xl text-xs sm:text-sm font-semibold border transition-all active:scale-[0.98] border-white/40 text-white hover:bg-white/10`}
                 >
                   <span>Explore Services Catalog</span>
                 </SakugaLink>
@@ -68,17 +64,17 @@ export function AboutScreen({ liveBranches = [] }: { liveBranches?: DbBranchRow[
           <section className="px-4 sm:px-6 lg:px-8">
             <div className="max-w-6xl mx-auto">
               <div
-                className={`rounded-3xl border p-8 sm:p-12 space-y-8 ${t.railBorder} ${t.cardBg} backdrop-blur-md shadow-xl`}
+                className={`rounded-2xl border p-8 sm:p-12 space-y-8 ${t.railBorder} ${t.cardBg} backdrop-blur-md shadow-sm`}
               >
                 <div className="max-w-2xl space-y-3">
-                  <span className="text-xs font-mono-code uppercase tracking-wider text-[#3898EC] font-semibold">
-                    ARCHITECTURAL ADVANTAGE
+                  <span className="text-xs font-medium text-[var(--brand-primary)] font-semibold">
+                    Why SKAVIA
                   </span>
                   <h2 className={`text-2xl sm:text-3xl font-extrabold ${t.textPrimary}`}>
-                    Ending Unaccountable Broker Systems With Single Enterprise Accountability
+                    Know who is coming, what it costs and who to call
                   </h2>
                   <p className={`text-sm sm:text-base leading-relaxed ${t.textSecondary}`}>
-                    Open directory websites wash their hands of operational failure by claiming to merely be matching intermediaries. SKAVIA takes end-to-end legal, operational, and financial responsibility for every service delivered.
+                    Finding a worker by word of mouth can leave you without a clear price or anyone to call when something goes wrong. SKAVIA keeps a record of every booking.
                   </p>
                 </div>
 
@@ -90,24 +86,24 @@ export function AboutScreen({ liveBranches = [] }: { liveBranches?: DbBranchRow[
                   >
                     <div className="flex items-center gap-2 text-rose-500 font-bold text-sm font-mono-code">
                       <span>✕</span>
-                      <span>Traditional Gig Marketplaces</span>
+                      <span>Hiring on your own</span>
                     </div>
                     <ul className={`space-y-2.5 text-xs sm:text-sm leading-relaxed ${t.textSecondary}`}>
                       <li className="flex items-start gap-2">
                         <span className="text-rose-500 shrink-0">•</span>
-                        <span>Service details and provider availability may be difficult to compare.</span>
+                        <span>Hard to compare specialists.</span>
                       </li>
                       <li className="flex items-start gap-2">
                         <span className="text-rose-500 shrink-0">•</span>
-                        <span>Scope and final pricing should be confirmed before work starts.</span>
+                        <span>The price can change after work starts.</span>
                       </li>
                       <li className="flex items-start gap-2">
                         <span className="text-rose-500 shrink-0">•</span>
-                        <span>Support and responsibility depend on the applicable service terms.</span>
+                        <span>No one to call if there is a problem.</span>
                       </li>
                       <li className="flex items-start gap-2">
                         <span className="text-rose-500 shrink-0">•</span>
-                        <span>Commission rates should be disclosed for each booking.</span>
+                        <span>Hidden middleman fees.</span>
                       </li>
                     </ul>
                   </div>
@@ -119,24 +115,24 @@ export function AboutScreen({ liveBranches = [] }: { liveBranches?: DbBranchRow[
                   >
                     <div className="flex items-center gap-2 text-emerald-500 font-bold text-sm font-mono-code">
                       <span>✓</span>
-                      <span>The SKAVIA Standard</span>
+                      <span>Booking with SKAVIA</span>
                     </div>
                     <ul className={`space-y-2.5 text-xs sm:text-sm leading-relaxed ${t.textSecondary}`}>
                       <li className="flex items-start gap-2">
                         <span className="text-emerald-500 shrink-0">•</span>
-                        <span>Specialist profiles and submitted documents are reviewed through the admin workflow.</span>
+                        <span>Our team reviews specialist profiles and documents.</span>
                       </li>
                       <li className="flex items-start gap-2">
                         <span className="text-emerald-500 shrink-0">•</span>
-                        <span>An in-app confirmation flow records the supported arrival or completion step.</span>
+                        <span>You confirm the finished work with a private code.</span>
                       </li>
                       <li className="flex items-start gap-2">
                         <span className="text-emerald-500 shrink-0">•</span>
-                        <span>Online payment status is verified server-side through the configured payment gateway.</span>
+                        <span>Online payments are checked with the payment provider.</span>
                       </li>
                       <li className="flex items-start gap-2">
                         <span className="text-emerald-500 shrink-0">•</span>
-                        <span>The current default split is 85% specialist / 15% platform / 0% broker; an approved rule can change it for new bookings.</span>
+                        <span>Specialists normally receive 85%. SKAVIA’s standard fee is 15%.</span>
                       </li>
                     </ul>
                   </div>
@@ -149,11 +145,11 @@ export function AboutScreen({ liveBranches = [] }: { liveBranches?: DbBranchRow[
           <section className="px-4 sm:px-6 lg:px-8">
             <div className="max-w-6xl mx-auto space-y-8">
               <div className="text-center max-w-2xl mx-auto space-y-3">
-                <span className="text-xs font-mono-code uppercase tracking-wider text-[#15E7CA] font-semibold">
-                  FOUR PILLARS OF INTEGRITY
+                <span className="text-xs font-medium text-[var(--brand-primary)] font-semibold">
+                  How we work
                 </span>
                 <h2 className={`text-2xl sm:text-3xl font-extrabold ${t.textPrimary}`}>
-                  Where Trust Meets Engineering Discipline
+                  What you can expect
                 </h2>
               </div>
 
@@ -166,7 +162,7 @@ export function AboutScreen({ liveBranches = [] }: { liveBranches?: DbBranchRow[
                     Profile and document review
                   </h3>
                   <p className={`text-xs leading-relaxed ${t.textSecondary}`}>
-                    Review status reflects information submitted to SKAVIA. The platform does not claim government biometric identity verification here.
+                    We review the information specialists give us. This is not a government identity check.
                   </p>
                 </div>
 
@@ -175,10 +171,10 @@ export function AboutScreen({ liveBranches = [] }: { liveBranches?: DbBranchRow[
                     <KeyRound className="h-6 w-6" />
                   </div>
                   <h3 className={`font-bold text-base ${t.textPrimary}`}>
-                    Booking confirmation code
+                    Completion code
                   </h3>
                   <p className={`text-xs leading-relaxed ${t.textSecondary}`}>
-                    The code records the supported arrival or completion step in a booking. It is not a guarantee of service quality or physical presence.
+                    Share your code only after you have checked the finished work. It releases the payment.
                   </p>
                 </div>
 
@@ -187,10 +183,10 @@ export function AboutScreen({ liveBranches = [] }: { liveBranches?: DbBranchRow[
                     <Lock className="h-6 w-6" />
                   </div>
                   <h3 className={`font-bold text-base ${t.textPrimary}`}>
-                    Commission and settlement records
+                    Clear fees
                   </h3>
                   <p className={`text-xs leading-relaxed ${t.textSecondary}`}>
-                    The approved commission rate is saved for a booking. Payout requests use Finance review and the configured settlement process.
+                    The fee is saved with each booking, so it does not change later.
                   </p>
                 </div>
 
@@ -202,7 +198,7 @@ export function AboutScreen({ liveBranches = [] }: { liveBranches?: DbBranchRow[
                     Support and disputes
                   </h3>
                   <p className={`text-xs leading-relaxed ${t.textSecondary}`}>
-                    Use the in-app support flow or call SKAVIA at 01779976858. The team reviews reports under the applicable service terms.
+                    Report a problem in the app or call 01779976858. Our team will review it.
                   </p>
                 </div>
               </div>
@@ -214,11 +210,11 @@ export function AboutScreen({ liveBranches = [] }: { liveBranches?: DbBranchRow[
             <div className="max-w-6xl mx-auto space-y-8">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                 <div className="space-y-2">
-                  <span className="text-xs font-mono-code uppercase tracking-wider text-[#3898EC] font-semibold">
-                    {liveBranches.length} ACTIVE SERVICE BRANCHES
+                  <span className="text-xs font-medium text-[var(--brand-primary)] font-semibold">
+                    Service branches
                   </span>
                   <h2 className={`text-2xl sm:text-3xl font-extrabold ${t.textPrimary}`}>
-                    Tailored Specialization Across Bangladesh
+                    What we cover
                   </h2>
                 </div>
 
@@ -226,14 +222,14 @@ export function AboutScreen({ liveBranches = [] }: { liveBranches?: DbBranchRow[
                   href="/services-catalog"
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brand-primary)] dark:text-[var(--brand-primary)] hover:underline w-fit"
                 >
-                  <span>View Full Catalog</span>
+                  <span>See all services</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {liveBranches.length === 0 ? (
-                  <p className="col-span-full text-sm text-slate-500">No active service branches are currently published.</p>
+                  <p className="col-span-full text-sm text-slate-500">Our service branches will be listed here soon.</p>
                 ) : liveBranches.map((branch) => (
                     <div
                       key={branch.branch_id}
@@ -259,18 +255,18 @@ export function AboutScreen({ liveBranches = [] }: { liveBranches?: DbBranchRow[
           <section className="px-4 sm:px-6 lg:px-8">
             <div className="max-w-6xl mx-auto">
               <div
-                className={`rounded-3xl border p-8 sm:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 ${t.railBorder} ${t.cardBg}`}
+                className={`rounded-2xl border p-8 sm:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 ${t.railBorder} ${t.cardBg}`}
               >
                 <div className="space-y-3 max-w-xl">
                   <div className="inline-flex items-center gap-2 text-xs font-mono-code text-teal-400">
                     <Phone className="h-4 w-4" />
-                    <span>SKAVIA SUPPORT</span>
+                    <span>Call us</span>
                   </div>
                   <h3 className={`text-xl sm:text-2xl font-bold ${t.textPrimary}`}>
                     {SKAVIA_SUPPORT_PHONE_DISPLAY}
                   </h3>
                   <p className={`text-xs sm:text-sm leading-relaxed ${t.textSecondary}`}>
-                    Call the published support line or submit an inquiry through the website. Response times depend on operating capacity.
+                    Call us, or send a message and we will get back to you.
                   </p>
                 </div>
 
@@ -287,7 +283,7 @@ export function AboutScreen({ liveBranches = [] }: { liveBranches?: DbBranchRow[
                     className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold transition"
                     style={{ color: 'var(--text-primary)' }}
                   >
-                    <span>Contact Operations Desk</span>
+                    <span>Send a message</span>
                   </Link>
 
                   <Link
@@ -306,7 +302,7 @@ export function AboutScreen({ liveBranches = [] }: { liveBranches?: DbBranchRow[
           <section className="px-4 sm:px-6 lg:px-8">
             <div className="max-w-6xl mx-auto">
               <div
-                className={`rounded-3xl border p-8 sm:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 ${t.railBorder} ${t.cardBg}`}
+                className={`rounded-2xl border p-8 sm:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 ${t.railBorder} ${t.cardBg}`}
               >
                 <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
                   <div className="h-16 w-16 sm:h-20 sm:w-20 rounded-2xl bg-neutral-100 dark:bg-[var(--bg-surface-subtle)] border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] flex items-center justify-center p-2 shrink-0 shadow-sm">
@@ -320,13 +316,13 @@ export function AboutScreen({ liveBranches = [] }: { liveBranches?: DbBranchRow[
                   </div>
                   <div className="space-y-1.5 max-w-xl">
                     <div className="inline-flex items-center gap-2 text-xs font-mono-code text-blue-500 font-semibold">
-                      <span>PARENT TECHNOLOGY ORGANIZATION</span>
+                      <span>Who builds SKAVIA</span>
                     </div>
                     <h3 className={`text-xl sm:text-2xl font-bold ${t.textPrimary}`}>
                       A Product of BITA STUDIO
                     </h3>
                     <p className={`text-xs sm:text-sm leading-relaxed ${t.textSecondary}`}>
-                      SKAVIA is designed, engineered, and governed under BITA STUDIO — Building Ideas. Engineering the Future. Focused on scalable cloud ecosystems, mission-critical mobile infrastructure, and on-demand workforce automation.
+                      SKAVIA is designed and built by BITA STUDIO.
                     </p>
                   </div>
                 </div>

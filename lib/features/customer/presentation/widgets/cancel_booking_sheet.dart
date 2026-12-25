@@ -6,6 +6,7 @@ import '../../../../core/utils/uuid_util.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../data/datasources/customer_remote_datasource.dart';
+import '../../../../core/utils/user_error_text.dart';
 
 /// Bottom sheet enabling customers to cancel a pre-start booking (`Requested`/`Accepted`)
 /// via the server-verified `transition_service_request_status` RPC and automatically
@@ -90,7 +91,7 @@ class _CancelBookingSheetState extends State<CancelBookingSheet> {
       setState(() => _submitting = false);
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('Cancellation failed: $e')));
+      ).showSnackBar(SnackBar(content: Text('Cancellation failed. ${userErrorText(e)}')));
     }
   }
 

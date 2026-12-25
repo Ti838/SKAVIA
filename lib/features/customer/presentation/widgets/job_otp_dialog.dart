@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/utils/supabase_guard.dart';
+import '../../../../core/utils/uuid_util.dart';
 
 /// Modal dialog displaying 4-digit job security OTP for Escrow release.
 class JobOtpDialog extends StatelessWidget {
@@ -25,6 +27,48 @@ class JobOtpDialog extends StatelessWidget {
     );
   }
 
+  /// Loads the code from the server and shows it. If it can't be loaded, says so
+  /// and offers a retry instead of showing a code that would not work.
+  static Future<void> loadAndShow(
+    BuildContext context, {
+    required String bookingId,
+  }) async {
+    var otp = '';
+    final client = tryGetSupabaseClient();
+    if (client != null && UuidUtil.isValidUuid(bookingId)) {
+      try {
+        final raw = await client.rpc(
+          'get_client_job_otp',
+          params: {'p_service_request_id': bookingId},
+        );
+        if (raw is Map && raw['success'] == true) {
+          otp = raw['otp']?.toString().trim() ?? '';
+        }
+      } catch (_) {}
+    }
+    if (!context.mounted) return;
+    if (otp.isEmpty) {
+      final isBn = context.isBengali;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isBn
+                ? 'কোডটি লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।'
+                : "Couldn't load your code. Check your connection and try again.",
+          ),
+          action: SnackBarAction(
+            label: isBn ? 'আবার' : 'Retry',
+            onPressed: () {
+              if (context.mounted) loadAndShow(context, bookingId: bookingId);
+            },
+          ),
+        ),
+      );
+      return;
+    }
+    show(context, bookingId: bookingId, otpCode: otp);
+  }
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
@@ -32,7 +76,7 @@ class JobOtpDialog extends StatelessWidget {
 
     return AlertDialog(
       backgroundColor: tokens.cardBg,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: Row(
         children: [
           Icon(Icons.shield_rounded, color: tokens.brandAccent, size: 24),
@@ -57,7 +101,9 @@ class JobOtpDialog extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Share this 4-digit OTP with your technician only when they arrive at your location to begin work:',
+              context.isBengali
+                  ? 'কাজ শেষ হয়েছে কি না দেখে নেওয়ার পরই কোডটি দিন। কোড দিলে বিশেষজ্ঞের পেমেন্ট ছাড় হয়ে যাবে।'
+                  : 'Share this code only after you have checked the finished work. Sharing it releases the payment to your specialist.',
               style: TextStyle(
                 fontSize: 12,
                 color: colorScheme.onSurfaceVariant,
@@ -69,7 +115,7 @@ class JobOtpDialog extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
               decoration: BoxDecoration(
                 color: tokens.softPeachBg,
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: AppColors.accentPeach.withValues(alpha: 0.65),
                 ),
@@ -80,7 +126,7 @@ class JobOtpDialog extends StatelessWidget {
                   otpCode,
                   style: TextStyle(
                     fontSize: 32,
-                    fontWeight: FontWeight.w900,
+                    fontWeight: FontWeight.w700,
                     letterSpacing: 10,
                     color: tokens.brandAccent,
                   ),

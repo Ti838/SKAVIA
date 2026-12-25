@@ -77,7 +77,7 @@ class ProfileCorporateDetailsSection extends StatelessWidget {
           AppTextField(
             controller: billingAddressController,
             label: 'Corporate Billing Address',
-            hint: 'Invoice recipient address for VAT statements',
+            hint: 'Address to show on receipts',
             prefixIcon: const Icon(Icons.receipt_long_outlined),
             maxLines: 2,
             onChanged: (_) => onFieldChanged(),

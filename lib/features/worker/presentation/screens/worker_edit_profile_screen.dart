@@ -16,6 +16,7 @@ import '../widgets/worker_availability_section.dart';
 import '../widgets/worker_rate_zone_selector.dart';
 import '../widgets/worker_skills_selector.dart';
 import '../widgets/worker_verification_section.dart';
+import '../../../../core/utils/user_error_text.dart';
 
 class WorkerEditProfileScreen extends StatefulWidget {
   const WorkerEditProfileScreen({super.key});
@@ -343,7 +344,7 @@ class _WorkerEditProfileScreenState extends State<WorkerEditProfileScreen> {
                             if (mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
-                                  content: Text('Upload failed: $e'),
+                                  content: Text('Upload failed. ${userErrorText(e)}'),
                                   backgroundColor: AppColors.error,
                                 ),
                               );
@@ -402,7 +403,7 @@ class _WorkerEditProfileScreenState extends State<WorkerEditProfileScreen> {
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error saving profile: $e'),
+            content: Text('Error saving profile. ${userErrorText(e)}'),
             backgroundColor: AppColors.error,
           ),
         );
@@ -427,11 +428,7 @@ class _WorkerEditProfileScreenState extends State<WorkerEditProfileScreen> {
                 children: [
                   IconButton(
                     onPressed: () => Navigator.pop(context),
-                    icon: const Icon(
-                      Icons.arrow_back_ios_new_rounded,
-                      color: Colors.white,
-                      size: 22,
-                    ),
+                    icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 22),
                   ),
                   const SizedBox(width: 4),
                   Expanded(
@@ -443,7 +440,7 @@ class _WorkerEditProfileScreenState extends State<WorkerEditProfileScreen> {
                         fontFamily: AppTypography.headingFont,
                         fontSize: 20,
                         fontWeight: FontWeight.w800,
-                        color: Colors.white,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                   ),
