@@ -414,7 +414,7 @@ export default function AdminsPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{isPrimarySuperAdmin ? 'Super Admin Governance &amp; Invitations' : 'Branch Manager Invitations'}</h1>
+          <h1 className="text-2xl font-bold tracking-tight">{isPrimarySuperAdmin ? 'Admins and invitations' : 'Branch Manager Invitations'}</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
             {isPrimarySuperAdmin
               ? 'Invite Company Admins and review organization-wide access governance.'

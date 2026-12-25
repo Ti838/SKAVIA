@@ -81,7 +81,7 @@ export default function NotificationsScreen() {
     } catch (err) {
       if (err instanceof AdminApiError && err.code === 'STEP_UP_REQUIRED') {
         openStepUp();
-        setError('Step-Up verification opened. Complete verification and click Dispatch Broadcast again.');
+        setError('Step-Up verification opened. Complete verification and click Send notification again.');
       } else {
         setError(err instanceof AdminApiError ? err.message : 'Broadcast failed.');
       }
@@ -96,10 +96,10 @@ export default function NotificationsScreen() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
             <Bell className="h-6 w-6 text-blue-600" />
-            Platform Notifications & Broadcasts
+            Notifications
           </h1>
           <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-            Dispatch announcements, security alerts, and release notices with immutable audit logging.
+            Send announcements and see what was sent.
           </p>
         </div>
         <button
@@ -245,7 +245,7 @@ export default function NotificationsScreen() {
               style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
             >
               <Send className="h-3.5 w-3.5" />
-              {submitting ? 'Dispatching...' : 'Dispatch Broadcast'}
+              {submitting ? 'Dispatching...' : 'Send notification'}
             </button>
           </form>
         )}

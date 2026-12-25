@@ -231,7 +231,7 @@ export default function ServicesPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Services, Categories &amp; Skills</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Services</h1>
           <p className="mt-1 max-w-3xl text-sm" style={{ color: 'var(--text-secondary)' }}>
             Only reviewed listings appear in the customer catalog. Existing reference entries stay as drafts until their details and any public price are verified.
           </p>

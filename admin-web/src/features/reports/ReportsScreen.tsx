@@ -70,9 +70,9 @@ export default function ReportsPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Operational &amp; Financial Reports</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Reports</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
-            Audited CSV export and live P&amp;L / balance statements respect branch isolation.
+            Income, costs and exports for the branches you can see.
           </p>
         </div>
 

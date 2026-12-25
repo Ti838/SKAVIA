@@ -147,7 +147,7 @@ export default function BookingsPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Service Bookings & Dispatch</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Bookings</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
             Track scheduled service requests, reassign specialists, or intervene on stalled orders.
           </p>

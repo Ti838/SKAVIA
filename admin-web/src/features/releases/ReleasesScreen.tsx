@@ -437,9 +437,9 @@ export default function ReleasesScreen() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Multi-Platform App Release &amp; Distribution</h1>
+          <h1 className="text-2xl font-bold tracking-tight">App releases</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
-            Super Admin lifecycle control across Android APK, Windows Desktop, Linux Desktop, and Apple targets.
+            Publish new app versions to the website.
           </p>
         </div>
 

@@ -278,9 +278,9 @@ export default function FinancePage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Financial Operations &amp; Maker-Checker</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Finance</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
-            Payments ledger, dual-control payout/refund execution (Maker != Checker), and reconciliation.
+            Payments, payouts and refunds. One person requests, another approves.
           </p>
         </div>
         {canApprove && (

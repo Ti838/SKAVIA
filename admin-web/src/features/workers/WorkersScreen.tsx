@@ -144,9 +144,9 @@ export default function WorkersPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Specialists & Workforce</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Specialists</h1>
         <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
-          Manage skilled professionals assigned across SKAVIA Home, Technical, and Corporate branches.
+          Everyone who offers services through SKAVIA.
         </p>
       </div>
 

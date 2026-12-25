@@ -117,9 +117,9 @@ export default function BranchesPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Internal SKAVIA Branches</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Branches</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
-            Database-managed SKAVIA specialization branches — eight canonical operational units.
+            The eight SKAVIA branches and their managers.
           </p>
         </div>
         {canManage && (
