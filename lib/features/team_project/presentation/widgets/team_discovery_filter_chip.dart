@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Filter Chip with active state styling for TeamDiscoveryScreen.
 class TeamDiscoveryFilterChip extends StatelessWidget {
@@ -37,7 +38,7 @@ class TeamDiscoveryFilterChip extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              isActive ? '$label: $value' : label,
+              isActive ? '$label: ${context.localized(value)}' : label,
               style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,

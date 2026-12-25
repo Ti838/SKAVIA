@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../shared/widgets/app_text_field.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Adaptive input row for Worker expected hourly rate and working zone dropdown.
 class WorkerRateZoneSelector extends StatelessWidget {
@@ -30,16 +31,19 @@ class WorkerRateZoneSelector extends StatelessWidget {
 
         final rateField = AppTextField(
           controller: rateController,
-          label: 'Rate (৳/Hour)',
+          label: context.pick('Rate (৳/Hour)', 'রেট (৳/ঘণ্টা)'),
           hint: 'e.g. 500',
           keyboardType: TextInputType.number,
           validator: (val) {
             final parsed = double.tryParse((val ?? '').trim());
             if (parsed == null || parsed <= 0) {
-              return 'Enter a positive rate';
+              return context.pick(
+                'Enter a positive rate',
+                'শূন্যের বেশি রেট লিখুন',
+              );
             }
             if (parsed > 50000) {
-              return 'Max ৳50,000/hr';
+              return context.pick('Max ৳50,000/hr', 'সর্বোচ্চ ৳৫০,০০০/ঘণ্টা');
             }
             return null;
           },
@@ -54,7 +58,7 @@ class WorkerRateZoneSelector extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Working Zone',
+              context.pick('Working Zone', 'কাজের এলাকা'),
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
@@ -83,7 +87,7 @@ class WorkerRateZoneSelector extends StatelessWidget {
                     return DropdownMenuItem<String>(
                       value: z,
                       child: Text(
-                        z,
+                        context.localized(z),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(

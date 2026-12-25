@@ -832,7 +832,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookingRateSpecialist => 'Rate & Review Specialist';
 
   @override
-  String get invoiceTitle => 'Tax & Escrow Invoice';
+  String get invoiceTitle => 'Invoice';
 
   @override
   String get invoiceCopySummary => 'Copy invoice summary';

@@ -7,6 +7,7 @@ import '../../../../shared/enums/app_role_mode.dart';
 import '../../../../shared/widgets/storage_network_image.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 import '../../data/models/user_profile_model.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Header card displaying cover banner, circular avatar with verification status,
 /// user display name, contact info, and role badge.
@@ -115,7 +116,7 @@ class ProfileHeaderCard extends StatelessWidget {
                             color: Colors.white,
                             size: 20,
                           ),
-                          tooltip: 'Settings',
+                          tooltip: context.pick('Settings', 'সেটিংস'),
                           onPressed: onOpenSettings,
                         ),
                       ),

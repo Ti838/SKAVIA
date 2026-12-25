@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../shared/widgets/skavia_badge.dart';
 import 'project_task_item_card.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../../../core/utils/formatters.dart';
 
 class ProjectTasksTabView extends StatelessWidget {
   final List<Map<String, dynamic>> tasks;
@@ -60,16 +62,26 @@ class ProjectTasksTabView extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
           child: Row(
             children: [
-              _buildTaskSubTab(context, 0, 'Tasks (${tasks.length})'),
+              _buildTaskSubTab(
+                context,
+                0,
+                context.pick(
+                  'Tasks (${tasks.length})',
+                  'টাস্ক (${Formatters.toBengaliDigits(tasks.length)})',
+                ),
+              ),
               const SizedBox(width: 10),
-              _buildTaskSubTab(context, 1, 'Files'),
+              _buildTaskSubTab(context, 1, context.pick('Files', 'ফাইল')),
               const SizedBox(width: 10),
               _buildTaskSubTab(
                 context,
                 2,
                 milestones.isNotEmpty
-                    ? 'Milestones (${milestones.length})'
-                    : 'Milestones',
+                    ? context.pick(
+                        'Milestones (${milestones.length})',
+                        'মাইলস্টোন (${Formatters.toBengaliDigits(milestones.length)})',
+                      )
+                    : context.pick('Milestones', 'মাইলস্টোন'),
               ),
             ],
           ),
@@ -104,10 +116,19 @@ class ProjectTasksTabView extends StatelessWidget {
                         const SizedBox(height: 10),
                         Text(
                           selectedTaskFilter == 1
-                              ? 'No deliverable files attached yet'
+                              ? context.pick(
+                                  'No deliverable files attached yet',
+                                  'এখনও কোনো ফাইল যুক্ত হয়নি',
+                                )
                               : (isMilestonesTab
-                                    ? 'No project milestones defined yet'
-                                    : 'No project tasks yet'),
+                                    ? context.pick(
+                                        'No project milestones defined yet',
+                                        'এখনও কোনো মাইলস্টোন ঠিক করা হয়নি',
+                                      )
+                                    : context.pick(
+                                        'No project tasks yet',
+                                        'এখনও কোনো টাস্ক নেই',
+                                      )),
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 14,
@@ -118,10 +139,19 @@ class ProjectTasksTabView extends StatelessWidget {
                         const SizedBox(height: 4),
                         Text(
                           selectedTaskFilter == 1
-                              ? 'Upload files on task submissions to track deliverables here.'
+                              ? context.pick(
+                                  'Upload files on task submissions to track deliverables here.',
+                                  'টাস্ক জমা দেওয়ার সময় ফাইল দিলে এখানে দেখা যাবে।',
+                                )
                               : (isMilestonesTab
-                                    ? 'Add stage milestones with 85% team pool / 15% fee escrow release.'
-                                    : 'Add tasks to start planning and coordinating deliverables.'),
+                                    ? context.pick(
+                                        'Add stage milestones with 85% team pool / 15% fee escrow release.',
+                                        'মাইলস্টোন যোগ করুন। এসক্রো ছাড় হলে টিম পায় ৮৫%, ফি ১৫%।',
+                                      )
+                                    : context.pick(
+                                        'Add tasks to start planning and coordinating deliverables.',
+                                        'পরিকল্পনা ও কাজ ভাগ করতে টাস্ক যোগ করুন।',
+                                      )),
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 12,
@@ -162,8 +192,8 @@ class ProjectTasksTabView extends StatelessWidget {
               icon: const Icon(Icons.add, size: 18),
               label: Text(
                 (isMilestonesTab && onAddMilestone != null)
-                    ? 'Add Milestone'
-                    : 'Add Task',
+                    ? context.pick('Add Milestone', 'মাইলস্টোন যোগ করুন')
+                    : context.pick('Add Task', 'টাস্ক যোগ করুন'),
                 style: const TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
@@ -190,7 +220,9 @@ class ProjectTasksTabView extends StatelessWidget {
     final colorScheme = context.colorScheme;
     final milestoneId = m['milestone_id']?.toString() ?? '';
     final seq = (m['sequence_no'] as num?)?.toInt() ?? 1;
-    final title = m['title']?.toString() ?? 'Project Milestone';
+    final title =
+        m['title']?.toString() ??
+        context.pick('Project Milestone', 'প্রজেক্ট মাইলস্টোন');
     final status = m['status']?.toString() ?? 'Pending';
     final gross =
         ((m['amount_bdt'] ?? m['gross_amount']) as num?)?.toDouble() ?? 0.0;
@@ -235,7 +267,7 @@ class ProjectTasksTabView extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               SkaviaBadge(
-                label: status,
+                label: context.localized(status),
                 tone: status == 'Released'
                     ? SkaviaBadgeTone.success
                     : (canApproveRelease
@@ -247,7 +279,10 @@ class ProjectTasksTabView extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            'Gross: ৳${gross.toStringAsFixed(0)} · 85% Pool: ৳${pool.toStringAsFixed(0)} · 15% Fee: ৳${commission.toStringAsFixed(0)}',
+            context.pick(
+              'Gross: ৳${Formatters.localizeDigits(gross.toStringAsFixed(0))} · 85% Pool: ৳${Formatters.localizeDigits(pool.toStringAsFixed(0))} · 15% Fee: ৳${Formatters.localizeDigits(commission.toStringAsFixed(0))}',
+              'মোট: ৳${Formatters.toBengaliDigits(gross.toStringAsFixed(0))} · টিমের ৮৫%: ৳${Formatters.toBengaliDigits(pool.toStringAsFixed(0))} · ফি ১৫%: ৳${Formatters.toBengaliDigits(commission.toStringAsFixed(0))}',
+            ),
             style: TextStyle(fontSize: 11.5, color: tokens.secondaryText),
           ),
           if (canFund || canApproveRelease) ...[
@@ -260,7 +295,9 @@ class ProjectTasksTabView extends StatelessWidget {
                   OutlinedButton.icon(
                     onPressed: () => onFundMilestoneItem!(m),
                     icon: const Icon(Icons.lock_outline_rounded, size: 16),
-                    label: const Text('Fund Escrow'),
+                    label: Text(
+                      context.pick('Fund Escrow', 'এসক্রোতে টাকা দিন'),
+                    ),
                   ),
                 if (canSubmitWork &&
                     onSubmitMilestone != null &&
@@ -268,7 +305,9 @@ class ProjectTasksTabView extends StatelessWidget {
                   OutlinedButton.icon(
                     onPressed: () => onSubmitMilestone!(milestoneId),
                     icon: const Icon(Icons.upload_file_rounded, size: 16),
-                    label: const Text('Submit Milestone'),
+                    label: Text(
+                      context.pick('Submit Milestone', 'মাইলস্টোন জমা দিন'),
+                    ),
                   ),
                 if (canApproveRelease &&
                     onApproveMilestone != null &&
@@ -281,7 +320,12 @@ class ProjectTasksTabView extends StatelessWidget {
                       elevation: 0,
                     ),
                     icon: const Icon(Icons.task_alt_rounded, size: 16),
-                    label: const Text('Approve & Release'),
+                    label: Text(
+                      context.pick(
+                        'Approve & Release',
+                        'অনুমোদন করে টাকা ছাড়ুন',
+                      ),
+                    ),
                   ),
               ],
             ),

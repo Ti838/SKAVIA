@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Card showing client info, location, and communication buttons on the active job dispatch screen
 class ActiveJobClientCard extends StatelessWidget {
@@ -55,7 +56,7 @@ class ActiveJobClientCard extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'Client: $clientName',
+                  context.pick('Client: $clientName', 'গ্রাহক: $clientName'),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: AppTypography.bodySmall.copyWith(
@@ -96,7 +97,7 @@ class ActiveJobClientCard extends StatelessWidget {
               final callBtn = OutlinedButton.icon(
                 onPressed: onCallClient,
                 icon: const Icon(Icons.phone, size: 18),
-                label: const Text('Call Client'),
+                label: Text(context.pick('Call Client', 'গ্রাহককে কল করুন')),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: tokens.brandAccent,
                   side: BorderSide(color: tokens.brandAccent),
@@ -109,7 +110,7 @@ class ActiveJobClientCard extends StatelessWidget {
               final chatBtn = OutlinedButton.icon(
                 onPressed: onChatClient,
                 icon: const Icon(Icons.chat_bubble_outline, size: 18),
-                label: const Text('In-App Chat'),
+                label: Text(context.pick('In-App Chat', 'অ্যাপে চ্যাট')),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: tokens.brandAccent,
                   side: BorderSide(color: tokens.brandAccent),

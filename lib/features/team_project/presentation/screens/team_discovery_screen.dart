@@ -8,6 +8,7 @@ import '../../../../core/constants/database_tables.dart';
 import '../../../../shared/widgets/app_app_bar.dart';
 import '../widgets/team_discovery_card.dart';
 import '../widgets/team_discovery_filter_chip.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Screen 9: Team Discovery ("Find Teams") with real filtering and bookmark persistence.
 class TeamDiscoveryScreen extends StatefulWidget {
@@ -187,8 +188,8 @@ class _TeamDiscoveryScreenState extends State<TeamDiscoveryScreen> {
     UiFeedbackHelper.showInfo(
       context,
       nextSaved
-          ? '${team['name']} saved to your shortlist'
-          : '${team['name']} removed from shortlist',
+          ? pickText('${team['name']} saved to your shortlist', '${team['name']} আপনার পছন্দের তালিকায় যোগ হয়েছে')
+          : pickText('${team['name']} removed from shortlist', '${team['name']} পছন্দের তালিকা থেকে সরানো হয়েছে'),
     );
   }
 
@@ -199,7 +200,7 @@ class _TeamDiscoveryScreenState extends State<TeamDiscoveryScreen> {
 
     return Scaffold(
       backgroundColor: tokens.sheetBg,
-      appBar: const AppAppBar(title: 'Find Teams'),
+      appBar: AppAppBar(title: context.pick('Find Teams', 'টিম খুঁজুন')),
       body: SafeArea(
         child: Column(
           children: [
@@ -211,7 +212,7 @@ class _TeamDiscoveryScreenState extends State<TeamDiscoveryScreen> {
                 child: Row(
                   children: [
                     TeamDiscoveryFilterChip(
-                      label: 'Skills',
+                      label: context.pick('Skills', 'দক্ষতা'),
                       value: _selectedSkill,
                       isActive: _selectedSkill != 'All Skills',
                       onTap: () {
@@ -225,7 +226,7 @@ class _TeamDiscoveryScreenState extends State<TeamDiscoveryScreen> {
                     ),
                     const SizedBox(width: 10),
                     TeamDiscoveryFilterChip(
-                      label: 'Location',
+                      label: context.pick('Location', 'এলাকা'),
                       value: _selectedLocation,
                       isActive: _selectedLocation != 'All Locations',
                       onTap: () {
@@ -239,7 +240,7 @@ class _TeamDiscoveryScreenState extends State<TeamDiscoveryScreen> {
                     ),
                     const SizedBox(width: 10),
                     TeamDiscoveryFilterChip(
-                      label: 'Availability',
+                      label: context.pick('Availability', 'কখন পাওয়া যাবে'),
                       value: _selectedAvailability,
                       isActive: _selectedAvailability != 'Any',
                       onTap: () {
@@ -283,8 +284,8 @@ class _TeamDiscoveryScreenState extends State<TeamDiscoveryScreen> {
                               color: context.colorScheme.error,
                             ),
                             const SizedBox(height: 12),
-                            const Text(
-                              'Unable to load teams',
+                            Text(
+                              context.pick('Unable to load teams', 'টিম লোড করা যায়নি'),
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w700,
@@ -294,7 +295,7 @@ class _TeamDiscoveryScreenState extends State<TeamDiscoveryScreen> {
                             ElevatedButton.icon(
                               onPressed: _loadTeams,
                               icon: const Icon(Icons.refresh_rounded, size: 18),
-                              label: const Text('Retry'),
+                              label: Text(context.pick('Retry', 'আবার চেষ্টা করুন')),
                             ),
                           ],
                         ),
@@ -317,8 +318,8 @@ class _TeamDiscoveryScreenState extends State<TeamDiscoveryScreen> {
                               (_selectedSkill != 'All Skills' ||
                                       _selectedLocation != 'All Locations' ||
                                       _selectedAvailability != 'Any')
-                                  ? 'No teams match these filters'
-                                  : 'No teams registered yet',
+                                  ? context.pick('No teams match these filters', 'এই ফিল্টারে কোনো টিম পাওয়া যায়নি')
+                                  : context.pick('No teams registered yet', 'এখনও কোনো টিম নিবন্ধিত হয়নি'),
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontSize: 15,
@@ -331,8 +332,8 @@ class _TeamDiscoveryScreenState extends State<TeamDiscoveryScreen> {
                               (_selectedSkill != 'All Skills' ||
                                       _selectedLocation != 'All Locations' ||
                                       _selectedAvailability != 'Any')
-                                  ? 'Try adjusting skills, location, or availability.'
-                                  : 'Multi-disciplinary and turnkey project teams will appear here once formed.',
+                                  ? context.pick('Try adjusting skills, location, or availability.', 'দক্ষতা, এলাকা বা সময় বদলে দেখুন।')
+                                  : context.pick('Multi-disciplinary and turnkey project teams will appear here once formed.', 'বিভিন্ন কাজের প্রজেক্ট টিম তৈরি হলে এখানে দেখা যাবে।'),
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontSize: 13,
@@ -351,7 +352,7 @@ class _TeamDiscoveryScreenState extends State<TeamDiscoveryScreen> {
                                   color: tokens.brandAccent,
                                 ),
                                 label: Text(
-                                  'Reset Filters',
+                                  context.pick('Reset Filters', 'ফিল্টার মুছুন'),
                                   style: TextStyle(
                                     color: tokens.brandAccent,
                                     fontWeight: FontWeight.w700,

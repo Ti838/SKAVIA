@@ -1661,7 +1661,7 @@ abstract class AppLocalizations {
   /// No description provided for @invoiceTitle.
   ///
   /// In en, this message translates to:
-  /// **'Tax & Escrow Invoice'**
+  /// **'Invoice'**
   String get invoiceTitle;
 
   /// No description provided for @invoiceCopySummary.

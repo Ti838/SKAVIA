@@ -8,6 +8,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../shared/widgets/app_app_bar.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Structured outcome returned when returning from the SSLCommerz checkout WebView.
 class GatewayCheckoutResult {
@@ -77,7 +78,7 @@ class _GatewayWebViewScreenState extends State<GatewayWebViewScreen> {
         initialUri.scheme.toLowerCase() != 'https' ||
         initialUri.host.isEmpty) {
       _isLoading = false;
-      _loadError = 'Invalid or insecure payment gateway URL.';
+      _loadError = pickText('Invalid or insecure payment gateway URL.', 'পেমেন্ট পেজের ঠিকানা সঠিক বা নিরাপদ নয়।');
       return;
     }
     _controller = WebViewController()
@@ -218,7 +219,7 @@ class _GatewayWebViewScreenState extends State<GatewayWebViewScreen> {
       child: Scaffold(
         backgroundColor: tokens.sheetBg,
         appBar: AppAppBar(
-          title: widget.title,
+          title: context.localized(widget.title),
           leading: IconButton(
             tooltip: MaterialLocalizations.of(context).backButtonTooltip,
             icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),

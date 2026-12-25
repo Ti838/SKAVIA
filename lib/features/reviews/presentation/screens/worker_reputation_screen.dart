@@ -10,6 +10,8 @@ import '../../../authentication/presentation/controllers/auth_controller.dart';
 import '../../data/datasources/review_remote_datasource.dart';
 import '../../data/models/review_model.dart';
 import '../widgets/review_item_card.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../../../core/utils/formatters.dart';
 
 class WorkerReputationScreen extends StatefulWidget {
   final String? workerProfileId;
@@ -73,7 +75,7 @@ class _WorkerReputationScreenState extends State<WorkerReputationScreen> {
 
           if (profile != null) {
             wpId = profile['worker_profile_id']?.toString();
-            name = user.displayName ?? 'My Profile';
+            name = user.displayName ?? pickText('My Profile', 'আমার প্রোফাইল');
             _completedJobs = (profile['completed_jobs'] as num?)?.toInt() ?? 0;
             _averageRating =
                 (profile['rating_average'] as num?)?.toDouble() ?? 0.0;
@@ -122,7 +124,7 @@ class _WorkerReputationScreenState extends State<WorkerReputationScreen> {
     return Scaffold(
       backgroundColor: tokens.sheetBg,
       appBar: AppAppBar(
-        title: 'Reputation & Ratings',
+        title: context.pick('Reputation & Ratings', 'রেটিং ও সুনাম'),
         actions: [
           IconButton(
             icon: Icon(Icons.refresh_rounded, color: colorScheme.onSurface),
@@ -247,7 +249,7 @@ class _WorkerReputationScreenState extends State<WorkerReputationScreen> {
                               Expanded(
                                 child: _buildStatColumn(
                                   '$_completedJobs',
-                                  'Completed Jobs',
+                                  context.pick('Completed Jobs', 'শেষ করা কাজ'),
                                 ),
                               ),
                               Container(
@@ -258,7 +260,7 @@ class _WorkerReputationScreenState extends State<WorkerReputationScreen> {
                               Expanded(
                                 child: _buildStatColumn(
                                   '$_totalRatings',
-                                  'Total Ratings',
+                                  context.pick('Total Ratings', 'মোট রেটিং'),
                                 ),
                               ),
                               Container(
@@ -268,8 +270,10 @@ class _WorkerReputationScreenState extends State<WorkerReputationScreen> {
                               ),
                               Expanded(
                                 child: _buildStatColumn(
-                                  _totalRatings > 0 ? 'Verified' : 'New',
-                                  'Status',
+                                  _totalRatings > 0
+                                      ? context.pick('Verified', 'যাচাইকৃত')
+                                      : context.pick('New', 'নতুন'),
+                                  context.pick('Status', 'অবস্থা'),
                                 ),
                               ),
                             ],
@@ -289,7 +293,10 @@ class _WorkerReputationScreenState extends State<WorkerReputationScreen> {
                         runSpacing: 6,
                         children: [
                           Text(
-                            'Verified Client Reviews',
+                            context.pick(
+                              'Verified Client Reviews',
+                              'গ্রাহকদের যাচাইকৃত রিভিউ',
+                            ),
                             style: TextStyle(
                               fontFamily: AppTypography.headingFont,
                               fontSize: 18,
@@ -307,7 +314,10 @@ class _WorkerReputationScreenState extends State<WorkerReputationScreen> {
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(
-                              '${_reviews.length} Reviews',
+                              context.pick(
+                                '${_reviews.length} Reviews',
+                                '${Formatters.toBengaliDigits(_reviews.length)}টি রিভিউ',
+                              ),
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,

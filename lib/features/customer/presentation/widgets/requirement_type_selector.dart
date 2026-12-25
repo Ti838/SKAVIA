@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Scope & Type selector for posting service requirements (Individual vs Team Project)
 class RequirementTypeSelector extends StatelessWidget {
@@ -89,7 +90,7 @@ class RequirementTypeSelector extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Service Scope',
+          context.pick('Service Scope', 'কাজের পরিধি'),
           style: TextStyle(
             fontFamily: AppTypography.headingFont,
             fontSize: 15,
@@ -104,15 +105,21 @@ class RequirementTypeSelector extends StatelessWidget {
             final singleCard = _buildCard(
               context: context,
               type: 'Individual',
-              title: 'Single Specialist',
-              subtitle: 'Individual technician',
+              title: context.pick('Single Specialist', 'একজন বিশেষজ্ঞ'),
+              subtitle: context.pick(
+                'Individual technician',
+                'একজন টেকনিশিয়ান',
+              ),
               icon: Icons.person_rounded,
             );
             final teamCard = _buildCard(
               context: context,
               type: 'Team Project',
-              title: 'Team Project',
-              subtitle: 'Multi-discipline team',
+              title: context.pick('Team Project', 'টিম প্রজেক্ট'),
+              subtitle: context.pick(
+                'Multi-discipline team',
+                'বিভিন্ন কাজের টিম',
+              ),
               icon: Icons.groups_rounded,
             );
             if (stackCards) {

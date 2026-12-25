@@ -4,6 +4,7 @@ import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/services/app_language_service.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Dual stat cards showing worker earnings and completed jobs with rating.
 class WorkerStatCards extends StatelessWidget {
@@ -68,7 +69,7 @@ class WorkerStatCards extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '৳ ${workerEarnings.toStringAsFixed(0)}',
+                  '৳ ${Formatters.localizeDigits(workerEarnings.toStringAsFixed(0))}',
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,

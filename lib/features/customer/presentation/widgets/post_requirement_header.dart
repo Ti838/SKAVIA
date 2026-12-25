@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Top App Bar header for PostRequirementScreen matching Screen 6 (Request a Service).
 class PostRequirementHeader extends StatelessWidget {
@@ -33,7 +34,7 @@ class PostRequirementHeader extends StatelessWidget {
           const SizedBox(width: 4),
           Expanded(
             child: Text(
-              title,
+              context.localized(title),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(

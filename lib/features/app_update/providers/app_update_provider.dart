@@ -4,6 +4,7 @@ import '../data/models/app_release_model.dart';
 import '../services/android_installer_bridge.dart';
 import '../services/app_update_service.dart';
 import '../../../core/utils/user_error_text.dart';
+import '../../../core/localization/bilingual_text.dart';
 
 enum AppUpdatePhase {
   idle,
@@ -139,7 +140,7 @@ class AppUpdateProvider extends ChangeNotifier {
   Future<void> startDownloadAndInstall() async {
     final release = _evaluation?.latestRelease;
     if (release == null) {
-      _errorMessage = 'No downloadable update release is available.';
+      _errorMessage = pickText('No downloadable update release is available.', 'ডাউনলোড করার মতো কোনো আপডেট নেই।');
       _phase = AppUpdatePhase.error;
       notifyListeners();
       return;
@@ -188,11 +189,11 @@ class AppUpdateProvider extends ChangeNotifier {
       notifyListeners();
     } on AndroidInstallerException catch (e) {
       _phase = AppUpdatePhase.error;
-      _errorMessage = e.message;
+      _errorMessage = localizedText(e.message);
       notifyListeners();
     } catch (e) {
       _phase = AppUpdatePhase.error;
-      _errorMessage = 'Failed downloading or verifying update. ${userErrorText(e)}';
+      _errorMessage = pickText('Failed downloading or verifying update. ${userErrorText(e)}', 'আপডেট ডাউনলোড বা যাচাই করা যায়নি। ${userErrorText(e)}');
       notifyListeners();
     }
   }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_dimensions.dart';
 import '../../core/extensions/context_extensions.dart';
 import '../widgets/app_button.dart';
+import '../../core/localization/bilingual_text.dart';
 
 /// Unified error & recovery state view for SKAVIA.
 /// Used whenever a backend/network request fails so failures are never
@@ -48,7 +49,7 @@ class ErrorView extends StatelessWidget {
           ),
           const SizedBox(height: AppDimensions.space20),
           Text(
-            title,
+            context.localized(title),
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w700,
               color: colorScheme.onSurface,
@@ -57,7 +58,7 @@ class ErrorView extends StatelessWidget {
           ),
           const SizedBox(height: AppDimensions.space8),
           Text(
-            message,
+            context.localized(message),
             style: theme.textTheme.bodyMedium?.copyWith(
               color: colorScheme.onSurfaceVariant,
             ),
@@ -66,7 +67,7 @@ class ErrorView extends StatelessWidget {
           if (onRetry != null) ...[
             const SizedBox(height: AppDimensions.space20),
             AppButton(
-              text: retryText,
+              text: context.localized(retryText),
               onPressed: onRetry!,
               variant: AppButtonVariant.primary,
               width: 180,

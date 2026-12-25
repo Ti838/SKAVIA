@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../shared/widgets/app_text_field.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Form fields for RegistrationScreen (Full Name, Email, Phone, Password, Confirm Password).
 class RegistrationFormFields extends StatelessWidget {
@@ -33,7 +34,10 @@ class RegistrationFormFields extends StatelessWidget {
           hint: l10n.authFullNameHint,
           prefixIcon: const Icon(Icons.person_outline),
           validator: (val) => val == null || val.trim().length < 3
-              ? 'Name must be at least 3 characters'
+              ? context.pick(
+                  'Name must be at least 3 characters',
+                  'নাম অন্তত ৩ অক্ষরের হতে হবে',
+                )
               : null,
         ),
         const SizedBox(height: 16),
@@ -62,7 +66,10 @@ class RegistrationFormFields extends StatelessWidget {
           isPassword: true,
           prefixIcon: const Icon(Icons.lock_outline),
           validator: (val) => val == null || val.length < 6
-              ? 'Password must be at least 6 characters'
+              ? context.pick(
+                  'Password must be at least 6 characters',
+                  'পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে',
+                )
               : null,
         ),
         const SizedBox(height: 16),
@@ -74,10 +81,16 @@ class RegistrationFormFields extends StatelessWidget {
           prefixIcon: const Icon(Icons.lock_outline),
           validator: (val) {
             if (val == null || val.isEmpty) {
-              return 'Please confirm your password';
+              return context.pick(
+                'Please confirm your password',
+                'পাসওয়ার্ডটি আবার লিখুন',
+              );
             }
             if (val != passwordController.text) {
-              return 'Passwords do not match';
+              return context.pick(
+                'Passwords do not match',
+                'দুটি পাসওয়ার্ড মিলছে না',
+              );
             }
             return null;
           },

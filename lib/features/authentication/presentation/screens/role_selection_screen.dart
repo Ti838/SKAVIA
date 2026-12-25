@@ -13,6 +13,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../profile/presentation/controllers/profile_controller.dart';
 import '../widgets/role_option_card.dart';
 import '../../../../core/utils/user_error_text.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Screen allowing new and existing users to select their intent and active role.
 /// Zero initial pre-selection enforces deliberate user choice and persists both
@@ -36,7 +37,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
       'titleEn': 'I Need Home Services & Technicians',
       'titleBn': 'ব্যক্তিগত গ্রাহক (সার্ভিস বুকিং)',
       'subtitleEn': 'Hire certified electricians, AC technicians, plumbers with 4-digit OTP verification & secure payouts.',
-      'subtitleBn': 'বাসা-বাড়ির ইলেকট্রিশিয়ান, এসি, প্লাম্বার বুকিং এবং ওটিপি ভেরিফিকেশনে নিরাপদ সেবা।',
+      'subtitleBn': 'বাসা-বাড়ির ইলেকট্রিশিয়ান, এসি, প্লাম্বার বুকিং এবং কাজ শেষের কোড দিয়ে নিরাপদ পেমেন্ট।',
       'icon': Icons.person_search_rounded,
       'color': AppColors.primaryRoyal,
       'badgeEn': 'Individual Customer',
@@ -47,7 +48,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
       'titleEn': 'I Represent a Business / Organization',
       'titleBn': 'ব্যবসা বা প্রতিষ্ঠান (টার্নকি প্রজেক্ট)',
       'subtitleEn': 'Plan maintenance, fit-outs and larger projects with a team.',
-      'subtitleBn': 'অফিস রিনোভেশন, টিম হায়ার, মাইলস্টোন এসক্রো ও ভ্যাট ইনভয়েস ম্যানেজমেন্ট।',
+      'subtitleBn': 'টিম নিয়ে রক্ষণাবেক্ষণ, অফিস সাজানো ও বড় প্রজেক্টের পরিকল্পনা করুন।',
       'icon': Icons.business_center_rounded,
       'color': AppColors.successGreen,
       'badgeEn': 'Business / Organization',
@@ -58,7 +59,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
       'titleEn': 'I am a Skilled Specialist / Technician',
       'titleBn': 'দক্ষ কারিগর / টেকনিশিয়ান (কাজ ও আয়)',
       'subtitleEn': 'Receive instant nearby job dispatches, complete jobs with client OTP, track ratings and withdraw wallet earnings to bKash.',
-      'subtitleBn': 'আশেপাশের কাজের রিকোয়েস্ট গ্রহণ, কাজ শেষে ওটিপিতে পেমেন্ট এবং বিকাশ/ব্যাংকে টাকা উত্তোলন।',
+      'subtitleBn': 'আশেপাশের কাজের রিকোয়েস্ট গ্রহণ, কাজ শেষের কোডে পেমেন্ট এবং বিকাশ/ব্যাংকে টাকা উত্তোলন।',
       'icon': Icons.handyman_rounded,
       'color': AppColors.accentCoral,
       'badgeEn': 'Specialist & Worker',
@@ -141,7 +142,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
         setState(() => _isSaving = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Could not save role profile. ${userErrorText(e)}'),
+            content: Text(pickText('Could not save role profile. ${userErrorText(e)}', 'অ্যাকাউন্টের ধরন সংরক্ষণ করা যায়নি। ${userErrorText(e)}')),
             backgroundColor: AppColors.error,
           ),
         );

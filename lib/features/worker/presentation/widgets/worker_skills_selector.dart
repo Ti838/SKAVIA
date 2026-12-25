@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Multi-select trade skill chip picker wired to PostgreSQL `skills` + `worker_skills` (`FR-B02`, `FR-C05`).
 class WorkerSkillsSelector extends StatelessWidget {
@@ -29,7 +31,7 @@ class WorkerSkillsSelector extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                'Verified Trade Skills',
+                context.pick('Verified Trade Skills', 'যাচাইকৃত কাজের দক্ষতা'),
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
@@ -38,7 +40,10 @@ class WorkerSkillsSelector extends StatelessWidget {
               ),
             ),
             Text(
-              '${selectedSkillIds.length} selected',
+              context.pick(
+                '${selectedSkillIds.length} selected',
+                '${Formatters.toBengaliDigits(selectedSkillIds.length)}টি বাছাই করা হয়েছে',
+              ),
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
@@ -63,7 +68,10 @@ class WorkerSkillsSelector extends StatelessWidget {
               border: Border.all(color: tokens.border),
             ),
             child: Text(
-              'Connect to Supabase to load trade skill tags for your category.',
+              context.pick(
+                'Connect to Supabase to load trade skill tags for your category.',
+                'আপনার বিভাগের দক্ষতা দেখতে ইন্টারনেটে যুক্ত হোন।',
+              ),
               style: TextStyle(fontSize: 12, color: tokens.secondaryText),
             ),
           )

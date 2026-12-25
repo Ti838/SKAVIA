@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Auto-diagnose with SKAVIA AI action button with loading spinner.
 class PostRequirementAiButton extends StatelessWidget {
@@ -48,7 +49,10 @@ class PostRequirementAiButton extends StatelessWidget {
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
-                  'Auto-Diagnose with SKAVIA AI',
+                  context.pick(
+                    'Auto-Diagnose with SKAVIA AI',
+                    'SKAVIA AI দিয়ে সমস্যা যাচাই করুন',
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(

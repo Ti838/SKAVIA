@@ -5,6 +5,7 @@ import '../../../../app/router/app_routes.dart';
 import '../../../../core/utils/ui_feedback_helper.dart';
 import '../../../customer/data/datasources/customer_remote_datasource.dart';
 import '../../../../core/utils/user_error_text.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Modal dialog allowing Business / Organization / Complex Project clients
 /// to instantiate a turnkey `projects` record directly in PostgreSQL.
@@ -32,7 +33,7 @@ class CreateProjectDialog {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
           scrollable: true,
-          title: const Text('Start Turnkey Project'),
+          title: Text(pickText('Start Turnkey Project', 'নতুন প্রজেক্ট শুরু করুন')),
           content: Form(
             key: formKey,
             child: Column(
@@ -41,28 +42,28 @@ class CreateProjectDialog {
               children: [
                 TextFormField(
                   controller: titleCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Project Title',
-                    hintText: 'e.g. Office Electrical & Network Overhaul',
+                  decoration: InputDecoration(
+                    labelText: pickText('Project Title', 'প্রজেক্টের শিরোনাম'),
+                    hintText: pickText('e.g. Office Electrical & Network Overhaul', 'যেমন: অফিসের বৈদ্যুতিক ও নেটওয়ার্ক কাজ'),
                     border: OutlineInputBorder(),
                   ),
                   validator: (v) => (v == null || v.trim().length < 4)
-                      ? 'Enter a descriptive title (min 4 chars)'
+                      ? pickText('Enter a descriptive title (min 4 chars)', 'অন্তত ৪ অক্ষরের শিরোনাম লিখুন')
                       : null,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: budgetCtrl,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Estimated Budget (৳ BDT)',
+                  decoration: InputDecoration(
+                    labelText: pickText('Estimated Budget (৳ BDT)', 'আনুমানিক বাজেট (৳ টাকা)'),
                     hintText: 'e.g. 50000',
                     border: OutlineInputBorder(),
                   ),
                   validator: (v) {
                     final parsed = double.tryParse((v ?? '').trim());
                     if (parsed == null || parsed <= 0) {
-                      return 'Enter positive budget';
+                      return pickText('Enter positive budget', 'শূন্যের বেশি বাজেট লিখুন');
                     }
                     return null;
                   },
@@ -71,9 +72,9 @@ class CreateProjectDialog {
                 TextFormField(
                   controller: descCtrl,
                   maxLines: 3,
-                  decoration: const InputDecoration(
-                    labelText: 'Scope & Milestones Summary',
-                    hintText: 'Site details, deliverables, and compliance notes',
+                  decoration: InputDecoration(
+                    labelText: pickText('Scope & Milestones Summary', 'কাজের পরিধি ও মাইলস্টোনের সারাংশ'),
+                    hintText: pickText('Site details, deliverables, and compliance notes', 'কাজের জায়গার তথ্য, কী কী দিতে হবে ও নিয়মকানুন'),
                     border: OutlineInputBorder(),
                   ),
                 ),
@@ -98,8 +99,8 @@ class CreateProjectDialog {
                   icon: const Icon(Icons.event_outlined, size: 18),
                   label: Text(
                     deadline == null
-                        ? 'Select Target Deadline'
-                        : 'Target Deadline: ${deadline!.toIso8601String().split('T').first}',
+                        ? pickText('Select Target Deadline', 'শেষ করার তারিখ বেছে নিন')
+                        : pickText('Target Deadline: ${deadline!.toIso8601String().split('T').first}', 'শেষ করার তারিখ: ${deadline!.toIso8601String().split('T').first}'),
                   ),
                 ),
               ],
@@ -108,7 +109,7 @@ class CreateProjectDialog {
           actions: [
             TextButton(
               onPressed: isSaving ? null : () => Navigator.pop(ctx, null),
-              child: const Text('Cancel'),
+              child: Text(pickText('Cancel', 'বাতিল')),
             ),
             FilledButton(
               onPressed: isSaving
@@ -122,7 +123,7 @@ class CreateProjectDialog {
                       if (uid == null || uid.isEmpty) {
                         UiFeedbackHelper.showError(
                           context,
-                          'Please sign in to create a project.',
+                          pickText('Please sign in to create a project.', 'প্রজেক্ট তৈরি করতে সাইন ইন করুন।'),
                         );
                         return;
                       }
@@ -143,7 +144,7 @@ class CreateProjectDialog {
                         if (context.mounted) {
                           UiFeedbackHelper.showError(
                             context,
-                            'Failed creating project. ${userErrorText(e)}',
+                            pickText('Failed creating project. ${userErrorText(e)}', 'প্রজেক্ট তৈরি করা যায়নি। ${userErrorText(e)}'),
                           );
                         }
                       }
@@ -154,7 +155,7 @@ class CreateProjectDialog {
                       height: 16,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Text('Create Project'),
+                  : Text(pickText('Create Project', 'প্রজেক্ট তৈরি করুন')),
             ),
           ],
         ),

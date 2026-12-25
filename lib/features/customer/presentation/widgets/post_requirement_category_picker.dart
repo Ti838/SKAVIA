@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../data/models/category_model.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Trade Category Dropdown Picker for PostRequirementScreen.
 class PostRequirementCategoryPicker extends StatelessWidget {
@@ -28,7 +29,7 @@ class PostRequirementCategoryPicker extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Category',
+          context.pick('Category', 'সার্ভিসের ধরন'),
           style: TextStyle(
             fontFamily: AppTypography.headingFont,
             fontSize: 15,
@@ -39,7 +40,15 @@ class PostRequirementCategoryPicker extends StatelessWidget {
         const SizedBox(height: 8),
         if (categories.isEmpty)
           Text(
-            isLoading ? 'Loading active categories…' : 'No active categories are available. Connect to SKAVIA and try again.',
+            isLoading
+                ? context.pick(
+                    'Loading active categories…',
+                    'সার্ভিসের ধরন লোড হচ্ছে…',
+                  )
+                : context.pick(
+                    'No active categories are available. Connect to SKAVIA and try again.',
+                    'কোনো সার্ভিসের ধরন পাওয়া যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।',
+                  ),
             style: TextStyle(color: tokens.secondaryText, fontSize: 13),
           )
         else

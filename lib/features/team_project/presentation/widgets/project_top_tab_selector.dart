@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// 3-segment pill tab selector (Overview | Tasks | Members) for project dashboard.
 class ProjectTopTabSelector extends StatelessWidget {
@@ -29,9 +30,9 @@ class ProjectTopTabSelector extends StatelessWidget {
         ),
         child: Row(
           children: [
-            _buildTabItem(context, 0, 'Overview'),
-            _buildTabItem(context, 1, 'Tasks'),
-            _buildTabItem(context, 2, 'Members'),
+            _buildTabItem(context, 0, context.pick('Overview', 'সারাংশ')),
+            _buildTabItem(context, 1, context.pick('Tasks', 'টাস্ক')),
+            _buildTabItem(context, 2, context.pick('Members', 'সদস্য')),
           ],
         ),
       ),

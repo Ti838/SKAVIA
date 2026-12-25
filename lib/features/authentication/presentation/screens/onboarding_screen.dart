@@ -13,6 +13,7 @@ import '../../../navigation/data/repositories/dashboard_repository.dart';
 import '../../../navigation/presentation/widgets/legal_policies_sheet.dart';
 import '../../../profile/presentation/controllers/profile_controller.dart';
 import '../controllers/auth_controller.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Welcome screen: what SKAVIA does, then create an account or sign in.
 class OnboardingScreen extends StatefulWidget {
@@ -212,7 +213,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                 horizontal: 12,
                               ),
                               child: Text(
-                                'or',
+                                context.pick('or', 'অথবা'),
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w500,
@@ -279,9 +280,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                                 ),
                                           ),
                                           const SizedBox(width: 10),
-                                          const Flexible(
+                                          Flexible(
                                             child: Text(
-                                              'Continue with Google',
+                                              context.pick('Continue with Google', 'Google দিয়ে চালিয়ে যান'),
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                               style: TextStyle(

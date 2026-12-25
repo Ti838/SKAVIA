@@ -4,6 +4,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/utils/uuid_util.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Modal dialog displaying 4-digit job security OTP for Escrow release.
 class JobOtpDialog extends StatelessWidget {
@@ -83,7 +84,7 @@ class JobOtpDialog extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'Job Security OTP',
+              context.pick('Job Security OTP', 'কাজ শেষের কোড'),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -134,8 +135,11 @@ class JobOtpDialog extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            const Text(
-              'Protects your Escrow deposit until work is verified.',
+            Text(
+              context.pick(
+                'Protects your Escrow deposit until work is verified.',
+                'কাজ যাচাই না হওয়া পর্যন্ত আপনার এসক্রোর টাকা সুরক্ষিত রাখে।',
+              ),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 11,
@@ -149,8 +153,8 @@ class JobOtpDialog extends StatelessWidget {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text(
-            'Dismiss',
+          child: Text(
+            context.pick('Dismiss', 'বন্ধ করুন'),
             style: TextStyle(fontWeight: FontWeight.w700),
           ),
         ),

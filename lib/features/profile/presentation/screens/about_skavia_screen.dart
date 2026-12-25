@@ -13,6 +13,7 @@ import '../../../../shared/widgets/app_card.dart';
 import '../../../app_update/data/models/app_release_model.dart';
 import '../../../app_update/providers/app_update_provider.dart';
 import '../../../navigation/presentation/widgets/legal_policies_sheet.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 class AboutSkaviaScreen extends StatefulWidget {
   final AppUpdateProvider? updateProvider;
@@ -62,7 +63,7 @@ class _AboutSkaviaScreenState extends State<AboutSkaviaScreen> {
     final tokens = context.skavia;
 
     return Scaffold(
-      appBar: const AppAppBar(title: 'About SKAVIA'),
+      appBar: AppAppBar(title: context.pick('About SKAVIA', 'SKAVIA সম্পর্কে')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(AppDimensions.paddingLarge),
@@ -120,7 +121,7 @@ class _AboutSkaviaScreenState extends State<AboutSkaviaScreen> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
-                      'Version $_versionLabel',
+                      context.pick('Version $_versionLabel', 'সংস্করণ $_versionLabel'),
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
@@ -137,16 +138,16 @@ class _AboutSkaviaScreenState extends State<AboutSkaviaScreen> {
                           _updateProvider.phase == AppUpdatePhase.checking;
                       final hasUpdate = eval?.updateAvailable ?? false;
                       final statusText = isChecking
-                          ? 'Checking SKAVIA release channel...'
+                          ? context.pick('Checking SKAVIA release channel...', 'SKAVIA-র নতুন সংস্করণ দেখা হচ্ছে...')
                           : eval == null
-                          ? 'Tap below to verify latest official release'
+                          ? context.pick('Tap below to verify latest official release', 'সর্বশেষ সংস্করণ দেখতে নিচে চাপুন')
                           : eval.updateAvailable
-                          ? 'Update Available: v${eval.latestRelease?.versionName} (Build #${eval.latestRelease?.buildNumber})'
+                          ? context.pick('Update Available: v${eval.latestRelease?.versionName} (Build #${eval.latestRelease?.buildNumber})', 'আপডেট আছে: v${eval.latestRelease?.versionName} (বিল্ড #${eval.latestRelease?.buildNumber})')
                           : eval.status == AppUpdateAvailability.upToDate
-                          ? 'You are on the latest verified build'
+                          ? context.pick('You are on the latest verified build', 'আপনি সর্বশেষ যাচাইকৃত সংস্করণে আছেন')
                           : eval.status == AppUpdateAvailability.unconfigured
-                          ? 'Manual distribution mode'
-                          : 'Check update status & release notes';
+                          ? context.pick('Manual distribution mode', 'ওয়েবসাইট থেকে আপডেট নিতে হবে')
+                          : context.pick('Check update status & release notes', 'আপডেট ও নতুন কী আছে দেখুন');
 
                       return Column(
                         children: [
@@ -185,8 +186,8 @@ class _AboutSkaviaScreenState extends State<AboutSkaviaScreen> {
                                     : const Icon(Icons.sync_rounded, size: 16),
                                 label: Text(
                                   isChecking
-                                      ? 'Checking...'
-                                      : 'Check for Updates',
+                                      ? context.pick('Checking...', 'দেখা হচ্ছে...')
+                                      : context.pick('Check for Updates', 'আপডেট আছে কি না দেখুন'),
                                 ),
                               ),
                               if (hasUpdate)
@@ -202,7 +203,7 @@ class _AboutSkaviaScreenState extends State<AboutSkaviaScreen> {
                                     Icons.system_update_rounded,
                                     size: 16,
                                   ),
-                                  label: const Text('Update Now'),
+                                  label: Text(context.pick('Update Now', 'এখনই আপডেট করুন')),
                                 ),
                             ],
                           ),
@@ -216,7 +217,7 @@ class _AboutSkaviaScreenState extends State<AboutSkaviaScreen> {
             const SizedBox(height: 18),
 
             Text(
-              'Unified Solution Platform',
+              context.pick('Unified Solution Platform', 'একটি সমন্বিত সেবা প্ল্যাটফর্ম'),
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w800,
@@ -225,7 +226,7 @@ class _AboutSkaviaScreenState extends State<AboutSkaviaScreen> {
             ),
             const SizedBox(height: 6),
             Text(
-              'SKAVIA operates as one managed service and workforce execution platform coordinating requirement capture, specialist matching, Team Leader project management, Job OTP escrow settlement, and verified reputation across 8 internal specialization branches.',
+              context.pick('SKAVIA operates as one managed service and workforce execution platform coordinating requirement capture, specialist matching, Team Leader project management, Job OTP escrow settlement, and verified reputation across 8 internal specialization branches.', 'SKAVIA একটি পরিচালিত সেবা ও কর্মী প্ল্যাটফর্ম। কাজের অনুরোধ নেওয়া, বিশেষজ্ঞ খোঁজা, টিম লিডারের প্রজেক্ট পরিচালনা, কাজ শেষের কোড দিয়ে এসক্রো পেমেন্ট এবং যাচাইকৃত রেটিং — সবকিছু ৮টি বিশেষায়িত শাখায় একসঙ্গে চলে।'),
               style: TextStyle(
                 fontSize: 13,
                 color: colorScheme.onSurfaceVariant,
@@ -235,7 +236,7 @@ class _AboutSkaviaScreenState extends State<AboutSkaviaScreen> {
             const SizedBox(height: 16),
 
             Text(
-              '8 Specialization Branches',
+              context.pick('8 Specialization Branches', '৮টি বিশেষায়িত শাখা'),
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w800,
@@ -324,7 +325,7 @@ class _AboutSkaviaScreenState extends State<AboutSkaviaScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'A Product of BITA STUDIO',
+                              context.pick('A Product of BITA STUDIO', 'BITA STUDIO-র একটি পণ্য'),
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w800,
@@ -367,8 +368,8 @@ class _AboutSkaviaScreenState extends State<AboutSkaviaScreen> {
                         }
                       },
                       icon: const Icon(Icons.open_in_new_rounded, size: 15),
-                      label: const Text(
-                        'Visit BITA STUDIO',
+                      label: Text(
+                        context.pick('Visit BITA STUDIO', 'BITA STUDIO দেখুন'),
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
@@ -385,10 +386,10 @@ class _AboutSkaviaScreenState extends State<AboutSkaviaScreen> {
               onPressed: () => LegalPoliciesSheet.show(context),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
-                children: const [
+                children: [
                   Icon(Icons.gavel_rounded, size: 18),
                   SizedBox(width: 8),
-                  Flexible(child: Text('Terms, Privacy & 15% Fee Schedule')),
+                  Flexible(child: Text(context.pick('Terms, Privacy & 15% Fee Schedule', 'শর্তাবলি, গোপনীয়তা ও ১৫% ফি'))),
                 ],
               ),
             ),

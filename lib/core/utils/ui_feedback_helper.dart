@@ -4,6 +4,7 @@ import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_dimensions.dart';
 import '../../app/theme/app_typography.dart';
 import '../../shared/motion/sakuga_toast.dart';
+import '../localization/bilingual_text.dart';
 
 /// Centralized UI feedback helper for Sakuga spring toasts, snackbars, and alert dialogs.
 abstract class UiFeedbackHelper {
@@ -138,7 +139,7 @@ abstract class UiFeedbackHelper {
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
             child: Text(
-              cancelLabel,
+              localizedText(cancelLabel),
               style: const TextStyle(color: AppColors.textMedium),
             ),
           ),
@@ -153,7 +154,7 @@ abstract class UiFeedbackHelper {
                 borderRadius: BorderRadius.circular(10),
               ),
             ),
-            child: Text(confirmLabel),
+            child: Text(localizedText(confirmLabel)),
           ),
         ],
       ),

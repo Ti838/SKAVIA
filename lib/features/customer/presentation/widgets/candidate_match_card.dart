@@ -8,6 +8,8 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../matching/domain/entities/match_result_entity.dart';
 import '../../../reviews/presentation/screens/worker_reputation_screen.dart';
 import '../screens/booking_confirmation_screen.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../../../core/utils/formatters.dart';
 
 class CandidateMatchCard extends StatelessWidget {
   final MatchResultEntity candidate;
@@ -81,8 +83,8 @@ class CandidateMatchCard extends StatelessWidget {
                     Flexible(
                       child: Text(
                         isTopMatch
-                            ? 'Top Match #${candidate.rankPosition}'
-                            : 'Rank #${candidate.rankPosition}',
+                            ? context.pick('Top Match #${candidate.rankPosition}', 'সেরা মিল #${Formatters.toBengaliDigits(candidate.rankPosition)}')
+                            : context.pick('Rank #${candidate.rankPosition}', 'অবস্থান #${Formatters.toBengaliDigits(candidate.rankPosition)}'),
                         style: AppTypography.caption.copyWith(
                           color: isTopMatch
                               ? AppColors.textDark
@@ -116,7 +118,7 @@ class CandidateMatchCard extends StatelessWidget {
                     const SizedBox(width: 2),
                     Flexible(
                       child: Text(
-                        '${candidate.matchScore.toStringAsFixed(0)}% Match',
+                        context.pick('${candidate.matchScore.toStringAsFixed(0)}% Match', '${Formatters.toBengaliDigits(candidate.matchScore.toStringAsFixed(0))}% মিল'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTypography.caption.copyWith(
@@ -202,7 +204,7 @@ class CandidateMatchCard extends StatelessWidget {
                             const SizedBox(width: 2),
                             Flexible(
                               child: Text(
-                                '${candidate.rating.toStringAsFixed(1)} (${candidate.completedJobs} jobs)',
+                                context.pick('${candidate.rating.toStringAsFixed(1)} (${candidate.completedJobs} jobs)', '${Formatters.toBengaliDigits(candidate.rating.toStringAsFixed(1))} (${Formatters.toBengaliDigits(candidate.completedJobs)}টি কাজ)'),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: AppTypography.caption.copyWith(
@@ -229,23 +231,23 @@ class CandidateMatchCard extends StatelessWidget {
             children: [
               _buildMetricChip(
                 context,
-                'Skill Match',
+                context.pick('Skill Match', 'দক্ষতার মিল'),
                 '${candidate.skillScore.toStringAsFixed(0)}%',
               ),
               _buildMetricChip(
                 context,
-                'Proximity',
+                context.pick('Proximity', 'দূরত্ব'),
                 '${candidate.distanceScore.toStringAsFixed(0)}%',
               ),
               _buildMetricChip(
                 context,
-                'Experience',
+                context.pick('Experience', 'অভিজ্ঞতা'),
                 '${candidate.yearsExperience}y (${candidate.experienceScore.toStringAsFixed(0)}%)',
               ),
               _buildMetricChip(
                 context,
-                'Hourly Rate',
-                '৳ ${candidate.hourlyRate.toStringAsFixed(0)}/hr',
+                context.pick('Hourly Rate', 'ঘণ্টাপ্রতি রেট'),
+                context.pick('৳ ${candidate.hourlyRate.toStringAsFixed(0)}/hr', '৳ ${Formatters.toBengaliDigits(candidate.hourlyRate.toStringAsFixed(0))}/ঘণ্টা'),
               ),
             ],
           ),
@@ -281,7 +283,7 @@ class CandidateMatchCard extends StatelessWidget {
                   ),
                 ),
                 child: Text(
-                  'Scorecard',
+                  context.pick('Scorecard', 'স্কোরকার্ড'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -292,7 +294,7 @@ class CandidateMatchCard extends StatelessWidget {
               );
 
               final bookBtn = AppButton(
-                text: 'Book Specialist',
+                text: context.pick('Book Specialist', 'বিশেষজ্ঞ বুক করুন'),
                 onPressed: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(

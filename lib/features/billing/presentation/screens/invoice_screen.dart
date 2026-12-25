@@ -17,6 +17,7 @@ import '../../../../shared/widgets/skavia_badge.dart';
 import '../widgets/invoice_breakdown_section.dart';
 import '../widgets/invoice_parties_section.dart';
 import '../../../../core/utils/user_error_text.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Official itemized digital invoice screen with tax breakdown, payment rail details, and sharing.
 class InvoiceScreen extends StatelessWidget {
@@ -113,7 +114,7 @@ class InvoiceScreen extends StatelessWidget {
       if (context.mounted) {
         UiFeedbackHelper.showError(
           context,
-          'Official PDF receipts can only be generated after verified payment settlement.',
+          pickText('Official PDF receipts can only be generated after verified payment settlement.', 'পেমেন্ট যাচাই হওয়ার পরই PDF রসিদ তৈরি করা যায়।'),
         );
       }
       return;
@@ -122,7 +123,7 @@ class InvoiceScreen extends StatelessWidget {
       if (context.mounted) {
         UiFeedbackHelper.showInfo(
           context,
-          'Use your browser print dialog or Copy Summary on Web.',
+          pickText('Use your browser print dialog or Copy Summary on Web.', 'ওয়েবে ব্রাউজারের প্রিন্ট অপশন অথবা সারাংশ কপি ব্যবহার করুন।'),
         );
       }
       return;
@@ -156,12 +157,12 @@ class InvoiceScreen extends StatelessWidget {
       if (context.mounted) {
         UiFeedbackHelper.showSuccess(
           context,
-          'PDF Invoice generated (${file.path.split(Platform.pathSeparator).last}).',
+          pickText('PDF Invoice generated (${file.path.split(Platform.pathSeparator).last}).', 'PDF ইনভয়েস তৈরি হয়েছে (${file.path.split(Platform.pathSeparator).last})।'),
         );
       }
     } catch (e) {
       if (context.mounted) {
-        UiFeedbackHelper.showError(context, 'Failed exporting PDF. ${userErrorText(e)}');
+        UiFeedbackHelper.showError(context, pickText('Failed exporting PDF. ${userErrorText(e)}', 'PDF তৈরি করা যায়নি। ${userErrorText(e)}'));
       }
     }
   }
@@ -176,7 +177,7 @@ class InvoiceScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: tokens.sheetBg,
       appBar: AppAppBar(
-        title: _isDocumentExportable ? l10n.invoiceTitle : 'Payment summary',
+        title: _isDocumentExportable ? l10n.invoiceTitle : context.pick('Payment summary', 'পেমেন্টের সারাংশ'),
         actions: [
           IconButton(
             icon: Icon(
@@ -184,7 +185,7 @@ class InvoiceScreen extends StatelessWidget {
               size: 20,
               color: colorScheme.onSurface,
             ),
-            tooltip: 'Export PDF Invoice',
+            tooltip: context.pick('Export PDF Invoice', 'PDF ইনভয়েস নিন'),
             onPressed: _isDocumentExportable ? () => _exportPdf(context) : null,
           ),
           if (_isDocumentExportable)
@@ -194,7 +195,7 @@ class InvoiceScreen extends StatelessWidget {
                 size: 20,
                 color: colorScheme.onSurface,
               ),
-              tooltip: 'Copy Verification Link',
+              tooltip: context.pick('Copy Verification Link', 'যাচাই লিংক কপি করুন'),
               onPressed: () async {
                 final url =
                     '${AppConfig.releaseApiBaseUrl}/verify/${Uri.encodeComponent(invoiceNumber)}';
@@ -202,7 +203,7 @@ class InvoiceScreen extends StatelessWidget {
                 if (context.mounted) {
                   UiFeedbackHelper.showSuccess(
                     context,
-                    'Public verification link copied to clipboard.',
+                    context.pick('Public verification link copied to clipboard.', 'যাচাই লিংক কপি হয়েছে।'),
                   );
                 }
               },
@@ -270,8 +271,8 @@ class InvoiceScreen extends StatelessWidget {
                     ),
                     SkaviaBadge(
                       label: status.trim().isEmpty
-                          ? 'PAID'
-                          : status.trim().toUpperCase(),
+                          ? context.pick('PAID', 'পরিশোধিত')
+                          : context.localized(status).trim().toUpperCase(),
                       icon: _statusIcon(normalizedStatus),
                       tone: _statusTone(normalizedStatus),
                     ),
@@ -303,7 +304,7 @@ class InvoiceScreen extends StatelessWidget {
                   runSpacing: 4,
                   children: [
                     Text(
-                      'Transaction Reference:',
+                      context.pick('Transaction Reference:', 'লেনদেন রেফারেন্স:'),
                       style: TextStyle(fontSize: 11.5, color: tokens.mutedText),
                     ),
                     Text(

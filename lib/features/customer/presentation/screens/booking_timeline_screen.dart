@@ -21,6 +21,7 @@ import '../../../chat/data/datasources/chat_remote_datasource.dart';
 import '../../../chat/data/models/booking_quote_model.dart';
 import '../../../chat/presentation/screens/chat_room_screen.dart';
 import '../widgets/timeline_worker_card.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Live booking timeline screen showing real-time service lifecycle and anti-fraud Job OTP.
 /// Aligned with SRS Section 3.1.E (FR-H03 - FR-H05) and Section 3.1.Q.
@@ -183,8 +184,8 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
       SnackBar(
         content: Text(
           hasRefund
-              ? 'Booking cancelled & refund request queued for review.'
-              : 'Booking cancelled successfully.',
+              ? pickText('Booking cancelled & refund request queued for review.', 'বুকিং বাতিল হয়েছে এবং রিফান্ডের অনুরোধ পর্যালোচনায় আছে।')
+              : pickText('Booking cancelled successfully.', 'বুকিং বাতিল হয়েছে।'),
         ),
       ),
     );
@@ -202,13 +203,13 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
       await _loadInitialRequestState();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Refund request submitted successfully.')),
+        SnackBar(content: Text(pickText('Refund request submitted successfully.', 'রিফান্ডের অনুরোধ জমা হয়েছে।'))),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            res['error']?.toString() ?? 'Could not submit refund request.',
+            localizedOrNull(res['error']) ?? pickText('Could not submit refund request.', 'রিফান্ডের অনুরোধ জমা দেওয়া যায়নি।'),
           ),
         ),
       );
@@ -227,8 +228,8 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
       if (mounted) {
         setState(() => _isUpdating = false);
         final message = _currentStep >= 2
-            ? 'Share the 4-digit OTP with your specialist when the work is finished.'
-            : 'Live status synced. Your specialist will update progress upon arrival.';
+            ? pickText('Share the 4-digit OTP with your specialist when the work is finished.', 'কাজ শেষ হয়েছে কি না দেখে নেওয়ার পরই ৪-সংখ্যার কোডটি বিশেষজ্ঞকে দিন।')
+            : pickText('Live status synced. Your specialist will update progress upon arrival.', 'সর্বশেষ অবস্থা আনা হয়েছে। বিশেষজ্ঞ পৌঁছালে অগ্রগতি আপডেট করবেন।');
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(message)));
       }
@@ -361,7 +362,7 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
                                 ),
                                 icon: const Icon(Icons.lock_outline_rounded, size: 18),
                                 label: Text(
-                                  'Pay ${Formatters.formatCurrency(_negotiationSummary!.agreedPrice)}',
+                                  context.pick('Pay ${Formatters.formatCurrency(_negotiationSummary!.agreedPrice)}', '${Formatters.formatCurrency(_negotiationSummary!.agreedPrice)} পরিশোধ করুন'),
                                 ),
                               ),
                             ),
@@ -487,7 +488,7 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
                             if ((_cancellationReason ?? '').isNotEmpty) ...[
                               const SizedBox(height: 4),
                               Text(
-                                'Reason: $_cancellationReason',
+                                context.pick('Reason: $_cancellationReason', 'কারণ: $_cancellationReason'),
                                 style: AppTypography.caption.copyWith(
                                   color: colorScheme.onSurface,
                                 ),
@@ -496,7 +497,7 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
                             if (_refundInfo?['refund_id'] != null) ...[
                               const SizedBox(height: 6),
                               Text(
-                                'Refund Status: ${_refundInfo!['status']} · ৳${((_refundInfo!['refund_amount'] as num?)?.toDouble() ?? widget.totalPrice).toStringAsFixed(0)}',
+                                context.pick('Refund Status: ${_refundInfo!['status']} · ৳${((_refundInfo!['refund_amount'] as num?)?.toDouble() ?? widget.totalPrice).toStringAsFixed(0)}', 'রিফান্ডের অবস্থা: ${localizedText((_refundInfo!['status']).toString())} · ৳${Formatters.toBengaliDigits(((_refundInfo!['refund_amount'] as num?)?.toDouble() ?? widget.totalPrice).toStringAsFixed(0))}'),
                                 style: AppTypography.caption.copyWith(
                                   color: tokens.success,
                                   fontWeight: FontWeight.w700,

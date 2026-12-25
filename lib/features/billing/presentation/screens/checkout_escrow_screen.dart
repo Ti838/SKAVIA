@@ -24,6 +24,7 @@ import 'gateway_webview_screen.dart';
 import 'invoice_screen.dart';
 import 'payment_success_screen.dart';
 import '../../../../core/utils/user_error_text.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Checkout & Escrow Screen for SKAVIA services and turnkey project milestones.
 /// Initiates authoritative SSLCommerz v4 sessions on the backend (`bKash`, `Nagad`, `Card`, `SSLCommerz`),
@@ -196,7 +197,7 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
     if (user == null) {
       UiFeedbackHelper.showError(
         context,
-        'Authentication required. Please sign in to proceed with checkout.',
+        pickText('Authentication required. Please sign in to proceed with checkout.', 'পেমেন্ট করতে আগে সাইন ইন করুন।'),
       );
       return;
     }
@@ -214,7 +215,7 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
     if (_agreedTotal <= 0) {
       UiFeedbackHelper.showError(
         context,
-        'A valid payable amount greater than zero is required before checkout.',
+        pickText('A valid payable amount greater than zero is required before checkout.', 'পেমেন্টের আগে শূন্যের বেশি সঠিক টাকার পরিমাণ থাকতে হবে।'),
       );
       return;
     }
@@ -230,7 +231,7 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
     if (!hasBookingTarget) {
       UiFeedbackHelper.showError(
         context,
-        'A booking reference or project milestone is required before initiating online payment.',
+        pickText('A booking reference or project milestone is required before initiating online payment.', 'অনলাইন পেমেন্টের আগে একটি বুকিং বা প্রজেক্ট মাইলস্টোন থাকতে হবে।'),
       );
       return;
     }
@@ -238,7 +239,7 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
     if (!_canPayBooking) {
       UiFeedbackHelper.showError(
         context,
-        'Price agreement is required in booking chat before payment.',
+        pickText('Price agreement is required in booking chat before payment.', 'পেমেন্টের আগে বুকিং চ্যাটে দাম চূড়ান্ত করতে হবে।'),
       );
       return;
     }
@@ -273,7 +274,7 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
           context,
           _paymentController.errorMessage ??
               session?.errorMessage ??
-              'Unable to start SSLCommerz checkout session.',
+              pickText('Unable to start SSLCommerz checkout session.', 'SSLCommerz পেমেন্ট শুরু করা যায়নি।'),
         );
         return;
       }
@@ -296,7 +297,7 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
       if (gatewayUrl == null || gatewayUrl.isEmpty || paymentId == null) {
         UiFeedbackHelper.showError(
           context,
-          'Gateway URL was not returned by server.',
+          pickText('Gateway URL was not returned by server.', 'সার্ভার থেকে পেমেন্ট পেজের ঠিকানা পাওয়া যায়নি।'),
         );
         return;
       }
@@ -318,7 +319,7 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
           (quotedWorker + quotedPlatform - quotedTotal).abs() > 0.02) {
         UiFeedbackHelper.showError(
           context,
-          'The server did not return a valid payment breakdown. Payment was not opened.',
+          pickText('The server did not return a valid payment breakdown. Payment was not opened.', 'সার্ভার থেকে পেমেন্টের সঠিক হিসাব পাওয়া যায়নি। তাই পেমেন্ট খোলা হয়নি।'),
         );
         return;
       }
@@ -338,7 +339,7 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
                 gatewayUrl: gatewayUrl,
                 paymentId: paymentId,
                 tranId: tranId,
-                title: 'Pay via $_selectedMethod',
+                title: pickText('Pay via $_selectedMethod', '$_selectedMethod দিয়ে পেমেন্ট'),
               ),
             ),
           );
@@ -348,7 +349,7 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
       if (gatewayResult == null || gatewayResult.isCancelled) {
         UiFeedbackHelper.showInfo(
           context,
-          'Checkout paused. Tap "Re-check Status" if you already completed payment.',
+          pickText('Checkout paused. Tap "Re-check Status" if you already completed payment.', 'পেমেন্ট থেমে আছে। টাকা দিয়ে থাকলে "পেমেন্ট স্ট্যাটাস পুনরায় যাচাই করুন" চাপুন।'),
         );
         return;
       }
@@ -356,7 +357,7 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
       if (gatewayResult.status.toLowerCase() == 'fail') {
         UiFeedbackHelper.showError(
           context,
-          'Payment failed or was declined at SSLCommerz. Please retry.',
+          pickText('Payment failed or was declined at SSLCommerz. Please retry.', 'SSLCommerz-এ পেমেন্ট হয়নি বা বাতিল হয়েছে। আবার চেষ্টা করুন।'),
         );
         _idempotencyKey =
             'chk-${widget.serviceRequestId ?? widget.projectId ?? 'adhoc'}-${DateTime.now().millisecondsSinceEpoch}';
@@ -377,12 +378,12 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
         UiFeedbackHelper.showError(
           context,
           _paymentController.errorMessage ??
-              'Server confirmation pending. Tap "Re-check Status" shortly.',
+              pickText('Server confirmation pending. Tap "Re-check Status" shortly.', 'সার্ভারের নিশ্চিতকরণ বাকি আছে। একটু পরে "পেমেন্ট স্ট্যাটাস পুনরায় যাচাই করুন" চাপুন।'),
         );
       }
     } catch (e) {
       if (mounted) {
-        UiFeedbackHelper.showError(context, 'Unable to complete payment. ${userErrorText(e)}');
+        UiFeedbackHelper.showError(context, pickText('Unable to complete payment. ${userErrorText(e)}', 'পেমেন্ট শেষ করা যায়নি। ${userErrorText(e)}'));
       }
     } finally {
       if (mounted) setState(() => _isProcessing = false);
@@ -399,30 +400,30 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
     return await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
-            title: const Text('Confirm booking payment'),
+            title: Text(pickText('Confirm booking payment', 'বুকিংয়ের পেমেন্ট নিশ্চিত করুন')),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Specialist share (${workerPercent.toStringAsFixed(1)}%): ${Formatters.formatCurrency(workerAmount)}'),
+                Text(pickText('Specialist share (${workerPercent.toStringAsFixed(1)}%): ${Formatters.formatCurrency(workerAmount)}', 'বিশেষজ্ঞের অংশ (${Formatters.toBengaliDigits(workerPercent.toStringAsFixed(1))}%): ${Formatters.formatCurrency(workerAmount)}')),
                 const SizedBox(height: 8),
-                Text('SKAVIA platform fee (${platformPercent.toStringAsFixed(1)}%): ${Formatters.formatCurrency(platformFee)}'),
+                Text(pickText('SKAVIA platform fee (${platformPercent.toStringAsFixed(1)}%): ${Formatters.formatCurrency(platformFee)}', 'SKAVIA প্ল্যাটফর্ম ফি (${Formatters.toBengaliDigits(platformPercent.toStringAsFixed(1))}%): ${Formatters.formatCurrency(platformFee)}')),
                 const SizedBox(height: 8),
-                const Text('Customer surcharge: 0%'),
+                Text(pickText('Customer surcharge: 0%', 'গ্রাহকের অতিরিক্ত চার্জ: ০%')),
                 const Divider(height: 24),
-                Text('Total payable: ${Formatters.formatCurrency(totalAmount)}'),
+                Text(pickText('Total payable: ${Formatters.formatCurrency(totalAmount)}', 'মোট পরিশোধযোগ্য: ${Formatters.formatCurrency(totalAmount)}')),
                 const SizedBox(height: 8),
-                const Text('This breakdown is confirmed by SKAVIA’s server for this booking.'),
+                Text(pickText('This breakdown is confirmed by SKAVIA’s server for this booking.', 'এই বুকিংয়ের হিসাবটি SKAVIA-র সার্ভার নিশ্চিত করেছে।')),
               ],
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: const Text('Review later'),
+                child: Text(pickText('Review later', 'পরে দেখব')),
               ),
               FilledButton(
                 onPressed: () => Navigator.of(dialogContext).pop(true),
-                child: const Text('Continue to secure payment'),
+                child: Text(pickText('Continue to secure payment', 'নিরাপদ পেমেন্টে যান')),
               ),
             ],
           ),
@@ -438,7 +439,7 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
     if (!_canPayBooking) {
       UiFeedbackHelper.showError(
         context,
-        'Price agreement is required in booking chat before payment.',
+        pickText('Price agreement is required in booking chat before payment.', 'পেমেন্টের আগে বুকিং চ্যাটে দাম চূড়ান্ত করতে হবে।'),
       );
       return;
     }
@@ -462,7 +463,7 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
       } else {
         UiFeedbackHelper.showError(
           context,
-          _paymentController.errorMessage ?? 'Payment has not settled yet.',
+          _paymentController.errorMessage ?? pickText('Payment has not settled yet.', 'পেমেন্ট এখনও সম্পন্ন হয়নি।'),
         );
       }
     } finally {
@@ -478,14 +479,14 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
     if (!UuidUtil.isValidUuid(widget.serviceRequestId)) {
       UiFeedbackHelper.showError(
         context,
-        'Cash on Completion requires an active service booking. Please use online escrow for projects.',
+        pickText('Cash on Completion requires an active service booking. Please use online escrow for projects.', 'কাজ শেষে নগদ দিতে হলে একটি সক্রিয় সার্ভিস বুকিং লাগবে। প্রজেক্টের জন্য অনলাইন এসক্রো ব্যবহার করুন।'),
       );
       return;
     }
     if (!_canPayBooking) {
       UiFeedbackHelper.showError(
         context,
-        'Price agreement is required in booking chat before payment.',
+        pickText('Price agreement is required in booking chat before payment.', 'পেমেন্টের আগে বুকিং চ্যাটে দাম চূড়ান্ত করতে হবে।'),
       );
       return;
     }
@@ -494,7 +495,7 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
     try {
       final client = tryGetSupabaseClient();
       if (client == null) {
-        throw StateError('Active database connection required.');
+        throw StateError(pickText('Active database connection required.', 'ইন্টারনেট সংযোগ লাগবে।'));
       }
       final cashRes = await client.rpc(
         'confirm_cash_on_completion_booking',
@@ -502,7 +503,7 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
       );
       if (cashRes is Map && cashRes['success'] == false) {
         throw StateError(
-          cashRes['error']?.toString() ?? 'Could not confirm Cash on Completion.',
+          localizedOrNull(cashRes['error']) ?? pickText('Could not confirm Cash on Completion.', '"কাজ শেষে নগদ পরিশোধ" নিশ্চিত করা যায়নি।'),
         );
       }
 
@@ -549,7 +550,7 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
       if (mounted) {
         UiFeedbackHelper.showError(
           context,
-          'Could not switch booking to Cash on Completion. ${userErrorText(e)}',
+          pickText('Could not switch booking to Cash on Completion. ${userErrorText(e)}', 'বুকিংটি "কাজ শেষে নগদ পরিশোধ"-এ বদলানো যায়নি। ${userErrorText(e)}'),
         );
       }
     } finally {

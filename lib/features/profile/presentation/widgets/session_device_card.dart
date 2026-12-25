@@ -4,6 +4,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../data/models/user_session_model.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 class SessionDeviceCard extends StatelessWidget {
   final UserSessionModel session;
@@ -22,8 +23,10 @@ class SessionDeviceCard extends StatelessWidget {
         ? AppColors.errorRed
         : (isCurrent ? AppColors.success : AppColors.primarySky);
     final statusLabel = isRevoked
-        ? 'REVOKED'
-        : (isCurrent ? 'ACTIVE NOW' : 'SIGNED IN');
+        ? context.pick('REVOKED', 'সাইন আউট করা')
+        : (isCurrent
+              ? context.pick('ACTIVE NOW', 'এখন সক্রিয়')
+              : context.pick('SIGNED IN', 'সাইন ইন আছে'));
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -65,7 +68,10 @@ class SessionDeviceCard extends StatelessWidget {
                   children: [
                     Text(
                       isCurrent
-                          ? '${session.deviceName} (This Device)'
+                          ? context.pick(
+                              '${session.deviceName} (This Device)',
+                              '${session.deviceName} (এই ডিভাইস)',
+                            )
                           : session.deviceName,
                       style: TextStyle(
                         fontSize: 13.5,
@@ -95,7 +101,10 @@ class SessionDeviceCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  'OS: ${session.deviceOs} • v${session.appVersion} • ${Formatters.timeAgo(session.lastActiveAt)}',
+                  context.pick(
+                    'OS: ${session.deviceOs} • v${session.appVersion} • ${Formatters.timeAgo(session.lastActiveAt)}',
+                    'সিস্টেম: ${session.deviceOs} • v${session.appVersion} • ${Formatters.timeAgo(session.lastActiveAt)}',
+                  ),
                   style: TextStyle(
                     fontSize: 11,
                     color: colorScheme.onSurfaceVariant,
@@ -112,7 +121,12 @@ class SessionDeviceCard extends StatelessWidget {
                         foregroundColor: AppColors.errorRed,
                       ),
                       onPressed: onRevoke,
-                      child: const Text('Revoke Session'),
+                      child: Text(
+                        context.pick(
+                          'Revoke Session',
+                          'এই ডিভাইস থেকে সাইন আউট করুন',
+                        ),
+                      ),
                     ),
                   ),
                 ],

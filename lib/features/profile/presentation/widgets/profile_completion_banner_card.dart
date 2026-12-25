@@ -4,6 +4,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../shared/motion/sakuga_progress.dart';
 import '../../domain/services/profile_completion_engine.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Interactive Profile Completion Intelligence Banner Card.
 /// Displays progress bar, missing steps, and one-tap navigation to incomplete fields.
@@ -74,7 +75,10 @@ class ProfileCompletionBannerCard extends StatelessWidget {
                         const SizedBox(width: 8),
                         Flexible(
                           child: Text(
-                            'Profile Strength',
+                            context.pick(
+                              'Profile Strength',
+                              'প্রোফাইল কতটা সম্পূর্ণ',
+                            ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -124,7 +128,10 @@ class ProfileCompletionBannerCard extends StatelessWidget {
                 const SizedBox(height: 12),
                 if (isCompact) ...[
                   Text(
-                    'Next step: Add ${nextAction.label}',
+                    context.pick(
+                      'Next step: Add ${nextAction.label}',
+                      'পরের ধাপ: ${localizedText(nextAction.label)} যোগ করুন',
+                    ),
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
@@ -133,7 +140,7 @@ class ProfileCompletionBannerCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    nextAction.reason,
+                    context.localized(nextAction.reason),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -164,8 +171,8 @@ class ProfileCompletionBannerCard extends StatelessWidget {
                         ),
                         elevation: 0,
                       ),
-                      child: const Text(
-                        'Complete',
+                      child: Text(
+                        context.pick('Complete', 'সম্পূর্ণ করুন'),
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
@@ -181,7 +188,10 @@ class ProfileCompletionBannerCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Next step: Add ${nextAction.label}',
+                              context.pick(
+                                'Next step: Add ${nextAction.label}',
+                                'পরের ধাপ: ${localizedText(nextAction.label)} যোগ করুন',
+                              ),
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
@@ -190,7 +200,7 @@ class ProfileCompletionBannerCard extends StatelessWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              nextAction.reason,
+                              context.localized(nextAction.reason),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -225,8 +235,8 @@ class ProfileCompletionBannerCard extends StatelessWidget {
                           ),
                           elevation: 0,
                         ),
-                        child: const Text(
-                          'Complete',
+                        child: Text(
+                          context.pick('Complete', 'সম্পূর্ণ করুন'),
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../shared/widgets/user_avatar.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Card displaying team avatar, metadata, skills, rating, bookmark toggle, and workspace routing.
 class TeamDiscoveryCard extends StatelessWidget {
@@ -64,7 +66,10 @@ class TeamDiscoveryCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      '${team['membersCount']} members • ${team['projectsCount']} projects • ${team['location']}',
+                      context.pick(
+                        '${team['membersCount']} members • ${team['projectsCount']} projects • ${team['location']}',
+                        '${Formatters.toBengaliDigits(team['membersCount'])} জন সদস্য • ${Formatters.toBengaliDigits(team['projectsCount'])}টি প্রজেক্ট • ${team['location']}',
+                      ),
                       style: TextStyle(
                         fontSize: 12,
                         color: tokens.mutedText,
@@ -187,8 +192,8 @@ class TeamDiscoveryCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(20),
                 ),
               ),
-              child: const Text(
-                'Open Team Workspace',
+              child: Text(
+                context.pick('Open Team Workspace', 'টিমের কাজের জায়গা খুলুন'),
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
               ),

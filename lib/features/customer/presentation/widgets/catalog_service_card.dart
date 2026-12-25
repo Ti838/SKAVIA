@@ -5,6 +5,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../shared/widgets/skavia_badge.dart';
 import '../../data/models/service_model.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Clean catalog card representing a real database-driven SKAVIA service.
 /// Never displays fabricated 0.0 ratings or placeholder durations.
@@ -121,7 +122,7 @@ class CatalogServiceCard extends StatelessWidget {
                     const SizedBox(width: 12),
                     Text(
                       service.basePrice > 0
-                          ? '৳ ${service.basePrice.toStringAsFixed(0)}'
+                          ? '৳ ${Formatters.localizeDigits(service.basePrice.toStringAsFixed(0))}'
                           : (isBn ? 'আলোচনা সাপেক্ষে' : 'Custom Quote'),
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w800,

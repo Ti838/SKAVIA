@@ -18,6 +18,7 @@ import '../../data/datasources/live_job_feed_datasource.dart';
 import '../../data/models/requirement_model.dart';
 import 'post_composer_fields.dart';
 import 'post_type_selector.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Modal composer for posting jobs, service requests, or professional updates.
 class PostComposerSheet extends StatefulWidget {
@@ -138,7 +139,7 @@ class _PostComposerSheetState extends State<PostComposerSheet> {
 
     final user = _authController.user;
     if (user == null) {
-      UiFeedbackHelper.showError(context, 'Please sign in to publish a post.');
+      UiFeedbackHelper.showError(context, pickText('Please sign in to publish a post.', 'পোস্ট করতে সাইন ইন করুন।'));
       return;
     }
 
@@ -146,7 +147,7 @@ class _PostComposerSheetState extends State<PostComposerSheet> {
     if (client == null) {
       UiFeedbackHelper.showError(
         context,
-        'An active backend connection is required to publish posts.',
+        pickText('An active backend connection is required to publish posts.', 'পোস্ট করতে ইন্টারনেট সংযোগ লাগবে।'),
       );
       return;
     }

@@ -8,6 +8,7 @@ import '../../data/models/user_address_model.dart';
 import '../../data/models/user_profile_model.dart';
 import '../../data/models/user_session_model.dart';
 import '../../domain/services/profile_completion_engine.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 class ProfileController extends ChangeNotifier {
   static final ProfileController shared = ProfileController();
@@ -144,7 +145,10 @@ class ProfileController extends ChangeNotifier {
     bool clearCorporateFields = false,
   }) async {
     if (_profile == null || _profile!.id == 'guest') {
-      _errorMessage = 'Please sign in to save your profile.';
+      _errorMessage = pickText(
+        'Please sign in to save your profile.',
+        'প্রোফাইল সংরক্ষণ করতে সাইন ইন করুন।',
+      );
       notifyListeners();
       return false;
     }
@@ -213,7 +217,10 @@ class ProfileController extends ChangeNotifier {
         } catch (_) {}
       }
     } else {
-      _errorMessage = 'Unable to sync profile changes to the server.';
+      _errorMessage = pickText(
+        'Unable to sync profile changes to the server.',
+        'প্রোফাইলের পরিবর্তন সার্ভারে পাঠানো যায়নি।',
+      );
     }
 
     _isLoading = false;

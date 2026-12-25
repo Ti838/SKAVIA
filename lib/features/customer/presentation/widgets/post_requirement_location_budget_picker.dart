@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 class PostRequirementLocationBudgetPicker extends StatelessWidget {
   final TextEditingController budgetController;
@@ -40,7 +41,7 @@ class PostRequirementLocationBudgetPicker extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Your budget (BDT)',
+          context.pick('Your budget (BDT)', 'আপনার বাজেট (টাকা)'),
           style: TextStyle(
             fontFamily: AppTypography.headingFont,
             fontSize: 14,
@@ -56,26 +57,35 @@ class PostRequirementLocationBudgetPicker extends StatelessWidget {
             FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
           ],
           decoration: decoration(
-            'Budget amount',
-            'Enter the amount you can pay',
+            context.pick('Budget amount', 'বাজেটের পরিমাণ'),
+            context.pick(
+              'Enter the amount you can pay',
+              'আপনি কত টাকা দিতে পারবেন লিখুন',
+            ),
             Icons.payments_outlined,
           ),
           validator: (value) {
             final amount = double.tryParse(value?.trim() ?? '');
             if (amount == null || amount <= 0) {
-              return 'Enter your actual budget.';
+              return context.pick(
+                'Enter your actual budget.',
+                'আপনার আসল বাজেট লিখুন।',
+              );
             }
             return null;
           },
         ),
         const SizedBox(height: 6),
         Text(
-          'This is the budget you enter for the request; it is not a SKAVIA service price or quote.',
+          context.pick(
+            'This is the budget you enter for the request; it is not a SKAVIA service price or quote.',
+            'এটি আপনার অনুরোধের জন্য আপনার দেওয়া বাজেট; SKAVIA-র সার্ভিসের দাম বা কোটেশন নয়।',
+          ),
           style: TextStyle(fontSize: 12, color: tokens.secondaryText),
         ),
         const SizedBox(height: 18),
         Text(
-          'Service location',
+          context.pick('Service location', 'সার্ভিসের জায়গা'),
           style: TextStyle(
             fontFamily: AppTypography.headingFont,
             fontSize: 14,
@@ -89,12 +99,18 @@ class PostRequirementLocationBudgetPicker extends StatelessWidget {
           textCapitalization: TextCapitalization.words,
           maxLength: 250,
           decoration: decoration(
-            'Address or area',
-            'Enter the real service address or area',
+            context.pick('Address or area', 'ঠিকানা বা এলাকা'),
+            context.pick(
+              'Enter the real service address or area',
+              'সার্ভিসের আসল ঠিকানা বা এলাকা লিখুন',
+            ),
             Icons.location_on_outlined,
           ),
           validator: (value) => value == null || value.trim().isEmpty
-              ? 'Enter the service location.'
+              ? context.pick(
+                  'Enter the service location.',
+                  'সার্ভিসের জায়গা লিখুন।',
+                )
               : null,
         ),
       ],

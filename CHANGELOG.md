@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Worker schedules, certificates, portfolio items, price quotes and the AI service lookup used database columns that do not exist.
 - Corrupted Bengali text in chat, quotes and payments.
 - The home booking updates while the app is open.
+- Screens that stayed in English when Bengali was chosen, including payment, worker, project, support and error text. Bengali text no longer mentions VAT or tax invoices.
+- Text that was cut off or overflowed at large font sizes on the code, booking and restricted-access screens.
 
 ### Security
 - Migration `20261226000001` stops workers from marking their own certificates as verified. It must be applied to the database.

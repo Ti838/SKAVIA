@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Reusable badge displaying algorithmic match score percentage with color tiers.
 class MatchScoreBadge extends StatelessWidget {
@@ -37,7 +39,10 @@ class MatchScoreBadge extends StatelessWidget {
           const SizedBox(width: 4),
           Flexible(
             child: Text(
-              '${_normalizedScore.toStringAsFixed(0)}% Match',
+              context.pick(
+                '${_normalizedScore.toStringAsFixed(0)}% Match',
+                '${Formatters.toBengaliDigits(_normalizedScore.toStringAsFixed(0))}% মিল',
+              ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(

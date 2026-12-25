@@ -8,6 +8,7 @@ import '../../../../shared/motion/sakuga_toggle.dart';
 import '../../../../shared/widgets/skavia_badge.dart';
 import 'worker_incoming_requests_list.dart';
 import 'worker_stat_cards.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 export 'worker_incoming_requests_list.dart';
 export 'worker_stat_cards.dart';
@@ -148,7 +149,7 @@ class _WorkerDashboardViewState extends State<WorkerDashboardView> {
               SakugaToggle(
                 value: widget.isWorkerAvailable,
                 activeColor: tokens.tealAccent,
-                semanticLabel: 'Worker availability status',
+                semanticLabel: context.pick('Worker availability status', 'কর্মী কাজে আছেন কি না'),
                 onChanged: widget.onToggleAvailability,
               ),
             ],
@@ -260,8 +261,8 @@ class _WorkerDashboardViewState extends State<WorkerDashboardView> {
     final colorScheme = theme.colorScheme;
     final tokens = context.skavia;
     final reqId = job['service_request_id']?.toString() ?? '';
-    final title = job['title']?.toString() ?? 'Active Job';
-    final clientName = job['client_name']?.toString() ?? 'Client';
+    final title = job['title']?.toString() ?? context.pick('Active Job', 'চলমান কাজ');
+    final clientName = job['client_name']?.toString() ?? context.pick('Client', 'গ্রাহক');
     final location = job['location']?.toString() ?? 'Dhaka';
     final status = job['status']?.toString() ?? 'Accepted';
     final price = (job['agreed_price'] as num?)?.toDouble() ?? 0.0;

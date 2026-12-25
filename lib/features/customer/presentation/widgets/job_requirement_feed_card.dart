@@ -13,6 +13,7 @@ import 'feed_card_actions.dart';
 import 'feed_card_body.dart';
 import 'feed_card_header.dart';
 import 'post_comments_sheet.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 export 'feed_card_actions.dart';
 export 'feed_card_body.dart';
@@ -100,7 +101,14 @@ class _JobRequirementFeedCardState extends State<JobRequirementFeedCard> {
     } catch (_) {}
     if (uid == null || uid.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please sign in to like posts.')),
+        SnackBar(
+          content: Text(
+            pickText(
+              'Please sign in to like posts.',
+              'পোস্টে লাইক দিতে সাইন ইন করুন।',
+            ),
+          ),
+        ),
       );
       return;
     }
@@ -131,8 +139,13 @@ class _JobRequirementFeedCardState extends State<JobRequirementFeedCard> {
           _likesCount = prevCount;
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Could not update like. Check your connection.'),
+          SnackBar(
+            content: Text(
+              pickText(
+                'Could not update like. Check your connection.',
+                'লাইক আপডেট করা যায়নি। সংযোগ দেখে নিন।',
+              ),
+            ),
           ),
         );
       }

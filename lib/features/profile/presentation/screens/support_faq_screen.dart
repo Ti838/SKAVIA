@@ -9,6 +9,7 @@ import '../../../../core/utils/ui_feedback_helper.dart';
 import '../../../../shared/empty_states/empty_data_view.dart';
 import '../../../../shared/widgets/app_app_bar.dart';
 import '../../../../shared/widgets/app_card.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 class SupportFaqScreen extends StatefulWidget {
   const SupportFaqScreen({super.key});
@@ -33,31 +34,43 @@ class _SupportFaqScreenState extends State<SupportFaqScreen> {
     {
       'category': 'Booking',
       'q': 'How does the 4-digit Job OTP verification work?',
+      'qBn': '৪-সংখ্যার কাজ শেষের কোড কীভাবে কাজ করে?',
+      'aBn': 'সার্ভিস বুক করলে আপনার অনুরোধের জন্য একটি গোপন ৪-সংখ্যার কোড তৈরি হয়। কাজ শেষ হয়েছে কি না দেখে নেওয়ার পরই কোডটি বিশেষজ্ঞকে দিন। কোড দিলে এসক্রো থেকে তাঁর পেমেন্ট ছাড় হয়।',
       'a': 'When you book a service, a secret 4-digit OTP is generated for your service request. Share this code with your SKAVIA specialist only after inspecting the completed job so payout escrow can be released safely.',
     },
     {
       'category': 'Payments',
       'q': 'What is the SKAVIA transparent 15% fee?',
+      'qBn': 'SKAVIA-র ১৫% ফি কী?',
+      'aBn': 'SKAVIA-তে বুক করলে গ্রাহকের কোনো লুকানো চার্জ নেই। ১৫% প্ল্যাটফর্ম ফি দিয়ে এসক্রো সুরক্ষা, এনআইডি যাচাই, কাজের মান দেখা ও বিরোধ মীমাংসার খরচ চলে।',
       'a': 'Booking on SKAVIA carries zero hidden surcharges for clients. A 15% transparent platform management fee covers escrow protection, NID verification, quality coordination, and dispute mediation.',
     },
     {
       'category': 'Teams',
       'q': 'How do multi-skill Turnkey Business Projects work?',
+      'qBn': 'একাধিক দক্ষতার ব্যবসায়িক প্রজেক্ট কীভাবে চলে?',
+      'aBn': 'প্রতিষ্ঠান ও ব্যবসায়িক গ্রাহক এক অনুরোধেই কয়েক ধরনের কাজ পোস্ট করতে পারেন। SKAVIA যাচাইকৃত বিশেষজ্ঞ দেয়, একজন টিম লিডার ঠিক করে এবং টাস্ক ও মাইলস্টোন এক জায়গায় রাখে।',
       'a': 'Organizations and Business Clients can post complex requirements spanning multiple trades. SKAVIA assigns verified specialists, coordinates a dedicated Team Leader, and tracks tasks and milestones centrally.',
     },
     {
       'category': 'Safety',
       'q': 'Are SKAVIA specialists verified before dispatch?',
+      'qBn': 'কাজে পাঠানোর আগে কি বিশেষজ্ঞদের যাচাই করা হয়?',
+      'aBn': 'হ্যাঁ। যাচাইকৃত ব্যাজ ও কাজ পাওয়ার আগে বিশেষজ্ঞরা জাতীয় পরিচয়পত্র (এনআইডি) ও কাজের সার্টিফিকেট SKAVIA-র সুরক্ষিত জায়গায় জমা দেন।',
       'a': 'Yes. Specialists submit National ID (NID) and trade certificates into SKAVIA restricted storage before receiving verified badges and live dispatch eligibility.',
     },
     {
       'category': 'Payments',
       'q': 'Where can I download my receipts?',
+      'qBn': 'আমার রসিদ কোথায় পাব?',
+      'aBn': 'প্রোফাইল -> লেনদেনের ইতিহাস ও ইনভয়েস (অথবা সেটিংস -> লেনদেনের ইতিহাস) খুলে শেষ হওয়া লেনদেন ও বিস্তারিত ইনভয়েস দেখুন।',
       'a': 'Open Profile -> Transaction History & Invoices (or Settings -> Transaction History) to inspect completed transactions and itemized escrow invoices.',
     },
     {
       'category': 'Safety',
       'q': 'What happens if I request account deletion?',
+      'qBn': 'অ্যাকাউন্ট মুছে ফেলার অনুরোধ করলে কী হয়?',
+      'aBn': 'অনুরোধ করলে অ্যাকাউন্টে প্রবেশ বন্ধ হয় এবং অবস্থার পরিবর্তন রেকর্ড হয়। এখনকার ব্যবস্থায় ব্যক্তিগত তথ্য স্থায়ীভাবে মুছে গেছে কি না তা নিশ্চিত করা হয় না; তথ্য সংরক্ষণ নিয়ে প্রশ্ন থাকলে সাপোর্টে যোগাযোগ করুন।',
       'a': 'The request disables account access and records an account status change. The current flow does not confirm permanent erasure of personal data; contact support for data-retention questions.',
     },
   ];
@@ -92,12 +105,16 @@ class _SupportFaqScreenState extends State<SupportFaqScreen> {
       final matchesQuery =
           query.isEmpty ||
           item['q']!.toLowerCase().contains(query) ||
-          item['a']!.toLowerCase().contains(query);
+          item['a']!.toLowerCase().contains(query) ||
+          item['qBn']!.contains(query) ||
+          item['aBn']!.contains(query);
       return matchesCat && matchesQuery;
     }).toList();
 
     return Scaffold(
-      appBar: const AppAppBar(title: 'Help Center & FAQ'),
+      appBar: AppAppBar(
+        title: context.pick('Help Center & FAQ', 'সাহায্য ও প্রশ্নোত্তর'),
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(AppDimensions.paddingLarge),
@@ -106,7 +123,10 @@ class _SupportFaqScreenState extends State<SupportFaqScreen> {
               controller: _searchController,
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
-                hintText: 'Search FAQs, OTP, escrow, verification...',
+                hintText: context.pick(
+                  'Search FAQs, OTP, escrow, verification...',
+                  'প্রশ্ন, কোড, এসক্রো, যাচাই খুঁজুন...',
+                ),
                 prefixIcon: const Icon(Icons.search_rounded),
                 suffixIcon: query.isNotEmpty
                     ? IconButton(
@@ -126,7 +146,7 @@ class _SupportFaqScreenState extends State<SupportFaqScreen> {
               children: _categories.map((cat) {
                 final selected = _selectedCategory == cat;
                 return ChoiceChip(
-                  label: Text(cat),
+                  label: Text(context.localized(cat)),
                   selected: selected,
                   onSelected: (_) => setState(() => _selectedCategory = cat),
                 );
@@ -135,10 +155,16 @@ class _SupportFaqScreenState extends State<SupportFaqScreen> {
             const SizedBox(height: 16),
 
             if (filtered.isEmpty)
-              const EmptyDataView(
+              EmptyDataView(
                 icon: Icons.help_outline_rounded,
-                title: 'No Matching Questions',
-                message: 'Try clearing your search filter or contact support directly.',
+                title: context.pick(
+                  'No Matching Questions',
+                  'মিল আছে এমন প্রশ্ন নেই',
+                ),
+                message: context.pick(
+                  'Try clearing your search filter or contact support directly.',
+                  'খোঁজার লেখাটি মুছে দেখুন অথবা সরাসরি সাপোর্টে যোগাযোগ করুন।',
+                ),
               )
             else
               ...filtered.map(
@@ -154,7 +180,7 @@ class _SupportFaqScreenState extends State<SupportFaqScreen> {
                       childrenPadding: const EdgeInsets.fromLTRB(6, 0, 6, 12),
                       shape: const Border(),
                       title: Text(
-                        faq['q']!,
+                        context.pick(faq['q']!, faq['qBn']!),
                         style: TextStyle(
                           fontSize: 13.5,
                           fontWeight: FontWeight.w700,
@@ -162,7 +188,7 @@ class _SupportFaqScreenState extends State<SupportFaqScreen> {
                         ),
                       ),
                       subtitle: Text(
-                        faq['category']!,
+                        context.localized(faq['category']!),
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
@@ -171,7 +197,7 @@ class _SupportFaqScreenState extends State<SupportFaqScreen> {
                       ),
                       children: [
                         Text(
-                          faq['a']!,
+                          context.pick(faq['a']!, faq['aBn']!),
                           style: TextStyle(
                             fontSize: 12.5,
                             color: colorScheme.onSurfaceVariant,
@@ -186,7 +212,7 @@ class _SupportFaqScreenState extends State<SupportFaqScreen> {
 
             const SizedBox(height: 16),
             Text(
-              'Need Direct Assistance?',
+              context.pick('Need Direct Assistance?', 'সরাসরি সাহায্য দরকার?'),
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w800,
@@ -205,16 +231,21 @@ class _SupportFaqScreenState extends State<SupportFaqScreen> {
                       path: AppConstants.supportEmail,
                       queryParameters: {'subject': 'SKAVIA Support Request'},
                     ),
-                    'Email support: ${AppConstants.supportEmail}',
+                    context.pick(
+                      'Email support: ${AppConstants.supportEmail}',
+                      'সাপোর্টে ইমেইল করুন: ${AppConstants.supportEmail}',
+                    ),
                   ),
                   icon: const Icon(Icons.email_outlined, size: 18),
-                  label: const Text('Email Support'),
+                  label: Text(
+                    context.pick('Email Support', 'সাপোর্টে ইমেইল করুন'),
+                  ),
                 ),
                 OutlinedButton.icon(
                   onPressed: () =>
                       Navigator.pushNamed(context, AppRoutes.submitComplaint),
                   icon: const Icon(Icons.report_problem_outlined, size: 18),
-                  label: const Text('File a Complaint'),
+                  label: Text(context.pick('File a Complaint', 'অভিযোগ করুন')),
                 ),
               ],
             ),

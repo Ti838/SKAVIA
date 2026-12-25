@@ -11,6 +11,8 @@ import '../../../../shared/widgets/presence_status_badge.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 import '../../../chat/data/datasources/chat_remote_datasource.dart';
 import '../../data/datasources/worker_profile_remote_datasource.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Worker Profile Detail Screen displaying specialist credentials, stats, skills, and Message/Hire CTAs.
 class WorkerProfileDetailScreen extends StatefulWidget {
@@ -134,7 +136,7 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
 
     return Scaffold(
       backgroundColor: tokens.sheetBg,
-      appBar: const AppAppBar(title: 'Worker Profile', centerTitle: true),
+      appBar: AppAppBar(title: context.pick('Worker Profile', 'কর্মী প্রোফাইল'), centerTitle: true),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -221,7 +223,7 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
                     const SizedBox(width: 4),
                     Flexible(
                       child: Text(
-                        '${widget.rating} (${widget.reviewsCount} reviews)',
+                        context.pick('${widget.rating} (${widget.reviewsCount} reviews)', '${widget.rating} (${Formatters.toBengaliDigits(widget.reviewsCount)}টি রিভিউ)'),
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
@@ -233,7 +235,7 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
                 )
               else
                 Text(
-                  'New Specialist • No reviews yet',
+                  context.pick('New Specialist • No reviews yet', 'নতুন বিশেষজ্ঞ • এখনও রিভিউ নেই'),
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w500,
@@ -254,7 +256,7 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
                       if (currentUid.isEmpty) {
                         UiFeedbackHelper.showError(
                           context,
-                          'Please sign in to message this specialist.',
+                          context.pick('Please sign in to message this specialist.', 'এই বিশেষজ্ঞকে বার্তা পাঠাতে সাইন ইন করুন।'),
                         );
                         return;
                       }
@@ -269,7 +271,7 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
                         if (context.mounted) {
                           UiFeedbackHelper.showError(
                             context,
-                            'Unable to resolve specialist messaging account.',
+                            context.pick('Unable to resolve specialist messaging account.', 'বিশেষজ্ঞের বার্তার অ্যাকাউন্ট পাওয়া যায়নি।'),
                           );
                         }
                         return;
@@ -296,7 +298,7 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
                         if (context.mounted) {
                           UiFeedbackHelper.showError(
                             context,
-                            'Unable to open chat with this specialist right now.',
+                            context.pick('Unable to open chat with this specialist right now.', 'এখন এই বিশেষজ্ঞের সঙ্গে চ্যাট খোলা যাচ্ছে না।'),
                           );
                         }
                       }
@@ -309,7 +311,7 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
                       ),
                     ),
                     child: Text(
-                      'Message',
+                      context.pick('Message', 'বার্তা'),
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
@@ -344,8 +346,8 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
                         borderRadius: BorderRadius.circular(24),
                       ),
                     ),
-                    child: const Text(
-                      'Hire',
+                    child: Text(
+                      context.pick('Hire', 'নিয়োগ দিন'),
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
@@ -377,29 +379,29 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
               _buildInfoRow(
                 context,
                 icon: Icons.history_rounded,
-                label: 'Experience',
+                label: context.pick('Experience', 'অভিজ্ঞতা'),
                 value: widget.experience,
               ),
               Divider(height: 24, color: tokens.subtleBorder),
               _buildInfoRow(
                 context,
                 icon: Icons.location_on_outlined,
-                label: 'Location',
+                label: context.pick('Location', 'এলাকা'),
                 value: widget.location,
               ),
               Divider(height: 24, color: tokens.subtleBorder),
               _buildInfoRow(
                 context,
                 icon: Icons.monetization_on_outlined,
-                label: 'Hourly Rate',
-                value: widget.hourlyRate,
+                label: context.pick('Hourly Rate', 'ঘণ্টাপ্রতি রেট'),
+                value: context.localized(widget.hourlyRate),
               ),
               const SizedBox(height: 28),
 
               Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  'Skills',
+                  context.pick('Skills', 'দক্ষতা'),
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
@@ -450,7 +452,7 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
               ],
               if (_availabilitySlots.isNotEmpty) ...[
                 const SizedBox(height: 24),
-                _buildSectionHeader(context, 'Availability'),
+                _buildSectionHeader(context, context.pick('Availability', 'কখন পাওয়া যাবে')),
                 const SizedBox(height: 10),
                 Align(
                   alignment: Alignment.centerLeft,
@@ -492,7 +494,7 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
               ],
               if (_certificates.isNotEmpty) ...[
                 const SizedBox(height: 24),
-                _buildSectionHeader(context, 'Trade Certificates'),
+                _buildSectionHeader(context, context.pick('Trade Certificates', 'কাজের সার্টিফিকেট')),
                 const SizedBox(height: 10),
                 ..._certificates.map((cert) {
                   final verified =
@@ -522,7 +524,7 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                cert['title']?.toString() ?? 'Certificate',
+                                cert['title']?.toString() ?? context.pick('Certificate', 'সার্টিফিকেট'),
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -551,7 +553,7 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
               ],
               if (_portfolio.isNotEmpty) ...[
                 const SizedBox(height: 24),
-                _buildSectionHeader(context, 'Portfolio Samples'),
+                _buildSectionHeader(context, context.pick('Portfolio Samples', 'কাজের নমুনা')),
                 const SizedBox(height: 10),
                 ..._portfolio.map((item) {
                   return Container(
@@ -567,7 +569,7 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          item['title']?.toString() ?? 'Work Sample',
+                          item['title']?.toString() ?? context.pick('Work Sample', 'কাজের নমুনা'),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(

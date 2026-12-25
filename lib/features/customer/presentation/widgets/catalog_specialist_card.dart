@@ -5,6 +5,8 @@ import '../../../../core/extensions/context_extensions.dart';
 import '../../../../shared/widgets/skavia_badge.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 import '../../data/models/specialist_search_result.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Card displaying a ranked specialist from filtered catalog search (`FR-D01`–`FR-D05`).
 class CatalogSpecialistCard extends StatelessWidget {
@@ -74,8 +76,11 @@ class CatalogSpecialistCard extends StatelessWidget {
                           const SizedBox(height: 2),
                           Text(
                             specialist.expectedRate > 0
-                                ? '৳${specialist.expectedRate.toStringAsFixed(0)}/hr'
-                                : 'Quote',
+                                ? context.pick(
+                                    '৳${specialist.expectedRate.toStringAsFixed(0)}/hr',
+                                    '৳${Formatters.toBengaliDigits(specialist.expectedRate.toStringAsFixed(0))}/ঘণ্টা',
+                                  )
+                                : context.pick('Quote', 'দাম জেনে নিন'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.labelLarge?.copyWith(
@@ -94,12 +99,14 @@ class CatalogSpecialistCard extends StatelessWidget {
                   runSpacing: 6,
                   children: [
                     if (specialist.isVerified)
-                      const SkaviaBadge(
-                        label: 'KYC Verified',
+                      SkaviaBadge(
+                        label: context.pick('KYC Verified', 'পরিচয় যাচাইকৃত'),
                         tone: SkaviaBadgeTone.verified,
                       ),
                     SkaviaBadge(
-                      label: specialist.isAvailable ? 'Available' : 'Busy',
+                      label: specialist.isAvailable
+                          ? context.pick('Available', 'এখন আছেন')
+                          : context.pick('Busy', 'ব্যস্ত'),
                       tone: specialist.isAvailable
                           ? SkaviaBadgeTone.success
                           : SkaviaBadgeTone.neutral,

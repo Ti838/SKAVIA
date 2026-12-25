@@ -4,6 +4,8 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../../../core/utils/formatters.dart';
 
 class EarningsMetricTile extends StatelessWidget {
   final String label;
@@ -83,7 +85,8 @@ class EarningsTransactionTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  transaction['transaction_type']?.toString() ?? 'Job Earning',
+                  transaction['transaction_type']?.toString() ??
+                      context.pick('Job Earning', 'কাজের আয়'),
                   style: AppTypography.titleSmall.copyWith(
                     fontWeight: FontWeight.w700,
                     color: colorScheme.onSurface,
@@ -93,7 +96,8 @@ class EarningsTransactionTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  transaction['status']?.toString() ?? 'Completed',
+                  transaction['status']?.toString() ??
+                      context.pick('Completed', 'সম্পন্ন'),
                   style: AppTypography.caption.copyWith(
                     color: tokens.secondaryText,
                   ),
@@ -104,7 +108,7 @@ class EarningsTransactionTile extends StatelessWidget {
           const SizedBox(width: 8),
           Flexible(
             child: Text(
-              '${isCredit ? '+' : '-'}৳ ${amount.abs().toStringAsFixed(0)}',
+              '${isCredit ? '+' : '-'}৳ ${Formatters.localizeDigits(amount.abs().toStringAsFixed(0))}',
               textAlign: TextAlign.end,
               style: AppTypography.titleMedium.copyWith(
                 fontWeight: FontWeight.w800,

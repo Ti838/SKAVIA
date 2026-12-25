@@ -6,6 +6,8 @@ import '../../../../core/utils/category_resolver.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../screens/booking_confirmation_screen.dart';
 import '../../../../core/utils/user_error_text.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// 1-Tap Quick Booking BottomSheet for Featured Services
 class QuickBookingSheet extends StatelessWidget {
@@ -60,7 +62,7 @@ class QuickBookingSheet extends StatelessWidget {
   ) async {
     if (currentUserId == null || currentUserId!.trim().isEmpty) {
       messenger.showSnackBar(
-        const SnackBar(content: Text('Please log in to book a service')),
+        SnackBar(content: Text(pickText('Please log in to book a service', 'সার্ভিস বুক করতে সাইন ইন করুন'))),
       );
       return;
     }
@@ -68,9 +70,9 @@ class QuickBookingSheet extends StatelessWidget {
     final client = tryGetSupabaseClient();
     if (client == null) {
       messenger.showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Booking queued offline — reconnect to confirm dispatch.',
+            pickText('Booking queued offline — reconnect to confirm dispatch.', 'বুকিংটি অফলাইনে রাখা হয়েছে — নিশ্চিত করতে ইন্টারনেটে যুক্ত হোন।'),
           ),
         ),
       );
@@ -103,9 +105,9 @@ class QuickBookingSheet extends StatelessWidget {
       final wpId = candidate?['worker_profile_id']?.toString();
       if (wpId == null || wpId.isEmpty) {
         messenger.showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'No instant specialist available right now. Please select from Services.',
+              pickText('No instant specialist available right now. Please select from Services.', 'এই মুহূর্তে কোনো বিশেষজ্ঞ পাওয়া যাচ্ছে না। সার্ভিস তালিকা থেকে বেছে নিন।'),
             ),
           ),
         );
@@ -142,7 +144,7 @@ class QuickBookingSheet extends StatelessWidget {
       );
     } catch (e) {
       messenger.showSnackBar(
-        SnackBar(content: Text('Unable to complete quick booking. ${userErrorText(e)}')),
+        SnackBar(content: Text(pickText('Unable to complete quick booking. ${userErrorText(e)}', 'দ্রুত বুকিং সম্পন্ন করা যায়নি। ${userErrorText(e)}'))),
       );
     }
   }
@@ -198,8 +200,8 @@ class QuickBookingSheet extends StatelessWidget {
                         ),
                         Text(
                           startingRate > 0
-                              ? 'Starting Rate: ৳ ${startingRate.toStringAsFixed(0)} • $currentLocationZone'
-                              : 'Custom Quote • $currentLocationZone',
+                              ? context.pick('Starting Rate: ৳ ${startingRate.toStringAsFixed(0)} • $currentLocationZone', 'শুরুর রেট: ৳ ${Formatters.toBengaliDigits(startingRate.toStringAsFixed(0))} • $currentLocationZone')
+                              : context.pick('Custom Quote • $currentLocationZone', 'দাম আলোচনা করে ঠিক হবে • $currentLocationZone'),
                           style: const TextStyle(
                             fontSize: 12,
                             color: AppColors.primarySky,
@@ -251,7 +253,7 @@ class QuickBookingSheet extends StatelessWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Dispatching to: $currentFormattedLocation',
+                        context.pick('Dispatching to: $currentFormattedLocation', 'যেখানে পাঠানো হবে: $currentFormattedLocation'),
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -288,14 +290,14 @@ class QuickBookingSheet extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Dispatch Availability',
+                            context.pick('Dispatch Availability', 'কখন পাওয়া যাবে'),
                             style: TextStyle(
                               fontSize: 11,
                               color: colorScheme.onSurfaceVariant,
                             ),
                           ),
                           Text(
-                            'Scheduled or nearest verified specialist in $currentLocationZone',
+                            context.pick('Scheduled or nearest verified specialist in $currentLocationZone', '$currentLocationZone এলাকায় নির্ধারিত বা সবচেয়ে কাছের যাচাইকৃত বিশেষজ্ঞ'),
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w800,
@@ -335,8 +337,8 @@ class QuickBookingSheet extends StatelessWidget {
                         arguments: {'categoryId': categoryId},
                       );
                     },
-                    child: const Text(
-                      'View All Rates',
+                    child: Text(
+                      context.pick('View All Rates', 'সব রেট দেখুন'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontWeight: FontWeight.w700),
@@ -361,8 +363,8 @@ class QuickBookingSheet extends StatelessWidget {
                       navigator.pop();
                       await _dispatchQuickBooking(messenger, navigator);
                     },
-                    child: const Text(
-                      'Book Now',
+                    child: Text(
+                      context.pick('Book Now', 'এখনই বুক করুন'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(fontWeight: FontWeight.w800),

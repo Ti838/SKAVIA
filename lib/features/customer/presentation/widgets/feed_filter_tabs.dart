@@ -23,7 +23,10 @@ class FeedFilterTabs extends StatelessWidget {
     final tabs = [
       {'key': 'All', 'label': isBn ? 'সকল পোস্ট' : 'All Posts'},
       {'key': 'Jobs', 'label': isBn ? 'চাকরি/কাজ' : 'Jobs'},
-      {'key': 'Requests', 'label': isBn ? 'সেবা অনুরোধ' : 'Service Requests'},
+      {
+        'key': 'Requests',
+        'label': isBn ? 'সার্ভিস অনুরোধ' : 'Service Requests',
+      },
       {'key': 'Updates', 'label': isBn ? 'পেশাদার আপডেট' : 'Updates'},
     ];
 

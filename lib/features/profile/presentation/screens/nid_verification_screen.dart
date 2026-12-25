@@ -12,6 +12,7 @@ import '../../../../shared/widgets/app_text_field.dart';
 import '../../data/datasources/nid_verification_remote_datasource.dart';
 import '../../data/models/nid_verification_status_model.dart';
 import '../controllers/profile_controller.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Screen allowing any citizen member or specialist to submit and inspect
 /// their Bangladesh National ID (NID) compliance status.
@@ -97,7 +98,7 @@ class _NidVerificationScreenState extends State<NidVerificationScreen> {
       initialDate: initialDate,
       firstDate: DateTime(1940),
       lastDate: DateTime(now.year - 14),
-      helpText: 'Select Date of Birth (as on NID)',
+      helpText: pickText('Select Date of Birth (as on NID)', 'জন্মতারিখ বেছে নিন (এনআইডি অনুযায়ী)'),
     );
     if (picked != null) {
       setState(() {
@@ -117,12 +118,12 @@ class _NidVerificationScreenState extends State<NidVerificationScreen> {
           children: [
             ListTile(
               leading: const Icon(Icons.camera_alt_outlined),
-              title: Text(isFront ? 'Take NID Front Photo' : 'Take NID Back Photo'),
+              title: Text(isFront ? pickText('Take NID Front Photo', 'এনআইডির সামনের ছবি তুলুন') : pickText('Take NID Back Photo', 'এনআইডির পেছনের ছবি তুলুন')),
               onTap: () => Navigator.pop(ctx, true),
             ),
             ListTile(
               leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Choose from Gallery'),
+              title: Text(pickText('Choose from Gallery', 'গ্যালারি থেকে বেছে নিন')),
               onTap: () => Navigator.pop(ctx, false),
             ),
           ],
@@ -144,7 +145,7 @@ class _NidVerificationScreenState extends State<NidVerificationScreen> {
       if (rawFile == null) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('No image selected.')),
+            SnackBar(content: Text(pickText('No image selected.', 'কোনো ছবি বাছাই করা হয়নি।'))),
           );
         }
         return;
@@ -172,7 +173,7 @@ class _NidVerificationScreenState extends State<NidVerificationScreen> {
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(uploadRes.errorMessage ?? 'NID document upload failed.'),
+            content: Text(uploadRes.errorMessage ?? pickText('NID document upload failed.', 'এনআইডি আপলোড করা যায়নি।')),
             backgroundColor: AppColors.errorRed,
           ),
         );
@@ -195,9 +196,9 @@ class _NidVerificationScreenState extends State<NidVerificationScreen> {
 
     if (!_frontPhotoAttached || !_backPhotoAttached) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Please upload real front and back photographs of your National ID card.',
+            pickText('Please upload real front and back photographs of your National ID card.', 'আপনার জাতীয় পরিচয়পত্রের সামনে ও পেছনের আসল ছবি আপলোড করুন।'),
           ),
           backgroundColor: AppColors.accentCoral,
         ),
@@ -208,8 +209,8 @@ class _NidVerificationScreenState extends State<NidVerificationScreen> {
     final userId = _effectiveController.profile?.id ?? '';
     if (userId.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please sign in to submit your NID verification.'),
+        SnackBar(
+          content: Text(pickText('Please sign in to submit your NID verification.', 'এনআইডি যাচাইয়ের জন্য সাইন ইন করুন।')),
           backgroundColor: AppColors.errorRed,
         ),
       );
@@ -234,9 +235,9 @@ class _NidVerificationScreenState extends State<NidVerificationScreen> {
 
     if (success) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'National ID submitted successfully. Our trust & safety team will review your verification.',
+            pickText('National ID submitted successfully. Our trust & safety team will review your verification.', 'জাতীয় পরিচয়পত্র জমা হয়েছে। আমাদের নিরাপত্তা টিম এটি যাচাই করবে।'),
           ),
           backgroundColor: AppColors.statusActive,
         ),
@@ -245,9 +246,9 @@ class _NidVerificationScreenState extends State<NidVerificationScreen> {
       setState(() => _isResubmitting = false);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Failed to submit verification. Please check network connection and try again.',
+            pickText('Failed to submit verification. Please check network connection and try again.', 'যাচাইয়ের জন্য জমা দেওয়া যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।'),
           ),
           backgroundColor: AppColors.statusCancelled,
         ),
@@ -421,7 +422,7 @@ class _NidVerificationScreenState extends State<NidVerificationScreen> {
           const Divider(height: 24),
           _buildInfoRow(
             isBn ? 'নাম (এনআইডি অনুযায়ী)' : 'Full Name (as on NID)',
-            _statusModel?.fullName ?? _effectiveController.profile?.fullName ?? 'Citizen Member',
+            _statusModel?.fullName ?? _effectiveController.profile?.fullName ?? context.pick('Citizen Member', 'নাগরিক সদস্য'),
             tokens,
             colorScheme,
           ),
@@ -430,7 +431,7 @@ class _NidVerificationScreenState extends State<NidVerificationScreen> {
             isBn ? 'সাবমিট করার তারিখ' : 'Submitted On',
             _statusModel?.submittedAt != null
                 ? '${_statusModel!.submittedAt!.year}-${_statusModel!.submittedAt!.month.toString().padLeft(2, '0')}-${_statusModel!.submittedAt!.day.toString().padLeft(2, '0')}'
-                : 'Recent',
+                : context.pick('Recent', 'সাম্প্রতিক'),
             tokens,
             colorScheme,
           ),
@@ -523,10 +524,10 @@ class _NidVerificationScreenState extends State<NidVerificationScreen> {
           AppTextField(
             controller: _nameController,
             label: isBn ? 'পূর্ণ নাম (এনআইডি অনুযায়ী)' : 'Full Name (as printed on NID)',
-            hint: 'e.g. Mohammad Abdullah',
+            hint: context.pick('e.g. Mohammad Abdullah', 'যেমন: মোহাম্মদ আবদুল্লাহ'),
             validator: (v) {
               if (v == null || v.trim().length < 3) {
-                return 'Please enter your full legal name as on your NID card';
+                return context.pick('Please enter your full legal name as on your NID card', 'এনআইডি কার্ড অনুযায়ী পুরো নাম লিখুন');
               }
               return null;
             },
@@ -542,7 +543,7 @@ class _NidVerificationScreenState extends State<NidVerificationScreen> {
             validator: (v) {
               final clean = (v ?? '').replaceAll(RegExp(r'\D'), '');
               if (clean.length != 10 && clean.length != 17) {
-                return 'Enter valid 10-digit Smart NID or 17-digit Classic NID';
+                return context.pick('Enter valid 10-digit Smart NID or 17-digit Classic NID', '১০-সংখ্যার স্মার্ট এনআইডি বা ১৭-সংখ্যার পুরোনো এনআইডি নম্বর লিখুন');
               }
               return null;
             },
@@ -560,7 +561,7 @@ class _NidVerificationScreenState extends State<NidVerificationScreen> {
                 prefixIcon: const Icon(Icons.calendar_today_rounded, size: 18),
                 validator: (v) {
                   if (v == null || v.trim().isEmpty) {
-                    return 'Please enter or select your date of birth';
+                    return context.pick('Please enter or select your date of birth', 'জন্মতারিখ লিখুন বা বেছে নিন');
                   }
                   return null;
                 },
@@ -706,8 +707,8 @@ class _NidVerificationScreenState extends State<NidVerificationScreen> {
             const SizedBox(height: 4),
             Text(
               isUploading
-                  ? 'Uploading...'
-                  : (isAttached ? 'Uploaded ✓' : 'Tap to upload'),
+                  ? context.pick('Uploading...', 'আপলোড হচ্ছে...')
+                  : (isAttached ? context.pick('Uploaded ✓', 'আপলোড হয়েছে ✓') : context.pick('Tap to upload', 'আপলোড করতে চাপুন')),
               style: TextStyle(
                 fontSize: 11,
                 color: isAttached ? AppColors.successGreen : tokens.mutedText,

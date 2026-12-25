@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Progress Lifecycle Stepper for the Active Job Screen
 class ActiveJobLifecycleStepper extends StatelessWidget {
@@ -91,7 +92,7 @@ class ActiveJobLifecycleStepper extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Dispatch Status',
+          context.pick('Dispatch Status', 'কাজের অবস্থা'),
           style: AppTypography.titleMedium.copyWith(
             fontWeight: FontWeight.w800,
             color: colorScheme.onSurface,
@@ -101,29 +102,47 @@ class ActiveJobLifecycleStepper extends StatelessWidget {
         _buildPhaseTile(
           context,
           phaseIndex: 0,
-          title: 'Job Accepted',
-          subtitle: 'Preparing tools & materials',
+          title: context.pick('Job Accepted', 'কাজ গ্রহণ করা হয়েছে'),
+          subtitle: context.pick(
+            'Preparing tools & materials',
+            'যন্ত্রপাতি ও মালামাল প্রস্তুত হচ্ছে',
+          ),
           icon: Icons.check_circle_outline_rounded,
         ),
         _buildPhaseTile(
           context,
           phaseIndex: 1,
-          title: 'Heading to Location',
-          subtitle: 'En route to customer site',
+          title: context.pick(
+            'Heading to Location',
+            'গ্রাহকের ঠিকানায় যাচ্ছি',
+          ),
+          subtitle: context.pick(
+            'En route to customer site',
+            'গ্রাহকের ঠিকানায় যাচ্ছেন',
+          ),
           icon: Icons.two_wheeler_rounded,
         ),
         _buildPhaseTile(
           context,
           phaseIndex: 2,
-          title: 'Work In Progress',
-          subtitle: 'Executing service tasks on site',
+          title: context.pick('Work In Progress', 'কাজ চলছে'),
+          subtitle: context.pick(
+            'Executing service tasks on site',
+            'গ্রাহকের জায়গায় কাজ হচ্ছে',
+          ),
           icon: Icons.build_rounded,
         ),
         _buildPhaseTile(
           context,
           phaseIndex: 3,
-          title: 'Completed & OTP Verified',
-          subtitle: 'Escrow payment released to your account',
+          title: context.pick(
+            'Completed & OTP Verified',
+            'কাজ শেষ ও কোড যাচাই হয়েছে',
+          ),
+          subtitle: context.pick(
+            'Escrow payment released to your account',
+            'এসক্রোর টাকা আপনার অ্যাকাউন্টে ছাড় হয়েছে',
+          ),
           icon: Icons.task_alt_rounded,
           isLast: true,
         ),

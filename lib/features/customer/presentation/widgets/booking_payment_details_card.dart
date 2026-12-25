@@ -55,7 +55,7 @@ class BookingPaymentDetailsCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    isBn ? 'সেবা' : 'Service',
+                    isBn ? 'সার্ভিস' : 'Service',
                     style: TextStyle(
                       fontSize: 13,
                       color: colorScheme.onSurfaceVariant,

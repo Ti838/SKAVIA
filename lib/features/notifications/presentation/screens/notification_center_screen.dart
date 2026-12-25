@@ -7,6 +7,8 @@ import '../../../../core/extensions/context_extensions.dart';
 import '../../../../shared/widgets/app_app_bar.dart';
 import '../controllers/notification_center_controller.dart';
 import '../../data/models/app_notification_model.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../../../core/utils/formatters.dart';
 
 class NotificationCenterScreen extends StatefulWidget {
   const NotificationCenterScreen({super.key});
@@ -105,8 +107,8 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                             count = _controller.unreadCount;
                           }
                           final label = count != null && count > 0
-                              ? '$filter ($count)'
-                              : filter;
+                              ? '${context.localized(filter)} ($count)'
+                              : context.localized(filter);
 
                           return Padding(
                             padding: const EdgeInsets.only(right: 8),
@@ -183,7 +185,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                                             Text(
                                               _selectedFilter == 'All'
                                                   ? l10n.notificationsEmptyTitle
-                                                  : 'No $_selectedFilter Notifications',
+                                                  : context.pick('No $_selectedFilter Notifications', 'এই ধরনের কোনো নোটিফিকেশন নেই'),
                                               textAlign: TextAlign.center,
                                               style: TextStyle(
                                                 fontSize: 16,
@@ -378,7 +380,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      DateFormat('dd MMM, hh:mm a').format(notif.createdAt),
+                      Formatters.localizeDate(DateFormat('dd MMM, hh:mm a').format(notif.createdAt)),
                       style: TextStyle(fontSize: 10, color: tokens.mutedText),
                     ),
                   ],

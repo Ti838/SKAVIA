@@ -4,6 +4,7 @@ import '../../app/theme/app_colors.dart';
 import '../../core/extensions/context_extensions.dart';
 import '../../core/network/network_connectivity_service.dart';
 import '../../core/network/offline_sync_queue_manager.dart';
+import '../../core/localization/bilingual_text.dart';
 
 /// Interactive top banner displaying connectivity state and offline synchronization status.
 class OfflineSyncBanner extends StatelessWidget {
@@ -40,8 +41,14 @@ class OfflineSyncBanner extends StatelessWidget {
             bgColor = const Color(0xFF1E293B);
             icon = Icons.cloud_off_rounded;
             message = count > 0
-                ? 'Offline mode — $count change${count > 1 ? 's' : ''} queued for sync'
-                : 'You are currently offline';
+                ? context.pick(
+                    'Offline mode — $count change${count > 1 ? 's' : ''} queued for sync',
+                    'অফলাইন — $countটি পরিবর্তন সিঙ্কের অপেক্ষায়',
+                  )
+                : context.pick(
+                    'You are currently offline',
+                    'আপনি এখন অফলাইনে আছেন',
+                  );
             break;
           case NetworkQualityState.syncing:
             bgColor = AppColors.primaryRoyal;

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/extensions/context_extensions.dart';
 import 'team_member_tile.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Tab view displaying project team members with chat buttons and add member actions.
 class ProjectMembersTabView extends StatelessWidget {
@@ -33,7 +34,10 @@ class ProjectMembersTabView extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                'No team members assigned yet',
+                context.pick(
+                  'No team members assigned yet',
+                  'এখনও কোনো সদস্য যোগ হয়নি',
+                ),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 15,
@@ -50,7 +54,7 @@ class ProjectMembersTabView extends StatelessWidget {
                     foregroundColor: tokens.onBrandAccent,
                   ),
                   icon: const Icon(Icons.person_add_rounded, size: 18),
-                  label: const Text('Add Member'),
+                  label: Text(context.pick('Add Member', 'সদস্য যোগ করুন')),
                 ),
               ],
             ],

@@ -9,6 +9,7 @@ import '../../../../core/constants/app_constants.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/utils/uuid_util.dart';
 import '../../../chat/presentation/screens/chat_room_screen.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Card showing assigned worker info, phone dialer action, and direct chat action.
 class TimelineWorkerCard extends StatelessWidget {
@@ -44,9 +45,12 @@ class TimelineWorkerCard extends StatelessWidget {
         await launchUrl(mailUri);
       } else if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'Specialist phone unavailable. Contact ${AppConstants.supportEmail}.',
+              pickText(
+                'Specialist phone unavailable. Contact ${AppConstants.supportEmail}.',
+                'বিশেষজ্ঞের ফোন নম্বর নেই। ${AppConstants.supportEmail} ঠিকানায় যোগাযোগ করুন।',
+              ),
             ),
           ),
         );
@@ -61,8 +65,14 @@ class TimelineWorkerCard extends StatelessWidget {
         SnackBar(
           content: Text(
             rawPhone.isNotEmpty
-                ? 'Dialer unavailable. Dial $phone directly.'
-                : 'Specialist phone not on file. Calling SKAVIA Support: $phone',
+                ? pickText(
+                    'Dialer unavailable. Dial $phone directly.',
+                    'ফোন অ্যাপ খোলা যায়নি। সরাসরি $phone নম্বরে কল করুন।',
+                  )
+                : pickText(
+                    'Specialist phone not on file. Calling SKAVIA Support: $phone',
+                    'বিশেষজ্ঞের ফোন নম্বর দেওয়া নেই। SKAVIA সাপোর্টে কল করা হচ্ছে: $phone',
+                  ),
           ),
         ),
       );
@@ -153,7 +163,10 @@ class TimelineWorkerCard extends StatelessWidget {
                     Icons.phone_in_talk_rounded,
                     color: tokens.brandAccent,
                   ),
-                  tooltip: 'Call Specialist',
+                  tooltip: context.pick(
+                    'Call Specialist',
+                    'বিশেষজ্ঞকে কল করুন',
+                  ),
                   onPressed: () => _callWorker(context),
                 ),
                 IconButton(
@@ -161,7 +174,10 @@ class TimelineWorkerCard extends StatelessWidget {
                     Icons.chat_bubble_outline_rounded,
                     color: tokens.brandAccent,
                   ),
-                  tooltip: 'Chat with Specialist',
+                  tooltip: context.pick(
+                    'Chat with Specialist',
+                    'বিশেষজ্ঞের সঙ্গে চ্যাট করুন',
+                  ),
                   onPressed: () => _openChat(context),
                 ),
               ],
@@ -187,7 +203,7 @@ class TimelineWorkerCard extends StatelessWidget {
                       color: tokens.brandAccent,
                     ),
                     label: Text(
-                      'Call',
+                      context.pick('Call', 'কল'),
                       style: TextStyle(color: tokens.brandAccent),
                     ),
                     style: OutlinedButton.styleFrom(
@@ -206,7 +222,7 @@ class TimelineWorkerCard extends StatelessWidget {
                       color: tokens.brandAccent,
                     ),
                     label: Text(
-                      'Chat',
+                      context.pick('Chat', 'চ্যাট'),
                       style: TextStyle(color: tokens.brandAccent),
                     ),
                     style: OutlinedButton.styleFrom(

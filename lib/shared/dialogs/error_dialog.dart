@@ -4,6 +4,7 @@ import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_dimensions.dart';
 import '../../app/theme/app_typography.dart';
 import '../widgets/app_button.dart';
+import '../../core/localization/bilingual_text.dart';
 
 class ErrorDialog extends StatelessWidget {
   final String title;
@@ -54,7 +55,7 @@ class ErrorDialog extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              title,
+              context.localized(title),
               style: AppTypography.titleMedium.copyWith(
                 fontWeight: FontWeight.w800,
                 color: colorScheme.onSurface,
@@ -74,7 +75,7 @@ class ErrorDialog extends StatelessWidget {
       actionsPadding: const EdgeInsets.all(AppDimensions.paddingMedium),
       actions: [
         AppButton(
-          text: buttonText,
+          text: context.localized(buttonText),
           onPressed: onDismiss ?? () => Navigator.of(context).pop(),
           height: 40,
         ),

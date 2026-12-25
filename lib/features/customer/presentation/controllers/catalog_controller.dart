@@ -5,6 +5,7 @@ import '../../data/models/branch_model.dart';
 import '../../data/models/category_model.dart';
 import '../../data/models/service_model.dart';
 import '../../data/models/specialist_search_result.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 enum CatalogViewMode { services, specialists }
 
@@ -113,7 +114,10 @@ class CatalogController extends ChangeNotifier {
       _specialists = fetchedSpecialists;
     } catch (e) {
       if (seq != _requestSequence) return;
-      _errorMessage = 'Could not load the service catalogue. Please try again.';
+      _errorMessage = pickText(
+        'Could not load the service catalogue. Please try again.',
+        'সার্ভিসের তালিকা লোড করা যায়নি। আবার চেষ্টা করুন।',
+      );
     } finally {
       if (seq == _requestSequence) {
         _isLoading = false;
@@ -196,7 +200,10 @@ class CatalogController extends ChangeNotifier {
       }
     } catch (_) {
       if (seq != _requestSequence) return;
-      _errorMessage = 'Could not filter results. Please try again.';
+      _errorMessage = pickText(
+        'Could not filter results. Please try again.',
+        'ফিল্টার করা যায়নি। আবার চেষ্টা করুন।',
+      );
     } finally {
       if (seq == _requestSequence) {
         _isLoading = false;
@@ -240,7 +247,10 @@ class CatalogController extends ChangeNotifier {
       }
     } catch (_) {
       if (seq != _requestSequence) return;
-      _errorMessage = 'Could not filter by branch. Please try again.';
+      _errorMessage = pickText(
+        'Could not filter by branch. Please try again.',
+        'শাখা দিয়ে ফিল্টার করা যায়নি। আবার চেষ্টা করুন।',
+      );
     } finally {
       if (seq == _requestSequence) {
         _isLoading = false;

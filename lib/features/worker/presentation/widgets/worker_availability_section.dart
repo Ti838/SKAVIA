@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Active dispatch status toggle switch for worker profile.
 class WorkerAvailabilitySection extends StatelessWidget {
@@ -33,7 +34,7 @@ class WorkerAvailabilitySection extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Active Dispatch Status',
+                  context.pick('Active Dispatch Status', 'কাজে থাকার অবস্থা'),
                   style: TextStyle(
                     fontFamily: AppTypography.headingFont,
                     fontSize: 14,
@@ -43,8 +44,11 @@ class WorkerAvailabilitySection extends StatelessWidget {
                 ),
                 Text(
                   isAvailable
-                      ? 'Ready for immediate job alerts'
-                      : 'Currently off-duty',
+                      ? context.pick(
+                          'Ready for immediate job alerts',
+                          'এখনই কাজের খবর পেতে প্রস্তুত',
+                        )
+                      : context.pick('Currently off-duty', 'এখন কাজে নেই'),
                   style: TextStyle(fontSize: 12, color: tokens.secondaryText),
                 ),
               ],

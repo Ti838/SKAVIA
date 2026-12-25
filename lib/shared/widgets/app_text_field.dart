@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/app_dimensions.dart';
 import '../../core/extensions/context_extensions.dart';
+import '../../core/localization/bilingual_text.dart';
 
 class AppTextField extends StatefulWidget {
   final TextEditingController? controller;
@@ -81,7 +82,9 @@ class _AppTextFieldState extends State<AppTextField> {
         ),
         suffixIcon: widget.isPassword
             ? IconButton(
-                tooltip: _obscureText ? 'Show password' : 'Hide password',
+                tooltip: _obscureText
+                    ? context.pick('Show password', 'পাসওয়ার্ড দেখুন')
+                    : context.pick('Hide password', 'পাসওয়ার্ড লুকান'),
                 icon: Icon(
                   _obscureText
                       ? Icons.visibility_outlined

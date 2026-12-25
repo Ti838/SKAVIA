@@ -6,6 +6,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/services/app_language_service.dart';
 import '../../../../core/services/location_service.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Form fields for PostComposerSheet: Category, Location, Budget, Urgency, Description & Media.
 class PostComposerFields extends StatelessWidget {
@@ -202,8 +203,9 @@ class PostComposerFields extends StatelessWidget {
               vertical: 12,
             ),
           ),
-          validator: (v) =>
-              (v == null || v.trim().isEmpty) ? 'Title is required' : null,
+          validator: (v) => (v == null || v.trim().isEmpty)
+              ? context.pick('Title is required', 'শিরোনাম লিখুন')
+              : null,
         ),
         const SizedBox(height: 16),
 
@@ -330,7 +332,7 @@ class PostComposerFields extends StatelessWidget {
             contentPadding: const EdgeInsets.all(14),
           ),
           validator: (v) => (v == null || v.trim().isEmpty)
-              ? 'Description is required'
+              ? context.pick('Description is required', 'বিবরণ লিখুন')
               : null,
         ),
         const SizedBox(height: 16),

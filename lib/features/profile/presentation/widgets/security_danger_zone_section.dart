@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Danger Zone section for Account Deactivation and Erasure Requests.
 class SecurityDangerZoneSection extends StatelessWidget {
@@ -22,7 +23,7 @@ class SecurityDangerZoneSection extends StatelessWidget {
       children: [
         const Divider(height: 36),
         Text(
-          'Danger Zone',
+          context.pick('Danger Zone', 'সতর্কতার অংশ'),
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w800,
@@ -31,7 +32,10 @@ class SecurityDangerZoneSection extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          'Deactivation disables account access. A deletion request also disables access, but the current flow does not confirm personal data erasure or provide a grace-period cancellation option.',
+          context.pick(
+            'Deactivation disables account access. A deletion request also disables access, but the current flow does not confirm personal data erasure or provide a grace-period cancellation option.',
+            'অ্যাকাউন্ট বন্ধ করলে আর প্রবেশ করা যায় না। মুছে ফেলার অনুরোধেও প্রবেশ বন্ধ হয়, তবে এখনকার ব্যবস্থায় ব্যক্তিগত তথ্য মুছে গেছে কি না তা নিশ্চিত করা হয় না এবং অনুরোধ বাতিলের বাড়তি সময়ও নেই।',
+          ),
           style: TextStyle(
             fontSize: 12,
             color: colorScheme.onSurfaceVariant,
@@ -48,7 +52,7 @@ class SecurityDangerZoneSection extends StatelessWidget {
               foregroundColor: AppColors.warning,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
             ),
-            child: const Row(
+            child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(
@@ -58,7 +62,10 @@ class SecurityDangerZoneSection extends StatelessWidget {
                 SizedBox(width: 8),
                 Flexible(
                   child: Text(
-                    'Deactivate Account Temporarily',
+                    context.pick(
+                      'Deactivate Account Temporarily',
+                      'সাময়িকভাবে অ্যাকাউন্ট বন্ধ করুন',
+                    ),
                     textAlign: TextAlign.center,
                   ),
                 ),
@@ -79,8 +86,11 @@ class SecurityDangerZoneSection extends StatelessWidget {
               ),
             ),
             onPressed: onDelete,
-            child: const Text(
-              'Request Account Deletion',
+            child: Text(
+              context.pick(
+                'Request Account Deletion',
+                'অ্যাকাউন্ট মুছে ফেলার অনুরোধ করুন',
+              ),
               style: TextStyle(fontWeight: FontWeight.w700),
             ),
           ),

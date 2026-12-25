@@ -5,6 +5,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../team_project/presentation/widgets/create_project_dialog.dart';
 import '../screens/candidate_matches_screen.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 class PostRequirementSuccessDialog extends StatelessWidget {
   final String? requirementId;
@@ -77,7 +78,7 @@ class PostRequirementSuccessDialog extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              'Job Posted Successfully',
+              context.pick('Job Posted Successfully', 'কাজটি পোস্ট হয়েছে'),
               style: TextStyle(
                 fontFamily: AppTypography.headingFont,
                 fontWeight: FontWeight.w800,
@@ -93,7 +94,7 @@ class PostRequirementSuccessDialog extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Your requirement for "$title" has been posted across the SKAVIA network.',
+            context.pick('Your requirement for "$title" has been posted across the SKAVIA network.', '"$title" অনুরোধটি SKAVIA-তে পোস্ট হয়েছে।'),
             style: TextStyle(
               fontSize: 14,
               color: colorScheme.onSurfaceVariant,
@@ -113,7 +114,7 @@ class PostRequirementSuccessDialog extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Algorithmic match engine is calculating top-rated technicians in your area...',
+                    context.pick('Algorithmic match engine is calculating top-rated technicians in your area...', 'আপনার এলাকার ভালো রেটিংয়ের টেকনিশিয়ান খোঁজা হচ্ছে...'),
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -135,7 +136,7 @@ class PostRequirementSuccessDialog extends StatelessWidget {
             Navigator.pop(context);
           },
           child: Text(
-            'Dashboard',
+            context.pick('Dashboard', 'ড্যাশবোর্ড'),
             style: TextStyle(
               fontWeight: FontWeight.w600,
               color: colorScheme.onSurfaceVariant,
@@ -154,7 +155,7 @@ class PostRequirementSuccessDialog extends StatelessWidget {
               );
             },
             icon: const Icon(Icons.folder_open_rounded, size: 17),
-            label: const Text('Create Project'),
+            label: Text(context.pick('Create Project', 'প্রজেক্ট তৈরি করুন')),
           ),
         FilledButton(
           style: FilledButton.styleFrom(
@@ -186,8 +187,8 @@ class PostRequirementSuccessDialog extends StatelessWidget {
               ),
             );
           },
-          child: const Text(
-            'View Top Matches',
+          child: Text(
+            context.pick('View Top Matches', 'সেরা মিল দেখুন'),
             style: TextStyle(fontWeight: FontWeight.w700),
           ),
         ),

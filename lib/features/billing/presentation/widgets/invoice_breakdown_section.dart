@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Itemized breakdown rows, total amount, and escrow compliance note for InvoiceScreen.
 class InvoiceBreakdownSection extends StatelessWidget {
@@ -84,7 +85,7 @@ class InvoiceBreakdownSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Itemized Breakdown',
+          context.pick('Itemized Breakdown', 'বিস্তারিত হিসাব'),
           style: TextStyle(
             fontFamily: AppTypography.headingFont,
             fontWeight: FontWeight.w700,
@@ -97,16 +98,28 @@ class InvoiceBreakdownSection extends StatelessWidget {
         _buildItem(
           context,
           serviceTitle,
-          '${isEstimate ? 'Estimated ' : ''}Specialist net payout (${specialistPercent.toStringAsFixed(1)}%) by $specialistName',
+          context.pick(
+            '${isEstimate ? 'Estimated ' : ''}Specialist net payout (${specialistPercent.toStringAsFixed(1)}%) by $specialistName',
+            '${isEstimate ? 'আনুমানিক ' : ''}$specialistName পাবেন (${Formatters.toBengaliDigits(specialistPercent.toStringAsFixed(1))}%)',
+          ),
           Formatters.formatCurrency(baseAmount),
         ),
         Divider(height: 20, color: tokens.border),
         _buildItem(
           context,
-          '${isEstimate ? 'Estimated ' : ''}SKAVIA Platform & Trust Escrow (${platformPercent.toStringAsFixed(1)}%)',
+          context.pick(
+            '${isEstimate ? 'Estimated ' : ''}SKAVIA Platform & Trust Escrow (${platformPercent.toStringAsFixed(1)}%)',
+            '${isEstimate ? 'আনুমানিক ' : ''}SKAVIA প্ল্যাটফর্ম ও এসক্রো ফি (${Formatters.toBengaliDigits(platformPercent.toStringAsFixed(1))}%)',
+          ),
           isEstimate
-              ? 'Preliminary at the default rate; the booking uses its approved commission rule.'
-              : '0% client surcharge • Escrow and job OTP verification',
+              ? context.pick(
+                  'Preliminary at the default rate; the booking uses its approved commission rule.',
+                  'সাধারণ হারে প্রাথমিক হিসাব; বুকিংয়ে অনুমোদিত কমিশনের হার প্রযোজ্য হবে।',
+                )
+              : context.pick(
+                  '0% client surcharge • Escrow and job OTP verification',
+                  'গ্রাহকের অতিরিক্ত চার্জ ০% • এসক্রো ও কাজ শেষের কোড দিয়ে যাচাই',
+                ),
           Formatters.formatCurrency(platformFee),
         ),
         Divider(height: 24, color: tokens.border),
@@ -120,7 +133,10 @@ class InvoiceBreakdownSection extends StatelessWidget {
             runSpacing: 6,
             children: [
               Text(
-                'Total Paid ($paymentMethod)',
+                context.pick(
+                  'Total Paid ($paymentMethod)',
+                  'মোট পরিশোধ (${localizedText(paymentMethod)})',
+                ),
                 style: TextStyle(
                   fontFamily: AppTypography.headingFont,
                   fontWeight: FontWeight.w800,
@@ -155,7 +171,10 @@ class InvoiceBreakdownSection extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'SKAVIA created this summary for your booking. Payment is released after you share your completion code.',
+                  context.pick(
+                    'SKAVIA created this summary for your booking. Payment is released after you share your completion code.',
+                    'আপনার বুকিংয়ের জন্য SKAVIA এই সারাংশ তৈরি করেছে। আপনি কাজ শেষের কোড দেওয়ার পর পেমেন্ট ছাড় হয়।',
+                  ),
                   style: TextStyle(
                     fontSize: 11,
                     color: tokens.secondaryText,

@@ -8,6 +8,7 @@ import '../../../../core/extensions/context_extensions.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../data/models/app_release_model.dart';
 import '../../providers/app_update_provider.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 class AppUpdateSummaryCard extends StatelessWidget {
   final AppUpdateEvaluation? evaluation;
@@ -191,7 +192,7 @@ class AppUpdateSummaryCard extends StatelessWidget {
                       ),
                       child: Text(
                         eval != null
-                            ? 'Installed: v${eval.installedVersion} (#${eval.installedBuild})'
+                            ? pickText('Installed: v${eval.installedVersion} (#${eval.installedBuild})', 'ইনস্টল করা আছে: v${eval.installedVersion} (#${eval.installedBuild})')
                             : (isBn
                                   ? 'সংস্করণ যাচাই হচ্ছে...'
                                   : 'Checking installed SKAVIA version...'),
@@ -316,20 +317,20 @@ class AppUpdateSummaryCard extends StatelessWidget {
   }
 
   static String _headlineFor(AppUpdateEvaluation? eval, AppUpdatePhase phase) {
-    if (phase == AppUpdatePhase.checking) return 'Checking for Updates...';
-    if (eval == null) return 'SKAVIA App Updates';
+    if (phase == AppUpdatePhase.checking) return pickText('Checking for Updates...', 'আপডেট দেখা হচ্ছে...');
+    if (eval == null) return pickText('SKAVIA App Updates', 'SKAVIA অ্যাপ আপডেট');
     return switch (eval.status) {
-      AppUpdateAvailability.upToDate => 'SKAVIA Is Up to Date',
-      AppUpdateAvailability.noPublishedRelease => 'No Pending Update',
-      AppUpdateAvailability.optionalUpdate => 'New Update Available',
-      AppUpdateAvailability.mandatoryUpdate => 'Mandatory Update Required',
+      AppUpdateAvailability.upToDate => pickText('SKAVIA Is Up to Date', 'SKAVIA সর্বশেষ সংস্করণে আছে'),
+      AppUpdateAvailability.noPublishedRelease => pickText('No Pending Update', 'কোনো আপডেট বাকি নেই'),
+      AppUpdateAvailability.optionalUpdate => pickText('New Update Available', 'নতুন আপডেট এসেছে'),
+      AppUpdateAvailability.mandatoryUpdate => pickText('Mandatory Update Required', 'আপডেট করা আবশ্যক'),
       AppUpdateAvailability.unsupportedInstalledBuild =>
-        'App Version Unsupported',
+        pickText('App Version Unsupported', 'অ্যাপের এই সংস্করণ আর চলবে না'),
       AppUpdateAvailability.suspendedInstalledBuild =>
-        'Current Release Suspended',
-      AppUpdateAvailability.networkUnavailable => 'Update Check Offline',
-      AppUpdateAvailability.unconfigured => 'Manual Website Check',
-      AppUpdateAvailability.invalidMetadata => 'Invalid Update Metadata',
+        pickText('Current Release Suspended', 'এই সংস্করণটি স্থগিত করা হয়েছে'),
+      AppUpdateAvailability.networkUnavailable => pickText('Update Check Offline', 'অফলাইনে আপডেট দেখা যাচ্ছে না'),
+      AppUpdateAvailability.unconfigured => pickText('Manual Website Check', 'ওয়েবসাইটে গিয়ে দেখুন'),
+      AppUpdateAvailability.invalidMetadata => pickText('Invalid Update Metadata', 'আপডেটের তথ্য সঠিক নয়'),
     };
   }
 }
@@ -401,7 +402,7 @@ class AppUpdateStatusInfoCard extends StatelessWidget {
                   OutlinedButton.icon(
                     onPressed: onRetry,
                     icon: const Icon(Icons.refresh_rounded, size: 18),
-                    label: const Text('Retry Connection'),
+                    label: Text(context.pick('Retry Connection', 'আবার সংযোগ করুন')),
                   ),
                 ],
               ],
@@ -415,17 +416,17 @@ class AppUpdateStatusInfoCard extends StatelessWidget {
   static String _statusSubtitle(AppUpdateEvaluation eval) {
     return switch (eval.status) {
       AppUpdateAvailability.upToDate =>
-        'You are running the latest verified SKAVIA Android build.',
+        pickText('You are running the latest verified SKAVIA Android build.', 'আপনি SKAVIA-র সর্বশেষ যাচাইকৃত অ্যান্ড্রয়েড সংস্করণ ব্যবহার করছেন।'),
       AppUpdateAvailability.noPublishedRelease =>
-        'No newer Android release has been published on your release channel yet.',
+        pickText('No newer Android release has been published on your release channel yet.', 'এখনও নতুন কোনো অ্যান্ড্রয়েড সংস্করণ প্রকাশ হয়নি।'),
       AppUpdateAvailability.networkUnavailable =>
-        eval.errorMessage ??
-            'Could not reach SKAVIA release servers right now. You can continue using the app normally and retry when online.',
+        localizedOrNull(eval.errorMessage) ??
+            pickText('Could not reach SKAVIA release servers right now. You can continue using the app normally and retry when online.', 'এখন SKAVIA-র আপডেট সার্ভারে পৌঁছানো যাচ্ছে না। অ্যাপ স্বাভাবিকভাবে চালাতে পারেন, পরে আবার চেষ্টা করুন।'),
       AppUpdateAvailability.unconfigured =>
-        'This development build does not define SKAVIA_WEB_ORIGIN. Pass --dart-define=SKAVIA_WEB_ORIGIN=<url> when building, or download updates directly from the official SKAVIA website.',
+        pickText('This development build does not define SKAVIA_WEB_ORIGIN. Pass --dart-define=SKAVIA_WEB_ORIGIN=<url> when building, or download updates directly from the official SKAVIA website.', 'এই সংস্করণে আপডেট দেখার ঠিকানা সেট করা নেই। SKAVIA-র ওয়েবসাইট থেকে সরাসরি আপডেট ডাউনলোড করুন।'),
       AppUpdateAvailability.invalidMetadata =>
-        eval.errorMessage ??
-            'Server returned incomplete or invalid release metadata. Safety checks aborted this update prompt.',
+        localizedOrNull(eval.errorMessage) ??
+            pickText('Server returned incomplete or invalid release metadata. Safety checks aborted this update prompt.', 'সার্ভার থেকে আপডেটের সম্পূর্ণ তথ্য আসেনি। নিরাপত্তার জন্য আপডেট থামানো হয়েছে।'),
       _ => '',
     };
   }
@@ -592,18 +593,18 @@ class AppUpdateSupportGuidanceCard extends StatelessWidget {
                 OutlinedButton.icon(
                   onPressed: () => _launchSupportCall(helpline),
                   icon: const Icon(Icons.phone_in_talk_outlined, size: 16),
-                  label: Text('Helpline $helpline'),
+                  label: Text(context.pick('Helpline $helpline', 'হেল্পলাইন $helpline')),
                 ),
               OutlinedButton.icon(
                 onPressed: () => _launchSupportEmail(email),
                 icon: const Icon(Icons.email_outlined, size: 16),
-                label: const Text('Support Email'),
+                label: Text(context.pick('Support Email', 'সাপোর্টে ইমেইল করুন')),
               ),
               if (websiteUrl != null && websiteUrl.startsWith('http'))
                 OutlinedButton.icon(
                   onPressed: () => _openWebsiteDownload(websiteUrl),
                   icon: const Icon(Icons.open_in_new_rounded, size: 16),
-                  label: const Text('Open Website Download'),
+                  label: Text(context.pick('Open Website Download', 'ওয়েবসাইট থেকে ডাউনলোড করুন')),
                 ),
             ],
           ),

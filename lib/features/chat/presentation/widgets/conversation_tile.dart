@@ -5,6 +5,8 @@ import '../../../../core/extensions/context_extensions.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 import '../../data/models/chat_message_model.dart';
 import '../screens/chat_room_screen.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Conversation list tile displaying avatar, contact name, last message snippet, timestamp, and unread badge.
 class ConversationTile extends StatelessWidget {
@@ -23,13 +25,13 @@ class ConversationTile extends StatelessWidget {
     final now = DateTime.now();
     final diff = now.difference(dt);
     if (diff.inDays == 0) {
-      return DateFormat('hh:mm a').format(dt);
+      return Formatters.localizeDate(DateFormat('hh:mm a').format(dt));
     } else if (diff.inDays == 1) {
-      return 'Yesterday';
+      return pickText('Yesterday', 'গতকাল');
     } else if (diff.inDays < 7) {
-      return DateFormat('EEE').format(dt);
+      return Formatters.localizeDate(DateFormat('EEE').format(dt));
     } else {
-      return DateFormat('dd MMM').format(dt);
+      return Formatters.localizeDate(DateFormat('dd MMM').format(dt));
     }
   }
 
@@ -41,7 +43,9 @@ class ConversationTile extends StatelessWidget {
     final otherId = conversation.participantOne == currentUserId
         ? conversation.participantTwo
         : conversation.participantOne;
-    final otherName = conversation.otherParticipantName ?? 'SKAVIA Member';
+    final otherName =
+        conversation.otherParticipantName ??
+        context.pick('SKAVIA Member', 'SKAVIA সদস্য');
 
     return InkWell(
       onTap: () async {
@@ -101,7 +105,10 @@ class ConversationTile extends StatelessWidget {
                       Expanded(
                         child: Text(
                           conversation.lastMessageText ??
-                              'Conversation started',
+                              context.pick(
+                                'Conversation started',
+                                'কথোপকথন শুরু হয়েছে',
+                              ),
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: conversation.unreadCount > 0

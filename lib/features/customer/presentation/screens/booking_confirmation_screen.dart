@@ -13,6 +13,7 @@ import '../../../../core/utils/uuid_util.dart';
 import '../../../chat/data/datasources/chat_remote_datasource.dart';
 import '../../../chat/presentation/screens/chat_room_screen.dart';
 import '../../../../core/utils/user_error_text.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Booking Request Confirmation Screen.
 ///
@@ -167,7 +168,10 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
     if (user == null || client == null) {
       UiFeedbackHelper.showError(
         context,
-        'Please sign in to create a booking request.',
+        pickText(
+          'Please sign in to create a booking request.',
+          'বুকিং করতে সাইন ইন করুন।',
+        ),
       );
       return;
     }
@@ -175,7 +179,10 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
     if (!UuidUtil.isValidUuid(widget.workerProfileId)) {
       UiFeedbackHelper.showError(
         context,
-        'Invalid specialist profile selected.',
+        pickText(
+          'Invalid specialist profile selected.',
+          'বাছাই করা বিশেষজ্ঞের প্রোফাইল সঠিক নয়।',
+        ),
       );
       return;
     }
@@ -184,7 +191,10 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
     if (address.isEmpty) {
       UiFeedbackHelper.showError(
         context,
-        'Please enter the service address.',
+        pickText(
+          'Please enter the service address.',
+          'সার্ভিসের ঠিকানা লিখুন।',
+        ),
       );
       return;
     }
@@ -194,7 +204,10 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
     )) {
       UiFeedbackHelper.showError(
         context,
-        'Please select a future date and time.',
+        pickText(
+          'Please select a future date and time.',
+          'সামনের কোনো তারিখ ও সময় বেছে নিন।',
+        ),
       );
       return;
     }
@@ -257,7 +270,10 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
       if (!mounted) return;
       UiFeedbackHelper.showError(
         context,
-        'Could not submit booking request. ${userErrorText(e)}',
+        pickText(
+          'Could not submit booking request. ${userErrorText(e)}',
+          'বুকিংয়ের অনুরোধ পাঠানো যায়নি। ${userErrorText(e)}',
+        ),
       );
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
@@ -270,8 +286,12 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
     final tokens = context.skavia;
     final isBn = context.isBengali;
 
-    final dateText = DateFormat('EEE, d MMM').format(_selectedDateTime);
-    final timeText = DateFormat('h:mm a').format(_selectedDateTime);
+    final dateText = Formatters.localizeDate(
+      DateFormat('EEE, d MMM').format(_selectedDateTime),
+    );
+    final timeText = Formatters.localizeDate(
+      DateFormat('h:mm a').format(_selectedDateTime),
+    );
 
     return Scaffold(
       backgroundColor: tokens.canvasBg,
@@ -317,7 +337,9 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
 
                     // Schedule Picker (Date + Time)
                     Text(
-                      isBn ? 'তারিখ ও সময় নির্বাচন করুন' : 'Preferred Schedule',
+                      isBn
+                          ? 'তারিখ ও সময় নির্বাচন করুন'
+                          : 'Preferred Schedule',
                       style: AppTypography.titleSmall.copyWith(
                         fontWeight: FontWeight.w700,
                         color: colorScheme.onSurface,
@@ -349,7 +371,7 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
 
                     // Service Address
                     Text(
-                      isBn ? 'সেবার ঠিকানা' : 'Service Address',
+                      isBn ? 'সার্ভিসের ঠিকানা' : 'Service Address',
                       style: AppTypography.titleSmall.copyWith(
                         fontWeight: FontWeight.w700,
                         color: colorScheme.onSurface,
@@ -393,9 +415,7 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
                       controller: _notesController,
                       maxLines: 3,
                       decoration: InputDecoration(
-                        hintText: isBn
-                            ? 'সমস্যা বা কাজের বিস্তারিত লিখুন...'
-                            : 'Describe the issue, equipment, or special instructions...',
+                        hintText: isBn ? 'সমস্যা বা কাজের বিস্তারিত লিখুন...' : 'Describe the issue, equipment, or special instructions...',
                         filled: true,
                         fillColor: tokens.subtleCardBg,
                         border: OutlineInputBorder(
@@ -437,17 +457,23 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
                                   ),
                                 ),
                               ),
-                              Text(
-                                _estimatedRate > 0
-                                    ? Formatters.formatCurrency(
-                                        _estimatedRate,
-                                        useBnDigits: isBn,
-                                      )
-                                    : (isBn ? 'আলোচনা সাপেক্ষ' : 'Quote in chat'),
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
-                                  color: tokens.brandAccent,
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  _estimatedRate > 0
+                                      ? Formatters.formatCurrency(
+                                          _estimatedRate,
+                                          useBnDigits: isBn,
+                                        )
+                                      : (isBn
+                                            ? 'আলোচনা সাপেক্ষ'
+                                            : 'Quote in chat'),
+                                  textAlign: TextAlign.end,
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                    color: tokens.brandAccent,
+                                  ),
                                 ),
                               ),
                             ],
@@ -570,7 +596,7 @@ class _ScheduleChipButton extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     value,
-                    maxLines: 1,
+                    maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 13,
@@ -587,6 +613,7 @@ class _ScheduleChipButton extends StatelessWidget {
     );
   }
 }
+
 class _SpecialistSummaryCard extends StatelessWidget {
   final String workerName;
   final String tradeTitle;

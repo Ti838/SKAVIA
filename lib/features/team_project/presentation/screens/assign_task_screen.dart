@@ -10,6 +10,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../data/datasources/project_remote_datasource.dart';
 import '../../data/models/task_item_model.dart';
 import '../../../../core/utils/user_error_text.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Screen allowing project managers or team leaders to assign new deliverables.
 class AssignTaskScreen extends StatefulWidget {
@@ -109,13 +110,13 @@ class _AssignTaskScreenState extends State<AssignTaskScreen> {
           );
       UiFeedbackHelper.showSuccess(
         context,
-        'Task assigned to $_assignedWorkerName',
+        pickText('Task assigned to $_assignedWorkerName', '${localizedText(_assignedWorkerName)}: টাস্ক সংরক্ষণ হয়েছে'),
       );
       Navigator.of(context).pop(task);
     } catch (e) {
       if (mounted) {
         setState(() => _isSaving = false);
-        UiFeedbackHelper.showError(context, 'Could not assign task. ${userErrorText(e)}');
+        UiFeedbackHelper.showError(context, pickText('Could not assign task. ${userErrorText(e)}', 'টাস্ক দেওয়া যায়নি। ${userErrorText(e)}'));
       }
     }
   }
@@ -127,7 +128,7 @@ class _AssignTaskScreenState extends State<AssignTaskScreen> {
 
     return Scaffold(
       backgroundColor: tokens.sheetBg,
-      appBar: const AppAppBar(title: 'Assign Deliverable / Task'),
+      appBar: AppAppBar(title: context.pick('Assign Deliverable / Task', 'টাস্ক দিন')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(AppDimensions.paddingLarge),
         child: Form(
@@ -136,7 +137,7 @@ class _AssignTaskScreenState extends State<AssignTaskScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Task Details',
+                context.pick('Task Details', 'টাস্কের বিস্তারিত'),
                 style: TextStyle(
                   fontFamily: AppTypography.headingFont,
                   fontWeight: FontWeight.w700,
@@ -149,10 +150,10 @@ class _AssignTaskScreenState extends State<AssignTaskScreen> {
                 controller: _titleController,
                 style: TextStyle(color: colorScheme.onSurface),
                 validator: (val) =>
-                    Validators.requiredField(val, 'Task title is required'),
+                    Validators.requiredField(val, context.pick('Task title is required', 'টাস্কের শিরোনাম লিখুন')),
                 decoration: InputDecoration(
-                  labelText: 'Task Title',
-                  hintText: 'e.g. Sub-panel Conduit & Circuit Testing',
+                  labelText: context.pick('Task Title', 'টাস্কের শিরোনাম'),
+                  hintText: context.pick('e.g. Sub-panel Conduit & Circuit Testing', 'যেমন: সাব-প্যানেল কন্ডুইট ও সার্কিট পরীক্ষা'),
                   filled: true,
                   fillColor: tokens.inputBg,
                   border: const OutlineInputBorder(),
@@ -164,9 +165,9 @@ class _AssignTaskScreenState extends State<AssignTaskScreen> {
                 maxLines: 3,
                 style: TextStyle(color: colorScheme.onSurface),
                 decoration: InputDecoration(
-                  labelText: 'Detailed Scope & Acceptance Criteria',
+                  labelText: context.pick('Detailed Scope & Acceptance Criteria', 'কাজের পরিধি ও গ্রহণের শর্ত'),
                   hintText:
-                      'Mention required equipment, safety protocols, and SLA',
+                      context.pick('Mention required equipment, safety protocols, and SLA', 'প্রয়োজনীয় যন্ত্রপাতি, নিরাপত্তা নিয়ম ও সময়সীমা লিখুন'),
                   filled: true,
                   fillColor: tokens.inputBg,
                   border: const OutlineInputBorder(),
@@ -178,7 +179,7 @@ class _AssignTaskScreenState extends State<AssignTaskScreen> {
                 keyboardType: TextInputType.number,
                 style: TextStyle(color: colorScheme.onSurface),
                 decoration: InputDecoration(
-                  labelText: 'Milestone Payout (৳ BDT)',
+                  labelText: context.pick('Milestone Payout (৳ BDT)', 'মাইলস্টোনের পাওনা (৳ টাকা)'),
                   hintText: 'e.g. 8500',
                   filled: true,
                   fillColor: tokens.inputBg,
@@ -189,7 +190,7 @@ class _AssignTaskScreenState extends State<AssignTaskScreen> {
 
               // Priority Selector
               Text(
-                'Priority Level',
+                context.pick('Priority Level', 'গুরুত্ব'),
                 style: TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 14,
@@ -203,7 +204,7 @@ class _AssignTaskScreenState extends State<AssignTaskScreen> {
                 children: ['Low', 'Medium', 'High', 'Urgent'].map((p) {
                   final isSelected = _priority == p;
                   return ChoiceChip(
-                    label: Text(p),
+                    label: Text(context.localized(p)),
                     selected: isSelected,
                     selectedColor: tokens.softBlueBg,
                     backgroundColor: tokens.subtleCardBg,
@@ -228,7 +229,7 @@ class _AssignTaskScreenState extends State<AssignTaskScreen> {
 
               // Specialist Assignee
               Text(
-                'Assign to Team Specialist',
+                context.pick('Assign to Team Specialist', 'টিমের বিশেষজ্ঞকে দিন'),
                 style: TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 14,
@@ -250,7 +251,7 @@ class _AssignTaskScreenState extends State<AssignTaskScreen> {
                   return DropdownMenuItem(
                     value: s['id'],
                     child: Text(
-                      s['name']!,
+                      context.localized(s['name']!),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -269,7 +270,7 @@ class _AssignTaskScreenState extends State<AssignTaskScreen> {
               ),
               const SizedBox(height: 32),
 
-              AppButton(text: 'Confirm & Dispatch Task', onPressed: _saveTask),
+              AppButton(text: context.pick('Confirm & Dispatch Task', 'নিশ্চিত করে টাস্ক পাঠান'), onPressed: _saveTask),
             ],
           ),
         ),

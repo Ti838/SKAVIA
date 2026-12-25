@@ -16,6 +16,8 @@ import '../widgets/catalog_service_card.dart';
 import '../widgets/catalog_service_detail_sheet.dart';
 import '../widgets/catalog_specialist_card.dart';
 import '../widgets/category_list_tile.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../../../core/utils/formatters.dart';
 
 class CategoryCatalogScreen extends StatefulWidget {
   final String? initialCategoryId;
@@ -74,12 +76,12 @@ class _CategoryCatalogScreenState extends State<CategoryCatalogScreen> {
         'rating': specialist.ratingAverage,
         'reviewsCount': specialist.totalReviews,
         'experience': specialist.experienceYears > 0
-            ? '${specialist.experienceYears} Years'
-            : '${specialist.completedJobs} Jobs',
+            ? pickText('${specialist.experienceYears} Years', '${Formatters.toBengaliDigits(specialist.experienceYears)} বছর')
+            : pickText('${specialist.completedJobs} Jobs', '${Formatters.toBengaliDigits(specialist.completedJobs)}টি কাজ'),
         'location': specialist.workingArea,
         'hourlyRate': specialist.expectedRate > 0
-            ? '৳ ${specialist.expectedRate.toStringAsFixed(0)}/hr'
-            : 'Quote',
+            ? pickText('৳ ${specialist.expectedRate.toStringAsFixed(0)}/hr', '৳ ${specialist.expectedRate.toStringAsFixed(0)}/ঘণ্টা')
+            : pickText('Quote', 'দাম জেনে নিন'),
         'skills': specialist.skills,
         'avatarUrl': specialist.avatarUrl,
         'isVerified': specialist.isVerified,
@@ -167,7 +169,7 @@ class _CategoryCatalogScreenState extends State<CategoryCatalogScreen> {
                         child: Row(
                           children: [
                             ChoiceChip(
-                              label: const Text('Services'),
+                              label: Text(context.pick('Services', 'সার্ভিস')),
                               selected:
                                   _controller.viewMode ==
                                   CatalogViewMode.services,
@@ -177,7 +179,7 @@ class _CategoryCatalogScreenState extends State<CategoryCatalogScreen> {
                             ),
                             const SizedBox(width: 8),
                             ChoiceChip(
-                              label: const Text('Specialists'),
+                              label: Text(context.pick('Specialists', 'বিশেষজ্ঞ')),
                               selected:
                                   _controller.viewMode ==
                                   CatalogViewMode.specialists,
@@ -187,14 +189,14 @@ class _CategoryCatalogScreenState extends State<CategoryCatalogScreen> {
                             ),
                             const SizedBox(width: 8),
                             FilterChip(
-                              label: const Text('Available'),
+                              label: Text(context.pick('Available', 'এখন আছেন')),
                               selected: _controller.availableOnly,
                               onSelected: (_) =>
                                   _controller.toggleAvailableOnly(),
                             ),
                             const SizedBox(width: 8),
                             FilterChip(
-                              label: const Text('Verified'),
+                              label: Text(context.pick('Verified', 'যাচাইকৃত')),
                               selected: _controller.verifiedOnly,
                               onSelected: (_) =>
                                   _controller.toggleVerifiedOnly(),
@@ -271,7 +273,7 @@ class _CategoryCatalogScreenState extends State<CategoryCatalogScreen> {
                                 children: [
                                   CatalogFilterPill(
                                     id: 'all',
-                                    label: 'All Branches',
+                                    label: context.pick('All Branches', 'সব শাখা'),
                                     isSelected:
                                         _controller.selectedBranchId == 'all',
                                     onSelected: _selectBranch,
@@ -337,7 +339,7 @@ class _CategoryCatalogScreenState extends State<CategoryCatalogScreen> {
                                   Expanded(
                                     child: Text(
                                       isSpecialistsMode
-                                          ? '$activeCount Specialists Found'
+                                          ? context.pick('$activeCount Specialists Found', '${Formatters.toBengaliDigits(activeCount)} জন বিশেষজ্ঞ পাওয়া গেছে')
                                           : l10n.servicesAvailableCount(
                                               activeCount,
                                             ),

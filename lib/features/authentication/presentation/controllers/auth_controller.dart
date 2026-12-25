@@ -9,6 +9,7 @@ import '../../../../core/storage/local_cache_service.dart';
 import '../../../notifications/presentation/controllers/notification_center_controller.dart';
 import '../../../profile/presentation/controllers/profile_controller.dart';
 import '../../data/datasources/auth_remote_datasource.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 class AuthController extends ChangeNotifier {
   final AuthRemoteDataSource _dataSource = AuthRemoteDataSource();
@@ -66,7 +67,7 @@ class AuthController extends ChangeNotifier {
       _setLoading(false);
       return true;
     } on fb.FirebaseAuthException catch (e) {
-      _setError(e.message ?? 'Authentication failed.');
+      _setError(localizedOrNull(e.message) ?? pickText('Authentication failed.', 'সাইন ইন করা যায়নি।'));
       _setLoading(false);
       return false;
     } catch (e) {
@@ -103,7 +104,7 @@ class AuthController extends ChangeNotifier {
       _setLoading(false);
       return true;
     } on fb.FirebaseAuthException catch (e) {
-      _setError(e.message ?? 'Registration failed.');
+      _setError(localizedOrNull(e.message) ?? pickText('Registration failed.', 'নিবন্ধন করা যায়নি।'));
       _setLoading(false);
       return false;
     } catch (e) {
@@ -131,14 +132,14 @@ class AuthController extends ChangeNotifier {
       String message;
       switch (e.code) {
         case 'account-exists-with-different-credential':
-          message = 'An account already exists with the same email. Try signing in with email/password.';
+          message = pickText('An account already exists with the same email. Try signing in with email/password.', 'এই ইমেইলে আগে থেকেই অ্যাকাউন্ট আছে। ইমেইল ও পাসওয়ার্ড দিয়ে সাইন ইন করে দেখুন।');
           break;
         case 'invalid-credential':
-          message = 'Invalid credentials. Please try again.';
+          message = pickText('Invalid credentials. Please try again.', 'তথ্য সঠিক নয়। আবার চেষ্টা করুন।');
           break;
         case 'google-sign-in-missing-tokens':
           message =
-              'Google Sign-In configuration issue. Please contact support.';
+              pickText('Google Sign-In configuration issue. Please contact support.', 'Google সাইন ইনে সমস্যা হচ্ছে। সাপোর্টে যোগাযোগ করুন।');
           break;
         case 'internal-error':
         case 'network-request-failed':
@@ -146,13 +147,13 @@ class AuthController extends ChangeNotifier {
           if (rawMsg.contains('connection reset') ||
               e.code == 'network-request-failed') {
             message =
-                'Connection to Google Auth was reset by the network. Please switch Wi-Fi / mobile data or try again.';
+                pickText('Connection to Google Auth was reset by the network. Please switch Wi-Fi / mobile data or try again.', 'Google-এর সঙ্গে সংযোগ কেটে গেছে। অন্য ওয়াই-ফাই বা মোবাইল ডেটা দিয়ে আবার চেষ্টা করুন।');
           } else {
-            message = e.message ?? 'Google Sign-In failed. Please try again.';
+            message = localizedOrNull(e.message) ?? pickText('Google Sign-In failed. Please try again.', 'Google সাইন ইন করা যায়নি। আবার চেষ্টা করুন।');
           }
           break;
         default:
-          message = e.message ?? 'Google Sign-In failed. Please try again.';
+          message = localizedOrNull(e.message) ?? pickText('Google Sign-In failed. Please try again.', 'Google সাইন ইন করা যায়নি। আবার চেষ্টা করুন।');
       }
       _setError(message);
       _setLoading(false);
@@ -170,18 +171,18 @@ class AuthController extends ChangeNotifier {
           errStr.contains('ApiException: 7') ||
           errStr.contains('SocketException') ||
           errStr.contains('TimeoutException')) {
-        _setError('Network error. Please check your internet connection.');
+        _setError(pickText('Network error. Please check your internet connection.', 'নেটওয়ার্ক সমস্যা। ইন্টারনেট সংযোগ দেখে নিন।'));
       } else if (errStr.contains('ApiException: 10') ||
           errStr.contains('DEVELOPER_ERROR')) {
         _setError(
-          'Google Sign-In is not configured correctly (code 10). '
-          'SHA-1 fingerprint may need to be added to Firebase.',
+          pickText('Google Sign-In is not configured correctly (code 10). '
+          'SHA-1 fingerprint may need to be added to Firebase.', 'Google সাইন ইন ঠিকভাবে সেট করা নেই (কোড ১০)। Firebase-এ SHA-1 ফিঙ্গারপ্রিন্ট যোগ করতে হতে পারে।'),
         );
       } else if (errStr.contains('ApiException: 12500') ||
           errStr.contains('SIGN_IN_CURRENTLY_UNAVAILABLE')) {
         _setError(
-          'Google Sign-In failed (code 12500). Please update Google Play Services '
-          'and ensure a support email is configured in Firebase Google Sign-In settings.',
+          pickText('Google Sign-In failed (code 12500). Please update Google Play Services '
+          'and ensure a support email is configured in Firebase Google Sign-In settings.', 'Google সাইন ইন করা যায়নি (কোড ১২৫০০)। Google Play Services আপডেট করুন এবং Firebase-এর Google সাইন ইন সেটিংসে সাপোর্ট ইমেইল আছে কি না দেখুন।'),
         );
       } else if (errStr.contains('Account sync failed:')) {
         final cleaned = errStr.replaceFirst('Exception: ', '').trim();
@@ -196,8 +197,8 @@ class AuthController extends ChangeNotifier {
             : cleaned;
         _setError(
           preview.isEmpty
-              ? 'Google Sign-In failed. Please try again.'
-              : 'Google Sign-In failed: $preview',
+              ? pickText('Google Sign-In failed. Please try again.', 'Google সাইন ইন করা যায়নি। আবার চেষ্টা করুন।')
+              : pickText('Google Sign-In failed: $preview', 'Google সাইন ইন করা যায়নি: $preview'),
         );
       }
       _setLoading(false);
@@ -234,29 +235,29 @@ class AuthController extends ChangeNotifier {
           debugPrint('[Firebase Phone Auth Error]: ${e.code} - ${e.message}');
           if (e.code == 'operation-not-allowed') {
             _setError(
-              'Firebase Phone Authentication is disabled in Firebase Console (skavia-113a3). Please enable Phone sign-in in Firebase Console -> Authentication -> Sign-in method, or sign in using Email or Google.',
+              pickText('Firebase Phone Authentication is disabled in Firebase Console (skavia-113a3). Please enable Phone sign-in in Firebase Console -> Authentication -> Sign-in method, or sign in using Email or Google.', 'ফোন দিয়ে সাইন ইন এখন বন্ধ আছে। ইমেইল বা Google দিয়ে সাইন ইন করুন।'),
             );
           } else if (e.code == 'invalid-phone-number') {
             _setError(
-              'Invalid phone number format. Please ensure the number includes a valid Bangladesh prefix (e.g. 017... or +8801...).',
+              pickText('Invalid phone number format. Please ensure the number includes a valid Bangladesh prefix (e.g. 017... or +8801...).', 'ফোন নম্বরটি সঠিক নয়। বাংলাদেশি নম্বর দিন (যেমন 017... বা +8801...)।'),
             );
           } else if (e.code == 'quota-exceeded') {
             _setError(
-              'Daily SMS quota exceeded. Please sign in using Email or Google, or use a test phone number in Firebase Console.',
+              pickText('Daily SMS quota exceeded. Please sign in using Email or Google, or use a test phone number in Firebase Console.', 'আজকের এসএমএস সীমা শেষ হয়ে গেছে। ইমেইল বা Google দিয়ে সাইন ইন করুন।'),
             );
           } else if (e.code == 'too-many-requests') {
             _setError(
-              'Too many attempts from this device. Please wait a few minutes before trying again, or use Email / Google sign-in.',
+              pickText('Too many attempts from this device. Please wait a few minutes before trying again, or use Email / Google sign-in.', 'এই ডিভাইস থেকে অনেকবার চেষ্টা করা হয়েছে। কয়েক মিনিট পরে আবার চেষ্টা করুন, অথবা ইমেইল / Google দিয়ে সাইন ইন করুন।'),
             );
           } else if (e.code == 'app-not-authorized' ||
               (e.message != null &&
                   (e.message!.toLowerCase().contains('region') ||
                       e.message!.toLowerCase().contains('blocked')))) {
             _setError(
-              'SMS to Bangladesh (+880) is not enabled in Firebase Console. Please add Bangladesh (+880) to Authentication -> Settings -> SMS region policy.',
+              pickText('SMS to Bangladesh (+880) is not enabled in Firebase Console. Please add Bangladesh (+880) to Authentication -> Settings -> SMS region policy.', 'বাংলাদেশি (+880) নম্বরে এসএমএস এখনও চালু নেই। ইমেইল বা Google দিয়ে সাইন ইন করুন।'),
             );
           } else {
-            _setError(e.message ?? 'Phone verification failed.');
+            _setError(localizedOrNull(e.message) ?? pickText('Phone verification failed.', 'ফোন যাচাই করা যায়নি।'));
           }
           _setLoading(false);
           if (!completer.isCompleted) completer.complete(false);
@@ -289,7 +290,7 @@ class AuthController extends ChangeNotifier {
       onTimeout: () {
         _setLoading(false);
         _setError(
-          'Verification code request timed out. Please check phone number.',
+          pickText('Verification code request timed out. Please check phone number.', 'যাচাইকরণ কোডের অনুরোধে বেশি সময় লেগেছে। ফোন নম্বরটি দেখে নিন।'),
         );
         return false;
       },
@@ -312,7 +313,7 @@ class AuthController extends ChangeNotifier {
           if (!completer.isCompleted) completer.complete(true);
         },
         onVerificationFailed: (e) {
-          _setError(e.message ?? 'Failed to send email verification code.');
+          _setError(localizedOrNull(e.message) ?? pickText('Failed to send email verification code.', 'ইমেইলে যাচাইকরণ কোড পাঠানো যায়নি।'));
           _setLoading(false);
           if (!completer.isCompleted) completer.complete(false);
         },
@@ -328,7 +329,7 @@ class AuthController extends ChangeNotifier {
       onTimeout: () {
         _setLoading(false);
         _setError(
-          'Email OTP request timed out. Please check your internet connection.',
+          pickText('Email OTP request timed out. Please check your internet connection.', 'ইমেইল কোডের অনুরোধে বেশি সময় লেগেছে। ইন্টারনেট সংযোগ দেখে নিন।'),
         );
         return false;
       },
@@ -344,7 +345,7 @@ class AuthController extends ChangeNotifier {
   }) async {
     final activeId = verificationId;
     if (activeId == null) {
-      _setError('Verification session expired. Please request a new code.');
+      _setError(pickText('Verification session expired. Please request a new code.', 'যাচাইয়ের সময় শেষ হয়ে গেছে। নতুন কোড নিন।'));
       return false;
     }
     _setLoading(true);
@@ -362,11 +363,11 @@ class AuthController extends ChangeNotifier {
       return true;
     } on fb.FirebaseAuthException catch (e) {
       if (e.code == 'invalid-verification-code') {
-        _setError('Invalid verification code. Please check the 6-digit OTP.');
+        _setError(pickText('Invalid verification code. Please check the 6-digit OTP.', 'যাচাইকরণ কোডটি সঠিক নয়। ৬-সংখ্যার কোডটি দেখে নিন।'));
       } else if (e.code == 'session-expired') {
-        _setError('Verification session expired. Please tap Resend Code.');
+        _setError(pickText('Verification session expired. Please tap Resend Code.', 'যাচাইয়ের সময় শেষ হয়ে গেছে। আবার কোড পাঠান।'));
       } else {
-        _setError(e.message ?? 'Invalid OTP code.');
+        _setError(localizedOrNull(e.message) ?? pickText('Invalid OTP code.', 'কোডটি সঠিক নয়।'));
       }
       _setLoading(false);
       return false;
@@ -386,7 +387,7 @@ class AuthController extends ChangeNotifier {
       _setLoading(false);
       return true;
     } on fb.FirebaseAuthException catch (e) {
-      _setError(e.message ?? 'Password reset request failed.');
+      _setError(localizedOrNull(e.message) ?? pickText('Password reset request failed.', 'পাসওয়ার্ড রিসেটের অনুরোধ পাঠানো যায়নি।'));
       _setLoading(false);
       return false;
     } catch (e) {

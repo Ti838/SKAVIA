@@ -4,6 +4,8 @@ import '../../../../app/theme/app_colors.dart';
 
 import '../../../../app/theme/app_dimensions.dart';
 import 'earnings_metric_tile.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Top header card displaying net available wallet balance, pending escrow,
 /// lifetime earnings, Cash-job commission due, and refund recovery due.
@@ -39,8 +41,11 @@ class WorkerBalanceCard extends StatelessWidget {
         ),
         child: Column(
           children: [
-            const Text(
-              'Available Wallet Balance',
+            Text(
+              context.pick(
+                'Available Wallet Balance',
+                'ওয়ালেটে তোলার মতো টাকা',
+              ),
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: Colors.white70,
@@ -52,7 +57,7 @@ class WorkerBalanceCard extends StatelessWidget {
             FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
-                '৳ ${availableBalance.toStringAsFixed(0)}',
+                '৳ ${Formatters.localizeDigits(availableBalance.toStringAsFixed(0))}',
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 34,
@@ -68,28 +73,41 @@ class WorkerBalanceCard extends StatelessWidget {
               children: [
                 if (refundRecoveryDue > 0)
                   EarningsMetricTile(
-                    label: 'Refund Recovery Due',
-                    value: '৳ ${refundRecoveryDue.toStringAsFixed(0)}',
+                    label: context.pick(
+                      'Refund Recovery Due',
+                      'রিফান্ড বাবদ ফেরতযোগ্য',
+                    ),
+                    value:
+                        '৳ ${Formatters.localizeDigits(refundRecoveryDue.toStringAsFixed(0))}',
                   ),
                 EarningsMetricTile(
-                  label: 'Pending Escrow',
-                  value: '৳ ${pendingEscrow.toStringAsFixed(0)}',
+                  label: context.pick('Pending Escrow', 'এসক্রোতে অপেক্ষমাণ'),
+                  value:
+                      '৳ ${Formatters.localizeDigits(pendingEscrow.toStringAsFixed(0))}',
                 ),
                 EarningsMetricTile(
-                  label: 'Total Lifetime',
-                  value: '৳ ${totalEarned.toStringAsFixed(0)}',
+                  label: context.pick('Total Lifetime', 'মোট আয়'),
+                  value:
+                      '৳ ${Formatters.localizeDigits(totalEarned.toStringAsFixed(0))}',
                 ),
                 if (commissionDue > 0)
                   EarningsMetricTile(
-                    label: 'Commission Offset Due',
-                    value: '৳ ${commissionDue.toStringAsFixed(0)}',
+                    label: context.pick(
+                      'Commission Offset Due',
+                      'কমিশন সমন্বয় বাকি',
+                    ),
+                    value:
+                        '৳ ${Formatters.localizeDigits(commissionDue.toStringAsFixed(0))}',
                   ),
               ],
             ),
             if (refundRecoveryDue > 0) ...[
               const SizedBox(height: 8),
-              const Text(
-                'Offset only from future verified earnings; the wallet balance is not debited.',
+              Text(
+                context.pick(
+                  'Offset only from future verified earnings; the wallet balance is not debited.',
+                  'এটি শুধু সামনের যাচাইকৃত আয় থেকে সমন্বয় হবে; ওয়ালেটের টাকা কাটা হবে না।',
+                ),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Colors.white70, fontSize: 11),
               ),

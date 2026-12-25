@@ -9,6 +9,7 @@ import '../../../../core/constants/database_tables.dart';
 import '../../../../shared/widgets/app_app_bar.dart';
 import '../../../../shared/widgets/storage_network_image.dart';
 import '../widgets/create_project_dialog.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Screen 15: Project Showcase ("Project Showcase") with "My Projects" and "Explore" tabs.
 /// Completely data-driven with live Supabase integration and clean empty states.
@@ -134,7 +135,9 @@ class _ProjectShowcaseScreenState extends State<ProjectShowcaseScreen> {
 
     return Scaffold(
       backgroundColor: tokens.sheetBg,
-      appBar: const AppAppBar(title: 'Project Showcase'),
+      appBar: AppAppBar(
+        title: context.pick('Project Showcase', 'প্রজেক্ট শোকেস'),
+      ),
       body: SafeArea(
         child: Column(
           children: [
@@ -150,8 +153,8 @@ class _ProjectShowcaseScreenState extends State<ProjectShowcaseScreen> {
                 ),
                 child: Row(
                   children: [
-                    _buildTab(0, 'My Projects'),
-                    _buildTab(1, 'Explore'),
+                    _buildTab(0, context.pick('My Projects', 'আমার প্রজেক্ট')),
+                    _buildTab(1, context.pick('Explore', 'ঘুরে দেখুন')),
                   ],
                 ),
               ),
@@ -179,8 +182,11 @@ class _ProjectShowcaseScreenState extends State<ProjectShowcaseScreen> {
                               color: context.colorScheme.error,
                             ),
                             const SizedBox(height: 12),
-                            const Text(
-                              'Unable to load projects',
+                            Text(
+                              context.pick(
+                                'Unable to load projects',
+                                'প্রজেক্ট লোড করা যায়নি',
+                              ),
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w700,
@@ -190,7 +196,9 @@ class _ProjectShowcaseScreenState extends State<ProjectShowcaseScreen> {
                             ElevatedButton.icon(
                               onPressed: _loadProjects,
                               icon: const Icon(Icons.refresh_rounded, size: 18),
-                              label: const Text('Retry'),
+                              label: Text(
+                                context.pick('Retry', 'আবার চেষ্টা করুন'),
+                              ),
                             ),
                           ],
                         ),
@@ -211,8 +219,14 @@ class _ProjectShowcaseScreenState extends State<ProjectShowcaseScreen> {
                             const SizedBox(height: 16),
                             Text(
                               _selectedTab == 0
-                                  ? 'No Projects Yet'
-                                  : 'No Public Showcases',
+                                  ? context.pick(
+                                      'No Projects Yet',
+                                      'এখনও কোনো প্রজেক্ট নেই',
+                                    )
+                                  : context.pick(
+                                      'No Public Showcases',
+                                      'কোনো প্রকাশিত প্রজেক্ট নেই',
+                                    ),
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontSize: 16,
@@ -223,8 +237,14 @@ class _ProjectShowcaseScreenState extends State<ProjectShowcaseScreen> {
                             const SizedBox(height: 8),
                             Text(
                               _selectedTab == 0
-                                  ? 'Your ongoing and completed turnkey projects will appear here.'
-                                  : 'Showcase projects created by verified team leaders will appear here.',
+                                  ? context.pick(
+                                      'Your ongoing and completed turnkey projects will appear here.',
+                                      'আপনার চলমান ও শেষ হওয়া প্রজেক্ট এখানে দেখা যাবে।',
+                                    )
+                                  : context.pick(
+                                      'Showcase projects created by verified team leaders will appear here.',
+                                      'যাচাইকৃত টিম লিডারদের প্রজেক্ট এখানে দেখা যাবে।',
+                                    ),
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontSize: 13,
@@ -239,7 +259,12 @@ class _ProjectShowcaseScreenState extends State<ProjectShowcaseScreen> {
                                   if (mounted) _loadProjects();
                                 },
                                 icon: const Icon(Icons.add_rounded, size: 18),
-                                label: const Text('Start New Project'),
+                                label: Text(
+                                  context.pick(
+                                    'Start New Project',
+                                    'নতুন প্রজেক্ট শুরু করুন',
+                                  ),
+                                ),
                                 style: ElevatedButton.styleFrom(
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(20),
@@ -391,7 +416,7 @@ class _ProjectShowcaseScreenState extends State<ProjectShowcaseScreen> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    proj['category'] as String,
+                    context.localized(proj['category'] as String),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(

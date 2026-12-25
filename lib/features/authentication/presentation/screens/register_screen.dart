@@ -14,6 +14,7 @@ import '../widgets/auth_header_widget.dart';
 import '../widgets/auth_terms_checkbox.dart';
 import '../widgets/registration_form_fields.dart';
 import '../widgets/social_auth_buttons_row.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Single unified minimal registration screen for SKAVIA.
 /// Preserves fast 5-field signup (`Full Name`, `Email`, `Phone`, `Password`, `Confirm Password`),
@@ -101,9 +102,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
       }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Account created successfully! Choose your account mode.',
+            pickText(
+              'Account created successfully! Choose your account mode.',
+              'অ্যাকাউন্ট তৈরি হয়েছে! এবার অ্যাকাউন্টের ধরন বেছে নিন।',
+            ),
           ),
           backgroundColor: AppColors.success,
         ),

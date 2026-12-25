@@ -5,6 +5,7 @@ import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/services/app_language_service.dart';
 import '../../../../shared/widgets/storage_network_image.dart';
 import '../../data/models/requirement_model.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Middle content section of a feed card: categories, urgency badge, title, description, location and budget.
 class FeedCardBody extends StatelessWidget {
@@ -45,7 +46,7 @@ class FeedCardBody extends StatelessWidget {
     );
 
     final budgetLabel = Text(
-      '৳ ${job.budgetMin.toStringAsFixed(0)} - ৳ ${job.budgetMax.toStringAsFixed(0)}',
+      '৳ ${Formatters.localizeDigits(job.budgetMin.toStringAsFixed(0))} - ৳ ${Formatters.localizeDigits(job.budgetMax.toStringAsFixed(0))}',
       style: TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w900,

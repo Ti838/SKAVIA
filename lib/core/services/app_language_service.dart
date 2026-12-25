@@ -200,7 +200,7 @@ class AppLanguageService {
       'skavia_ai_desc':
           'স্বত্বাধিকারী এআই ডায়াগনস্টিক ও তাৎক্ষণিক প্রকল্প হিসাব',
       'active_service': 'রানিং সার্ভিস ট্র্যাকিং',
-      'view_otp': 'জব ওটিপি দেখুন',
+      'view_otp': 'কাজ শেষের কোড দেখুন',
       'verified_shield': 'স্ক্যাভিয়া ভেরিফায়েড শিল্ড',
       'escrow_active': 'এসক্রো সুরক্ষা সক্রিয়',
       'featured_services': 'জনপ্রিয় সার্ভিসসমূহ',
@@ -218,7 +218,7 @@ class AppLanguageService {
       'turnkey_title': 'টার্নকি অফিস ও বাণিজ্যিক সলিউশন',
       'turnkey_desc':
           'অফিস, শোরুম বা আইটি হাব সম্পূর্ণ সেটআপ—ডেডিকেটেড টিম লিডারসহ।',
-      'nid_verified': '১০০% এনআইডি ভেরিফায়েড',
+      'nid_verified': 'এনআইডি যাচাইকৃত',
       'escrow_protected': 'এসক্রো সুরক্ষিত',
       'helpline': 'সাপোর্ট ডেস্ক',
       'earnings': 'মোট উপার্জন',
@@ -234,7 +234,7 @@ class AppLanguageService {
       'services': 'সার্ভিসসমূহ',
       'home': 'হোম',
       'saved_addresses': 'সংরক্ষিত ঠিকানা',
-      'my_bookings': 'বুকিং ও ভ্যাট ইনভয়েস',
+      'my_bookings': 'বুকিং ও ইনভয়েস',
       'turnkey_projects': 'টার্নকি প্রজেক্ট হাব',
       'trade_skills': 'ট্রেড স্কিলস ও সার্টিফিকেট',
       'payout_account': 'টাকা তোলার অ্যাকাউন্ট (বিকাশ / নগদ)',

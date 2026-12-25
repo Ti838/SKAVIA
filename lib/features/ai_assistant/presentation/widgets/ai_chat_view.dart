@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../../../../core/constants/app_assets.dart';
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Interactive Copilot Chat View (with Groq 70B & Quick Suggestions)
 class AiChatView extends StatelessWidget {
@@ -204,8 +205,8 @@ class AiChatView extends StatelessWidget {
                               onTap: () {
                                 Clipboard.setData(ClipboardData(text: content));
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('Copied response to clipboard'),
+                                  SnackBar(
+                                    content: Text(context.pick('Copied response to clipboard', 'উত্তরটি কপি হয়েছে')),
                                     duration: Duration(seconds: 1),
                                   ),
                                 );
@@ -217,7 +218,7 @@ class AiChatView extends StatelessWidget {
                                   children: [
                                     Icon(Icons.copy_rounded, size: 13, color: tokens.mutedText),
                                     const SizedBox(width: 4),
-                                    Text('Copy', style: TextStyle(fontSize: 11, color: tokens.mutedText)),
+                                    Text(context.pick('Copy', 'কপি করুন'), style: TextStyle(fontSize: 11, color: tokens.mutedText)),
                                   ],
                                 ),
                               ),
@@ -232,7 +233,7 @@ class AiChatView extends StatelessWidget {
                                     children: [
                                       Icon(Icons.refresh_rounded, size: 13, color: colorScheme.primary),
                                       const SizedBox(width: 3),
-                                      Text('Retry', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: colorScheme.primary)),
+                                      Text(context.pick('Retry', 'আবার চেষ্টা করুন'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: colorScheme.primary)),
                                     ],
                                   ),
                                 ),
@@ -262,7 +263,7 @@ class AiChatView extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  'SKAVIA AI is analyzing...',
+                  context.pick('SKAVIA AI is analyzing...', 'SKAVIA AI বিশ্লেষণ করছে...'),
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -299,7 +300,7 @@ class AiChatView extends StatelessWidget {
                       color: colorScheme.onSurface,
                     ),
                     decoration: InputDecoration(
-                      hintText: 'Ask SKAVIA AI anything...',
+                      hintText: context.pick('Ask SKAVIA AI anything...', 'SKAVIA AI-কে যেকোনো প্রশ্ন করুন...'),
                       hintStyle: TextStyle(
                         fontSize: 13,
                         color: colorScheme.onSurfaceVariant,
@@ -326,7 +327,7 @@ class AiChatView extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: IconButton(
-                  tooltip: isGenerating ? 'Stop generating' : 'Send message',
+                  tooltip: isGenerating ? context.pick('Stop generating', 'উত্তর তৈরি থামান') : context.pick('Send message', 'বার্তা পাঠান'),
                   icon: Icon(
                     isGenerating && onStopGenerating != null
                         ? Icons.stop_rounded

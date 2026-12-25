@@ -12,6 +12,7 @@ import '../widgets/privacy_controls_card.dart';
 import '../widgets/security_auth_recovery_card.dart';
 import '../widgets/security_danger_zone_section.dart';
 import '../widgets/security_sessions_section.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 class PrivacySecurityScreen extends StatefulWidget {
   final ProfileController controller;
@@ -49,7 +50,10 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
     if (email.isEmpty || !email.contains('@')) {
       UiFeedbackHelper.showError(
         context,
-        'Add a valid email address in Personal Details first.',
+        pickText(
+          'Add a valid email address in Personal Details first.',
+          'আগে ব্যক্তিগত তথ্যে একটি সঠিক ইমেইল যোগ করুন।',
+        ),
       );
       return;
     }
@@ -60,12 +64,19 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
     if (ok) {
       UiFeedbackHelper.showSuccess(
         context,
-        'Password reset link sent to $email',
+        pickText(
+          'Password reset link sent to $email',
+          '$email ঠিকানায় পাসওয়ার্ড রিসেট লিংক পাঠানো হয়েছে',
+        ),
       );
     } else {
       UiFeedbackHelper.showError(
         context,
-        _authController.errorMessage ?? 'Unable to send reset email.',
+        _authController.errorMessage ??
+            pickText(
+              'Unable to send reset email.',
+              'রিসেট ইমেইল পাঠানো যায়নি।',
+            ),
       );
     }
   }
@@ -78,19 +89,34 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
     if (ok) {
       UiFeedbackHelper.showSuccess(
         context,
-        'All other remote sessions revoked.',
+        pickText(
+          'All other remote sessions revoked.',
+          'অন্য সব ডিভাইস থেকে সাইন আউট করা হয়েছে।',
+        ),
       );
     } else {
-      UiFeedbackHelper.showError(context, 'Failed to revoke remote sessions.');
+      UiFeedbackHelper.showError(
+        context,
+        pickText(
+          'Failed to revoke remote sessions.',
+          'অন্য ডিভাইস থেকে সাইন আউট করা যায়নি।',
+        ),
+      );
     }
   }
 
   Future<void> _handleDeactivateAccount() async {
     final confirmed = await ConfirmationDialog.show(
       context,
-      title: 'Temporarily Deactivate Account?',
-      message: 'Your profile will be hidden from service dispatches immediately. You can sign back in anytime to reactivate.',
-      confirmText: 'Deactivate',
+      title: pickText(
+        'Temporarily Deactivate Account?',
+        'সাময়িকভাবে অ্যাকাউন্ট বন্ধ করবেন?',
+      ),
+      message: pickText(
+        'Your profile will be hidden from service dispatches immediately. You can sign back in anytime to reactivate.',
+        'আপনার প্রোফাইল এখনই সার্ভিসের তালিকা থেকে লুকানো হবে। যেকোনো সময় সাইন ইন করে আবার চালু করতে পারবেন।',
+      ),
+      confirmText: pickText('Deactivate', 'বন্ধ করুন'),
       isDestructive: true,
     );
     if (confirmed != true || !mounted) return;
@@ -100,7 +126,10 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
     if (!mounted) return;
     UiFeedbackHelper.showInfo(
       context,
-      'Your account has been temporarily deactivated.',
+      pickText(
+        'Your account has been temporarily deactivated.',
+        'আপনার অ্যাকাউন্ট সাময়িকভাবে বন্ধ করা হয়েছে।',
+      ),
     );
     Navigator.pushNamedAndRemoveUntil(context, AppRoutes.login, (r) => false);
   }
@@ -119,7 +148,9 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const AppAppBar(title: 'Privacy & Security'),
+      appBar: AppAppBar(
+        title: context.pick('Privacy & Security', 'গোপনীয়তা ও নিরাপত্তা'),
+      ),
       body: SafeArea(
         child: ListenableBuilder(
           listenable: widget.controller,

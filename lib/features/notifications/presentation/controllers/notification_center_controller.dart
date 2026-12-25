@@ -10,6 +10,8 @@ import '../../../../core/constants/database_tables.dart';
 import '../../../profile/data/models/user_profile_model.dart';
 import '../../../profile/domain/services/profile_completion_engine.dart';
 import '../../data/models/app_notification_model.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../../../core/utils/formatters.dart';
 
 class NotificationCenterController extends ChangeNotifier {
   static final NotificationCenterController instance =
@@ -355,9 +357,9 @@ class NotificationCenterController extends ChangeNotifier {
           id: UuidUtil.generateUuidV4(),
           userId: profile.id,
           dedupKey: dedupKey,
-          title: '🎂 Happy Birthday from SKAVIA!',
+          title: pickText('🎂 Happy Birthday from SKAVIA!', '🎂 SKAVIA-র পক্ষ থেকে শুভ জন্মদিন!'),
           body:
-              'Wishing you a wonderful birthday, ${profile.fullName.trim().isEmpty ? 'SKAVIA Member' : profile.fullName.trim()}! Thank you for being a valued member of the SKAVIA community.',
+              pickText('Wishing you a wonderful birthday, ${profile.fullName.trim().isEmpty ? 'SKAVIA Member' : profile.fullName.trim()}! Thank you for being a valued member of the SKAVIA community.', 'শুভ জন্মদিন, ${profile.fullName.trim().isEmpty ? 'SKAVIA Member' : profile.fullName.trim()}! SKAVIA-র সঙ্গে থাকার জন্য ধন্যবাদ।'),
           category: 'birthday',
           createdAt: now,
         ),
@@ -385,9 +387,9 @@ class NotificationCenterController extends ChangeNotifier {
         id: UuidUtil.generateUuidV4(),
         userId: profile.id,
         dedupKey: dedupKey,
-        title: 'Complete Profile: Add ${action.label}',
+        title: pickText('Complete Profile: Add ${action.label}', 'প্রোফাইল সম্পূর্ণ করুন: ${localizedText((action.label).toString())} যোগ করুন'),
         body:
-            'Your profile is ${result.percentage}% complete. ${action.reason}.',
+            pickText('Your profile is ${result.percentage}% complete. ${action.reason}.', 'আপনার প্রোফাইল ${Formatters.toBengaliDigits(result.percentage)}% সম্পূর্ণ। ${localizedText((action.reason).toString())}।'),
         category: 'profile',
         actionRoute: action.actionRoute,
         createdAt: DateTime.now(),

@@ -4,6 +4,7 @@ import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Displays the booking's platform/specialist split and amount payable.
 class OrderSummaryCard extends StatelessWidget {
@@ -73,7 +74,10 @@ class OrderSummaryCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Specialist: $specialistName',
+                      context.pick(
+                        'Specialist: $specialistName',
+                        'বিশেষজ্ঞ: $specialistName',
+                      ),
                       style: TextStyle(fontSize: 12.5, color: tokens.mutedText),
                     ),
                   ],
@@ -84,18 +88,33 @@ class OrderSummaryCard extends StatelessWidget {
           Divider(height: 28, color: tokens.border),
           _buildCostRow(
             context,
-            'Specialist Payout (${specialistPercent.toStringAsFixed(1)}%)',
+            context.pick(
+              'Specialist Payout (${specialistPercent.toStringAsFixed(1)}%)',
+              'বিশেষজ্ঞের পাওনা (${Formatters.toBengaliDigits(specialistPercent.toStringAsFixed(1))}%)',
+            ),
             Formatters.formatCurrency(baseAmount),
             subtitle: serverConfirmed
-                ? 'This booking’s server-approved share; released after delivery & OTP confirmation.'
-                : 'Estimate at the default rate. The server confirms this booking’s rate before payment.',
+                ? context.pick(
+                    'This booking’s server-approved share; released after delivery & OTP confirmation.',
+                    'এই বুকিংয়ের জন্য সার্ভার অনুমোদিত অংশ; কাজ শেষ ও কোড নিশ্চিত হওয়ার পর ছাড় হয়।',
+                  )
+                : context.pick(
+                    'Estimate at the default rate. The server confirms this booking’s rate before payment.',
+                    'সাধারণ হারে আনুমানিক হিসাব। পেমেন্টের আগে সার্ভার এই বুকিংয়ের হার নিশ্চিত করবে।',
+                  ),
           ),
           const SizedBox(height: 8),
           _buildCostRow(
             context,
-            'SKAVIA Platform Fee (${platformPercent.toStringAsFixed(1)}%)',
+            context.pick(
+              'SKAVIA Platform Fee (${platformPercent.toStringAsFixed(1)}%)',
+              'SKAVIA প্ল্যাটফর্ম ফি (${Formatters.toBengaliDigits(platformPercent.toStringAsFixed(1))}%)',
+            ),
             Formatters.formatCurrency(platformFee),
-            subtitle: '0% client surcharge • Escrow & 24/7 protection',
+            subtitle: context.pick(
+              '0% client surcharge • Escrow & 24/7 protection',
+              'গ্রাহকের অতিরিক্ত চার্জ ০% • এসক্রো ও ২৪/৭ সুরক্ষা',
+            ),
           ),
           Divider(height: 24, color: tokens.border),
           SizedBox(
@@ -107,7 +126,7 @@ class OrderSummaryCard extends StatelessWidget {
               runSpacing: 4,
               children: [
                 Text(
-                  'Total Payable',
+                  context.pick('Total Payable', 'মোট পরিশোধযোগ্য'),
                   style: TextStyle(
                     fontFamily: AppTypography.headingFont,
                     fontWeight: FontWeight.w800,

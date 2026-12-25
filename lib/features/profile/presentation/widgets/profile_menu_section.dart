@@ -241,7 +241,7 @@ class ProfileMenuSection extends StatelessWidget {
               ? 'লেনদেন ইতিহাস ও ইনভয়েস'
               : 'Transaction History & Invoices',
           subtitle: isBn
-              ? 'এসক্রো সেটেলমেন্ট ও ডিজিটাল ভ্যাট রসিদ'
+              ? 'আপনার পেমেন্ট ও রসিদ'
               : 'Your payments and receipts',
           onTap: () =>
               Navigator.pushNamed(context, AppRoutes.transactionHistory),

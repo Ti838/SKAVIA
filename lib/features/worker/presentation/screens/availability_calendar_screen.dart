@@ -10,6 +10,7 @@ import '../../../../shared/widgets/app_app_bar.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../data/datasources/worker_profile_remote_datasource.dart';
 import '../../../../core/utils/user_error_text.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Screen allowing specialists to manage their working hours, shifts, and active availability slots.
 class AvailabilityCalendarScreen extends StatefulWidget {
@@ -137,14 +138,14 @@ class _AvailabilityCalendarScreenState
       if (!mounted) return;
       UiFeedbackHelper.showSuccess(
         context,
-        'Working schedule saved! Dispatch availability synced.',
+        pickText('Working schedule saved! Dispatch availability synced.', 'কাজের সময়সূচি সংরক্ষণ হয়েছে।'),
       );
     } catch (e) {
       debugPrint('[AvailabilityCalendar] Sync notice: $e');
       if (mounted) {
         UiFeedbackHelper.showError(
           context,
-          'Could not sync availability slots. ${userErrorText(e)}',
+          pickText('Could not sync availability slots. ${userErrorText(e)}', 'কাজের সময় সংরক্ষণ করা যায়নি। ${userErrorText(e)}'),
         );
       }
     } finally {
@@ -162,8 +163,8 @@ class _AvailabilityCalendarScreenState
 
     return Scaffold(
       backgroundColor: tokens.sheetBg,
-      appBar: const AppAppBar(
-        title: 'Availability & Shifts',
+      appBar: AppAppBar(
+        title: context.pick('Availability & Shifts', 'কাজের সময় ও শিফট'),
         centerTitle: true,
       ),
       body: SingleChildScrollView(
@@ -213,8 +214,8 @@ class _AvailabilityCalendarScreenState
                       children: [
                         Text(
                           _isAvailableForDispatches
-                              ? 'On-Duty (Available)'
-                              : 'Off-Duty (Paused)',
+                              ? context.pick('On-Duty (Available)', 'কাজে আছি')
+                              : context.pick('Off-Duty (Paused)', 'কাজে নেই (বিরতি)'),
                           style: TextStyle(
                             fontFamily: AppTypography.headingFont,
                             fontWeight: FontWeight.w800,
@@ -225,8 +226,8 @@ class _AvailabilityCalendarScreenState
                         const SizedBox(height: 2),
                         Text(
                           _isAvailableForDispatches
-                              ? 'Receiving nearby customer requests'
-                              : 'Hidden from new search dispatches',
+                              ? context.pick('Receiving nearby customer requests', 'কাছের গ্রাহকদের অনুরোধ পাচ্ছেন')
+                              : context.pick('Hidden from new search dispatches', 'নতুন কাজের খোঁজে আপনাকে দেখানো হবে না'),
                           style: TextStyle(
                             fontSize: 12,
                             color: tokens.secondaryText,
@@ -267,7 +268,7 @@ class _AvailabilityCalendarScreenState
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Urgent jobs',
+                          context.pick('Urgent jobs', 'জরুরি কাজ'),
                           style: TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 14,
@@ -275,7 +276,7 @@ class _AvailabilityCalendarScreenState
                           ),
                         ),
                         Text(
-                          'Show that you can take urgent jobs',
+                          context.pick('Show that you can take urgent jobs', 'আপনি জরুরি কাজ নিতে পারবেন তা দেখান'),
                           style: TextStyle(
                             fontSize: 11.5,
                             color: tokens.secondaryText,
@@ -296,7 +297,7 @@ class _AvailabilityCalendarScreenState
             const SizedBox(height: AppDimensions.paddingXLarge),
 
             Text(
-              'Weekly Working Schedule',
+              context.pick('Weekly Working Schedule', 'সাপ্তাহিক কাজের সময়সূচি'),
               style: TextStyle(
                 fontFamily: AppTypography.headingFont,
                 fontWeight: FontWeight.w800,
@@ -311,7 +312,7 @@ class _AvailabilityCalendarScreenState
               children: _days.keys.map((day) {
                 final isSelected = _days[day]!;
                 return FilterChip(
-                  label: Text(day),
+                  label: Text(context.localized(day)),
                   selected: isSelected,
                   selectedColor: tokens.softBlueBg,
                   checkmarkColor: tokens.brandAccent,
@@ -335,7 +336,7 @@ class _AvailabilityCalendarScreenState
             const SizedBox(height: AppDimensions.paddingXLarge),
 
             Text(
-              'Active Work Slots',
+              context.pick('Active Work Slots', 'কাজের সময়'),
               style: TextStyle(
                 fontFamily: AppTypography.headingFont,
                 fontWeight: FontWeight.w800,
@@ -349,7 +350,7 @@ class _AvailabilityCalendarScreenState
               return CheckboxListTile(
                 value: isEnabled,
                 title: Text(
-                  slot,
+                  context.localized(slot),
                   style: TextStyle(
                     fontSize: 13.5,
                     color: colorScheme.onSurface,
@@ -367,7 +368,7 @@ class _AvailabilityCalendarScreenState
             const SizedBox(height: AppDimensions.paddingXLarge),
 
             AppButton(
-              text: _isSaving ? 'Saving...' : 'Save Availability Preferences',
+              text: _isSaving ? context.pick('Saving...', 'সংরক্ষণ হচ্ছে...') : context.pick('Save Availability Preferences', 'কাজের সময় সংরক্ষণ করুন'),
               isLoading: _isSaving,
               onPressed: _isSaving ? null : _saveAvailability,
             ),

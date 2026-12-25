@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimensions.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Escrow guaranteed payout card for ActiveJobScreen.
 class ActiveJobEscrowBanner extends StatelessWidget {
@@ -40,8 +42,11 @@ class ActiveJobEscrowBanner extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Guaranteed Escrow Payout',
+                  Text(
+                    context.pick(
+                      'Guaranteed Escrow Payout',
+                      'এসক্রোতে সুরক্ষিত পাওনা',
+                    ),
                     style: TextStyle(color: Colors.white70, fontSize: 12),
                   ),
                   const SizedBox(height: 2),
@@ -51,7 +56,7 @@ class ActiveJobEscrowBanner extends StatelessWidget {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
-                        '৳ ${agreedPrice.toStringAsFixed(0)}',
+                        '৳ ${Formatters.localizeDigits(agreedPrice.toStringAsFixed(0))}',
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 22,
@@ -67,8 +72,8 @@ class ActiveJobEscrowBanner extends StatelessWidget {
                           color: AppColors.success.withValues(alpha: 0.35),
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: const Text(
-                          'Secured',
+                        child: Text(
+                          context.pick('Secured', 'সুরক্ষিত'),
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 11,

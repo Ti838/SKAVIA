@@ -7,6 +7,7 @@ import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/services/app_language_service.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../data/models/service_model.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Modal bottom sheet displaying service details and scheduling/matching entry.
 class CatalogServiceDetailSheet extends StatelessWidget {
@@ -132,7 +133,7 @@ class CatalogServiceDetailSheet extends StatelessWidget {
                   const SizedBox(width: 8),
                   Text(
                     service.basePrice > 0
-                        ? '৳ ${service.basePrice.toStringAsFixed(0)}'
+                        ? '৳ ${Formatters.localizeDigits(service.basePrice.toStringAsFixed(0))}'
                         : (isBn ? 'আলোচনা সাপেক্ষে' : 'Custom Quote'),
                     style: theme.textTheme.headlineMedium?.copyWith(
                       fontWeight: FontWeight.w800,
