@@ -351,7 +351,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   vertical: 14,
                                   horizontal: 16,
                                 ),
-                                backgroundColor: const Color(0xFF003399),
+                                backgroundColor: AppColors.primaryBlue,
                                 foregroundColor: Colors.white,
                                 elevation: 0,
                                 shape: RoundedRectangleBorder(

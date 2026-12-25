@@ -18,16 +18,16 @@ export function AccessDeniedScreen() {
         aria-hidden="true"
       />
 
-      <div className="relative z-10 max-w-lg w-full rounded-3xl border border-rose-500/30 bg-[#0A0F1C]/90 backdrop-blur-xl p-6 sm:p-8 text-center space-y-6 shadow-2xl">
+      <div className="relative z-10 max-w-lg w-full rounded-2xl border border-rose-500/30 bg-[#0A0F1C]/90 backdrop-blur-xl p-6 sm:p-8 text-center space-y-6 shadow-sm">
         <div className="flex justify-center">
-          <div className="h-16 w-16 rounded-2xl border border-rose-500/30 bg-rose-500/10 flex items-center justify-center shadow-lg shadow-rose-950/40">
+          <div className="h-16 w-16 rounded-2xl border border-rose-500/30 bg-rose-500/10 flex items-center justify-center shadow-sm shadow-rose-950/40">
             <ShieldAlert className="h-8 w-8 text-rose-400" />
           </div>
         </div>
 
         <div className="space-y-2">
           <div className="inline-flex items-center gap-2 rounded-full border border-rose-500/30 bg-rose-500/10 px-3 py-1 text-[11px] font-mono-code font-semibold text-rose-300">
-            <span className="h-1.5 w-1.5 rounded-full bg-rose-400 animate-pulse" />
+            <span className="h-1.5 w-1.5 rounded-full bg-rose-400" />
             <span>403 &middot; {isBengali ? 'নিরাপত্তা সীমা সুরক্ষা' : 'Security Boundary Enforced'}</span>
           </div>
 

@@ -23,6 +23,7 @@ import '../widgets/post_requirement_location_budget_picker.dart';
 import '../widgets/post_requirement_stepper.dart';
 import '../widgets/post_requirement_success_dialog.dart';
 import '../widgets/requirement_type_selector.dart';
+import '../../../../core/utils/user_error_text.dart';
 
 class PostRequirementScreen extends StatefulWidget {
   final String? preselectedCategory;
@@ -223,7 +224,7 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('SKAVIA AI ($providerLabel): $summary'),
-            backgroundColor: AppColors.primaryRoyal,
+            backgroundColor: AppColors.primaryBlue,
             duration: const Duration(seconds: 4),
           ),
         );
@@ -241,7 +242,7 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('AI Diagnosis Error: $e'),
+            content: Text('AI Diagnosis Error. ${userErrorText(e)}'),
             backgroundColor: AppColors.error,
           ),
         );
@@ -359,7 +360,7 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
         setState(() => _isSubmitting = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to post requirement: $e'),
+            content: Text('Failed to post requirement. ${userErrorText(e)}'),
             backgroundColor: AppColors.error,
           ),
         );

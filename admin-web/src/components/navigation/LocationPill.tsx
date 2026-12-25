@@ -91,7 +91,7 @@ export function LocationPill({ compact = false }: { compact?: boolean }) {
           onClick={() => setIsOpen(false)}
         >
           <div
-            className="w-full max-w-md rounded-2xl border p-5 shadow-2xl space-y-4"
+            className="w-full max-w-md rounded-2xl border p-5 shadow-sm space-y-4"
             style={{
               backgroundColor: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',

@@ -4,16 +4,13 @@ import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
-  BadgeCheck,
   Check,
   Copy,
   Download,
   ExternalLink,
   FileText,
   Laptop,
-  ShieldCheck,
   Smartphone,
-  Sparkles,
   Terminal,
 } from 'lucide-react';
 import type { AppReleasePlatform } from '@/lib/contracts';
@@ -30,7 +27,6 @@ import {
   getPlatformDistributionEntry,
   useDeviceDetection,
 } from '../hooks/use-device-detection';
-import { SmartphoneDeviceMockup } from '../components/SmartphoneDeviceMockup';
 import { DeviceCompatibilityCard } from '../components/DeviceCompatibilityCard';
 import { ProductShowcaseGrid } from '../components/ProductShowcaseGrid';
 import { DownloadQrCode } from '../components/DownloadQrCode';
@@ -129,23 +125,23 @@ const PLATFORM_TABS: Array<{
     installSteps: [
       {
         step: '01',
-        title: 'Apple Developer ID Gate',
-        desc: 'Public macOS downloads require an Apple Developer ID Application signature & notarization ticket.',
+        title: 'Not available yet',
+        desc: 'The Mac app has not been released.',
       },
       {
         step: '02',
-        title: 'Verify Listing Status',
-        desc: 'Super Admin activates public macOS builds only once Apple signing secrets are attached.',
+        title: 'Check back here',
+        desc: 'The download will appear on this page.',
       },
       {
         step: '03',
-        title: 'Cross-Device Option',
-        desc: 'On Mac, scan the Android QR code or use Windows/Linux/Admin Web portals immediately.',
+        title: 'Use another device',
+        desc: 'You can use SKAVIA on Android, Windows or Linux.',
       },
       {
         step: '04',
-        title: 'App Store & DMG Roadmap',
-        desc: 'Universal macOS (.app / notarized .dmg) workflow is already verified in CI.',
+        title: 'Need help?',
+        desc: 'Contact us and we will help you book.',
       },
     ],
   },
@@ -156,23 +152,23 @@ const PLATFORM_TABS: Array<{
     installSteps: [
       {
         step: '01',
-        title: 'App Store / TestFlight Only',
-        desc: 'Apple iOS/iPadOS requires TestFlight or Apple App Store distribution — Android APKs do not run on iOS.',
+        title: 'Not available yet',
+        desc: 'The iPhone and iPad app is not on the App Store yet.',
       },
       {
         step: '02',
-        title: 'Pending Apple Developer Account',
-        desc: 'iOS CI validation passes cleanly and awaits active Apple Developer Program certificates & GoogleService-Info.plist.',
+        title: 'Check back here',
+        desc: 'The App Store link will appear on this page.',
       },
       {
         step: '03',
-        title: 'Admin Web Ready on Safari',
-        desc: 'Authorized administrators can log in to all 4 Admin Portals directly in mobile Safari.',
+        title: 'Use another device',
+        desc: 'You can use SKAVIA on Android, Windows or Linux.',
       },
       {
         step: '04',
-        title: 'Instant Mobile Alternative',
-        desc: 'On Android devices, SKAVIA APK installs immediately with full feature parity.',
+        title: 'Need help?',
+        desc: 'Contact us and we will help you book.',
       },
     ],
   },
@@ -350,36 +346,20 @@ export function DownloadHubScreen({
       {(t) => (
         <div className="space-y-10 sm:space-y-12 pb-16 sm:pb-24">
           {/* Hero Section */}
-          <section className="relative px-4 sm:px-6 lg:px-8 pt-4 pb-6 sm:pt-6 sm:pb-8 overflow-hidden">
+          <section className="relative px-4 sm:px-6 lg:px-8 py-16 sm:py-20 overflow-hidden">
             <HeroAtmosphere dark={t.dark} variant="subpage" />
 
-            <div className="max-w-4xl mx-auto text-center space-y-4 relative z-10">
-              <h1 className="font-heading font-extrabold text-3xl sm:text-5xl lg:text-6xl tracking-tight text-neutral-900 dark:text-white leading-[1.1]">
+            <div className="max-w-6xl mx-auto space-y-4 relative z-10">
+              <h1 className="font-heading font-bold text-3xl sm:text-5xl lg:text-5xl tracking-tight max-w-4xl text-white leading-[1.1]">
                 Download SKAVIA
-                <span className="block mt-1 sm:mt-2 bg-gradient-to-r from-[#003399] via-[#3898EC] to-[#15E7CA] bg-clip-text text-transparent">
+                <span className="block mt-1 sm:mt-2 text-white">
                   for {platformTitle(selectedPlatform)}.
                 </span>
               </h1>
 
-              <p className="mt-3 text-base sm:text-lg leading-relaxed max-w-2xl mx-auto text-neutral-600 dark:text-neutral-400">
-                Automatic system detection checks your device OS &amp; CPU architecture and connects directly to Super Admin-verified releases across Android, Windows Desktop, Linux Desktop, and Apple status.
+              <p className="mt-3 text-base sm:text-lg leading-relaxed max-w-2xl text-blue-100">
+                Pick your device below. We have already selected the one you seem to be using.
               </p>
-
-              {/* Quick Trust Highlights */}
-              <div className="pt-2 flex flex-wrap items-center justify-center gap-3 text-xs text-neutral-500 dark:text-neutral-400">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[var(--border-subtle)] bg-white/60 dark:bg-[var(--bg-surface-subtle)]/60 backdrop-blur-xs">
-                  <ShieldCheck className="h-3.5 w-3.5 text-teal-500" />
-                  <span>SHA-256 Verified Packages</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[var(--border-subtle)] bg-white/60 dark:bg-[var(--bg-surface-subtle)]/60 backdrop-blur-xs">
-                  <BadgeCheck className="h-3.5 w-3.5 text-blue-500" />
-                  <span>Super Admin Controlled Releases</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[var(--border-subtle)] bg-white/60 dark:bg-[var(--bg-surface-subtle)]/60 backdrop-blur-xs">
-                  <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-                  <span>Auto System-Wise OS &amp; Arch Detection</span>
-                </span>
-              </div>
             </div>
           </section>
 
@@ -411,7 +391,7 @@ export function DownloadHubScreen({
                       }}
                       className={`inline-flex items-center gap-2 rounded-2xl border px-4 py-2.5 text-xs sm:text-sm font-semibold transition-all ${
                         isActive
-                          ? 'bg-[var(--brand-primary)] text-[var(--on-brand-primary)] border-transparent shadow-lg scale-[1.02]'
+                          ? 'bg-[var(--brand-primary)] text-[var(--on-brand-primary)] border-transparent shadow-sm scale-[1.02]'
                           : `${t.railBorder} ${t.cardBg} ${t.textPrimary} hover:border-blue-500/40`
                       }`}
                     >
@@ -458,21 +438,14 @@ export function DownloadHubScreen({
 
                 {/* Selected Platform Release Card */}
                 <div
-                  className={`rounded-3xl border p-6 sm:p-7 space-y-5 relative overflow-hidden transition-all ${t.railBorder} ${t.cardBg} shadow-xl`}
+                  className={`rounded-2xl border p-6 sm:p-7 space-y-5 relative overflow-hidden transition-all ${t.railBorder} ${t.cardBg} shadow-sm`}
                 >
-                  <div
-                    suppressHydrationWarning
-                    className="absolute -top-24 -right-24 w-64 h-64 rounded-full pointer-events-none blur-3xl opacity-20 dark:opacity-30"
-                    style={{ backgroundImage: 'radial-gradient(circle, #3898EC, #15E7CA)' }}
-                    aria-hidden="true"
-                  />
-
                   <div className="flex items-center justify-between flex-wrap gap-2 relative z-10">
                     <div className="flex items-center gap-2">
                       <span
                         className={`h-2.5 w-2.5 rounded-full ${
                           isPublished
-                            ? 'bg-emerald-500 animate-pulse'
+                            ? 'bg-emerald-500'
                             : 'bg-amber-500'
                         }`}
                       />
@@ -522,7 +495,7 @@ export function DownloadHubScreen({
                         target={selectedPlatform === 'ios' ? '_blank' : undefined}
                         rel={selectedPlatform === 'ios' ? 'noopener noreferrer' : undefined}
                         onClick={handleDownloadClick}
-                        className="sakuga-spring-tap flex-1 inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl bg-[var(--brand-primary)] text-[var(--on-brand-primary)] hover:brightness-110 text-sm font-bold shadow-xl transition-all text-center active:scale-[0.98]"
+                        className="sakuga-spring-tap flex-1 inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl bg-[var(--brand-primary)] text-[var(--on-brand-primary)] hover:brightness-110 text-sm font-bold shadow-sm transition-all text-center active:scale-[0.98]"
                       >
                         {selectedPlatform === 'ios' ? (
                           <ExternalLink className="h-4 w-4 shrink-0" />
@@ -551,18 +524,18 @@ export function DownloadHubScreen({
                         <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                         <div className="space-y-1">
                           <p className="font-bold">
-                            Requires Apple Developer Program &amp; Signing Certificates
+                            Not available yet
                           </p>
                           <p className="leading-relaxed opacity-90">
                             {selectedPlatform === 'ios'
-                              ? 'iPhone & iPad CI validation already passes cleanly. Once an Apple Developer Program account, unique Bundle ID, certificates & App Store listing are added by the owner, TestFlight/App Store downloads will activate here automatically.'
-                              : 'macOS CI validation already passes cleanly on Apple runners. Public macOS distribution requires Apple Developer ID signing & notarization so macOS Gatekeeper allows normal opening.'}
+                              ? 'The iPhone and iPad app is not on the App Store yet.'
+                              : 'The Mac app is not available to download yet.'}
                           </p>
                         </div>
                       </div>
                     ) : (
                       <div className="flex-1 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-5 py-3 text-xs font-semibold text-amber-700 dark:text-amber-300">
-                        No {activeTabMeta.shortLabel} release is currently published. Super Admin can inspect and publish the verified CI package inside Release Management.
+                        The {activeTabMeta.shortLabel} app is not available to download yet.
                       </div>
                     )}
 
@@ -587,7 +560,7 @@ export function DownloadHubScreen({
                   {isPublished && currentDist.sha256Checksum && (
                     <div className="pt-1 relative z-10 space-y-1.5">
                       <div className="flex items-center justify-between text-xs text-neutral-500">
-                        <span className="font-mono uppercase tracking-wider text-[11px] font-semibold">
+                        <span className="font-medium text-[11px] font-semibold">
                           Package SHA-256 Checksum ({currentDist.fileName || 'verified'})
                         </span>
                         <span className="font-mono text-[10px]">
@@ -630,34 +603,9 @@ export function DownloadHubScreen({
                   <DownloadQrCode url={androidQrFullUrl} variant="horizontal" />
                 ) : (
                   <div className={`rounded-2xl border p-5 text-sm ${t.railBorder} ${t.cardBg} ${t.textSecondary}`}>
-                    QR download becomes available when an Android release is published.
+                    A QR code will appear here when the Android app is available.
                   </div>
                 )}
-
-                <div
-                  className={`w-full rounded-3xl border p-5 sm:p-6 flex flex-col items-center text-center space-y-3.5 ${t.railBorder} ${t.cardBg} shadow-xl`}
-                >
-                  <div className="flex items-center justify-between w-full px-1">
-                    <span className="text-[11px] font-mono uppercase tracking-wider text-neutral-400 font-semibold flex items-center gap-1.5">
-                      <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                      <span>Unified SKAVIA Client Workspace</span>
-                    </span>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-500">
-                      {androidDist?.version ? `v${androidDist.version}` : versionLabel}
-                    </span>
-                  </div>
-
-                  <SmartphoneDeviceMockup t={t} size="compact" />
-
-                  <div className="space-y-0.5 pt-1">
-                    <p className="font-bold text-xs text-neutral-900 dark:text-white">
-                      Cross-Platform Live Workspace
-                    </p>
-                    <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
-                      Customers, Workers, Business Clients, and Organizations operate on one unified backend across mobile &amp; desktop.
-                    </p>
-                  </div>
-                </div>
               </div>
             </div>
           </section>
@@ -682,14 +630,14 @@ export function DownloadHubScreen({
           <section className="px-4 sm:px-6 lg:px-8">
             <div className="max-w-6xl mx-auto space-y-8">
               <div className="text-center max-w-2xl mx-auto space-y-2">
-                <span className="text-xs font-mono uppercase tracking-wider text-[var(--brand-primary)] font-semibold">
+                <span className="text-xs font-medium text-[var(--brand-primary)] font-semibold">
                   {activeTabMeta.shortLabel} Setup Guide
                 </span>
                 <h2 className="text-2xl sm:text-3xl font-extrabold text-neutral-900 dark:text-white tracking-tight">
                   How to Install SKAVIA on {activeTabMeta.shortLabel}
                 </h2>
                 <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400">
-                  Follow these verified platform steps to verify integrity and launch cleanly:
+                  It takes a few minutes.
                 </p>
               </div>
 

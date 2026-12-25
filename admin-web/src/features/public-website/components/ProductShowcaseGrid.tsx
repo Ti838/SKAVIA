@@ -5,7 +5,6 @@ import Link from 'next/link';
 import {
   Apple,
   ArrowRight,
-  Building2,
   Check,
   CheckCircle2,
   Copy,
@@ -80,9 +79,8 @@ function getPlatformInstallSteps(
         ];
   }
   return [
-    'iPhone, iPad, and macOS binaries are prepared in CI (release-ios.yml & release-macos.yml).',
-    'Public App Store / TestFlight / notarized macOS distribution requires Apple Developer Program signing secrets.',
-    'Use SKAVIA on Android, Windows, or Linux today while Apple signing is finalized.',
+    'The iPhone, iPad and Mac apps are not available yet.',
+    'You can use SKAVIA on Android, Windows or Linux.',
   ];
 }
 
@@ -125,7 +123,7 @@ export function ProductShowcaseGrid({
       key: 'android',
       name: 'SKAVIA Android App',
       subtitle: 'Phones & Tablets (Android 7.0+)',
-      highlights: ['Instant Service Requests & OTP', 'bKash, Nagad & Card Checkout', 'Live Chat & Real-Time Tracking'],
+      highlights: ['Request a service', 'Chat with your specialist', 'Follow your booking'],
       icon: Smartphone,
       accentClass: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/25',
     },
@@ -133,7 +131,7 @@ export function ProductShowcaseGrid({
       key: 'windows',
       name: 'SKAVIA Windows App',
       subtitle: 'Windows 10 & 11 (x64 & ARM64)',
-      highlights: ['Full Desktop Client Workspace', 'Turnkey Projects & Quotations', 'PDF Receipts & Browser Checkout'],
+      highlights: ['Manage bookings on a big screen', 'Projects and quotations', 'PDF receipts'],
       icon: Laptop,
       accentClass: 'text-blue-600 dark:text-sky-400 bg-blue-500/10 border-blue-500/25',
     },
@@ -141,7 +139,7 @@ export function ProductShowcaseGrid({
       key: 'linux',
       name: 'SKAVIA Linux App',
       subtitle: 'Ubuntu, Debian & GTK3 x64',
-      highlights: ['Native GTK3 Desktop Runtime', 'Applications Menu Launcher (.deb)', 'Unified Realtime & Escrow Access'],
+      highlights: ['Manage bookings on a big screen', 'Projects and quotations', 'Chat and payments'],
       icon: Terminal,
       accentClass: 'text-teal-600 dark:text-teal-300 bg-teal-500/10 border-teal-500/25',
     },
@@ -149,7 +147,7 @@ export function ProductShowcaseGrid({
       key: 'macos',
       name: 'SKAVIA for Apple',
       subtitle: 'iPhone, iPad & macOS',
-      highlights: ['iPad Adaptive NavigationRail', 'macOS App Sandbox Configured', 'Awaiting Apple Developer Signing'],
+      highlights: ['iPhone and iPad', 'Mac', 'Not available yet'],
       icon: Apple,
       accentClass: 'text-amber-600 dark:text-amber-300 bg-amber-500/10 border-amber-500/25',
     },
@@ -181,14 +179,14 @@ export function ProductShowcaseGrid({
       {showSectionHeader && (
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="space-y-2 max-w-2xl">
-            <span className="text-xs font-mono uppercase tracking-wider text-[var(--brand-primary)] dark:text-[#15E7CA] font-bold">
-              SKAVIA Product &amp; App Suite
+            <span className="text-xs font-medium text-[var(--brand-primary)] dark:text-[var(--brand-primary)] font-bold">
+              Apps
             </span>
             <h3 className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${t.textPrimary}`}>
-              Every SKAVIA App &amp; Service Platform in One Place
+              SKAVIA on your devices
             </h3>
             <p className={`text-sm leading-relaxed ${t.textSecondary}`}>
-              Choose your device app below or explore our 8 specialized service divisions across Bangladesh.
+              Choose the app for your phone or computer.
             </p>
           </div>
           <Link
@@ -201,7 +199,7 @@ export function ProductShowcaseGrid({
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
         {clientApps.map((item) => {
           const entry = getPlatformDistributionEntry(distribution, item.key);
           const isAppleCard = item.key === 'macos';
@@ -236,10 +234,10 @@ export function ProductShowcaseGrid({
                     }`}
                   >
                     {published && entry?.version
-                      ? `LIVE v${entry.version}`
+                      ? `Version ${entry.version}`
                       : isAppleCard && !iosEntry?.published
-                        ? 'APPLE SIGNING GATE'
-                        : 'COMING SOON'}
+                        ? 'Coming soon'
+                        : 'Coming soon'}
                   </span>
                 </div>
 
@@ -290,7 +288,7 @@ export function ProductShowcaseGrid({
                     onClick={() => openDetails(item.key)}
                     className={`flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border ${t.railBorder} text-xs font-semibold ${t.textPrimary} hover:border-blue-500/40 transition`}
                   >
-                    <span>View Apple Readiness</span>
+                    <span>See details</span>
                     <ArrowRight className="h-3.5 w-3.5 shrink-0" />
                   </button>
                 )}
@@ -310,81 +308,6 @@ export function ProductShowcaseGrid({
           );
         })}
 
-        <div className={`rounded-2xl border p-5 flex flex-col justify-between gap-4 ${t.railBorder} ${t.cardBg} shadow-sm hover:shadow-md`}>
-          <div className="space-y-3">
-            <div className="flex items-start justify-between gap-3">
-              <div className="h-11 w-11 rounded-2xl border flex items-center justify-center shrink-0 text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 border-indigo-500/25">
-                <Building2 className="h-5 w-5" />
-              </div>
-              <span className="rounded-full px-2.5 py-0.5 text-[10px] font-mono font-bold border bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/25">
-                8 DIVISIONS
-              </span>
-            </div>
-            <div>
-              <h4 className={`font-bold text-base ${t.textPrimary}`}>SKAVIA Service Divisions</h4>
-              <p className={`text-xs ${t.textSecondary} mt-0.5`}>Home, Technical, Agri, Logistics, Digital &amp; More</p>
-            </div>
-            <ul className="space-y-1.5 pt-1">
-              {[
-                'Verified Specialists Across 8 Branches',
-                'Turnkey Projects & Milestone Escrow',
-                'Arrival Handshake 4-Digit OTP Protection',
-              ].map((pt) => (
-                <li key={pt} className={`flex items-center gap-2 text-xs ${t.textSecondary}`}>
-                  <CheckCircle2 className="h-3.5 w-3.5 text-[#3898EC] shrink-0" />
-                  <span>{pt}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="pt-2 border-t border-[var(--border-subtle)]/70">
-            <Link
-              href="/our-branches"
-              className={`w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border ${t.railBorder} text-xs font-semibold ${t.textPrimary} hover:border-blue-500/40 transition`}
-            >
-              <span>Browse 8 SKAVIA Branches</span>
-              <ArrowRight className="h-3.5 w-3.5 shrink-0" />
-            </Link>
-          </div>
-        </div>
-
-        <div className={`rounded-2xl border p-5 flex flex-col justify-between gap-4 ${t.railBorder} ${t.cardBg} shadow-sm hover:shadow-md`}>
-          <div className="space-y-3">
-            <div className="flex items-start justify-between gap-3">
-              <div className="h-11 w-11 rounded-2xl border flex items-center justify-center shrink-0 text-purple-600 dark:text-purple-400 bg-purple-500/10 border-purple-500/25">
-                <ShieldCheck className="h-5 w-5" />
-              </div>
-              <span className="rounded-full px-2.5 py-0.5 text-[10px] font-mono font-bold border bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/25">
-                4 ADMIN PORTALS
-              </span>
-            </div>
-            <div>
-              <h4 className={`font-bold text-base ${t.textPrimary}`}>Enterprise Operations Control</h4>
-              <p className={`text-xs ${t.textSecondary} mt-0.5`}>Super Admin, Company, Branch &amp; Staff Governance</p>
-            </div>
-            <ul className="space-y-1.5 pt-1">
-              {[
-                'Branch-Isolated KYC & Service Dispatch',
-                'Double-Entry Ledger & Maker-Checker Payouts',
-                'WebAuthn Passkeys & Real-Time Audit Logs',
-              ].map((pt) => (
-                <li key={pt} className={`flex items-center gap-2 text-xs ${t.textSecondary}`}>
-                  <CheckCircle2 className="h-3.5 w-3.5 text-[#3898EC] shrink-0" />
-                  <span>{pt}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="pt-2 border-t border-[var(--border-subtle)]/70">
-            <Link
-              href="/business"
-              className={`w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border ${t.railBorder} text-xs font-semibold ${t.textPrimary} hover:border-blue-500/40 transition`}
-            >
-              <span>View Business Solutions</span>
-              <ArrowRight className="h-3.5 w-3.5 shrink-0" />
-            </Link>
-          </div>
-        </div>
       </div>
 
       {modalPlatform && modalApp && (
@@ -396,7 +319,7 @@ export function ProductShowcaseGrid({
           onClick={() => setModalPlatform(null)}
         >
           <div
-            className={`w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-3xl border ${t.railBorder} bg-white dark:bg-[#0B1220] p-6 sm:p-7 shadow-2xl space-y-5`}
+            className={`w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl border ${t.railBorder} bg-white dark:bg-[#0B1220] p-6 sm:p-7 shadow-sm space-y-5`}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4">
@@ -440,7 +363,7 @@ export function ProductShowcaseGrid({
               <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 p-3 col-span-2 sm:col-span-1">
                 <p className="text-[10px] font-mono uppercase text-slate-400">File Size</p>
                 <p className="font-bold text-slate-800 dark:text-slate-100 mt-0.5">
-                  {modalEntry?.fileSizeBytes ? formatBytes(modalEntry.fileSizeBytes, 2) : 'Pending Signing'}
+                  {modalEntry?.fileSizeBytes ? formatBytes(modalEntry.fileSizeBytes, 2) : 'Not available'}
                 </p>
               </div>
             </div>
@@ -491,7 +414,7 @@ export function ProductShowcaseGrid({
 
             {modalPlatform === 'macos' && !modalIosEntry?.published && (
               <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-800 dark:text-amber-200">
-                Apple TestFlight, App Store (.ipa), and notarized macOS (.dmg) releases activate automatically once Apple Developer Program certificates are configured.
+                The Apple apps are not available yet.
               </div>
             )}
 

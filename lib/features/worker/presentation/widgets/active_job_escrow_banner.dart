@@ -18,9 +18,8 @@ class ActiveJobEscrowBanner extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(AppDimensions.paddingMedium),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.14),
+          color: AppColors.primaryBlue,
           borderRadius: BorderRadius.circular(AppDimensions.radiusLarge),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.24)),
         ),
         child: Row(
           children: [

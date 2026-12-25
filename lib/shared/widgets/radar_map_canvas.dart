@@ -57,6 +57,7 @@ class _RadarMapCanvasState extends State<RadarMapCanvas> {
   SkaviaMapStyle? _selectedStyle;
   int _fallbackTileErrorCount = 0;
   int _fallbackTileRevision = 0;
+  bool _autoSwitchedToOsm = false;
 
   SkaviaMapStyle _effectiveStyle(BuildContext context) {
     if (_selectedStyle != null) return _selectedStyle!;
@@ -78,7 +79,14 @@ class _RadarMapCanvasState extends State<RadarMapCanvas> {
 
   void _recordFallbackTileError() {
     if (!mounted || _fallbackTileErrorCount >= 3) return;
-    setState(() => _fallbackTileErrorCount++);
+    setState(() {
+      _fallbackTileErrorCount++;
+      if (_fallbackTileErrorCount >= 3 && !_autoSwitchedToOsm) {
+        _autoSwitchedToOsm = true;
+        _fallbackTileErrorCount = 0;
+        _fallbackTileRevision++;
+      }
+    });
   }
 
   void _retryMap() {

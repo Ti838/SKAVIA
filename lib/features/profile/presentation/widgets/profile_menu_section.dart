@@ -242,7 +242,7 @@ class ProfileMenuSection extends StatelessWidget {
               : 'Transaction History & Invoices',
           subtitle: isBn
               ? 'এসক্রো সেটেলমেন্ট ও ডিজিটাল ভ্যাট রসিদ'
-              : 'Escrow settlements & itemized digital VAT receipts',
+              : 'Your payments and receipts',
           onTap: () =>
               Navigator.pushNamed(context, AppRoutes.transactionHistory),
         ),

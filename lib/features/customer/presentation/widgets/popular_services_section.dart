@@ -83,13 +83,13 @@ class _PopularServicesSectionState extends State<PopularServicesSection> {
             Expanded(
               child: Text(
                 isBn
-                    ? 'প্রকাশিত সার্ভিস ক্যাটাগরি'
-                    : 'Published service categories',
+                    ? 'সার্ভিসসমূহ'
+                    : 'Services',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
                   color: colorScheme.onSurface,
                 ),
               ),
@@ -124,7 +124,7 @@ class _PopularServicesSectionState extends State<PopularServicesSection> {
             child: Text(
               isBn
                   ? 'এখনো কোনো সার্ভিস প্রকাশিত হয়নি।'
-                  : 'No services are published yet.',
+                  : 'Our service list is being prepared. You can still request a service above.',
               style: TextStyle(color: colorScheme.onSurfaceVariant),
             ),
           )
@@ -139,12 +139,7 @@ class _PopularServicesSectionState extends State<PopularServicesSection> {
                 runSpacing: 12,
                 children: List.generate(_categories.length, (index) {
                   final category = _categories[index];
-                  final color = [
-                    const Color(0xFF2563EB),
-                    const Color(0xFF16A34A),
-                    const Color(0xFFEF4444),
-                    const Color(0xFF9333EA),
-                  ][index % 4];
+                  final color = colorScheme.primary;
                   return SizedBox(
                     width:
                         (constraints.maxWidth - (10 * (columns - 1))) / columns,

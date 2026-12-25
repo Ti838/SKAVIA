@@ -120,7 +120,7 @@ async function loadPublicLiveSnapshot(): Promise<PublicLiveSnapshot> {
         .eq('verification_status', 'Verified'),
       supabase
         .from('service_requests')
-        .select('request_id', { count: 'exact', head: true })
+        .select('service_request_id', { count: 'exact', head: true })
         .eq('status', 'Completed'),
       supabase
         .from('job_postings')

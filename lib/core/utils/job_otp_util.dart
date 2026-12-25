@@ -15,27 +15,9 @@ abstract class JobOtpUtil {
     return code.toString();
   }
 
-  /// Extracts a 4-digit OTP from [serviceNotes] (e.g. `OTP: 4829`), or falls
-  /// back cleanly to a deterministic 4-character suffix if legacy rows omitted it.
-  static String extractOtp(String? serviceNotes, {String? fallbackRequestId}) {
-    final notes = serviceNotes?.trim() ?? '';
-    if (notes.isNotEmpty) {
-      final match = _otpRegex.firstMatch(notes);
-      if (match != null && match.group(1) != null) {
-        return match.group(1)!;
-      }
-    }
-
-    final reqId = (fallbackRequestId ?? '').replaceAll(RegExp(r'[^0-9]'), '');
-    if (reqId.length >= 4) {
-      return reqId.substring(reqId.length - 4);
-    }
-
-    final raw = (fallbackRequestId ?? '').trim();
-    if (raw.length >= 4) {
-      return raw.substring(raw.length - 4).toUpperCase();
-    }
-
-    return '';
-  }
+  /// Extracts a 4-digit OTP from [serviceNotes] (e.g. `OTP: 4829`).
+  /// Returns an empty string when there is none. Never derive a code from the
+  /// booking ID: it would be wrong, and it could be guessed.
+  static String extractOtp(String? serviceNotes) =>
+      _otpRegex.firstMatch(serviceNotes ?? '')?.group(1) ?? '';
 }

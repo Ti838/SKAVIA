@@ -9,6 +9,7 @@ import '../../../../core/utils/ui_feedback_helper.dart';
 import '../../../../shared/widgets/app_app_bar.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../data/datasources/worker_profile_remote_datasource.dart';
+import '../../../../core/utils/user_error_text.dart';
 
 /// Screen allowing specialists to manage their working hours, shifts, and active availability slots.
 class AvailabilityCalendarScreen extends StatefulWidget {
@@ -143,7 +144,7 @@ class _AvailabilityCalendarScreenState
       if (mounted) {
         UiFeedbackHelper.showError(
           context,
-          'Could not sync availability slots: $e',
+          'Could not sync availability slots. ${userErrorText(e)}',
         );
       }
     } finally {
@@ -266,7 +267,7 @@ class _AvailabilityCalendarScreenState
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '24/7 Emergency Dispatch Pool',
+                          'Urgent jobs',
                           style: TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 14,
@@ -274,7 +275,7 @@ class _AvailabilityCalendarScreenState
                           ),
                         ),
                         Text(
-                          'Earn +25% premium for rapid response callouts',
+                          'Show that you can take urgent jobs',
                           style: TextStyle(
                             fontSize: 11.5,
                             color: tokens.secondaryText,

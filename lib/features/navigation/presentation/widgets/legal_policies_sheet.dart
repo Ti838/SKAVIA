@@ -118,7 +118,7 @@ class _LegalPoliciesSheetState extends State<LegalPoliciesSheet> {
                                         '• আপনার ব্যক্তিগত ও NID তথ্য PostgreSQL Row-Level Security (RLS) দ্বারা সুরক্ষিত।\n'
                                         '• সম্পূর্ণ ডকুমেন্ট পড়তে উপরের ওয়েব বাটনে ক্লিক করুন।'
                                       : '• SKAVIA connects Individual Customers, Verified Specialists, Business Clients, and Organizations across Bangladesh.\n'
-                                        '• All service payments operate in Bangladeshi Taka (BDT) with SSLCommerz escrow protection and 4-digit arrival OTP verification.\n'
+                                        '• All service payments operate in Bangladeshi Taka (BDT) with SSLCommerz escrow protection and a 4-digit completion code.\n'
                                         '• Identity, NID KYC, chat, and receipt data are protected by strict server-side authorization and PostgreSQL Row-Level Security (RLS).\n'
                                         '• Use the web buttons above to inspect the full published legal documents.',
                                 ),

@@ -296,7 +296,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           {!collapsed && (
             <div>
               <p className="text-sm font-bold tracking-tight text-neutral-950 dark:text-white">SKAVIA</p>
-            <p className="text-[10px] font-mono uppercase tracking-widest text-[var(--text-muted)]">
+            <p className="text-[10px] font-medium text-[var(--text-muted)]">
               {session.isPrimarySuperAdmin ? 'Super Admin Portal' : session.primaryRole}
             </p>
             </div>
@@ -331,7 +331,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           return (
             <div key={section}>
               {!collapsed && (
-              <p className="px-3 mb-1.5 text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] font-semibold">
+              <p className="px-3 mb-1.5 text-[10px] font-medium text-[var(--text-muted)] font-semibold">
                 {t[sectionLabelKeys[section]]}
               </p>
               )}
@@ -344,13 +344,13 @@ export function AdminShell({ children }: { children: ReactNode }) {
                         href={item.href}
                         title={collapsed ? (item.title ?? t[item.key]) : undefined}
                         onClick={() => setMobileNavOpen(false)}
-                        className={`sakuga-spring-tap flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium transition-all ${
+                        className={`sakuga-spring-tap flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium transition-colors ${
                           active
-                            ? 'bg-neutral-200/80 text-neutral-950 font-semibold dark:bg-white/10 dark:text-white shadow-xs'
+                            ? 'bg-[var(--brand-primary)]/10 text-[var(--brand-primary)] font-semibold'
                             : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-subtle)]'
                         }`}
                       >
-                        <span className={`shrink-0 ${active ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)]'}`}>
+                        <span className={`shrink-0 ${active ? 'text-[var(--brand-primary)]' : 'text-[var(--text-secondary)]'}`}>
                           {item.icon}
                         </span>
                         {!collapsed && <span className="truncate">{item.title ?? t[item.key]}</span>}
@@ -401,7 +401,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       {/* Mobile Drawer Sidebar */}
       {mobileNavOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="w-64 h-full shadow-2xl border-r border-[var(--border-subtle)] dark:border-[var(--border-subtle)]">{renderSidebarContent(false)}</div>
+          <div className="w-64 h-full shadow-sm border-r border-[var(--border-subtle)] dark:border-[var(--border-subtle)]">{renderSidebarContent(false)}</div>
           <div className="flex-1 bg-black/50 backdrop-blur-xs" onClick={() => setMobileNavOpen(false)} />
         </div>
       )}

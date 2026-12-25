@@ -83,7 +83,7 @@ class _NotificationPreferencesScreenState
                         context: context,
                         title: 'Email Invoices & Statements',
                         subtitle:
-                            'Digital VAT receipts and monthly expense reports',
+                            'Payment receipts by email',
                         keyName: 'email_enabled',
                         prefs: prefs,
                       ),

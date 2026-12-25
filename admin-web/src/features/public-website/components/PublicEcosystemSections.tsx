@@ -67,16 +67,16 @@ export function WorkerAndFeaturesSection({ t }: { t: PublicThemeTokens }) {
                 : 'border-sky-300 bg-sky-50 text-sky-700'
             }`}
           >
-            <span className={`w-1.5 h-1.5 rounded-full ${t.dark ? 'bg-cyan-400' : 'bg-sky-600'} animate-pulse`} />
-            <span>SKILLED SPECIALISTS &middot; TRANSPARENT SETTLEMENTS</span>
+            <span className={`w-1.5 h-1.5 rounded-full ${t.dark ? 'bg-cyan-400' : 'bg-sky-600'}`} />
+            <span>For specialists</span>
           </div>
 
           <h2 className={`text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight ${t.textPrimary}`}>
-            Empowering Skilled Field Specialists
+            Work with SKAVIA
           </h2>
 
           <p className={`text-base sm:text-lg max-w-2xl mx-auto leading-relaxed ${t.textSecondary}`}>
-            SKAVIA records the approved commission rule against each booking. Specialist earnings and payout requests follow the recorded booking terms and finance review.
+            Join as a specialist, choose your jobs and keep track of what you earn.
           </p>
         </div>
 
@@ -98,14 +98,14 @@ export function WorkerAndFeaturesSection({ t }: { t: PublicThemeTokens }) {
         {/* Unified Dual App Mode Highlights */}
         <div className="pt-8">
           <div className="max-w-3xl mx-auto text-center space-y-3 mb-10">
-            <span className="text-xs font-mono-code uppercase tracking-wider text-[#3898EC] font-bold">
-              UNIFIED MOBILE ARCHITECTURE
+            <span className="text-xs font-medium text-[var(--brand-primary)] font-bold">
+              One app
             </span>
             <h3 className={`text-2xl sm:text-3xl font-bold ${t.textPrimary}`}>
-              One App. Dual Client &amp; Specialist Modes.
+              For customers and specialists
             </h3>
             <p className={`text-xs sm:text-sm leading-relaxed ${t.textSecondary}`}>
-              One app can provide client and specialist workflows. Available actions depend on your account role and app release.
+              Book a service or offer your skills. It is the same app.
             </p>
           </div>
 
@@ -115,7 +115,7 @@ export function WorkerAndFeaturesSection({ t }: { t: PublicThemeTokens }) {
               return (
                 <div
                   key={feat.title}
-                  className={`p-5 rounded-2xl border transition-all ${t.railBorder} ${t.surfaceBg} hover:border-[#3898EC]/50 hover:shadow-lg hover:shadow-blue-500/5 group`}
+                  className={`p-5 rounded-2xl border transition-all ${t.railBorder} ${t.surfaceBg} hover:border-[#3898EC]/50 hover:shadow-sm hover:shadow-blue-500/5 group`}
                 >
                   <div className="h-9 w-9 rounded-xl bg-blue-500/10 dark:bg-cyan-500/10 border border-blue-500/20 dark:border-cyan-500/20 flex items-center justify-center mb-3 text-[var(--brand-primary)] dark:text-[#15E7CA] group-hover:scale-105 transition-transform">
                     <Icon className="h-4 w-4" />
@@ -137,7 +137,7 @@ export function WorkerAndFeaturesSection({ t }: { t: PublicThemeTokens }) {
               <ShieldCheck className="h-5 w-5" />
             </div>
             <p className={`text-xs leading-relaxed ${t.textSecondary}`}>
-              Specialist profiles and submitted documents are reviewed through SKAVIA&apos;s admin workflow. Government identity checks or trade certifications are only represented when independently verified and recorded.
+              Our team reviews specialist profiles and documents. This is not a government identity check.
             </p>
           </div>
         </div>
@@ -242,15 +242,15 @@ export function DownloadSection({
           <span
             className={`w-1.5 h-1.5 rounded-full ${
               t.dark ? 'bg-cyan-400' : 'bg-sky-600'
-            } animate-pulse`}
+            }`}
           />
-          <span>MULTI-PLATFORM RELEASE HUB · ANDROID · WINDOWS · LINUX</span>
+          <span>Get the app</span>
         </div>
         <h2 className={`text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight ${t.textPrimary}`}>
           Download SKAVIA for Your Device
         </h2>
         <p className={`text-base sm:text-lg max-w-2xl mx-auto leading-relaxed ${t.textSecondary}`}>
-          Your browser and OS are detected automatically to recommend the right verified package across Android, Windows Desktop, Linux Desktop, and Apple release status.
+          Choose your device. We have already selected the one you seem to be using.
         </p>
 
         {/* Interactive Platform Tabs right on Homepage */}
@@ -326,7 +326,7 @@ export function DownloadSection({
               t={t}
             />
 
-            <div className={`rounded-3xl border p-6 sm:p-8 ${t.railBorder} ${t.cardBg} backdrop-blur-md shadow-xl space-y-6`}>
+            <div className={`rounded-2xl border p-6 sm:p-8 ${t.railBorder} ${t.cardBg} backdrop-blur-md shadow-sm space-y-6`}>
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <div className="flex items-center gap-2.5">
                   <span
@@ -338,7 +338,7 @@ export function DownloadSection({
                         : 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30'
                     }`}
                   >
-                    {isPublished ? `v${version}` : 'Apple Signing Gated'}
+                    {isPublished ? `v${version}` : 'Coming soon'}
                   </span>
                   <span suppressHydrationWarning className={`text-xs ${t.textMuted}`}>
                     {publishedDateLabel}
@@ -352,7 +352,7 @@ export function DownloadSection({
 
               <p className={`text-sm leading-relaxed ${t.textSecondary}`}>
                 {activeEntry?.distributionMethod ||
-                  'Verified release package managed directly from SKAVIA Super Admin Release Control.'}
+                  'Official SKAVIA app.'}
               </p>
 
               {/* Primary Download Button + Dedicated Full Hub Link */}
@@ -364,7 +364,7 @@ export function DownloadSection({
                       download={activeEntry?.fileName || undefined}
                       target={selectedPlatform === 'ios' ? '_blank' : undefined}
                       rel={selectedPlatform === 'ios' ? 'noopener noreferrer' : undefined}
-                      className="w-full inline-flex items-center justify-center gap-2.5 px-6 py-4 rounded-2xl bg-gradient-to-r from-[#003399] to-[#1D4ED8] hover:from-[#002266] hover:to-[#1e40af] text-white font-semibold text-sm shadow-xl shadow-blue-900/30 transition-all text-center hover:scale-[1.01]"
+                      className="w-full inline-flex items-center justify-center gap-2.5 px-6 py-4 rounded-2xl bg-[var(--brand-primary)] text-[var(--on-brand-primary)] hover:brightness-110 font-semibold text-sm shadow-sm transition-all text-center"
                     >
                       {selectedPlatform === 'ios' ? (
                         <ExternalLink className="h-4 w-4 shrink-0" />
@@ -377,12 +377,12 @@ export function DownloadSection({
                     <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-800 dark:text-amber-200 flex items-start gap-2">
                       <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                       <span>
-                        Apple iOS &amp; macOS builds pass CI validation and await owner Apple Developer Program certificates before TestFlight / App Store / notarized DMG distribution.
+                        The iPhone, iPad and Mac versions are not available yet.
                       </span>
                     </div>
                   ) : (
                     <p className={`rounded-2xl border p-4 text-sm ${t.railBorder} ${t.textSecondary}`}>
-                      Release pending Super Admin publication.
+                      This version is not available yet.
                     </p>
                   )}
                 </div>
@@ -401,7 +401,7 @@ export function DownloadSection({
                 <div className="flex items-center gap-1.5 text-emerald-500">
                   <ShieldCheck className="h-4 w-4" />
                   <span className="font-semibold">
-                    {sha256 ? 'SHA-256 verified binary' : 'Awaiting published checksum'}
+                    {sha256 ? 'Official download' : 'Not released yet'}
                   </span>
                 </div>
                 <span className={t.textMuted}>&bull;</span>
@@ -412,7 +412,7 @@ export function DownloadSection({
                       ? 'Windows 10 / 11 (x64 & ARM64 emulation)'
                       : selectedPlatform === 'linux'
                         ? 'Linux x64 (GTK 3 runtime)'
-                        : 'Super Admin controlled release status'}
+                        : 'Not available yet'}
                 </span>
               </div>
 
@@ -488,11 +488,11 @@ export function DownloadSection({
                 <div className="flex items-center gap-2 mb-1.5">
                   <MapPin className="h-4 w-4 text-[#3898EC]" />
                   <p className={`text-xs font-bold ${t.textPrimary}`}>
-                    Location-aware assignment
+                    Specialists in your area
                   </p>
                 </div>
                 <p className={`text-[11px] leading-relaxed ${t.textSecondary}`}>
-                  Service location may be used where assignment features are enabled.
+                  We use your location to find help nearby.
                 </p>
               </div>
 
@@ -500,11 +500,11 @@ export function DownloadSection({
                 <div className="flex items-center gap-2 mb-1.5">
                   <KeyRound className="h-4 w-4 text-[#15E7CA]" />
                   <p className={`text-xs font-bold ${t.textPrimary}`}>
-                    In-app confirmation (when used)
+                    You confirm the work
                   </p>
                 </div>
                 <p className={`text-[11px] leading-relaxed ${t.textSecondary}`}>
-                  A code records a workflow step; it does not independently prove presence or service quality.
+                  Share your code only after you have checked the job.
                 </p>
               </div>
 
@@ -512,11 +512,11 @@ export function DownloadSection({
                 <div className="flex items-center gap-2 mb-1.5">
                   <BadgeCheck className="h-4 w-4 text-emerald-400" />
                   <p className={`text-xs font-bold ${t.textPrimary}`}>
-                    Payment &amp; settlement
+                    Clear payments
                   </p>
                 </div>
                 <p className={`text-[11px] leading-relaxed ${t.textSecondary}`}>
-                  Payment and settlement status follows the configured provider and recorded finance workflow.
+                  See what you paid, and when, in the app.
                 </p>
               </div>
             </div>
@@ -560,15 +560,15 @@ export function FaqAndContactSection({
             }`}
           >
             <HelpCircle className="h-3.5 w-3.5" />
-            <span>TRANSPARENCY &amp; OPERATIONS HUB</span>
+            <span>Help</span>
           </div>
 
           <h2 className={`text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight ${t.textPrimary}`}>
-            Frequently Asked Questions &amp; Support
+            Questions and help
           </h2>
 
           <p className={`text-base sm:text-lg max-w-2xl mx-auto leading-relaxed ${t.textSecondary}`}>
-            Answers about service requests, booking confirmations, payment records, and support.
+            Can’t find your answer? Call or message us.
           </p>
         </div>
 
@@ -582,7 +582,7 @@ export function FaqAndContactSection({
                   key={item.q}
                   className={`rounded-2xl border transition-all overflow-hidden ${
                     open
-                      ? `${t.cardBg} border-[var(--brand-primary)]/40 dark:border-[#15E7CA]/40 shadow-lg shadow-blue-500/5`
+                      ? `${t.cardBg} border-[var(--brand-primary)]/40 dark:border-[#15E7CA]/40 shadow-sm`
                       : `${t.surfaceBg} ${t.railBorder} hover:border-slate-400/40 dark:hover:border-slate-700/60`
                   }`}
                 >
@@ -616,9 +616,9 @@ export function FaqAndContactSection({
 
           {/* Support contact card (5 cols) */}
           <div id="contact" className="lg:col-span-5 scroll-mt-20">
-            <div className={`rounded-3xl border p-6 sm:p-8 space-y-6 ${t.railBorder} ${t.cardBg} backdrop-blur-md shadow-xl`}>
+            <div className={`rounded-2xl border p-6 sm:p-8 space-y-6 ${t.railBorder} ${t.cardBg} backdrop-blur-md shadow-sm`}>
               <div className="flex items-center justify-between flex-wrap gap-2">
-                <div className={`inline-flex items-center gap-2 text-xs font-mono-code uppercase tracking-wider font-semibold ${t.dark ? 'text-[#15E7CA]' : 'text-teal-700'}`}>
+                <div className={`inline-flex items-center gap-2 text-xs font-medium font-semibold ${t.dark ? 'text-[#15E7CA]' : 'text-teal-700'}`}>
                   <Hammer className="h-4 w-4" />
                   <span>SKAVIA support</span>
                 </div>
@@ -626,10 +626,10 @@ export function FaqAndContactSection({
 
               <div className="space-y-2">
                 <h3 className={`text-xl sm:text-2xl font-bold ${t.textPrimary}`}>
-                  Support and service inquiries
+                  Talk to us
                 </h3>
                 <p className={`text-xs sm:text-sm leading-relaxed ${t.textSecondary}`}>
-                  Call the published support number or submit an inquiry through the website. Response times depend on operating capacity.
+                  Call us, or send a message and we will get back to you.
                 </p>
               </div>
 
@@ -654,7 +654,7 @@ export function FaqAndContactSection({
                   </div>
                   <div>
                     <p className={`font-semibold ${t.textPrimary}`}>
-                      Support Escalation Channel
+                      Call support
                     </p>
                     <a href={`tel:${SKAVIA_SUPPORT_PHONE_TEL}`} className="text-slate-500 dark:text-slate-400 font-mono-code text-[11px] mt-0.5 hover:underline">
                       {supportHelpline}

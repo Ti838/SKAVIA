@@ -276,7 +276,7 @@ class CandidateMatchCard extends StatelessWidget {
                   side: BorderSide(color: tokens.brandAccent),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(
-                      AppDimensions.radiusRound,
+                      AppDimensions.radiusMd,
                     ),
                   ),
                 ),

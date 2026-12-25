@@ -9,6 +9,7 @@ import '../../../../shared/widgets/app_app_bar.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../data/datasources/project_remote_datasource.dart';
 import '../../data/models/task_item_model.dart';
+import '../../../../core/utils/user_error_text.dart';
 
 /// Screen allowing project managers or team leaders to assign new deliverables.
 class AssignTaskScreen extends StatefulWidget {
@@ -114,7 +115,7 @@ class _AssignTaskScreenState extends State<AssignTaskScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _isSaving = false);
-        UiFeedbackHelper.showError(context, 'Could not assign task: $e');
+        UiFeedbackHelper.showError(context, 'Could not assign task. ${userErrorText(e)}');
       }
     }
   }

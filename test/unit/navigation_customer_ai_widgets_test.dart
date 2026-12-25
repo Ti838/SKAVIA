@@ -108,7 +108,22 @@ void main() {
       },
     );
 
-    test('JobOtpUtil generates 4-digit OTP and extracts notes & fallbacks', () {
+    test('suggestedBookingStart never suggests the middle of the night', () {
+      expect(
+        suggestedBookingStart(DateTime(2026, 12, 25, 23, 30)),
+        DateTime(2026, 12, 26, 10),
+      );
+      expect(
+        suggestedBookingStart(DateTime(2026, 12, 31, 17)),
+        DateTime(2027, 1, 1, 10),
+      );
+      expect(
+        suggestedBookingStart(DateTime(2026, 12, 25, 9, 20)),
+        DateTime(2026, 12, 25, 11, 15),
+      );
+    });
+
+    test('JobOtpUtil generates 4-digit OTP and never invents a missing code', () {
       for (var i = 0; i < 15; i++) {
         final otp = JobOtpUtil.generateOtp();
         final parsed = int.tryParse(otp);
@@ -118,11 +133,9 @@ void main() {
       }
 
       expect(JobOtpUtil.extractOtp('OTP: 7391 | Method: bKash'), '7391');
-      expect(
-        JobOtpUtil.extractOtp('No code here', fallbackRequestId: 'sr-982341'),
-        '2341',
-      );
-      expect(JobOtpUtil.extractOtp(null, fallbackRequestId: 'ab_xy9z'), 'XY9Z');
+      // A missing code must stay missing, never be made up from other data.
+      expect(JobOtpUtil.extractOtp('No code here, booking sr-982341'), '');
+      expect(JobOtpUtil.extractOtp(null), '');
     });
 
     test('CustomerRemoteDataSource fails closed for requirements while offline reads stay safe', () async {
@@ -445,7 +458,7 @@ void main() {
           expect(find.text('7391'), findsOneWidget);
 
           // Initial step is 1 (Accepted) -> advance to 2, then 3
-          final updateBtnFinder = find.text('Update Service Progress');
+          final updateBtnFinder = find.text('Refresh status');
           await tester.scrollUntilVisible(
             updateBtnFinder,
             140,

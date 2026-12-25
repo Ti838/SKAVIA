@@ -142,9 +142,9 @@ export default function CustomersPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Customer Directory</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Customers</h1>
         <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
-          External Individual Customers, Business Clients, and Organizations served by SKAVIA.
+          People and businesses who book with SKAVIA.
         </p>
       </div>
 

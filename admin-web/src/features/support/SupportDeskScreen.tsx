@@ -114,7 +114,7 @@ export default function SupportDeskScreen() {
         <div className="flex items-center gap-2.5">
           <Headphones className="h-5 w-5 text-blue-600 dark:text-blue-400" />
           <div>
-            <h1 className="text-xl font-bold tracking-tight">SKAVIA Support &amp; Helpline Desk</h1>
+            <h1 className="text-xl font-bold tracking-tight">Support</h1>
             <p className="text-xs text-neutral-500 dark:text-neutral-400">
               Manage Customer &amp; Worker 6-stage helpline tickets, internal investigation notes, SLAs, and website contact inquiries.
             </p>

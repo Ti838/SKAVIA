@@ -424,27 +424,27 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     Color accentColor;
     if (summary.isPaid) {
       statusLabel = isBn
-          ? 'à¦ªà§‡à¦®à§‡à¦¨à§à¦Ÿ à¦¸à¦®à§à¦ªà¦¨à§à¦¨ (${Formatters.formatCurrency(summary.agreedPrice, useBnDigits: isBn)})'
+          ? 'পেমেন্ট সম্পন্ন (${Formatters.formatCurrency(summary.agreedPrice, useBnDigits: isBn)})'
           : 'Payment Confirmed (${Formatters.formatCurrency(summary.agreedPrice)})';
       accentColor = AppColors.success;
     } else if (summary.isPriceAgreed) {
       statusLabel = isBn
-          ? 'à¦šà§‚à§œà¦¾à¦¨à§à¦¤ à¦®à§‚à¦²à§à¦¯ à¦¨à¦¿à¦°à§à¦§à¦¾à¦°à¦¿à¦¤: ${Formatters.formatCurrency(summary.agreedPrice, useBnDigits: isBn)}'
+          ? 'চূড়ান্ত মূল্য নির্ধারিত: ${Formatters.formatCurrency(summary.agreedPrice, useBnDigits: isBn)}'
           : 'Agreed Price: ${Formatters.formatCurrency(summary.agreedPrice)}';
       accentColor = AppColors.success;
     } else if (summary.negotiationStatus == 'AwaitingCustomerAcceptance') {
       statusLabel = isBn
-          ? 'à¦¬à¦¿à¦¶à§‡à¦·à¦œà§à¦žà§‡à¦° à¦ªà§à¦°à¦¸à§à¦¤à¦¾à¦¬ à¦ªà¦°à§à¦¯à¦¾à¦²à§‹à¦šà¦¨à¦¾à¦° à¦…à¦ªà§‡à¦•à§à¦·à¦¾à§Ÿ'
+          ? 'বিশেষজ্ঞের প্রস্তাব পর্যালোচনার অপেক্ষায়'
           : 'Price proposal awaiting customer acceptance';
       accentColor = AppColors.warning;
     } else if (summary.negotiationStatus == 'CounteredByCustomer') {
       statusLabel = isBn
-          ? 'à¦—à§à¦°à¦¾à¦¹à¦• à¦ªà¦¾à¦²à§à¦Ÿà¦¾ à¦ªà§à¦°à¦¸à§à¦¤à¦¾à¦¬ à¦ªà¦¾à¦ à¦¿à§Ÿà§‡à¦›à§‡à¦¨'
+          ? 'গ্রাহক পাল্টা প্রস্তাব পাঠিয়েছেন'
           : 'Customer sent a counter-offer';
       accentColor = AppColors.secondaryViolet;
     } else {
       statusLabel = isBn
-          ? 'à¦®à§‚à¦²à§à¦¯ à¦¨à¦¿à¦°à§à¦§à¦¾à¦°à¦£à§‡à¦° à¦œà¦¨à§à¦¯ à¦šà§à¦¯à¦¾à¦Ÿà§‡ à¦†à¦²à§‹à¦šà¦¨à¦¾ à¦•à¦°à§à¦¨'
+          ? 'মূল্য নির্ধারণের জন্য চ্যাটে আলোচনা করুন'
           : 'Discuss scope & agree on price before payment';
       accentColor = tokens.brandAccent;
     }
@@ -482,7 +482,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                     if (summary.branchName != null &&
                         summary.branchName!.isNotEmpty)
                       Text(
-                        '${isBn ? 'à¦¶à¦¾à¦–à¦¾' : 'Branch'}: ${summary.branchName!}',
+                        '${isBn ? 'শাখা' : 'Branch'}: ${summary.branchName!}',
                         style: TextStyle(
                           fontSize: 11,
                           color: tokens.secondaryText,
@@ -497,7 +497,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
             ElevatedButton.icon(
               onPressed: _openCheckoutFromAgreement,
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primaryRoyal,
+                backgroundColor: AppColors.primaryBlue,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 shape: RoundedRectangleBorder(
@@ -507,7 +507,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
               icon: const Icon(Icons.lock_outline_rounded, size: 15),
               label: Text(
                 isBn
-                    ? 'à¦ªà§‡à¦®à§‡à¦¨à§à¦Ÿ à¦•à¦°à§à¦¨ (${Formatters.formatCurrency(summary.agreedPrice, useBnDigits: isBn)})'
+                    ? 'পেমেন্ট করুন (${Formatters.formatCurrency(summary.agreedPrice, useBnDigits: isBn)})'
                     : 'Pay ${Formatters.formatCurrency(summary.agreedPrice)}',
                 style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
               ),
@@ -521,7 +521,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                       initialAmount: summary.estimatedPrice,
                     ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primaryRoyal,
+                backgroundColor: AppColors.primaryBlue,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 shape: RoundedRectangleBorder(
@@ -530,7 +530,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
               ),
               icon: const Icon(Icons.request_quote_rounded, size: 15),
               label: Text(
-                isBn ? 'à¦®à§‚à¦²à§à¦¯ à¦ªà§à¦°à¦¸à§à¦¤à¦¾à¦¬ à¦¦à¦¿à¦¨' : 'Propose Price',
+                isBn ? 'মূল্য প্রস্তাব দিন' : 'Propose Price',
                 style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
               ),
             ),

@@ -230,7 +230,7 @@ export function SmartphoneDeviceMockup({
                   >
                     <div className="flex items-center justify-center gap-1 text-[10.5px] font-semibold text-[var(--brand-primary)] dark:text-[var(--brand-primary)]">
                       <KeyRound className="h-3.5 w-3.5" />
-                      <span>Arrival confirmation code</span>
+                      <span>Completion code</span>
                     </div>
 
                     <p className="text-[9.5px] text-slate-500 dark:text-slate-400">

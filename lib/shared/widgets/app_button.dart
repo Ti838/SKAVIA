@@ -108,7 +108,7 @@ class AppButton extends StatelessWidget {
               ),
               side: borderSide,
             ),
-            padding: const EdgeInsets.symmetric(horizontal: 20),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
           ),
           child: isLoading
               ? SizedBox(
@@ -125,13 +125,17 @@ class AppButton extends StatelessWidget {
                   children: [
                     if (icon != null) ...[icon!, const SizedBox(width: 8)],
                     Flexible(
-                      child: Text(
-                        text,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: isEnabled ? foregroundColor : tokens.mutedText,
-                          fontWeight: FontWeight.w700,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          text,
+                          maxLines: 1,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: isEnabled
+                                ? foregroundColor
+                                : tokens.mutedText,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ),

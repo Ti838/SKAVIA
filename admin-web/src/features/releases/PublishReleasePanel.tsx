@@ -626,7 +626,7 @@ export function PublishReleasePanel({
               >
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                    <span className="flex h-2 w-2 rounded-full bg-emerald-500" />
                     <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
                       Auto-Detected GitHub Release Build
                     </span>

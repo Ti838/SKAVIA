@@ -19,40 +19,36 @@ export function SpecialistsScreen() {
       {(t) => (
         <div className="space-y-16 pb-16 sm:pb-24">
           {/* Hero */}
-          <section className="relative px-4 sm:px-6 lg:px-8 pt-6 pb-12 sm:pt-8 sm:pb-16 overflow-hidden">
+          <section className="relative px-4 sm:px-6 lg:px-8 py-16 sm:py-20 overflow-hidden">
             <HeroAtmosphere dark={t.dark} variant="subpage" />
 
-            <div className="max-w-4xl mx-auto text-center space-y-4 relative z-10">
-              <h1 className="font-heading font-extrabold text-3xl sm:text-5xl lg:text-6xl tracking-tight text-neutral-900 dark:text-white">
-                Empowering Bangladesh&apos;s
-                <span className="block mt-1 sm:mt-2 bg-gradient-to-r from-[#003399] via-[#3898EC] to-[#15E7CA] bg-clip-text text-transparent">
-                  Skilled Field Specialists.
+            <div className="max-w-6xl mx-auto space-y-4 relative z-10">
+              <h1 className="font-heading font-bold text-3xl sm:text-5xl lg:text-5xl tracking-tight max-w-4xl text-white">
+                Find work
+                <span className="block mt-1 sm:mt-2 text-white">
+                  that fits your skills.
                 </span>
               </h1>
 
-              <p className="mt-4 text-base sm:text-lg leading-relaxed max-w-2xl mx-auto text-neutral-600 dark:text-neutral-400">
-                The specialist share follows the approved commission rule recorded for each booking. Payout requests go through Finance review; settlement timing depends on the configured process.
+              <p className="mt-4 text-base sm:text-lg leading-relaxed max-w-2xl text-blue-100">
+                Create a profile, choose the jobs you want and keep track of your earnings in the SKAVIA app.
               </p>
 
-              <div className="pt-2 flex flex-wrap items-center justify-center gap-4">
+              <div className="pt-2 flex flex-wrap items-center gap-4">
                 <SakugaLink
                   href="/download"
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-xs sm:text-sm font-semibold text-white shadow-lg shadow-teal-900/20 bg-gradient-to-r from-[#003399] to-[#06B6D4] hover:from-[#002266] hover:to-[#0891b2] transition-all active:scale-[0.98]"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-xs sm:text-sm font-semibold text-[#003399] bg-white hover:bg-blue-50 transition-all active:scale-[0.98]"
                 >
                   <Smartphone className="h-4 w-4" />
-                  <span>Join as Specialist (Get App)</span>
+                  <span>Join as a specialist</span>
                   <ArrowRight className="h-4 w-4" />
                 </SakugaLink>
 
                 <SakugaLink
                   href="/services-catalog"
-                  className={`inline-flex items-center gap-2 px-6 py-3 rounded-full text-xs sm:text-sm font-semibold border transition-all active:scale-[0.98] ${
-                    t.dark
-                      ? 'border-slate-800 bg-slate-900/80 text-white hover:bg-slate-800'
-                      : 'border-slate-300 bg-white text-slate-900 hover:bg-slate-50'
-                  }`}
+                  className={`inline-flex items-center gap-2 px-6 py-3 rounded-xl text-xs sm:text-sm font-semibold border transition-all active:scale-[0.98] border-white/40 text-white hover:bg-white/10`}
                 >
-                  <span>Explore Rate Cards</span>
+                  <span>See services</span>
                 </SakugaLink>
               </div>
             </div>
@@ -61,45 +57,45 @@ export function SpecialistsScreen() {
           {/* 3 High-Impact Earnings & Benefits Cards */}
           <section className="px-4 sm:px-6 lg:px-8">
             <div className="max-w-6xl mx-auto grid grid-cols-1 sm:grid-cols-3 gap-6">
-              <div className={`rounded-3xl border p-8 space-y-3 ${t.railBorder} ${t.cardBg} shadow-lg`}>
+              <div className={`rounded-2xl border p-8 space-y-3 ${t.railBorder} ${t.cardBg} shadow-sm`}>
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono-code uppercase tracking-wider text-[#15E7CA] font-bold">
-                    Booking commission
+                  <span className="text-xs font-medium text-[var(--brand-primary)] font-bold">
+                    You keep
                   </span>
                   <Wallet className="h-5 w-5 text-[#15E7CA]" />
                 </div>
                 <div className={`text-3xl sm:text-4xl font-extrabold ${t.textPrimary}`}>
-                  15% <span className="text-sm font-normal text-slate-400">default platform fee</span>
+                  85% <span className="text-sm font-normal text-[var(--text-muted)]">of each job, as standard</span>
                 </div>
                 <p className={`text-xs sm:text-sm leading-relaxed ${t.textSecondary}`}>
-                  The current default split is 15% platform / 85% specialist / 0% broker. An approved rule may set another rate for new bookings.
+                  SKAVIA’s standard fee is 15%. The rate for each booking is saved before you start.
                 </p>
               </div>
 
-              <div className={`rounded-3xl border p-8 space-y-3 ${t.railBorder} ${t.cardBg} shadow-lg`}>
+              <div className={`rounded-2xl border p-8 space-y-3 ${t.railBorder} ${t.cardBg} shadow-sm`}>
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono-code uppercase tracking-wider text-[#3898EC] font-bold">
-                    Finance Settlement
+                  <span className="text-xs font-medium text-[var(--brand-primary)] font-bold">
+                    Payouts
                   </span>
                   <Coins className="h-5 w-5 text-[#3898EC]" />
                 </div>
                 <div className={`text-3xl sm:text-4xl font-extrabold ${t.textPrimary}`}>
-                  Manual <span className="text-sm font-normal text-slate-400">Maker-Checker</span>
+                  Reviewed
                 </div>
                 <p className={`text-xs sm:text-sm leading-relaxed ${t.textSecondary}`}>
-                  Payout requests are reviewed through the Finance maker-checker workflow. Follow the status shown for each payout request.
+                  Our finance team checks every payout request. You can follow its status in the app.
                 </p>
               </div>
 
-              <div className={`rounded-3xl border p-8 space-y-3 ${t.railBorder} ${t.cardBg} shadow-lg`}>
+              <div className={`rounded-2xl border p-8 space-y-3 ${t.railBorder} ${t.cardBg} shadow-sm`}>
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono-code uppercase tracking-wider text-teal-400 font-bold">
-                    Job requirements
+                  <span className="text-xs font-medium text-teal-400 font-bold">
+                    Your choice
                   </span>
                   <Hammer className="h-5 w-5 text-teal-400" />
                 </div>
                 <div className={`text-3xl sm:text-4xl font-extrabold ${t.textPrimary}`}>
-                  Confirm per job
+                  Pick your jobs
                 </div>
                 <p className={`text-xs sm:text-sm leading-relaxed ${t.textSecondary}`}>
                   Review the requested scope, required materials, and safety precautions with the customer before accepting work.
@@ -112,11 +108,11 @@ export function SpecialistsScreen() {
           <section className="px-4 sm:px-6 lg:px-8">
             <div className="max-w-5xl mx-auto space-y-8">
               <div className="text-center max-w-2xl mx-auto space-y-3">
-                <span className="text-xs font-mono-code uppercase tracking-wider text-[#3898EC] font-semibold">
-                  VERIFICATION ROADMAP
+                <span className="text-xs font-medium text-[var(--brand-primary)] font-semibold">
+                  Getting started
                 </span>
                 <h2 className={`text-2xl sm:text-3xl font-extrabold ${t.textPrimary}`}>
-                  From Application to Profile Review
+                  How to join
                 </h2>
               </div>
 
@@ -137,24 +133,24 @@ export function SpecialistsScreen() {
           <section className="px-4 sm:px-6 lg:px-8">
             <div className="max-w-5xl mx-auto">
               <div
-                className={`rounded-3xl border p-8 sm:p-12 space-y-6 ${t.railBorder} ${t.cardBg} text-center`}
+                className={`rounded-2xl border p-8 sm:p-12 space-y-6 ${t.railBorder} ${t.cardBg} text-center`}
               >
                 <div className="space-y-3 max-w-2xl mx-auto">
                   <h2 className={`text-2xl sm:text-3xl font-extrabold ${t.textPrimary}`}>
-                    The SKAVIA Dignity of Labor Charter
+                    Ready to start?
                   </h2>
                   <p className={`text-xs sm:text-sm leading-relaxed ${t.textSecondary}`}>
-                    Specialist access and assignments depend on profile review, account permissions, and current service availability. Review the job scope and terms before accepting work.
+                    Your profile is reviewed before you can take jobs. Always check the job details before you accept.
                   </p>
                 </div>
 
                 <div className="pt-2">
                   <Link
                     href="/download"
-                    className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[var(--brand-primary)] hover:brightness-110 text-[var(--on-brand-primary)] text-xs sm:text-sm font-semibold shadow-lg shadow-blue-900/25 transition-all hover:scale-[1.02]"
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[var(--brand-primary)] hover:brightness-110 text-[var(--on-brand-primary)] text-xs sm:text-sm font-semibold shadow-sm transition-all"
                   >
                     <Smartphone className="h-4 w-4" />
-                    <span>Download App &amp; Apply in Worker Mode</span>
+                    <span>Get the app and apply</span>
                     <ArrowRight className="h-4 w-4" />
                   </Link>
                 </div>

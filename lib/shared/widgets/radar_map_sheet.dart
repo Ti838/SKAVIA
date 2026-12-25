@@ -228,6 +228,17 @@ class _RadarMapSheetState extends State<RadarMapSheet> {
     }
   }
 
+  void _safeMoveMap(LatLng target, double zoom) {
+    try {
+      _mapController.move(target, zoom);
+    } catch (_) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        try { _mapController.move(target, zoom); } catch (_) {}
+      });
+    }
+  }
+
   Future<void> _fetchRealUserLocation({bool forceMove = false}) async {
     setState(() => _isLocatingUser = true);
     try {
@@ -241,11 +252,11 @@ class _RadarMapSheetState extends State<RadarMapSheet> {
           _userPosition = nextPos;
           _isLocatingUser = false;
         });
-        _mapController.move(nextPos, _currentZoom);
+        _safeMoveMap(nextPos, _currentZoom);
       } else {
         setState(() => _isLocatingUser = false);
         if (forceMove) {
-          _mapController.move(_userPosition, _currentZoom);
+          _safeMoveMap(_userPosition, _currentZoom);
         }
       }
     } catch (_) {
@@ -255,7 +266,7 @@ class _RadarMapSheetState extends State<RadarMapSheet> {
 
   void _recenterToUser() {
     setState(() => _currentZoom = 14.5);
-    _mapController.move(_userPosition, _currentZoom);
+    _safeMoveMap(_userPosition, _currentZoom);
     _fetchRealUserLocation(forceMove: true);
   }
 

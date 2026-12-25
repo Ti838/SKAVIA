@@ -277,7 +277,7 @@ class WorkerProfileRemoteDataSource {
       final res = await client
           .from(DatabaseTables.certificates)
           .select(
-            'certificate_id, title, issuing_organization, issue_date, certificate_url, is_verified, created_at',
+            'certificate_id, title, issuing_organization:issuing_authority, issue_date:issued_date, certificate_url:document_url, is_verified, created_at',
           )
           .eq('worker_profile_id', wpId)
           .order('created_at', ascending: false);
@@ -298,47 +298,44 @@ class WorkerProfileRemoteDataSource {
     if (client == null || userId.isEmpty) {
       throw StateError('Active connection required to upload certificates.');
     }
+    if (documentFile == null) {
+      throw StateError('Attach a photo or PDF of the certificate.');
+    }
 
     final wpId = await ensureWorkerProfileId(userId);
     if (wpId == null) {
       throw StateError('Worker profile could not be initialized.');
     }
 
-    String certRef = '';
-    if (documentFile != null) {
-      final fileName =
-          'cert_${DateTime.now().millisecondsSinceEpoch}_${documentFile.uri.pathSegments.last}';
-      final uploadRes = await _effectiveStorage.uploadFileDetailed(
-        file: documentFile,
-        path: 'verification-documents/certificates/$fileName',
-        bucket: StorageBuckets.userProfiles,
+    final fileName =
+        'cert_${DateTime.now().millisecondsSinceEpoch}_${documentFile.uri.pathSegments.last}';
+    final uploadRes = await _effectiveStorage.uploadFileDetailed(
+      file: documentFile,
+      path: 'verification-documents/certificates/$fileName',
+      bucket: StorageBuckets.userProfiles,
+    );
+    if (!uploadRes.isSuccess) {
+      throw StateError(
+        uploadRes.errorMessage ?? 'Certificate upload failed.',
       );
-      if (!uploadRes.isSuccess) {
-        throw StateError(
-          uploadRes.errorMessage ?? 'Certificate upload failed.',
-        );
-      }
-      certRef = uploadRes.url!;
     }
+    final certRef = uploadRes.url!;
 
     await client.from(DatabaseTables.certificates).insert({
       'worker_profile_id': wpId,
       'title': title.trim(),
-      'issuing_organization': issuingOrganization.trim(),
-      'issue_date': DateTime.now().toIso8601String().split('T').first,
-      if (certRef.isNotEmpty) 'certificate_url': certRef,
+      'issuing_authority': issuingOrganization.trim(),
+      'document_url': certRef,
       'is_verified': false,
     });
 
-    if (certRef.isNotEmpty) {
-      await client.from(DatabaseTables.verifications).insert({
-        'worker_profile_id': wpId,
-        'document_type': 'Trade_Certificate',
-        'document_number': 'CERT-${DateTime.now().millisecondsSinceEpoch}',
-        'document_file_url': certRef,
-        'status': 'Pending',
-      });
-    }
+    await client.from(DatabaseTables.verifications).insert({
+      'worker_profile_id': wpId,
+      'document_type': 'Trade_Certificate',
+      'document_number': 'CERT-${DateTime.now().millisecondsSinceEpoch}',
+      'document_file_url': certRef,
+      'status': 'Pending',
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -354,7 +351,7 @@ class WorkerProfileRemoteDataSource {
           final rows = await client
               .from(DatabaseTables.portfolioItems)
               .select(
-                'portfolio_id, title, description, image_url, project_date, created_at',
+                'portfolio_id, title, description, image_url, project_date:created_at, created_at',
               )
               .eq('worker_profile_id', wpId)
               .order('created_at', ascending: false);
@@ -440,7 +437,6 @@ class WorkerProfileRemoteDataSource {
       'title': title.trim(),
       'description': fullDesc,
       'image_url': imageUrl,
-      'project_date': DateTime.now().toIso8601String().split('T').first,
     });
   }
 
@@ -456,6 +452,49 @@ class WorkerProfileRemoteDataSource {
   // ---------------------------------------------------------------------------
   // Weekly Availability Slots (`availability_slots`)
   // ---------------------------------------------------------------------------
+
+  /// `availability_slots.day_of_week` is an integer, 0 = Sunday to 6 = Saturday.
+  static const List<String> weekdayNames = [
+    'Sunday',
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+  ];
+
+  /// Replaces the stored day number with its name for display.
+  static List<Map<String, dynamic>> slotsWithDayNames(List<dynamic> rows) => [
+    for (final row in rows.whereType<Map>())
+      {
+        ...Map<String, dynamic>.from(row),
+        'day_of_week':
+            weekdayNames.elementAtOrNull(
+              (row['day_of_week'] as num?)?.toInt() ?? 7,
+            ) ??
+            '',
+      },
+  ];
+
+  /// Rows to store for the selected days and shifts.
+  static List<Map<String, dynamic>> buildSlotRows({
+    required String workerProfileId,
+    required Map<String, bool> days,
+    required Map<String, bool> slots,
+  }) => [
+    for (final day in days.entries)
+      if (day.value && weekdayNames.contains(day.key))
+        for (final slot in slots.entries)
+          if (slot.value && shiftTimeWindows.containsKey(slot.key))
+            {
+              'worker_profile_id': workerProfileId,
+              'day_of_week': weekdayNames.indexOf(day.key),
+              'start_time': shiftTimeWindows[slot.key]!.$1,
+              'end_time': shiftTimeWindows[slot.key]!.$2,
+              'is_booked': false,
+            },
+  ];
 
   static const Map<String, (String start, String end)> shiftTimeWindows = {
     'Morning (08:00 AM – 12:00 PM)': ('08:00:00', '12:00:00'),
@@ -485,7 +524,7 @@ class WorkerProfileRemoteDataSource {
 
           return {
             'available': wp['is_available'] ?? true,
-            'slots': List<Map<String, dynamic>>.from(slotRows),
+            'slots': slotsWithDayNames(slotRows),
           };
         }
       } catch (e) {
@@ -541,22 +580,11 @@ class WorkerProfileRemoteDataSource {
         .eq('worker_profile_id', wpId)
         .eq('is_booked', false);
 
-    final insertRows = <Map<String, dynamic>>[];
-    for (final dayEntry in days.entries) {
-      if (!dayEntry.value) continue;
-      for (final slotEntry in slots.entries) {
-        if (!slotEntry.value) continue;
-        final window = shiftTimeWindows[slotEntry.key];
-        if (window == null) continue;
-        insertRows.add({
-          'worker_profile_id': wpId,
-          'day_of_week': dayEntry.key,
-          'start_time': window.$1,
-          'end_time': window.$2,
-          'is_booked': false,
-        });
-      }
-    }
+    final insertRows = buildSlotRows(
+      workerProfileId: wpId,
+      days: days,
+      slots: slots,
+    );
 
     if (insertRows.isNotEmpty) {
       await client.from(DatabaseTables.availabilitySlots).insert(insertRows);
@@ -612,14 +640,14 @@ class WorkerProfileRemoteDataSource {
             .eq('worker_profile_id', workerProfileId),
         client
             .from(DatabaseTables.portfolioItems)
-            .select('portfolio_id, title, description, image_url, project_date')
+            .select('portfolio_id, title, description, image_url, project_date:created_at')
             .eq('worker_profile_id', workerProfileId)
             .order('created_at', ascending: false)
             .limit(6),
         client
             .from(DatabaseTables.certificates)
             .select(
-              'certificate_id, title, issuing_organization, issue_date, is_verified',
+              'certificate_id, title, issuing_organization:issuing_authority, issue_date:issued_date, is_verified',
             )
             .eq('worker_profile_id', workerProfileId)
             .order('created_at', ascending: false)
@@ -649,7 +677,7 @@ class WorkerProfileRemoteDataSource {
         'skills': liveSkills,
         'portfolio': List<Map<String, dynamic>>.from(portfolioRows),
         'certificates': List<Map<String, dynamic>>.from(certRows),
-        'slots': List<Map<String, dynamic>>.from(slotRows),
+        'slots': slotsWithDayNames(slotRows),
       };
     } catch (e) {
       debugPrint(

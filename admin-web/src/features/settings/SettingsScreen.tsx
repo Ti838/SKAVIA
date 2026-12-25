@@ -142,7 +142,7 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">My Security, Passkeys &amp; Profile</h1>
+        <h1 className="text-2xl font-bold tracking-tight">My account</h1>
         <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
           Enroll WebAuthn biometric passkeys (public-key cryptography only), manage recovery codes, and inspect active sessions.
         </p>

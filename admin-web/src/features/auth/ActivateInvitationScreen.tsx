@@ -216,7 +216,7 @@ function ActivateInvitationContent() {
       {/* Card */}
       <main className="relative z-10 w-full max-w-lg mx-auto my-auto py-6 sm:py-8">
         <div
-          className="rounded-3xl border p-6 sm:p-8 shadow-2xl backdrop-blur-xl space-y-6"
+          className="rounded-2xl border p-6 sm:p-8 shadow-sm backdrop-blur-xl space-y-6"
           style={{
             backgroundColor: 'var(--bg-surface)',
             borderColor: 'var(--border-subtle)',
@@ -224,7 +224,7 @@ function ActivateInvitationContent() {
         >
           <div className="text-center space-y-2">
             <div className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-mono-code font-semibold border-cyan-400/30 bg-cyan-500/10 text-cyan-400">
-              <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 animate-pulse" />
+              <span className="h-1.5 w-1.5 rounded-full bg-cyan-400" />
               <span>{isBengali ? 'এডমিন আমন্ত্রণ গ্রহণ' : 'Administrative Onboarding'}</span>
             </div>
 
@@ -317,7 +317,7 @@ function ActivateInvitationContent() {
               )}
 
               <div className="space-y-1">
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+                <label className="block text-xs font-semibold text-slate-400">
                   {isBengali ? 'পূর্ণ নাম' : 'Full Name'}
                 </label>
                 <input
@@ -353,7 +353,7 @@ function ActivateInvitationContent() {
               {authMode !== 'google' && (
                 <div className="space-y-3">
                   <div className="space-y-1">
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+                    <label className="block text-xs font-semibold text-slate-400">
                       {authMode === 'new_password'
                         ? isBengali ? 'শক্তিশালী পাসওয়ার্ড দিন (কমপক্ষে ১০ অক্ষর)' : 'Set Strong Password (min 10 chars)'
                         : isBengali ? 'বর্তমান পাসওয়ার্ড' : 'Current Password'}
@@ -369,7 +369,7 @@ function ActivateInvitationContent() {
 
                   {authMode === 'new_password' && (
                     <div className="space-y-1">
-                      <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+                      <label className="block text-xs font-semibold text-slate-400">
                         {isBengali ? 'পাসওয়ার্ড পুনরায় লিখুন' : 'Confirm Password'}
                       </label>
                       <input
@@ -401,7 +401,7 @@ function ActivateInvitationContent() {
               <button
                 type="submit"
                 disabled={submitting || !firebaseConfigured}
-                className="sakuga-spring-tap w-full flex items-center justify-center gap-2 rounded-xl py-3 px-4 text-sm font-bold text-[var(--on-brand-primary)] shadow-lg bg-[var(--brand-primary)] hover:brightness-110 transition-all disabled:opacity-50"
+                className="sakuga-spring-tap w-full flex items-center justify-center gap-2 rounded-xl py-3 px-4 text-sm font-bold text-[var(--on-brand-primary)] shadow-sm bg-[var(--brand-primary)] hover:brightness-110 transition-all disabled:opacity-50"
               >
                 <KeyRound className="h-4 w-4" />
                 <span>

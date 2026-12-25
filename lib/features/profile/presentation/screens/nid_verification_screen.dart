@@ -332,7 +332,7 @@ class _NidVerificationScreenState extends State<NidVerificationScreen> {
         isBn ? 'এনআইডি যাচাই সম্পন্ন করুন' : 'Verify Your Identity',
         isBn
             ? 'স্মার্ট এনআইডি যাচাই করে প্রোফাইলে ট্রাস্ট ব্যাজ ও নিরাপদ সেবা নিশ্চিত করুন।'
-            : 'Submit your Smart NID to unlock the official Verified Shield badge across SKAVIA.',
+            : 'Send your NID so our team can review your profile.',
       ),
     };
 
@@ -626,7 +626,7 @@ class _NidVerificationScreenState extends State<NidVerificationScreen> {
                   child: Text(
                     isBn
                         ? 'আপনার এনআইডি তথ্য সম্পূর্ণ সুরক্ষিত ও এনক্রিপ্টেড। এটি শুধুমাত্র নিরাপত্তা যাচাইয়ের জন্য ব্যবহৃত হয়।'
-                        : 'Your NID details are strictly encrypted and used solely for trust and identity compliance.',
+                        : 'Your NID details are stored privately and used only to check your identity.',
                     style: TextStyle(fontSize: 11.5, color: tokens.secondaryText, height: 1.35),
                   ),
                 ),

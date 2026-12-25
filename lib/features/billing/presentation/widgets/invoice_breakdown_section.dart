@@ -155,7 +155,7 @@ class InvoiceBreakdownSection extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'This invoice is digitally signed and compliant with the SKAVIA Marketplace Services Standard. Escrow balance is settled upon Job OTP verification.',
+                  'SKAVIA created this summary for your booking. Payment is released after you share your completion code.',
                   style: TextStyle(
                     fontSize: 11,
                     color: tokens.secondaryText,

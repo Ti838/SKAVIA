@@ -150,9 +150,9 @@ export default function TeamsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Turnkey Projects & Team Assembly</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Projects and teams</h1>
         <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
-          Assemble multi-specialist delivery squads and assign initial milestones on corporate & complex projects.
+          Build teams for larger projects and set milestones.
         </p>
       </div>
 

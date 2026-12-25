@@ -13,9 +13,7 @@ import '../../../../core/services/location_service.dart';
 import '../../../../core/services/notification_service.dart';
 import '../../../../core/services/presence_service.dart';
 import '../../../../core/services/session_lifecycle_service.dart';
-import '../../../../core/utils/job_otp_util.dart';
 import '../../../../core/utils/supabase_guard.dart';
-import '../../../../core/utils/uuid_util.dart';
 import '../../../../shared/dialogs/notification_permission_sheet.dart';
 import '../../../../shared/widgets/offline_sync_banner.dart';
 import '../../../app_update/presentation/widgets/app_update_banner.dart';
@@ -110,7 +108,6 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
 
   void _scheduleNotificationPermissionCheck() {
     _permissionTimer?.cancel();
-    PresenceService.instance.stopHeartbeat();
     _permissionTimer = Timer(const Duration(milliseconds: 1600), () async {
       if (!mounted) return;
       try {
@@ -557,10 +554,6 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
     );
   }
 
-  void _showJobOtpDialog(String bookingId, String otpCode) {
-    JobOtpDialog.show(context, bookingId: bookingId, otpCode: otpCode);
-  }
-
   void _showQuickBookingSheet(
     String serviceName,
     String categoryId,
@@ -612,27 +605,9 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
   }
 
   Future<void> _handleViewActiveBookingOtp() async {
-    final booking = _activeClientBooking;
-    if (booking == null) return;
-    final id = booking['service_request_id']?.toString() ?? 'REQ';
-    var otp = JobOtpUtil.extractOtp(
-      booking['service_notes']?.toString(),
-      fallbackRequestId: id,
-    );
-    final client = tryGetSupabaseClient();
-    if (client != null && UuidUtil.isValidUuid(id)) {
-      try {
-        final raw = await client.rpc(
-          'get_client_job_otp',
-          params: {'p_service_request_id': id},
-        );
-        if (raw is Map && raw['success'] == true && raw['otp'] != null) {
-          otp = raw['otp'].toString();
-        }
-      } catch (_) {}
-    }
-    if (!mounted) return;
-    _showJobOtpDialog(id, otp);
+    final id = _activeClientBooking?['service_request_id']?.toString();
+    if (id == null) return;
+    await JobOtpDialog.loadAndShow(context, bookingId: id);
   }
 
   /// Current Tab Content Router using lazy-mounted IndexedStack for 0ms smooth tab switches.

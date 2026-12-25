@@ -21,30 +21,30 @@ import { BUSINESS_HIGHLIGHTS } from '../data/public-site-data';
 export function BusinessSolutionsScreen() {
   const corporateOfferings = [
     {
-      titleEn: 'Turnkey Commercial Fit-Out & Renovation',
+      titleEn: 'Fit-outs and renovation',
       descEn:
-        'Acoustic gypsum partitions, aluminum-glass facade installations, commercial vinyl flooring, and interior architectural finishing led by an on-site Team Leader.',
+        'Partitions, glass fronts, flooring and finishing for shops and offices.',
       icon: HardHat,
       accent: '#F97316',
     },
     {
-      titleEn: 'Preventive Facility Maintenance SLAs',
+      titleEn: 'Regular maintenance',
       descEn:
-        'Scheduled monthly or quarterly HVAC coil chemical descaling, electrical distribution board thermography, plumbing pressure tests, and generator utility upkeep.',
+        'Planned visits for AC, electrical, plumbing and generators.',
       icon: Briefcase,
       accent: '#3898EC',
     },
     {
-      titleEn: 'Multi-Site Retail & POS Rollout',
+      titleEn: 'Networks and POS',
       descEn:
-        'Standardized structured Cat6 cabling, PoE IP surveillance, WiFi mesh routers, and barcode POS terminal deployments across chains in Dhaka and major hubs.',
+        'Cabling, cameras, Wi-Fi and POS terminals for one shop or many.',
       icon: Cpu,
       accent: '#8B5CF6',
     },
     {
-      titleEn: 'Dedicated On-Site Team Leader',
+      titleEn: 'A team leader on site',
       descEn:
-        'Single point of operational contact who directs the trade specialists, coordinates materials, inspects workmanship against engineering specifications, and handles reporting.',
+        'One person who runs the work and keeps you up to date.',
       icon: Users,
       accent: '#15E7CA',
     },
@@ -55,52 +55,48 @@ export function BusinessSolutionsScreen() {
       {(t) => (
         <div className="space-y-16 pb-16 sm:pb-24">
           {/* Hero */}
-          <section className="relative px-4 sm:px-6 lg:px-8 pt-6 pb-12 sm:pt-8 sm:pb-16 overflow-hidden">
+          <section className="relative px-4 sm:px-6 lg:px-8 py-16 sm:py-20 overflow-hidden">
             <HeroAtmosphere dark={t.dark} variant="enterprise" />
 
-            <div className="max-w-4xl mx-auto text-center space-y-4 relative z-10">
-              <h1 className="font-heading font-extrabold text-3xl sm:text-5xl lg:text-6xl tracking-tight text-neutral-900 dark:text-white">
-                Enterprise Turnkey
-                <span className="block mt-1 sm:mt-2 bg-gradient-to-r from-[#003399] via-[#7C3AED] to-[#3898EC] bg-clip-text text-transparent">
-                  Facility Infrastructure.
+            <div className="max-w-6xl mx-auto space-y-4 relative z-10">
+              <h1 className="font-heading font-bold text-3xl sm:text-5xl lg:text-5xl tracking-tight max-w-4xl text-white">
+                Maintenance and projects
+                <span className="block mt-1 sm:mt-2 text-white">
+                  for your business.
                 </span>
               </h1>
 
-              <p className="mt-4 text-base sm:text-lg leading-relaxed max-w-2xl mx-auto text-neutral-600 dark:text-neutral-400">
-                Commercial facility maintenance, turnkey office renovations, multi-branch service contracts, and dedicated on-site Team Leaders backed by single-enterprise accountability.
+              <p className="mt-4 text-base sm:text-lg leading-relaxed max-w-2xl text-blue-100">
+                Tell us about your site. We plan the team, the stages and the price with you before work starts.
               </p>
 
-              <div className="flex flex-wrap items-center justify-center gap-4 pt-1 max-w-3xl mx-auto">
+              <div className="flex flex-wrap items-center gap-4 pt-1 max-w-3xl">
                 {BUSINESS_HIGHLIGHTS.map((hl, idx) => (
                   <span
                     key={idx}
-                    className={`inline-flex items-center gap-2 text-xs px-3 py-1.5 rounded-full border ${t.railBorder} ${t.surfaceBg} ${t.textSecondary}`}
+                    className={`inline-flex items-center gap-2 text-base text-white`}
                   >
-                    <CheckCircle2 className="h-3.5 w-3.5 text-purple-400 shrink-0" />
+                    <CheckCircle2 className="h-5 w-5 text-[#15E7CA] shrink-0" />
                     <span>{hl}</span>
                   </span>
                 ))}
               </div>
 
-              <div className="pt-2 flex flex-wrap items-center justify-center gap-4">
+              <div className="pt-2 flex flex-wrap items-center gap-4">
                 <SakugaLink
                   href="/contact"
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-xs sm:text-sm font-semibold text-white shadow-lg shadow-purple-900/25 bg-gradient-to-r from-[#003399] to-[#7C3AED] hover:from-[#002266] hover:to-[#6d28d9] transition-all active:scale-[0.98]"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-xs sm:text-sm font-semibold text-[#003399] bg-white hover:bg-blue-50 transition-all active:scale-[0.98]"
                 >
                   <Briefcase className="h-4 w-4" />
-                  <span>Contact Enterprise Team</span>
+                  <span>Talk to us</span>
                   <ArrowRight className="h-4 w-4" />
                 </SakugaLink>
 
                 <SakugaLink
                   href="/services-catalog"
-                  className={`inline-flex items-center gap-2 px-6 py-3 rounded-full text-xs sm:text-sm font-semibold border transition-all active:scale-[0.98] ${
-                    t.dark
-                      ? 'border-slate-800 bg-slate-900/80 text-white hover:bg-slate-800'
-                      : 'border-slate-300 bg-white text-slate-900 hover:bg-slate-50'
-                  }`}
+                  className={`inline-flex items-center gap-2 px-6 py-3 rounded-xl text-xs sm:text-sm font-semibold border transition-all active:scale-[0.98] border-white/40 text-white hover:bg-white/10`}
                 >
-                  <span>Commercial Rate Cards</span>
+                  <span>See services</span>
                 </SakugaLink>
               </div>
             </div>
@@ -114,7 +110,7 @@ export function BusinessSolutionsScreen() {
                 return (
                   <div
                     key={offering.titleEn}
-                    className={`rounded-3xl border p-8 space-y-4 transition-all hover:border-[#15E7CA]/40 ${t.railBorder} ${t.cardBg} shadow-lg`}
+                    className={`rounded-2xl border p-8 space-y-4 transition-all hover:border-[#15E7CA]/40 ${t.railBorder} ${t.cardBg} shadow-sm`}
                   >
                     <div
                       className="h-12 w-12 rounded-2xl flex items-center justify-center"
@@ -139,13 +135,13 @@ export function BusinessSolutionsScreen() {
           {/* Single Point of Contact & Milestone Escrow */}
           <section className="px-4 sm:px-6 lg:px-8">
             <div className="max-w-6xl mx-auto">
-              <div className={`rounded-3xl border p-8 sm:p-12 space-y-8 ${t.railBorder} ${t.cardBg}`}>
+              <div className={`rounded-2xl border p-8 sm:p-12 space-y-8 ${t.railBorder} ${t.cardBg}`}>
                 <div className="max-w-2xl space-y-3">
-                  <span className="text-xs font-mono-code uppercase tracking-wider text-[#3898EC] font-semibold">
-                    ENTERPRISE GOVERNANCE ADVANTAGE
+                  <span className="text-xs font-medium text-[var(--brand-primary)] font-semibold">
+                    One contact
                   </span>
                   <h2 className={`text-2xl sm:text-3xl font-extrabold ${t.textPrimary}`}>
-                    Unified Enterprise Accountability
+                    One team for every trade
                   </h2>
                   <p className={`text-sm sm:text-base leading-relaxed ${t.textSecondary}`}>
                     Eliminate the headache of managing fragmented vendors across electrical, HVAC, and civil trades. SKAVIA bundles your entire commercial facility lifecycle under one audited corporate contract.
@@ -196,7 +192,7 @@ export function BusinessSolutionsScreen() {
               <div className="flex flex-wrap items-center justify-center gap-4">
                 <Link
                   href="/contact"
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[var(--brand-primary)] hover:brightness-110 text-[var(--on-brand-primary)] text-xs sm:text-sm font-semibold shadow-lg shadow-blue-900/25 transition-all hover:scale-[1.02]"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[var(--brand-primary)] hover:brightness-110 text-[var(--on-brand-primary)] text-xs sm:text-sm font-semibold shadow-sm transition-all"
                 >
                   <Briefcase className="h-4 w-4" />
                   <span>Contact Operations Desk</span>
@@ -205,7 +201,7 @@ export function BusinessSolutionsScreen() {
 
                 <Link
                   href="/download"
-                  className={`inline-flex items-center gap-2 px-6 py-3 rounded-full text-xs sm:text-sm font-semibold border transition-all ${
+                  className={`inline-flex items-center gap-2 px-6 py-3 rounded-xl text-xs sm:text-sm font-semibold border transition-all ${
                     t.dark
                       ? 'border-slate-800 bg-slate-900 text-white hover:bg-slate-800'
                       : 'border-slate-300 bg-white text-slate-900 hover:bg-slate-50'

@@ -63,7 +63,7 @@ class ProfileCompletionEngine {
           key: 'email',
           label: 'Email Address',
           weight: 15,
-          reason: 'Needed for digital VAT receipts and booking confirmations',
+          reason: 'Needed for receipts and booking confirmations',
           actionRoute: AppRoutes.editDetailedProfile,
         ),
       );

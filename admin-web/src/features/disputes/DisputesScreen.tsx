@@ -111,9 +111,9 @@ export default function DisputesPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Disputes & Complaint Mediation</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Disputes</h1>
         <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
-          Investigate client/worker complaints with preserved mediation notes and Step-Up audited verdicts.
+          Review complaints and record a decision.
         </p>
       </div>
 

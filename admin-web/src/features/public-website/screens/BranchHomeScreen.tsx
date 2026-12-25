@@ -25,25 +25,25 @@ export function BranchHomeScreen({
       {(t) => (
         <div className="space-y-16 pb-16 sm:pb-24">
           {/* Hero */}
-          <section className="relative px-4 sm:px-6 lg:px-8 pt-6 pb-12 sm:pt-8 sm:pb-16 overflow-hidden">
+          <section className="relative px-4 sm:px-6 lg:px-8 py-16 sm:py-20 overflow-hidden">
             <HeroAtmosphere dark={t.dark} variant="subpage" />
 
-            <div className="max-w-4xl mx-auto text-center space-y-4 relative z-10">
-              <h1 className="font-heading font-extrabold text-3xl sm:text-5xl lg:text-6xl tracking-tight text-neutral-900 dark:text-white">
-                SKAVIA Home —
-                <span className="block mt-1 sm:mt-2 bg-gradient-to-r from-[#003399] via-[#06B6D4] to-[#15E7CA] bg-clip-text text-transparent">
-                  Residential Maintenance &amp; Diagnostics.
+            <div className="max-w-6xl mx-auto space-y-4 relative z-10">
+              <h1 className="font-heading font-bold text-3xl sm:text-5xl lg:text-5xl tracking-tight max-w-4xl text-white">
+                Repairs and care
+                <span className="block mt-1 sm:mt-2 text-white">
+                  for your home.
                 </span>
               </h1>
 
-              <p className="mt-4 text-base sm:text-lg leading-relaxed max-w-2xl mx-auto text-neutral-600 dark:text-neutral-400">
-                Specialized residential solutions including acoustic concealed water leak detection, sanitary engineering, domestic circuit balancing, and master carpentry.
+              <p className="mt-4 text-base sm:text-lg leading-relaxed max-w-2xl text-blue-100">
+                Plumbing, leaks, wiring, cleaning and carpentry.
               </p>
 
-              <div className="pt-2 flex flex-wrap items-center justify-center gap-4">
+              <div className="pt-2 flex flex-wrap items-center gap-4">
                 <SakugaLink
                   href="/download"
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-xs sm:text-sm font-semibold text-white shadow-lg shadow-teal-900/20 bg-gradient-to-r from-[#003399] to-[#06B6D4] hover:from-[#002266] hover:to-[#0891b2] transition-all active:scale-[0.98]"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-xs sm:text-sm font-semibold text-[#003399] bg-white hover:bg-blue-50 transition-all active:scale-[0.98]"
                 >
                   <Smartphone className="h-4 w-4" />
                   <span>Book Home Specialist</span>
@@ -52,11 +52,7 @@ export function BranchHomeScreen({
 
                 <SakugaLink
                   href="/services-catalog"
-                  className={`inline-flex items-center gap-2 px-6 py-3 rounded-full text-xs sm:text-sm font-semibold border transition-all active:scale-[0.98] ${
-                    t.dark
-                      ? 'border-slate-800 bg-slate-900/80 text-white hover:bg-slate-800'
-                      : 'border-slate-300 bg-white text-slate-900 hover:bg-slate-50'
-                  }`}
+                  className={`inline-flex items-center gap-2 px-6 py-3 rounded-xl text-xs sm:text-sm font-semibold border transition-all active:scale-[0.98] border-white/40 text-white hover:bg-white/10`}
                 >
                   <span>All Home Services</span>
                 </SakugaLink>
@@ -67,13 +63,13 @@ export function BranchHomeScreen({
           {/* Core Safeguards for Family Homes */}
           <section className="px-4 sm:px-6 lg:px-8">
             <div className="max-w-6xl mx-auto">
-              <div className={`rounded-3xl border p-8 sm:p-12 space-y-8 ${t.railBorder} ${t.cardBg}`}>
+              <div className={`rounded-2xl border p-8 sm:p-12 space-y-8 ${t.railBorder} ${t.cardBg}`}>
                 <div className="max-w-2xl space-y-3">
-                  <span className="text-xs font-mono-code uppercase tracking-wider text-[#15E7CA] font-semibold">
-                    FAMILY RESIDENTIAL PROTOCOLS
+                  <span className="text-xs font-medium text-[var(--brand-primary)] font-semibold">
+                    Good to know
                   </span>
                   <h2 className={`text-2xl sm:text-3xl font-extrabold ${t.textPrimary}`}>
-                    Peace of Mind for Your Family Home
+                    Before someone comes to your home
                   </h2>
                   <p className={`text-sm sm:text-base leading-relaxed ${t.textSecondary}`}>
                     Review the assigned specialist’s profile and booking details before confirming. Available checks and arrival steps can vary by service and branch.
@@ -94,10 +90,10 @@ export function BranchHomeScreen({
                   <div className={`rounded-2xl border p-5 space-y-2.5 ${t.railBorder} ${t.surfaceBg}`}>
                     <KeyRound className="h-6 w-6 text-blue-500" />
                     <h3 className={`font-bold text-sm ${t.textPrimary}`}>
-                      Arrival Handshake Code
+                      Completion code
                     </h3>
                     <p className={`text-xs leading-relaxed ${t.textSecondary}`}>
-                      If arrival confirmation is enabled for your booking, use the in-app step to record the handoff.
+                      Share your code only after you have checked the finished work.
                     </p>
                   </div>
 
@@ -120,7 +116,7 @@ export function BranchHomeScreen({
             <div className="max-w-6xl mx-auto space-y-8">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                 <div className="space-y-2">
-                  <span className="text-xs font-mono-code uppercase tracking-wider text-[#15E7CA] font-semibold">
+                  <span className="text-xs font-medium text-[var(--brand-primary)] font-semibold">
                     CORE HOME TRADES
                   </span>
                   <h2 className={`text-2xl sm:text-3xl font-extrabold ${t.textPrimary}`}>
@@ -138,7 +134,7 @@ export function BranchHomeScreen({
               </div>
 
               {homeServices.length === 0 ? (
-                <div className={`text-center py-16 px-4 rounded-3xl border ${t.railBorder} ${t.cardBg}`}>
+                <div className={`text-center py-16 px-4 rounded-2xl border ${t.railBorder} ${t.cardBg}`}>
                   <p className={`text-base font-semibold ${t.textPrimary}`}>
                     No home services published yet
                   </p>
@@ -151,7 +147,7 @@ export function BranchHomeScreen({
                   {homeServices.map((service) => (
                     <div
                       key={service.slug}
-                      className={`rounded-3xl border p-6 sm:p-8 flex flex-col justify-between space-y-6 ${t.railBorder} ${t.cardBg} hover:border-[#15E7CA]/40 transition`}
+                      className={`rounded-2xl border p-6 sm:p-8 flex flex-col justify-between space-y-6 ${t.railBorder} ${t.cardBg} hover:border-[#15E7CA]/40 transition`}
                     >
                       <div className="space-y-4">
                         <div className="flex items-center justify-between">

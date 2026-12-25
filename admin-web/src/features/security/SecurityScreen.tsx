@@ -224,16 +224,16 @@ export default function SecurityPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Security Operations & Audit Center</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Security</h1>
         <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
-          Append-only audit trail, incident containment, live session revocation, and backup verification.
+          Activity log, incidents, signed-in sessions and backups.
         </p>
       </div>
 
       <div className="flex flex-wrap gap-2">
         {(
           [
-            ['audit', 'Immutable Audit Logs'],
+            ['audit', 'Activity log'],
             ['telemetry', `Login Telemetry & Passkeys (${loginEvents.length})`],
             ['incidents', 'Security Incidents'],
             ['sessions', 'Active Admin Sessions'],

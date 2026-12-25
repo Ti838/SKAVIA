@@ -29,7 +29,7 @@ function DesktopAuthContent() {
   if (!port || !validState) {
     return (
       <main className="min-h-[70vh] flex items-center justify-center px-4 py-16">
-        <div className="max-w-md w-full rounded-3xl border border-red-200 dark:border-red-900/60 bg-white dark:bg-[#0B1220] p-7 text-center space-y-3 shadow-lg">
+        <div className="max-w-md w-full rounded-2xl border border-red-200 dark:border-red-900/60 bg-white dark:bg-[#0B1220] p-7 text-center space-y-3 shadow-sm">
           <h1 className="text-xl font-extrabold text-slate-900 dark:text-white">
             Invalid Desktop Sign-In Request
           </h1>
@@ -43,7 +43,7 @@ function DesktopAuthContent() {
 
   return (
     <main className="min-h-[70vh] flex items-center justify-center px-4 py-16">
-      <div className="max-w-md w-full rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B1220] p-7 space-y-4 shadow-xl text-center">
+      <div className="max-w-md w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B1220] p-7 space-y-4 shadow-sm text-center">
         <div className="mx-auto h-11 w-11 rounded-2xl bg-blue-600/10 border border-blue-500/25 flex items-center justify-center text-blue-600 dark:text-sky-400">
           <ShieldCheck className="h-5 w-5" />
         </div>

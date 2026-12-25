@@ -12,6 +12,7 @@ import '../../data/ai_conversation_store.dart';
 import '../widgets/ai_analyzing_view.dart';
 import '../widgets/ai_chat_view.dart';
 import '../widgets/ai_results_view.dart';
+import '../../../../core/utils/user_error_text.dart';
 
 enum AiScreenMode {
   analyzing, // Screen 7: "Analyzing your requirements..."
@@ -269,7 +270,7 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Live AI Match Error: $e'),
+          content: Text('Live AI Match Error. ${userErrorText(e)}'),
           backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );

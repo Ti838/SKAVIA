@@ -16,6 +16,7 @@ import '../../../../shared/screens/image_crop_resize_screen.dart';
 import '../../../../shared/widgets/storage_network_image.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 import '../controllers/profile_controller.dart';
+import '../../../../core/utils/user_error_text.dart';
 
 enum ProfileMediaSlot { avatar, cover }
 
@@ -128,7 +129,7 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
     } catch (e) {
       if (mounted) {
         setState(() => _isUploading = false);
-        UiFeedbackHelper.showError(context, 'Upload failed: $e');
+        UiFeedbackHelper.showError(context, 'Upload failed. ${userErrorText(e)}');
       }
     } finally {
       if (croppedFile != null) {

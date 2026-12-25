@@ -75,7 +75,7 @@ test.describe('SKAVIA Public Routes, Responsive & Theme Verification', () => {
 
     // Deep-link ?branch=AGRI on services-catalog
     await page.goto('/services-catalog?branch=AGRI');
-    await expect(page.getByRole('heading', { name: /Published Trade Services/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Find a service/i })).toBeVisible();
 
     // Theme toggle light <-> dark check + reload persistence
     const darkToggle = page.getByRole('button', { name: /dark/i }).first();

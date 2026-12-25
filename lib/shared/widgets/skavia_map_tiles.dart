@@ -72,7 +72,7 @@ abstract class SkaviaMapTiles {
     maxNativeZoom: 19,
     maxZoom: 20,
     tileProvider: _createTileProvider(),
-    userAgentPackageName: 'com.skavia.app',
+    userAgentPackageName: 'com.example.skavia',
     evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
     errorTileCallback: onTileError,
   );

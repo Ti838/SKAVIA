@@ -75,18 +75,18 @@ export function ContactScreen() {
       {(t) => (
         <div className="space-y-16 pb-16 sm:pb-24">
           {/* Header */}
-          <section className="relative px-4 sm:px-6 lg:px-8 pt-6 pb-12 sm:pt-8 sm:pb-16 overflow-hidden">
+          <section className="relative px-4 sm:px-6 lg:px-8 py-16 sm:py-20 overflow-hidden">
             <HeroAtmosphere dark={t.dark} variant="subpage" />
 
-            <div className="max-w-4xl mx-auto text-center space-y-4 relative z-10">
-              <h1 className="font-heading font-extrabold text-3xl sm:text-5xl lg:text-6xl tracking-tight text-neutral-900 dark:text-white">
+            <div className="max-w-6xl mx-auto space-y-4 relative z-10">
+              <h1 className="font-heading font-bold text-3xl sm:text-5xl lg:text-5xl tracking-tight max-w-4xl text-white">
                 Support &amp;
-                <span className="block mt-1 sm:mt-2 bg-gradient-to-r from-[#003399] via-[#3898EC] to-[#15E7CA] bg-clip-text text-transparent">
+                <span className="block mt-1 sm:mt-2 text-white">
                   Contact SKAVIA.
                 </span>
               </h1>
 
-              <p className="mt-4 text-base sm:text-lg leading-relaxed max-w-2xl mx-auto text-neutral-600 dark:text-neutral-400">
+              <p className="mt-4 text-base sm:text-lg leading-relaxed max-w-2xl text-blue-100">
                 Call the SKAVIA support line or send a message using this form. Response times depend on operating capacity.
               </p>
             </div>
@@ -97,9 +97,9 @@ export function ContactScreen() {
             <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               {/* Left Column: Published support channel (5 cols) */}
               <div className="lg:col-span-5 space-y-6">
-                <div className={`rounded-3xl border p-6 sm:p-8 space-y-6 ${t.railBorder} ${t.cardBg} shadow-xl`}>
+                <div className={`rounded-2xl border p-6 sm:p-8 space-y-6 ${t.railBorder} ${t.cardBg} shadow-sm`}>
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-mono-code uppercase tracking-wider text-[#15E7CA] font-bold">
+                    <span className="text-xs font-medium text-[var(--brand-primary)] font-bold">
                       Support contact
                     </span>
                   </div>
@@ -138,10 +138,10 @@ export function ContactScreen() {
 
               {/* Right Column: Interactive Inquiry Form (7 cols) */}
               <div className="lg:col-span-7">
-                <div className={`rounded-3xl border p-6 sm:p-10 space-y-6 ${t.railBorder} ${t.cardBg} shadow-xl`}>
+                <div className={`rounded-2xl border p-6 sm:p-10 space-y-6 ${t.railBorder} ${t.cardBg} shadow-sm`}>
                   <div className="space-y-2">
                     <h2 className={`text-2xl font-bold ${t.textPrimary}`}>
-                      Submit an Operational Inquiry
+                      Send us a message
                     </h2>
                     <p className={`text-xs sm:text-sm leading-relaxed ${t.textSecondary}`}>
                       Submit your details and a message. The site will confirm whether the inquiry was accepted.
@@ -284,7 +284,7 @@ export function ContactScreen() {
                       <button
                         type="submit"
                         disabled={submitting}
-                        className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-[var(--brand-primary)] hover:brightness-110 text-[var(--on-brand-primary)] text-xs sm:text-sm font-semibold shadow-lg shadow-blue-900/25 transition disabled:opacity-50"
+                        className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-[var(--brand-primary)] hover:brightness-110 text-[var(--on-brand-primary)] text-xs sm:text-sm font-semibold shadow-sm transition disabled:opacity-50"
                       >
                         <Send className="h-4 w-4" />
                         <span>{submitting ? 'Transmitting...' : 'Send Message to Operations Desk'}</span>

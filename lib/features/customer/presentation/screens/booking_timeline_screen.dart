@@ -56,7 +56,9 @@ class BookingTimelineScreen extends StatefulWidget {
 
 class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
   // Current active step in lifecycle: 0 = Requested, 1 = Accepted, 2 = In Progress, 3 = Completed
-  int _currentStep = 1;
+  // A real booking starts at 0 until its status loads, so it is never shown as
+  // accepted before the specialist accepts it.
+  late int _currentStep = UuidUtil.isValidUuid(widget.requestId) ? 0 : 1;
   String? _resolvedWorkerProfileId;
   String? _workerUserId;
   String? _conversationId;
@@ -254,16 +256,16 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
         elevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(Icons.close_rounded, color: Colors.white, size: 24),
+          icon: const Icon(Icons.close_rounded, size: 24),
           onPressed: () =>
               Navigator.of(context).popUntil((route) => route.isFirst),
         ),
         title: Text(
-          'Live Service Tracking',
+          'Booking status',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: AppTypography.headingMedium.copyWith(
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -370,7 +372,7 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
 
                     // Tracking Stepper
                     Text(
-                      'Service Progress Lifecycle',
+                      'Progress',
                       style: AppTypography.titleMedium.copyWith(
                         fontWeight: FontWeight.w800,
                         color: colorScheme.onSurface,
@@ -381,31 +383,31 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
                     BookingTimelineStep(
                       stepIndex: 0,
                       currentStep: _currentStep,
-                      title: '1. Request Dispatched',
+                      title: 'Request sent',
                       subtitle:
-                          'Sent to matched specialist on ${widget.scheduledSlot}',
+                          'Scheduled for ${widget.scheduledSlot}',
                       icon: Icons.send_rounded,
                     ),
                     BookingTimelineStep(
                       stepIndex: 1,
                       currentStep: _currentStep,
-                      title: '2. Request Accepted',
+                      title: 'Accepted',
                       subtitle:
-                          '${widget.workerName} accepted and is preparing tools',
+                          '${widget.workerName} accepted your booking',
                       icon: Icons.check_circle_rounded,
                     ),
                     BookingTimelineStep(
                       stepIndex: 2,
                       currentStep: _currentStep,
-                      title: '3. Specialist On Site / In Progress',
-                      subtitle: 'Active labor at ${widget.address}',
+                      title: 'Work in progress',
+                      subtitle: 'At ${widget.address}',
                       icon: Icons.handyman_rounded,
                     ),
                     BookingTimelineStep(
                       stepIndex: 3,
                       currentStep: _currentStep,
-                      title: '4. Service Completed & Verified',
-                      subtitle: 'Job OTP verified, escrow payment released',
+                      title: 'Completed',
+                      subtitle: 'Code confirmed and payment released',
                       icon: Icons.task_alt_rounded,
                       isLast: true,
                     ),
@@ -437,7 +439,7 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'Only share the 4-digit secret OTP with the worker after inspecting and confirming the completed work.',
+                              'Share your code only after you have checked the finished work. Sharing it releases the payment.',
                               style: AppTypography.caption.copyWith(
                                 color: colorScheme.onSurface,
                                 fontWeight: FontWeight.w600,
@@ -525,7 +527,7 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
                             ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(
-                                AppDimensions.radiusRound,
+                                AppDimensions.radiusMd,
                               ),
                             ),
                           ),
@@ -539,7 +541,7 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
                                   ),
                                 )
                               : Text(
-                                  'Update Service Progress',
+                                  'Refresh status',
                                   textAlign: TextAlign.center,
                                   style: AppTypography.button.copyWith(
                                     color: tokens.brandAccent,

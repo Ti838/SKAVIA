@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../core/utils/ui_feedback_helper.dart';
 import '../../../customer/data/datasources/customer_remote_datasource.dart';
+import '../../../../core/utils/user_error_text.dart';
 
 /// Modal dialog allowing Business / Organization / Complex Project clients
 /// to instantiate a turnkey `projects` record directly in PostgreSQL.
@@ -142,7 +143,7 @@ class CreateProjectDialog {
                         if (context.mounted) {
                           UiFeedbackHelper.showError(
                             context,
-                            'Failed creating project: $e',
+                            'Failed creating project. ${userErrorText(e)}',
                           );
                         }
                       }

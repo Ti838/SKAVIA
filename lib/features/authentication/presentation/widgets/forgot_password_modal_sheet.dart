@@ -161,7 +161,7 @@ class _ForgotPasswordModalSheetState extends State<ForgotPasswordModalSheet> {
                   backgroundColor: AppColors.primarySky,
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
-                    borderRadius: AppDimensions.roundedPill,
+                    borderRadius: AppDimensions.roundedControl,
                   ),
                   elevation: 0,
                 ),

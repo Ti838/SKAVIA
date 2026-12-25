@@ -2,7 +2,7 @@
 
 import { AlertOctagon, Inbox, Loader2, RefreshCw } from 'lucide-react';
 
-export function LoadingPanel({ label = 'Loading live SKAVIA data...' }: { label?: string }) {
+export function LoadingPanel({ label = 'Loading...' }: { label?: string }) {
   return (
     <div
       className="rounded-xl border p-12 flex flex-col items-center justify-center text-center"

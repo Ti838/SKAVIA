@@ -45,25 +45,25 @@ export function BranchesOverviewScreen({
     <PublicPageShell>
       {(t) => (
         <div className="space-y-16 pb-16 sm:pb-24">
-          <section className="relative px-4 sm:px-6 lg:px-8 pt-6 pb-12 sm:pt-8 sm:pb-16 overflow-hidden">
+          <section className="relative px-4 sm:px-6 lg:px-8 py-16 sm:py-20 overflow-hidden">
             <HeroAtmosphere dark={t.dark} variant="subpage" />
 
-            <div className="max-w-4xl mx-auto text-center space-y-4 relative z-10">
-              <h1 className="font-heading font-extrabold text-3xl sm:text-5xl lg:text-6xl tracking-tight text-neutral-900 dark:text-white">
+            <div className="max-w-6xl mx-auto space-y-4 relative z-10">
+              <h1 className="font-heading font-bold text-3xl sm:text-5xl lg:text-5xl tracking-tight max-w-4xl text-white">
                 SKAVIA Branches
-                <span className="block mt-1 sm:mt-2 bg-gradient-to-r from-[#003399] via-[#3898EC] to-[#15E7CA] bg-clip-text text-transparent">
+                <span className="block mt-1 sm:mt-2 text-white">
                   Specialized Operations &amp; Coverage.
                 </span>
               </h1>
 
-              <p className="mt-4 text-base sm:text-lg leading-relaxed max-w-2xl mx-auto text-neutral-600 dark:text-neutral-400">
-                Explore SKAVIA Home, SKAVIA Technical, and all officially configured active branches published in the service catalog.
+              <p className="mt-4 text-base sm:text-lg leading-relaxed max-w-2xl text-blue-100">
+                Eight branches, each for one kind of work.
               </p>
 
-              <div className="pt-2 flex flex-wrap items-center justify-center gap-4">
+              <div className="pt-2 flex flex-wrap items-center gap-4">
                 <SakugaLink
                   href="/download"
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-xs sm:text-sm font-semibold text-white shadow-lg shadow-blue-900/20 bg-gradient-to-r from-[#003399] to-[#06B6D4] hover:brightness-110 transition-all active:scale-[0.98]"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-xs sm:text-sm font-semibold text-[#003399] bg-white hover:bg-blue-50 hover:bg-blue-50 transition-all active:scale-[0.98]"
                 >
                   <Smartphone className="h-4 w-4" />
                   <span>Request Service in Mobile App</span>
@@ -71,11 +71,7 @@ export function BranchesOverviewScreen({
                 </SakugaLink>
                 <SakugaLink
                   href="/services-catalog"
-                  className={`inline-flex items-center gap-2 px-6 py-3 rounded-full text-xs sm:text-sm font-semibold border transition-all active:scale-[0.98] ${
-                    t.dark
-                      ? 'border-slate-800 bg-slate-900/80 text-white hover:bg-slate-800'
-                      : 'border-slate-300 bg-white text-slate-900 hover:bg-slate-50'
-                  }`}
+                  className={`inline-flex items-center gap-2 px-6 py-3 rounded-xl text-xs sm:text-sm font-semibold border transition-all active:scale-[0.98] border-white/40 text-white hover:bg-white/10`}
                 >
                   <Layers className="h-4 w-4" />
                   <span>Browse Services Catalog</span>
@@ -87,8 +83,8 @@ export function BranchesOverviewScreen({
           <section className="px-4 sm:px-6 lg:px-8">
             <div className="max-w-6xl mx-auto space-y-6">
               <div className="space-y-1">
-                <span className="text-xs font-mono-code uppercase tracking-wider text-[#3898EC] font-semibold">
-                  CORE SPECIALIZATION BRANCHES
+                <span className="text-xs font-medium text-[var(--brand-primary)] font-semibold">
+                  Start here
                 </span>
                 <h2 className={`text-2xl sm:text-3xl font-extrabold ${t.textPrimary}`}>
                   Flagship Branch Divisions
@@ -102,7 +98,7 @@ export function BranchesOverviewScreen({
                     <Link
                       key={item.code}
                       href={item.href}
-                      className={`group rounded-3xl border p-8 space-y-4 transition-all hover:border-[#3898EC]/50 ${t.railBorder} ${t.cardBg} shadow-lg`}
+                      className={`group rounded-2xl border p-8 space-y-4 transition-all hover:border-[#3898EC]/50 ${t.railBorder} ${t.cardBg} shadow-sm`}
                     >
                       <div className="flex items-center justify-between">
                         <div
@@ -133,8 +129,8 @@ export function BranchesOverviewScreen({
           <section className="px-4 sm:px-6 lg:px-8">
             <div className="max-w-6xl mx-auto space-y-6">
               <div className="space-y-1">
-                <span className="text-xs font-mono-code uppercase tracking-wider text-[#15E7CA] font-semibold">
-                  OFFICIAL PUBLISHED BRANCHES
+                <span className="text-xs font-medium text-[var(--brand-primary)] font-semibold">
+                  All branches
                 </span>
                 <h2 className={`text-2xl sm:text-3xl font-extrabold ${t.textPrimary}`}>
                   {liveBranches.length} Active Configured Branches
@@ -145,7 +141,7 @@ export function BranchesOverviewScreen({
               </div>
 
               {liveBranches.length === 0 ? (
-                <div className={`rounded-3xl border p-8 text-center ${t.railBorder} ${t.cardBg}`}>
+                <div className={`rounded-2xl border p-8 text-center ${t.railBorder} ${t.cardBg}`}>
                   <p className={`text-sm font-semibold ${t.textPrimary}`}>
                     No additional branches are currently published.
                   </p>
@@ -158,7 +154,7 @@ export function BranchesOverviewScreen({
                     return (
                       <article
                         key={branch.branch_id}
-                        className={`rounded-3xl border p-6 flex flex-col justify-between space-y-4 ${t.railBorder} ${t.cardBg}`}
+                        className={`rounded-2xl border p-6 flex flex-col justify-between space-y-4 ${t.railBorder} ${t.cardBg}`}
                       >
                         <div className="space-y-3">
                           <div className="flex items-center justify-between">

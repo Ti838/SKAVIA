@@ -295,7 +295,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
           floatingActionButton: addresses.isNotEmpty
               ? FloatingActionButton.extended(
                   onPressed: () => _openAddAddressModal(),
-                  backgroundColor: AppColors.primaryRoyal,
+                  backgroundColor: AppColors.primaryBlue,
                   foregroundColor: Colors.white,
                   icon: const Icon(Icons.add),
                   label: const Text('Add Address'),

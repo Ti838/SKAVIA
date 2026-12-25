@@ -66,7 +66,7 @@ export function PublicHeader({
       <header
         className="sticky top-0 z-40 border-b backdrop-blur-xl transition-colors duration-200"
         style={{
-          backgroundColor: 'rgb(var(--bg-surface-rgb) / 0.88)',
+          backgroundColor: 'rgba(var(--bg-surface-rgb), 0.96)',
           borderColor: 'var(--border-subtle)',
         }}
       >
@@ -83,7 +83,7 @@ export function PublicHeader({
                 <span className="font-heading font-extrabold text-base tracking-tight leading-none text-neutral-950 dark:text-white">
                   SKAVIA
                 </span>
-                <span className="text-[10px] font-mono tracking-wider text-neutral-500 dark:text-neutral-400 hidden xl:inline uppercase">
+                <span className="mt-0.5 text-[11px] text-neutral-500 dark:text-neutral-400 hidden xl:inline">
                   Workforce &amp; Services
                 </span>
               </div>
@@ -132,8 +132,8 @@ export function PublicHeader({
                           }}
                         >
                           <div className="px-2 py-1.5 border-b border-neutral-100 dark:border-[var(--border-subtle)]/80 flex items-center justify-between">
-                            <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] font-semibold">
-                              Published Specialization Branches
+                            <span className="text-[11px] font-medium text-[var(--text-muted)] font-semibold">
+                              Service branches
                             </span>
                             <Link
                               href="/services-catalog"

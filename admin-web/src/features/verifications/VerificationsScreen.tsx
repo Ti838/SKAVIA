@@ -97,9 +97,9 @@ export default function VerificationsPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">KYC & Specialist Verification</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Specialist review</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
-            Split-pane compliance inspection with 60-second signed document access & mandatory review notes.
+            Check documents, then approve or reject with a note.
           </p>
         </div>
 

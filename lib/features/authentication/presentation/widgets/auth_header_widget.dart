@@ -21,12 +21,13 @@ class AuthHeaderWidget extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 12),
-        Center(
+        Align(
+          alignment: Alignment.centerLeft,
           child: Hero(
             tag: 'app_logo',
             child: Image.asset(
-              AppAssets.logo,
-              height: 72,
+              AppAssets.emblem,
+              height: 48,
               fit: BoxFit.contain,
               errorBuilder: (context, error, stackTrace) {
                 return Row(
@@ -63,7 +64,7 @@ class AuthHeaderWidget extends StatelessWidget {
           title,
           style: TextStyle(
             fontSize: 26,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             color: Theme.of(context).colorScheme.onSurface,
             letterSpacing: -0.5,
           ),

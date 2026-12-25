@@ -17,29 +17,13 @@ test.describe('SKAVIA 4-Surface Architecture E2E Security & UI', () => {
     request,
   }) => {
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: /Every Skilled Service\./i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Skilled help for your home and business/i })).toBeVisible();
     await expect(page.getByAltText('SKAVIA Official Emblem').first()).toBeVisible();
-    await expect(page.getByRole('link', { name: /Download Official Mobile App/i })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Get the app', exact: true })).toBeVisible();
 
     const branchSection = page.locator('#branches');
-    const branchHeading = branchSection.getByRole('heading', {
-      name: /^\d+ branches currently published$/,
-    });
-    await expect(branchHeading).toBeVisible();
-    const displayedBranchCount = Number(
-      (await branchHeading.textContent())?.match(/^\d+/)?.[0]
-    );
-    expect(Number.isInteger(displayedBranchCount)).toBe(true);
-    await expect(branchSection.locator('article')).toHaveCount(displayedBranchCount);
-    if (displayedBranchCount === 0) {
-      await expect(
-        branchSection.getByText('No active branches are currently available in the service catalog.')
-      ).toBeVisible();
-    } else if (displayedBranchCount === EIGHT_BRANCH_CODES.length) {
-      for (const branchCode of EIGHT_BRANCH_CODES) {
-        await expect(branchSection.getByText(branchCode, { exact: true })).toHaveCount(1);
-      }
-    }
+    await expect(branchSection.getByRole('heading', { name: 'What do you need done?' })).toBeVisible();
+    await expect(branchSection.locator('article a[href^="/branches/"]')).toHaveCount(EIGHT_BRANCH_CODES.length);
 
     // User-facing operational workspaces belong in the mobile app; admin portals stay separate.
     await expect(page.locator('a[href*="/login"], a[href*="/dashboard"], a[href*="/admins"]')).toHaveCount(0);
@@ -93,8 +77,8 @@ test.describe('SKAVIA 4-Surface Architecture E2E Security & UI', () => {
     await expect(page.getByRole('link', { name: 'A product of BITA STUDIO' })).toBeVisible();
     await expect(page.getByLabel('Admin Email or Username')).toBeVisible();
     await expect(page.getByRole('textbox', { name: 'Password' })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Passkey \/ Biometric/i })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Google Workspace/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Passkey', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Google', exact: true })).toBeVisible();
     await expect(page.getByText('Choose a SKAVIA Portal')).toHaveCount(0);
     await expect(
       page.locator(
@@ -108,17 +92,17 @@ test.describe('SKAVIA 4-Surface Architecture E2E Security & UI', () => {
     await expect(page.getByRole('heading', { name: 'SKAVIA Super Admin Portal' })).toBeVisible();
 
     await page.goto('/super-admin-login');
-    await expect(page.getByRole('heading', { name: 'SKAVIA Super Admin Governance' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Super Admin', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Switch language to Bengali' }).click();
     await expect(page.getByRole('heading', { name: 'স্ক্যাভিয়া সুপার অ্যাডমিন গভর্ন্যান্স' })).toBeVisible();
     await page.getByRole('button', { name: 'Switch language to English' }).click();
     await page.goto('/company-admin-login');
-    await expect(page.getByRole('heading', { name: 'SKAVIA Company Admin' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Company Admin', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Switch language to Bengali' }).click();
     await expect(page.getByRole('heading', { name: 'স্ক্যাভিয়া কোম্পানি অ্যাডমিন' })).toBeVisible();
     await page.getByRole('button', { name: 'Switch language to English' }).click();
     await page.goto('/branch-manager-login');
-    await expect(page.getByRole('heading', { name: 'SKAVIA Branch Manager' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Branch Manager', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Switch language to Bengali' }).click();
     await expect(page.getByRole('heading', { name: 'স্ক্যাভিয়া ব্রাঞ্চ ম্যানেজার' })).toBeVisible();
     await page.getByRole('button', { name: 'Switch language to English' }).click();

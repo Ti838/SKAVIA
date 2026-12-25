@@ -19,6 +19,7 @@ import '../widgets/project_tasks_tab_view.dart';
 import '../widgets/project_top_tab_selector.dart';
 import 'task_board_screen.dart';
 import 'team_roster_screen.dart';
+import '../../../../core/utils/user_error_text.dart';
 
 /// Project Management & Task Board Screen aligned with Screen 10 & Screen 12 of SKAVIA reference design.
 /// Supports Overview, Tasks, and Members tabs with live Supabase query + LocalCacheService fallback.
@@ -272,7 +273,7 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
               _saveLocalState();
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text('Could not save task: $e'),
+                  content: Text('Could not save task. ${userErrorText(e)}'),
                 ),
               );
             }
@@ -332,7 +333,7 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
           });
           _saveLocalState();
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Could not update task status: $e')),
+            SnackBar(content: Text('Could not update task status. ${userErrorText(e)}')),
           );
         }
       }
@@ -408,7 +409,7 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text('Could not prepare milestone record: $e'),
+                      content: Text('Could not prepare milestone record. ${userErrorText(e)}'),
                     ),
                   );
                 }
@@ -751,7 +752,7 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
               } catch (e) {
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Milestone error: $e')),
+                    SnackBar(content: Text('Milestone error. ${userErrorText(e)}')),
                   );
                 }
               }

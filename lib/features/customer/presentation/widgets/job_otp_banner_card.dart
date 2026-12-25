@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimensions.dart';
+import '../../../../core/extensions/context_extensions.dart';
 
-/// Header Job OTP card displaying 4-digit secret verification code to prevent fraudulent completion.
+/// Shows the customer's 4-digit completion code. Sharing it releases payment.
 class JobOtpBannerCard extends StatelessWidget {
   final String jobOtp;
 
@@ -11,92 +11,56 @@ class JobOtpBannerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textScale = MediaQuery.textScalerOf(context).scale(1.0);
-
-    final badge = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.2),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: const Text(
-        'Anti-Fraud',
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
+    final colorScheme = context.colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final isBn = context.isBengali;
+    final hasCode = RegExp(r'^\d{4}$').hasMatch(jobOtp.trim());
 
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppDimensions.paddingLarge,
-        vertical: AppDimensions.paddingSmall,
+      padding: const EdgeInsets.fromLTRB(
+        AppDimensions.paddingLarge,
+        AppDimensions.paddingSmall,
+        AppDimensions.paddingLarge,
+        0,
       ),
       child: Container(
+        width: double.infinity,
         padding: const EdgeInsets.all(AppDimensions.paddingMedium),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.15),
-          borderRadius: BorderRadius.circular(AppDimensions.radiusLarge),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
+          color: colorScheme.primaryContainer,
+          borderRadius: AppDimensions.roundedControl,
         ),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final compact = constraints.maxWidth < 310 || textScale > 1.35;
-
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: const BoxDecoration(
-                    color: AppColors.accent,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.lock_clock_rounded,
-                    color: AppColors.textDark,
-                    size: 24,
-                  ),
-                ),
-                const SizedBox(width: AppDimensions.paddingMedium),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Completion Job OTP (Secret)',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Colors.white70,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          jobOtp,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 26,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 4.0,
-                          ),
-                        ),
-                      ),
-                      if (compact) ...[const SizedBox(height: 6), badge],
-                    ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              isBn ? 'কাজ শেষের কোড' : 'Completion code',
+              style: textTheme.titleSmall?.copyWith(
+                color: colorScheme.onPrimaryContainer,
+              ),
+            ),
+            const SizedBox(height: 4),
+            if (hasCode)
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  jobOtp,
+                  style: textTheme.displayMedium?.copyWith(
+                    color: colorScheme.onPrimaryContainer,
+                    letterSpacing: 6,
                   ),
                 ),
-                if (!compact) ...[const SizedBox(width: 8), badge],
-              ],
-            );
-          },
+              )
+            else
+              Text(
+                isBn
+                    ? 'কোডটি এখনও পাওয়া যায়নি।'
+                    : 'Your code is not available yet.',
+                style: textTheme.bodyMedium?.copyWith(
+                  color: colorScheme.onPrimaryContainer,
+                ),
+              ),
+          ],
         ),
       ),
     );

@@ -101,14 +101,14 @@ export default function DashboardPage() {
             {session.primaryRole === 'Super Admin'
               ? isBengali
                 ? 'এক্সিকিউটিভ গভর্নেন্স ও প্ল্যাটফর্ম ওভারভিউ'
-                : 'Executive Governance & Platform Overview'
+                : 'Overview'
               : session.primaryRole === 'Company Admin'
                 ? isBengali
                   ? 'কোম্পানি-ওয়াইড অপারেশনস কনসোল'
-                  : 'Company-Wide Operations Console'
+                  : 'Company overview'
                 : isBengali
                   ? 'নির্ধারিত শাখা অপারেশনস কনসোল'
-                  : 'Assigned Branch Operations Console'}
+                  : 'Branch overview'}
           </h1>
           <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
             {isBengali ? `${session.fullName} হিসেবে লগইনকৃত` : `Signed in as ${session.fullName}`} ({session.primaryRole})
@@ -151,7 +151,7 @@ export default function DashboardPage() {
               icon={<CalendarClock className="h-4 w-4" />}
             />
             <KpiCard
-              label={isBengali ? 'অপেক্ষমান কেওয়াইসি রিভিউ' : 'Pending KYC Reviews'}
+              label={isBengali ? 'অপেক্ষমান কেওয়াইসি রিভিউ' : 'Profiles to review'}
               value={metrics.pendingVerifications}
               subtitle={
                 isBengali
@@ -177,7 +177,7 @@ export default function DashboardPage() {
                 subtitle={
                   isBengali
                     ? `${metrics.pendingFinancialApprovals} মেকার-চেকার অনুমোদন অপেক্ষমান`
-                    : `${metrics.pendingFinancialApprovals} maker-checker approvals pending`
+                    : `${metrics.pendingFinancialApprovals} approvals pending`
                 }
                 href="/finance"
                 tone="aqua"
@@ -214,7 +214,7 @@ export default function DashboardPage() {
                 icon={<Users className="h-4 w-4" />}
               />
               <KpiCard
-                label={isBengali ? 'পেন্ডিং মেকার-চেকার' : 'Pending Maker-Checker'}
+                label={isBengali ? 'পেন্ডিং মেকার-চেকার' : 'Waiting for approval'}
                 value={metrics.pendingFinancialApprovals}
                 subtitle={isBengali ? 'পেআউট, রিফান্ড ও কমিশন' : 'Payouts, Refunds & Commission Rules'}
                 href="/finance"
@@ -236,7 +236,7 @@ export default function DashboardPage() {
             <div className="flex items-center gap-2">
               <Building2 className="h-4 w-4 text-blue-600" />
               <h2 className="text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
-                {isBengali ? 'অভ্যন্তরীণ স্ক্যাভিয়া শাখা পারফরম্যান্স' : 'Internal SKAVIA Branch Performance'}
+                {isBengali ? 'অভ্যন্তরীণ স্ক্যাভিয়া শাখা পারফরম্যান্স' : 'Branches'}
               </h2>
             </div>
             <DataTable
@@ -247,7 +247,7 @@ export default function DashboardPage() {
               emptyDescription={
                 isBengali
                   ? 'অ্যাডমিন শাখা দায়িত্ব অথবা ফিল্টার চেক করুন।'
-                  : 'Check admin_branch_assignments or branch scope filter.'
+                  : 'Check the branch filter or your branch access.'
               }
             />
           </section>
@@ -257,7 +257,7 @@ export default function DashboardPage() {
               <h2 className="text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
                 {isBengali
                   ? 'সাম্প্রতিক অপরিবর্তনীয় নিরাপত্তা ও অপারেশনস অডিট ট্রেইল'
-                  : 'Recent Immutable Security & Operations Audit Trail'}
+                  : 'Recent activity'}
               </h2>
               <div
                 className="rounded-xl border divide-y"

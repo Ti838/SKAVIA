@@ -87,7 +87,7 @@ class FinancialDocumentsRemoteDataSource {
         .timeout(AppConfig.receiveTimeout);
 
     if (res.statusCode != 200) {
-      throw Exception('Failed loading official documents (HTTP ${res.statusCode})');
+      throw Exception('Could not load your documents. Please try again.');
     }
     final decoded = jsonDecode(res.body) as Map<String, dynamic>;
     final list = decoded['documents'] as List<dynamic>? ?? const [];
@@ -120,7 +120,7 @@ class FinancialDocumentsRemoteDataSource {
         .timeout(AppConfig.receiveTimeout);
 
     if (res.statusCode != 200) {
-      throw Exception('PDF generation failed (HTTP ${res.statusCode})');
+      throw Exception('Could not create the PDF. Please try again.');
     }
     return res.bodyBytes;
   }

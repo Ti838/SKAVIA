@@ -173,7 +173,7 @@ abstract class AppRouter {
             reviewsCount: (args?['reviewsCount'] as num?)?.toInt() ?? 0,
             experience: args?['experience'] as String? ?? '',
             location: args?['location'] as String? ?? 'Dhaka, Bangladesh',
-            hourlyRate: args?['hourlyRate'] as String? ?? 'à§³ 0/hr',
+            hourlyRate: args?['hourlyRate'] as String? ?? '৳ 0/hr',
             skills: skills,
             avatarUrl: args?['avatarUrl'] as String? ?? '',
             isVerified: args?['isVerified'] as bool? ?? false,

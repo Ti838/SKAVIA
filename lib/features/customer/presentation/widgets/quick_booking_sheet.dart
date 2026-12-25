@@ -5,6 +5,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/category_resolver.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../screens/booking_confirmation_screen.dart';
+import '../../../../core/utils/user_error_text.dart';
 
 /// 1-Tap Quick Booking BottomSheet for Featured Services
 class QuickBookingSheet extends StatelessWidget {
@@ -141,7 +142,7 @@ class QuickBookingSheet extends StatelessWidget {
       );
     } catch (e) {
       messenger.showSnackBar(
-        SnackBar(content: Text('Unable to complete quick booking: $e')),
+        SnackBar(content: Text('Unable to complete quick booking. ${userErrorText(e)}')),
       );
     }
   }
@@ -344,7 +345,7 @@ class QuickBookingSheet extends StatelessWidget {
 
                   final bookBtn = ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primaryRoyal,
+                      backgroundColor: AppColors.primaryBlue,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,

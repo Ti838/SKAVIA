@@ -86,7 +86,7 @@ class _AccountDeletionDialogState extends State<AccountDeletionDialog> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            backgroundColor: AppColors.primaryRoyal,
+            backgroundColor: AppColors.primaryBlue,
             content: Text(
               AppLanguageService.isBengali
                   ? 'আপনার অনুরোধ নথিভুক্ত হয়েছে। অ্যাকাউন্টে প্রবেশ বন্ধ করা হয়েছে; ডেটা মুছে ফেলা নিশ্চিত হয়নি।'

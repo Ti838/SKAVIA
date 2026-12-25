@@ -37,7 +37,7 @@ export function MfaChallengeForm({
       <div>
         <label
           htmlFor="totp-code"
-          className="block text-xs font-semibold uppercase tracking-wider mb-1.5"
+          className="block text-xs font-semibold mb-1.5"
           style={{ color: 'var(--text-secondary)' }}
         >
           {isBengali ? '৬-সংখ্যার টিওটিপি কোড' : '6-Digit TOTP Code'}

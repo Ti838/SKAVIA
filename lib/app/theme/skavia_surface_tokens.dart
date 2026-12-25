@@ -80,7 +80,7 @@ class SkaviaSurfaceTokens extends ThemeExtension<SkaviaSurfaceTokens> {
   });
 
   static const SkaviaSurfaceTokens light = SkaviaSurfaceTokens(
-    canvasBg: AppColors.primaryBlue,
+    canvasBg: AppColors.sheetSurface,
     sheetBg: Color(0xFFFFFFFF),
     cardBg: Color(0xFFFFFFFF),
     subtleCardBg: Color(0xFFF8FAFC),

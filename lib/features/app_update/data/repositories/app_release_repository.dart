@@ -72,7 +72,7 @@ class AppReleaseRepository {
           channel: channel,
           installedVersion: installedVersion,
           installedBuild: installedBuild,
-          errorMessage: 'Update server returned HTTP ${response.statusCode}.',
+          errorMessage: 'Could not check for updates. Please try again later.',
           checkedAt: DateTime.now(),
         );
       }

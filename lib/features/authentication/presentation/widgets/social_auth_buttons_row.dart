@@ -28,8 +28,8 @@ class SocialAuthButtonsRow extends StatelessWidget {
         Row(
           children: [
             Expanded(child: Divider(color: colorScheme.outlineVariant)),
-            Flexible(
-              flex: 3,
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 200),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 child: Text(
@@ -67,7 +67,7 @@ class SocialAuthButtonsRow extends StatelessWidget {
                 foregroundColor: colorScheme.onSurface,
                 side: BorderSide(color: colorScheme.outlineVariant, width: 1.2),
                 shape: const RoundedRectangleBorder(
-                  borderRadius: AppDimensions.roundedPill,
+                  borderRadius: AppDimensions.roundedControl,
                 ),
               ),
               child: Row(

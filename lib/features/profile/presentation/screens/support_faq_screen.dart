@@ -52,7 +52,7 @@ class _SupportFaqScreenState extends State<SupportFaqScreen> {
     },
     {
       'category': 'Payments',
-      'q': 'Where can I download my VAT invoices?',
+      'q': 'Where can I download my receipts?',
       'a': 'Open Profile -> Transaction History & Invoices (or Settings -> Transaction History) to inspect completed transactions and itemized escrow invoices.',
     },
     {

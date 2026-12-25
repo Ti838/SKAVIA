@@ -46,7 +46,7 @@ const EXTENDED_FAQS: CategorizedFaq[] = [
     category: 'workers',
     categoryLabelEn: 'Specialists & Payouts',
     qEn: 'How much do specialists earn and when are they paid?',
-    aEn: 'The specialist share is calculated from the approved commission rate recorded for that booking. Payout requests are reviewed through the Finance maker-checker workflow; disbursement timing depends on the settlement process.',
+    aEn: 'The specialist share is calculated from the approved commission rate recorded for that booking. Payout requests are reviewed through the finance team before they are sent.',
   },
   {
     category: 'corporate',
@@ -78,17 +78,17 @@ export function FaqScreen() {
       {(t) => (
         <div className="space-y-12 pb-16 sm:pb-24">
           {/* Header */}
-          <section className="relative px-4 sm:px-6 lg:px-8 pt-6 pb-12 sm:pt-8 sm:pb-16 overflow-hidden">
+          <section className="relative px-4 sm:px-6 lg:px-8 py-16 sm:py-20 overflow-hidden">
             <HeroAtmosphere dark={t.dark} variant="subpage" />
-            <div className="max-w-4xl mx-auto text-center space-y-4 relative z-10">
-              <h1 className="font-heading font-extrabold text-3xl sm:text-5xl lg:text-6xl tracking-tight text-neutral-900 dark:text-white">
+            <div className="max-w-6xl mx-auto space-y-4 relative z-10">
+              <h1 className="font-heading font-bold text-3xl sm:text-5xl lg:text-5xl tracking-tight max-w-4xl text-white">
                 Frequently Asked
-                <span className="block mt-1 sm:mt-2 bg-gradient-to-r from-[#003399] via-[#3898EC] to-[#15E7CA] bg-clip-text text-transparent">
-                  Questions &amp; Architecture.
+                <span className="block mt-1 sm:mt-2 text-white">
+                  questions and answers.
                 </span>
               </h1>
 
-              <p className="mt-4 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed text-neutral-600 dark:text-neutral-400">
+              <p className="mt-4 text-base sm:text-lg max-w-2xl leading-relaxed text-blue-100">
                 Answers about booking confirmations, payments, specialist requests, and support.
               </p>
             </div>
@@ -192,7 +192,7 @@ export function FaqScreen() {
           <section className="px-4 sm:px-6 lg:px-8">
             <div className="max-w-4xl mx-auto space-y-4">
               {filteredFaqs.length === 0 ? (
-                <div className={`text-center py-12 rounded-3xl border ${t.railBorder} ${t.cardBg}`}>
+                <div className={`text-center py-12 rounded-2xl border ${t.railBorder} ${t.cardBg}`}>
                   <p className={`text-sm ${t.textSecondary}`}>
                     No matching questions found.
                   </p>
@@ -243,7 +243,7 @@ export function FaqScreen() {
           <section className="px-4 sm:px-6 lg:px-8">
             <div className="max-w-4xl mx-auto">
               <div
-                className={`rounded-3xl border p-8 sm:p-10 text-center space-y-4 ${t.railBorder} ${t.cardBg}`}
+                className={`rounded-2xl border p-8 sm:p-10 text-center space-y-4 ${t.railBorder} ${t.cardBg}`}
               >
                 <h2 className={`text-xl sm:text-2xl font-bold ${t.textPrimary}`}>
                   Still have questions?

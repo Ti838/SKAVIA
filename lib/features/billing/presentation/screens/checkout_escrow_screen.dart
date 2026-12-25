@@ -23,6 +23,7 @@ import '../../../chat/presentation/screens/chat_room_screen.dart';
 import 'gateway_webview_screen.dart';
 import 'invoice_screen.dart';
 import 'payment_success_screen.dart';
+import '../../../../core/utils/user_error_text.dart';
 
 /// Checkout & Escrow Screen for SKAVIA services and turnkey project milestones.
 /// Initiates authoritative SSLCommerz v4 sessions on the backend (`bKash`, `Nagad`, `Card`, `SSLCommerz`),
@@ -61,6 +62,7 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
   bool _isProcessing = false;
   String? _pendingPaymentId;
   bool _isCheckingAgreement = false;
+  bool _agreementFailed = false;
   BookingNegotiationSummary? _negotiationSummary;
   late String _idempotencyKey;
 
@@ -68,14 +70,14 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
     {
       'id': 'bKash',
       'name': 'bKash',
-      'subtitle': 'Instant MFS Checkout (via SSLCommerz)',
+      'subtitle': 'Pay from your bKash account',
       'color': Color(0xFFD12053),
       'icon': Icons.account_balance_wallet_rounded,
     },
     {
       'id': 'Nagad',
       'name': 'Nagad',
-      'subtitle': 'Digital Wallet Checkout (via SSLCommerz)',
+      'subtitle': 'Pay from your Nagad account',
       'color': Color(0xFFF7941D),
       'icon': Icons.wallet_rounded,
     },
@@ -88,15 +90,15 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
     },
     {
       'id': 'SSLCommerz',
-      'name': 'SSLCommerz Gateway',
-      'subtitle': 'Bank Transfer, Internet Banking & EMI',
+      'name': 'Other bank options',
+      'subtitle': 'Internet banking and more',
       'color': Color(0xFF2563EB),
       'icon': Icons.payment_rounded,
     },
     {
       'id': 'Cash',
       'name': 'Cash on Completion',
-      'subtitle': 'Pay after work inspection',
+      'subtitle': 'Pay after you check the work',
       'color': Color(0xFF059669),
       'icon': Icons.money_rounded,
     },
@@ -141,7 +143,10 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
   // The client pays the agreed amount (0% surcharge). The local 15% is only a
   // preview; the server returns the approved rate for this booking before checkout.
   Future<void> _loadServerAgreement() async {
-    setState(() => _isCheckingAgreement = true);
+    setState(() {
+      _isCheckingAgreement = true;
+      _agreementFailed = false;
+    });
     try {
       final summary = await BookingQuoteRemoteDataSource()
           .getBookingSummary(widget.serviceRequestId!);
@@ -149,9 +154,15 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
       setState(() {
         _negotiationSummary = summary;
         _isCheckingAgreement = false;
+        _agreementFailed = summary == null;
       });
     } catch (_) {
-      if (mounted) setState(() => _isCheckingAgreement = false);
+      if (mounted) {
+        setState(() {
+          _isCheckingAgreement = false;
+          _agreementFailed = true;
+        });
+      }
     }
   }
 
@@ -371,7 +382,7 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
       }
     } catch (e) {
       if (mounted) {
-        UiFeedbackHelper.showError(context, 'Unable to complete payment: $e');
+        UiFeedbackHelper.showError(context, 'Unable to complete payment. ${userErrorText(e)}');
       }
     } finally {
       if (mounted) setState(() => _isProcessing = false);
@@ -467,7 +478,7 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
     if (!UuidUtil.isValidUuid(widget.serviceRequestId)) {
       UiFeedbackHelper.showError(
         context,
-        'Cash on Delivery requires an active service booking. Please use online escrow for projects.',
+        'Cash on Completion requires an active service booking. Please use online escrow for projects.',
       );
       return;
     }
@@ -491,7 +502,7 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
       );
       if (cashRes is Map && cashRes['success'] == false) {
         throw StateError(
-          cashRes['error']?.toString() ?? 'Could not confirm Cash on Delivery.',
+          cashRes['error']?.toString() ?? 'Could not confirm Cash on Completion.',
         );
       }
 
@@ -523,7 +534,7 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
                     baseAmount: _workerAmount,
                     platformFee: _platformFee,
                     totalAmount: _agreedTotal,
-                    paymentMethod: 'Cash on Delivery',
+                    paymentMethod: 'Cash on Completion',
                     transactionId: cashRef,
                     paidAt: DateTime.now(),
                     status: 'Cash Pending',
@@ -538,7 +549,7 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
       if (mounted) {
         UiFeedbackHelper.showError(
           context,
-          'Could not switch booking to Cash on Delivery: $e',
+          'Could not switch booking to Cash on Completion. ${userErrorText(e)}',
         );
       }
     } finally {
@@ -645,8 +656,8 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
                   Expanded(
                     child: Text(
                       isBn
-                          ? 'SSLCommerz যাচাইকৃত পেমেন্ট ও ওটিপি সুরক্ষা: অনলাইন পেমেন্ট সার্ভার-সাইডে যাচাই হয় এবং কাজের শুরু ও সমাপ্তি আপনার ৪-ডিজিট জব ওটিপি দিয়ে নিশ্চিত হয়।'
-                          : 'SSLCommerz Verified & Job OTP Confirmation: Online payments are server-verified and service completion is confirmed using your 4-digit Job OTP.',
+                          ? 'কাজ শেষ হয়েছে কি না দেখে নেওয়ার পরই আপনার কোডটি দিন। কোড দিলে বিশেষজ্ঞের পেমেন্ট ছাড় হয়।'
+                          : 'Share your completion code only after you have checked the finished work. It releases the payment to your specialist.',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -661,7 +672,7 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
             const SizedBox(height: AppDimensions.paddingLarge),
 
             Text(
-              isBn ? 'পেমেন্ট মাধ্যম বেছে নিন' : 'Select Payment Rail',
+              isBn ? 'পেমেন্ট মাধ্যম বেছে নিন' : 'How would you like to pay?',
               style: TextStyle(
                 fontFamily: AppTypography.headingFont,
                 fontWeight: FontWeight.w800,
@@ -682,6 +693,24 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
             ),
 
             PaymentDisclaimerCard(selectedMethod: _selectedMethod),
+
+            // Without this the pay button was disabled with no explanation.
+            if (_agreementFailed) ...[
+              Text(
+                isBn
+                    ? 'বুকিংয়ের মূল্য লোড করা যায়নি, তাই এখন পেমেন্ট করা যাচ্ছে না।'
+                    : "We couldn't load the price for this booking, so you can't pay yet.",
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: colorScheme.error,
+                ),
+              ),
+              TextButton.icon(
+                onPressed: _loadServerAgreement,
+                icon: const Icon(Icons.refresh_rounded, size: 18),
+                label: Text(isBn ? 'আবার চেষ্টা করুন' : 'Try again'),
+              ),
+              const SizedBox(height: 8),
+            ],
 
             if (UuidUtil.isValidUuid(widget.serviceRequestId) &&
                 !_isCheckingAgreement &&
@@ -784,7 +813,7 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
                   : (_selectedMethod == 'Cash'
                         ? (isBn
                               ? 'নগদ পরিশোধে নিশ্চিত করুন (${Formatters.formatCurrency(_agreedTotal, useBnDigits: isBn)})'
-                              : 'Confirm Cash on Delivery (${Formatters.formatCurrency(_agreedTotal)})')
+                              : 'Confirm Cash on Completion (${Formatters.formatCurrency(_agreedTotal)})')
                         : (isBn
                               ? 'নিরাপদ পেমেন্ট সম্পন্ন করুন (${Formatters.formatCurrency(_agreedTotal, useBnDigits: isBn)})'
                               : isSandbox

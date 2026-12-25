@@ -25,7 +25,7 @@ class BookingQuoteRemoteDataSource {
           'status, payment_status, negotiation_status, estimated_price, '
           'agreed_price, agreed_price_accepted_at, accepted_quote_id, '
           'scheduled_at, service_notes, '
-          'worker_profiles(user_id), branches(branch_name)',
+          'worker_profiles(user_id), branches(branch_name:name)',
         )
         .eq('service_request_id', serviceRequestId)
         .maybeSingle();

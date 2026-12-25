@@ -167,7 +167,7 @@ class BookingQuoteCard extends StatelessWidget {
                   ElevatedButton.icon(
                     onPressed: isBusy ? null : onAccept,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primaryRoyal,
+                      backgroundColor: AppColors.primaryBlue,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,

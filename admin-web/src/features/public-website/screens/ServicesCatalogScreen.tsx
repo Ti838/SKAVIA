@@ -72,18 +72,18 @@ export function ServicesCatalogScreen({
       {(t) => (
         <div className="space-y-12 pb-16 sm:pb-24">
           {/* Header */}
-          <section className="relative px-4 sm:px-6 lg:px-8 pt-6 pb-12 sm:pt-8 sm:pb-16 overflow-hidden">
+          <section className="relative px-4 sm:px-6 lg:px-8 py-16 sm:py-20 overflow-hidden">
             <HeroAtmosphere dark={t.dark} variant="subpage" />
-            <div className="max-w-4xl mx-auto text-center space-y-4 relative z-10">
-              <h1 className="font-heading font-extrabold text-3xl sm:text-5xl lg:text-6xl tracking-tight text-neutral-900 dark:text-white">
-                Published Trade Services
-                <span className="block mt-1 sm:mt-2 bg-gradient-to-r from-[#003399] via-[#3898EC] to-[#15E7CA] bg-clip-text text-transparent">
-                  SKAVIA Catalog
+            <div className="max-w-6xl mx-auto space-y-4 relative z-10">
+              <h1 className="font-heading font-bold text-3xl sm:text-5xl lg:text-5xl tracking-tight max-w-4xl text-white">
+                Find a service
+                <span className="block mt-1 sm:mt-2 text-white">
+                  by trade or branch
                 </span>
               </h1>
 
-              <p className="mt-4 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed text-neutral-600 dark:text-neutral-400">
-                These listings are published from SKAVIA&apos;s catalog. A listed base price is shown only when approved for public display; availability and final scope are confirmed for each request.
+              <p className="mt-4 text-base sm:text-lg max-w-2xl leading-relaxed text-blue-100">
+                Search by the job you need done. The final price and timing are confirmed with you for each request.
               </p>
             </div>
           </section>
@@ -98,7 +98,7 @@ export function ServicesCatalogScreen({
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search published services or categories..."
+                  placeholder="Search services"
                   className={`w-full pl-11 pr-4 py-3 rounded-2xl border text-xs sm:text-sm outline-none transition-all ${
                     t.dark
                       ? 'bg-slate-900/90 border-slate-800 text-white placeholder-slate-500 focus:border-[#15E7CA]'
@@ -147,13 +147,13 @@ export function ServicesCatalogScreen({
           <section className="px-4 sm:px-6 lg:px-8">
             <div className="max-w-6xl mx-auto">
               {filteredServices.length === 0 ? (
-                <div className={`text-center py-16 px-4 rounded-3xl border ${t.railBorder} ${t.cardBg}`}>
+                <div className={`text-center py-16 px-4 rounded-2xl border ${t.railBorder} ${t.cardBg}`}>
                   <p className={`text-base font-semibold ${t.textPrimary}`}>
-                    No published services found
+                    No services to show
                   </p>
                   <p className={`text-sm mt-1 max-w-md mx-auto ${t.textSecondary}`}>
                     {services.length === 0
-                      ? 'There are no public service listings yet. Please check again later.'
+                      ? 'Our service list is being prepared. Contact us and tell us what you need.'
                       : 'No published listing matches your search. Try another search or branch.'}
                   </p>
                   {(selectedBranch !== 'ALL' || searchQuery.trim() !== '') && (
@@ -174,7 +174,7 @@ export function ServicesCatalogScreen({
                   {filteredServices.map((service) => (
                     <div
                       key={service.slug}
-                      className={`rounded-3xl border p-6 flex flex-col justify-between transition-all hover:border-[#15E7CA]/40 hover:shadow-xl ${t.railBorder} ${t.cardBg}`}
+                      className={`rounded-2xl border p-6 flex flex-col justify-between transition-all hover:border-[#15E7CA]/40 hover:shadow-sm ${t.railBorder} ${t.cardBg}`}
                     >
                       <div className="space-y-4">
                         {/* Listing source */}
@@ -210,7 +210,7 @@ export function ServicesCatalogScreen({
                           }`}
                         >
                           <div className="flex items-center justify-between">
-                            <span className="text-[11px] font-mono-code uppercase tracking-wider text-slate-400">
+                            <span className="text-[11px] font-medium text-slate-400">
                               {service.isPricePublic ? 'Published base price' : 'Price'}
                             </span>
                             <span className="text-sm font-bold font-mono-code text-[var(--brand-primary)] dark:text-[#15E7CA]">

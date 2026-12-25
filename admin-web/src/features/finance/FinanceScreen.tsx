@@ -113,7 +113,7 @@ export default function FinancePage() {
           actionType: 'PAYOUT_APPROVAL',
           entityId: payout.payout_id,
           amount: payout.amount,
-          reason: `Disburse à§³${payout.amount} via ${payout.channel} (${payout.destination_masked}) to ${payout.worker_name}`,
+          reason: `Disburse ৳${payout.amount} via ${payout.channel} (${payout.destination_masked}) to ${payout.worker_name}`,
           idempotencyKey: `payout-mc-${payout.payout_id}`,
           branchId: selectedBranchId || null,
         }),
@@ -278,9 +278,9 @@ export default function FinancePage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Financial Operations &amp; Maker-Checker</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Finance</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
-            Payments ledger, dual-control payout/refund execution (Maker != Checker), and reconciliation.
+            Payments, payouts and refunds. One person requests, another approves.
           </p>
         </div>
         {canApprove && (

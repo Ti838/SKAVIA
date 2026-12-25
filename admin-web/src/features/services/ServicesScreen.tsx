@@ -231,7 +231,7 @@ export default function ServicesPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Services, Categories &amp; Skills</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Services</h1>
           <p className="mt-1 max-w-3xl text-sm" style={{ color: 'var(--text-secondary)' }}>
             Only reviewed listings appear in the customer catalog. Existing reference entries stay as drafts until their details and any public price are verified.
           </p>
@@ -325,7 +325,7 @@ export default function ServicesPage() {
 
       {modalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/55 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget && !submitting) setModalOpen(false); }}>
-          <section role="dialog" aria-modal="true" aria-labelledby="catalog-entry-title" className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border p-5 shadow-2xl sm:p-7" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="catalog-entry-title" className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border p-5 shadow-sm sm:p-7" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}>
             <div className="mb-5 flex items-start justify-between gap-3">
               <div>
                 <h2 id="catalog-entry-title" className="text-xl font-bold">

@@ -71,7 +71,7 @@ export function DownloadQrCode({
                 dangerouslySetInnerHTML={{ __html: svgHtml }}
               />
             ) : (
-              <div className="w-14 h-14 sm:w-16 sm:h-16 bg-neutral-100 rounded-lg animate-pulse" />
+              <div className="w-14 h-14 sm:w-16 sm:h-16 bg-neutral-100 rounded-lg" />
             )}
           </div>
           <div className="space-y-0.5 min-w-0">
@@ -108,7 +108,7 @@ export function DownloadQrCode({
   if (resolvedVariant === 'horizontal') {
     return (
       <div
-        className={`w-full p-4 sm:p-5 rounded-3xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface-subtle)]/90 shadow-xl flex flex-col sm:flex-row items-center gap-4 sm:gap-5 ${className}`}
+        className={`w-full p-4 sm:p-5 rounded-2xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface-subtle)]/90 shadow-sm flex flex-col sm:flex-row items-center gap-4 sm:gap-5 ${className}`}
       >
         {/* QR Code Container */}
         <div className="relative p-2 rounded-2xl bg-white border border-[var(--border-subtle)]/90 shadow-sm shrink-0">
@@ -118,7 +118,7 @@ export function DownloadQrCode({
               dangerouslySetInnerHTML={{ __html: svgHtml }}
             />
           ) : (
-            <div className="w-24 h-24 sm:w-28 sm:h-28 flex items-center justify-center bg-neutral-100 rounded-xl animate-pulse">
+            <div className="w-24 h-24 sm:w-28 sm:h-28 flex items-center justify-center bg-neutral-100 rounded-xl">
               <span className="text-[10px] text-neutral-400 font-mono">Generating QR...</span>
             </div>
           )}
@@ -127,8 +127,8 @@ export function DownloadQrCode({
         {/* Action & Info Details */}
         <div className="flex-1 min-w-0 text-center sm:text-left space-y-2">
           <div className="flex items-center justify-center sm:justify-start gap-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="text-[10.5px] font-mono uppercase tracking-wider text-emerald-600 dark:text-emerald-400 font-bold">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            <span className="text-[10.5px] font-medium text-emerald-600 dark:text-emerald-400 font-bold">
               Direct APK download
             </span>
           </div>
@@ -168,8 +168,8 @@ export function DownloadQrCode({
   }
 
   return (
-    <div className={`flex flex-col items-center rounded-3xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface-subtle)]/90 p-6 shadow-xl text-center space-y-4 ${className}`}>
-      <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-neutral-500 dark:text-neutral-400 font-semibold">
+    <div className={`flex flex-col items-center rounded-2xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface-subtle)]/90 p-6 shadow-sm text-center space-y-4 ${className}`}>
+      <div className="flex items-center gap-2 text-xs font-medium text-neutral-500 dark:text-neutral-400 font-semibold">
         <QrIcon className="h-4 w-4 text-[var(--brand-primary)] dark:text-[var(--brand-primary)]" />
         <span>Scan to Download on Phone</span>
       </div>
@@ -182,7 +182,7 @@ export function DownloadQrCode({
             dangerouslySetInnerHTML={{ __html: svgHtml }}
           />
         ) : (
-          <div className="w-40 h-40 sm:w-44 sm:h-44 flex items-center justify-center bg-neutral-100 rounded-xl animate-pulse">
+          <div className="w-40 h-40 sm:w-44 sm:h-44 flex items-center justify-center bg-neutral-100 rounded-xl">
             <span className="text-xs text-neutral-400 font-mono">Generating QR...</span>
           </div>
         )}

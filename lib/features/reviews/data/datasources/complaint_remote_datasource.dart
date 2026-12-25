@@ -6,6 +6,7 @@ import '../../../../core/network/offline_sync_queue_manager.dart';
 import '../../../../core/storage/local_cache_service.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/constants/database_tables.dart';
+import '../../../../core/utils/user_error_text.dart';
 
 class ComplaintRemoteDataSource {
   final SupabaseClient? _supabase;
@@ -94,7 +95,7 @@ class ComplaintRemoteDataSource {
         return (
           submittedOnline: false,
           queuedOffline: false,
-          error: 'Could not submit complaint: $e',
+          error: 'Could not submit complaint. ${userErrorText(e)}',
         );
       }
     }
@@ -192,7 +193,7 @@ class ComplaintRemoteDataSource {
       });
       return (ticket: map, error: null);
     } catch (e) {
-      return (ticket: null, error: 'Could not create support ticket: $e');
+      return (ticket: null, error: 'Could not create support ticket. ${userErrorText(e)}');
     }
   }
 
@@ -222,7 +223,7 @@ class ComplaintRemoteDataSource {
       });
       return null;
     } catch (e) {
-      return 'Could not reopen ticket: $e';
+      return 'Could not reopen ticket. ${userErrorText(e)}';
     }
   }
 }
