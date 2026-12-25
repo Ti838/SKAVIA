@@ -2,7 +2,7 @@
 
 ## 1. End-to-End Service Fulfillment Data Flow
 
-The diagram below traces the end-to-end data lifecycle from order creation through dispatch, arrival handshake, and escrow financial settlement:
+The diagram below traces the end-to-end data lifecycle from order creation through dispatch, completion code, and escrow financial settlement:
 
 ```mermaid
 sequenceDiagram
@@ -25,11 +25,11 @@ sequenceDiagram
     App->>DB: UPDATE service_requests SET status = 'accepted', worker_id = ...
     DB-->>Customer: Realtime WSS: Worker Assigned & En Route
 
-    Note over Customer,Worker: Physical Arrival Handshake
-    Customer->>App: Views Generated 4-Digit Arrival OTP
-    Worker->>App: Enters Customer's 4-Digit OTP on Arrival
-    App->>DB: RPC verify_arrival_otp(order_id, otp)
-    DB->>DB: UPDATE status = 'in_progress', arrival_timestamp = NOW()
+    Note over Customer,Worker: Work finished and checked by the customer
+    Customer->>App: Opens the 4-digit completion code
+    Worker->>App: Enters the customer's completion code
+    App->>DB: RPC verify_job_otp_and_release_escrow(service_request_id, otp)
+    DB->>DB: UPDATE status = 'Completed' and release payment
     DB-->>Customer: Alert: Job Officially Started
 
     Note over Worker,Customer: Job Execution & Completion

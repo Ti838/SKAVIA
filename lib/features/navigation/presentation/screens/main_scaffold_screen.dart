@@ -2,6 +2,8 @@
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:intl/intl.dart';
 import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -39,6 +41,7 @@ import '../../data/repositories/dashboard_repository.dart';
 import '../widgets/dashboard_bottom_nav_bar.dart';
 import '../widgets/dashboard_top_app_bar.dart';
 import '../widgets/role_switch_bottom_sheet.dart';
+import '../../../customer/presentation/screens/booking_timeline_screen.dart';
 
 export '../../../../shared/enums/app_role_mode.dart';
 
@@ -97,6 +100,7 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
   bool _mandatoryScreenPushed = false;
   String? _dashboardLoadError;
   Timer? _permissionTimer;
+  RealtimeChannel? _bookingChannel;
   final Set<int> _visitedTabs = {0};
 
   void _selectTab(int index) {
@@ -131,6 +135,7 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
     NotificationCenterController.instance.addListener(_onNotificationsChanged);
     _initRealTimeLocation();
     _loadDashboardData();
+    _subscribeToBookings();
     _scheduleNotificationPermissionCheck();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _evaluateAndPresentAppUpdate();
@@ -178,6 +183,7 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
     if (state == AppLifecycleState.resumed) {
       unawaited(PresenceService.instance.updateOwnPresence(UserPresenceStatus.online));
       PresenceService.instance.startHeartbeat();
+      unawaited(_loadDashboardData(respectLocalMode: true));
       unawaited(
         AppUpdateProvider.instance
             .checkForUpdates(trigger: 'foreground_resume')
@@ -251,6 +257,7 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
   @override
   void dispose() {
     _permissionTimer?.cancel();
+    _bookingChannel?.unsubscribe();
     PresenceService.instance.stopHeartbeat();
     WidgetsBinding.instance.removeObserver(this);
     AppUpdateProvider.instance.removeListener(_onUpdateStateChanged);
@@ -484,6 +491,8 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
   }
 
   Future<void> _handleLogout() async {
+    unawaited(_bookingChannel?.unsubscribe());
+    _bookingChannel = null;
     unawaited(PresenceService.instance.clearOnLogout());
     SessionLifecycleService.instance.markUnauthenticated();
     setState(() {
@@ -610,6 +619,66 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
     await JobOtpDialog.loadAndShow(context, bookingId: id);
   }
 
+  /// Opens the full booking: progress, price, completion code, cancel, review.
+  Future<void> _openActiveBooking() async {
+    final booking = _activeClientBooking;
+    final id = booking?['service_request_id']?.toString();
+    if (booking == null || id == null) return;
+    final worker = booking['worker_profiles'];
+    final workerUser = worker is Map ? worker['users'] : null;
+    final scheduled = DateTime.tryParse(
+      booking['scheduled_at']?.toString() ?? '',
+    )?.toLocal();
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => BookingTimelineScreen(
+          requestId: id,
+          jobTitle: 'SKAVIA booking',
+          workerName: workerUser is Map
+              ? workerUser['full_name']?.toString() ?? 'Specialist'
+              : 'Specialist',
+          tradeTitle: worker is Map
+              ? worker['title']?.toString() ?? 'Specialist'
+              : 'Specialist',
+          scheduledSlot: scheduled == null
+              ? ''
+              : DateFormat('EEE, d MMM, h:mm a').format(scheduled),
+          totalPrice: (booking['agreed_price'] as num?)?.toDouble() ?? 0,
+          jobOtp: '',
+          address: '',
+          workerPhone: workerUser is Map
+              ? workerUser['phone']?.toString()
+              : null,
+        ),
+      ),
+    );
+    if (mounted) await _loadDashboardData(respectLocalMode: true);
+  }
+
+  /// Keeps the home booking current while the app is open.
+  void _subscribeToBookings() {
+    final client = tryGetSupabaseClient();
+    final uid = _safeCurrentUserId();
+    if (client == null || uid == null || _bookingChannel != null) return;
+    var channel = client.channel('home_bookings_$uid');
+    for (final table in const ['service_requests', 'payments']) {
+      channel = channel.onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: table,
+        filter: PostgresChangeFilter(
+          type: PostgresChangeFilterType.eq,
+          column: 'client_id',
+          value: uid,
+        ),
+        callback: (_) {
+          if (mounted) _loadDashboardData(respectLocalMode: true);
+        },
+      );
+    }
+    _bookingChannel = channel.subscribe();
+  }
+
   /// Current Tab Content Router using lazy-mounted IndexedStack for 0ms smooth tab switches.
   Widget _buildCurrentTabContent() {
     final currentUser = _safeCurrentUser();
@@ -692,6 +761,7 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
                         onOpenChat: () => _selectTab(2),
                         onOpenProjectsTab: () => _selectTab(3),
                         onViewOtp: _handleViewActiveBookingOtp,
+                        onOpenBooking: _openActiveBooking,
                         onCallHelpline: _callHelpline,
                         onQuickBookService: (name, catId, rate) =>
                             _showQuickBookingSheet(name, catId, rate),

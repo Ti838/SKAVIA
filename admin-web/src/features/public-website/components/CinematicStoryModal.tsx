@@ -129,10 +129,10 @@ export function CinematicStoryModal({
             </div>
             <div className="min-w-0">
               <p className="truncate text-sm font-extrabold tracking-tight text-[var(--brand-primary)]">
-                SKAVIA PRODUCT WALKTHROUGH
+                How SKAVIA works
               </p>
               <p className="text-[11px] text-[var(--text-muted)]">
-                6 scenes · 34 seconds · English narration · optional captions
+                34 seconds, in English, with captions
               </p>
             </div>
           </div>
@@ -205,7 +205,7 @@ export function CinematicStoryModal({
             </button>
           )}
           <p className="pointer-events-none absolute bottom-5 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-[10px] text-white/90 shadow-lg">
-            Illustrative demo UI and figures · synthetic narration · optional English captions
+            Example screens · computer-generated voice
           </p>
         </div>
 
@@ -217,7 +217,7 @@ export function CinematicStoryModal({
           }}
         >
           <span className="text-xs text-[var(--text-muted)]">
-            Request · agree · check · confirm
+            Request, agree, check, confirm
           </span>
           <SakugaLink
             href={apkUrl}
@@ -225,7 +225,7 @@ export function CinematicStoryModal({
             className="inline-flex items-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 py-2.5 text-xs font-bold text-[var(--on-brand-primary)] shadow-md transition hover:brightness-110"
           >
             <Download className="h-3.5 w-3.5" />
-            <span>Explore SKAVIA</span>
+            <span>Get the app</span>
           </SakugaLink>
         </footer>
       </div>

@@ -2,279 +2,66 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=1280, initial-scale=1" />
-    <title>SKAVIA Product Walkthrough</title>
+    <title>How SKAVIA works</title>
     <style>
-      :root {
-        color-scheme: light;
-        --canvas: #f3f6fb;
-        --surface: #ffffff;
-        --surface-raised: #f8faff;
-        --border: #dbe4ef;
-        --text: #14213d;
-        --muted: #62718a;
-        --blue: #275cc7;
-        --teal: #0a9e96;
-        --green: #159a6f;
-      }
-      * { box-sizing: border-box; }
-      html, body { margin: 0; width: 1280px; height: 720px; overflow: hidden; }
-      body {
-        background:
-          radial-gradient(ellipse at 76% 46%, rgba(44, 90, 173, .08), transparent 42%),
-          radial-gradient(ellipse at 15% 8%, rgba(37, 201, 179, .1), transparent 32%),
-          var(--canvas);
-        color: var(--text);
-        font-family: Inter, "Segoe UI", Arial, sans-serif;
-      }
-      .frame { position: relative; width: 1280px; height: 720px; overflow: hidden; }
-      .grid { position: absolute; inset: 0; opacity: .26; background-image: linear-gradient(rgba(37,82,145,.055) 1px, transparent 1px), linear-gradient(90deg, rgba(37,82,145,.055) 1px, transparent 1px); background-size: 42px 42px; mask-image: linear-gradient(to bottom, black, transparent 88%); }
-      .topbar { position: absolute; z-index: 5; top: 0; left: 0; right: 0; height: 82px; display: flex; align-items: center; justify-content: space-between; padding: 0 64px; border-bottom: 1px solid rgba(20,33,61,.09); background: rgba(255,255,255,.88); box-shadow: 0 6px 24px rgba(30,50,84,.035); }
-      .brand { display: flex; align-items: center; gap: 14px; }
-      .brand-logo { display: block; width: auto; height: 64px; object-fit: contain; }
-      .brand-sub { color: #53637b; font-size: 9px; font-weight: 750; letter-spacing: .16em; }
-      .demo-label { padding: 8px 12px; border: 1px solid #d8e2ef; border-radius: 999px; color: #40516d; background: rgba(255,255,255,.88); font-size: 9px; font-weight: 750; letter-spacing: .12em; box-shadow: 0 4px 14px rgba(30,50,84,.04); }
-      .layout { position: absolute; inset: 112px 64px 114px; display: grid; grid-template-columns: 370px 1fr; gap: 54px; align-items: center; }
-      .copy { opacity: 0; transform: translateY(14px); transition: opacity .48s ease, transform .48s cubic-bezier(.2,.75,.25,1); }
-      .copy.visible { opacity: 1; transform: translateY(0); }
-      .eyebrow { display: inline-flex; align-items: center; gap: 8px; color: #275cc7; font-size: 10px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; }
-      .eyebrow::before { content: ""; width: 20px; height: 2px; background: var(--teal); box-shadow: 0 0 12px rgba(10,158,150,.28); }
-      h1 { margin: 18px 0 14px; max-width: 370px; font-size: 40px; line-height: 1.12; letter-spacing: -.04em; font-weight: 850; }
-      .description { max-width: 360px; color: #596a84; font-size: 15px; line-height: 1.65; }
-      .steps { display: flex; flex-direction: column; gap: 11px; margin-top: 28px; }
-      .step { display: flex; align-items: center; gap: 11px; color: #34445d; font-size: 11px; opacity: .56; transition: opacity .35s ease, transform .35s ease; }
-      .step.active { opacity: 1; transform: translateX(5px); }
-      .step-num { width: 23px; height: 23px; display: grid; place-items: center; border: 1px solid #d4deea; border-radius: 8px; color: #64748b; background: rgba(255,255,255,.88); font-size: 10px; font-weight: 800; }
-      .step.active .step-num { border-color: rgba(39,92,199,.55); color: #1f4da7; background: #eaf1ff; box-shadow: 0 0 18px rgba(39,92,199,.12); }
-      .screen-wrap { perspective: 1200px; }
-      .app-window { min-height: 454px; border: 1px solid rgba(157,177,207,.48); border-radius: 20px; overflow: hidden; background: #f7f9fc; color: #162136; box-shadow: 0 28px 72px rgba(24,43,75,.15), 0 0 0 8px rgba(255,255,255,.55); opacity: 0; transform: translateX(18px) rotateY(-2deg) scale(.985); transition: opacity .52s ease, transform .62s cubic-bezier(.2,.75,.25,1); }
-      .app-window.visible { opacity: 1; transform: translateX(0) rotateY(0) scale(1); }
-      .window-bar { height: 42px; display: flex; align-items: center; justify-content: space-between; padding: 0 15px; border-bottom: 1px solid #e6ebf2; background: #fff; }
-      .window-brand { display: flex; align-items: center; gap: 8px; color: #1d2a40; font-size: 10px; font-weight: 850; letter-spacing: .1em; }
-      .window-brand-mark { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 6px; color: #fff; background: #1d4ed8; font-size: 10px; }
-      .window-meta { display: flex; align-items: center; gap: 6px; color: #718096; font-size: 9px; }
-      .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 9px rgba(52,211,153,.6); }
-      .screen-content { min-height: 412px; padding: 28px 30px; }
-      .screen-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 20px; }
-      .screen-kicker { color: #6b7b92; font-size: 9px; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; }
-      .screen-title { margin-top: 6px; color: #18243a; font-size: 22px; font-weight: 800; letter-spacing: -.03em; }
-      .screen-subtitle { margin-top: 6px; color: #6d7b90; font-size: 11px; line-height: 1.5; }
-      .pill { padding: 7px 10px; border-radius: 999px; color: #1d4ed8; background: #eaf1ff; font-size: 9px; font-weight: 800; white-space: nowrap; }
-      .card { border: 1px solid #e2e8f0; border-radius: 13px; background: #fff; box-shadow: 0 5px 18px rgba(20,39,75,.045); }
-      .request-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-      .service-tile { min-height: 82px; padding: 14px; }
-      .tile-icon { width: 28px; height: 28px; display: grid; place-items: center; margin-bottom: 9px; border-radius: 9px; color: #2455b8; background: #edf3ff; font-size: 13px; font-weight: 800; }
-      .tile-title { color: #1c2940; font-size: 10px; font-weight: 800; }
-      .tile-sub { margin-top: 4px; color: #8491a3; font-size: 9px; }
-      .field { margin-top: 12px; padding: 12px 14px; border: 1px solid #dce4ef; border-radius: 10px; color: #43516a; background: #fbfcfe; font-size: 10px; }
-      .field-label { margin-bottom: 6px; color: #8592a5; font-size: 8px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
-      .primary-btn { display: inline-flex; align-items: center; justify-content: center; margin-top: 15px; padding: 11px 15px; border-radius: 9px; color: #fff; background: #1d4ed8; box-shadow: 0 6px 15px rgba(29,78,216,.2); font-size: 10px; font-weight: 800; }
-      .match-layout { display: grid; grid-template-columns: 1.1fr .9fr; gap: 16px; }
-      .map { position: relative; height: 270px; overflow: hidden; border: 1px solid #dce4ef; border-radius: 14px; background: linear-gradient(135deg,#e9f0f4,#f6f8fa); }
-      .map::before { content:""; position:absolute; inset:-20%; background: repeating-linear-gradient(28deg,transparent 0 42px,rgba(114,141,164,.17) 43px 45px,transparent 46px 82px), repeating-linear-gradient(118deg,transparent 0 55px,rgba(114,141,164,.14) 56px 58px,transparent 59px 103px); }
-      .map-road { position: absolute; height: 7px; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1px rgba(181,196,208,.3); transform: rotate(-25deg); }
-      .map-road.one { top: 95px; left: -20px; width: 460px; }
-      .map-road.two { top: 190px; left: -10px; width: 410px; transform: rotate(22deg); }
-      .map-ring { position: absolute; top: 66px; left: 145px; width: 110px; height: 110px; border: 1px solid rgba(37,99,235,.28); border-radius: 50%; background: rgba(59,130,246,.06); box-shadow: 0 0 0 19px rgba(59,130,246,.035), 0 0 0 38px rgba(59,130,246,.025); }
-      .map-pin { position: absolute; width: 27px; height: 27px; display:grid; place-items:center; border: 3px solid #fff; border-radius: 50% 50% 50% 6px; color: #fff; background:#1d4ed8; box-shadow: 0 5px 14px rgba(29,78,216,.3); transform: rotate(-45deg); }
-      .map-pin span { font-size: 8px; font-weight: 800; transform: rotate(45deg); }
-      .map-pin.customer { top: 120px; left: 74px; background: #25c9b3; }
-      .map-pin.specialist { top: 82px; left: 214px; }
-      .map-label { position:absolute; bottom:12px; left:12px; padding:6px 8px; border:1px solid #e2e8f0; border-radius:7px; color:#68778d; background:rgba(255,255,255,.92); font-size:8px; font-weight:750; }
-      .profile-card { padding: 17px; }
-      .profile-head { display:flex; align-items:center; gap:10px; }
-      .avatar { width:38px; height:38px; display:grid; place-items:center; border-radius:12px; color:#2555b5; background:#eaf1ff; font-size:12px; font-weight:850; }
-      .profile-name { color:#18243a; font-size:11px; font-weight:850; }
-      .profile-role { margin-top:4px; color:#8090a3; font-size:9px; }
-      .verified { display:inline-flex; align-items:center; gap:5px; margin-top:14px; color:#138361; font-size:9px; font-weight:800; }
-      .verified i { width:6px;height:6px;border-radius:50%;background:#24b889; }
-      .profile-row { display:flex; justify-content:space-between; margin-top:12px; padding-top:11px; border-top:1px solid #edf0f5; color:#738198; font-size:9px; }
-      .profile-row b { color:#263650; }
-      .match-status { display:flex; align-items:center; gap:8px; margin-top:14px; padding:10px; border-radius:9px; color:#176c58; background:#eaf8f3; font-size:9px; font-weight:800; }
-      .match-status i { width:7px; height:7px; border-radius:50%; background:#20b486; }
-      .otp-layout { display:grid; grid-template-columns:1fr .95fr; gap:17px; align-items:stretch; }
-      .timeline { padding:16px 18px; }
-      .timeline-title { margin-bottom:16px; color:#27354b; font-size:11px; font-weight:850; }
-      .timeline-item { position:relative; display:flex; gap:11px; min-height:53px; color:#7b899c; font-size:9px; }
-      .timeline-item:not(:last-child)::before { content:""; position:absolute; top:18px; left:7px; width:1px; height:35px; background:#d9e3ef; }
-      .timeline-mark { z-index:1; width:15px; height:15px; display:grid; place-items:center; border:1px solid #cad5e4; border-radius:50%; color:#fff; background:#fff; font-size:8px; }
-      .timeline-item.done .timeline-mark { border-color:#22a981; background:#22a981; }
-      .timeline-item.active { color:#24324a; font-weight:800; }
-      .timeline-item.active .timeline-mark { border:4px solid #dce8ff; background:#3473df; }
-      .timeline-item small { display:block; margin-top:4px; color:#8a98ab; font-size:8px; font-weight:500; }
-      .otp-card { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:18px; border:1px solid #dce6f3; border-radius:14px; background:linear-gradient(155deg,#f6f9ff,#fff); text-align:center; }
-      .otp-shield { width:39px; height:39px; display:grid; place-items:center; margin-bottom:12px; border-radius:12px; color:#255dc2; background:#eaf1ff; font-size:17px; font-weight:900; }
-      .otp-caption { color:#748198; font-size:9px; font-weight:750; letter-spacing:.08em; text-transform:uppercase; }
-      .otp-digits { display:flex; gap:7px; margin:13px 0; }
-      .otp-digits span { width:34px; height:40px; display:grid; place-items:center; border:1px solid #dce5f1; border-radius:9px; color:#53637a; background:#fff; font-size:17px; font-weight:800; }
-      .otp-note { color:#708096; font-size:9px; line-height:1.5; }
-      .settlement { width:100%; max-width:580px; margin:0 auto; padding:18px 20px; }
-      .settle-top { display:flex; align-items:center; justify-content:space-between; padding-bottom:14px; border-bottom:1px solid #edf0f5; }
-      .settle-top span { color:#738198; font-size:9px; }
-      .settle-top b { color:#17243b; font-size:14px; }
-      .settle-row { display:grid; grid-template-columns:1fr auto; align-items:center; gap:12px; padding:13px 2px; border-bottom:1px solid #f0f2f6; font-size:10px; }
-      .settle-label { color:#53627a; }
-      .settle-label small { display:block; margin-top:4px; color:#8a97a8; font-size:8px; }
-      .settle-value { color:#23334d; font-size:12px; font-weight:850; }
-      .settle-value.worker { color:#118362; }
-      .settle-value.platform { color:#2c63c4; }
-      .settle-value.broker { color:#7b8798; }
-      .settle-note { margin-top:13px; color:#8995a7; font-size:8px; line-height:1.45; }
-      .closing { display:flex; align-items:center; justify-content:space-between; height:454px; padding:28px 32px; border-radius:16px; border:1px solid #dbe5f2; background:linear-gradient(125deg,#edf3ff,#ffffff 55%,#e9f8f6); color:#14213d; }
-      .closing-title { max-width:390px; font-size:31px; line-height:1.15; font-weight:850; letter-spacing:-.04em; }
-      .closing-copy { max-width:360px; margin-top:12px; color:#596a84; font-size:12px; line-height:1.6; }
-      .closing-steps { display:flex; flex-direction:column; gap:9px; margin-top:22px; color:#34445d; font-size:9px; }
-      .closing-step { display:flex; align-items:center; gap:8px; }
-      .closing-step i { width:7px; height:7px; border-radius:50%; background:var(--teal); box-shadow:0 0 12px rgba(37,201,179,.6); }
-      .closing-mark { width:148px; height:176px; display:grid; place-items:center; padding:10px; border:1px solid #d8e2ef; border-radius:26px; background:rgba(255,255,255,.8); box-shadow:0 20px 48px rgba(36,65,110,.12); }
-      .closing-logo { width:100%; height:100%; object-fit:contain; }
-      .footer { position:absolute; z-index:5; right:64px; bottom:24px; left:64px; }
-      .caption-row { display:flex; align-items:center; justify-content:space-between; gap:24px; min-height:45px; }
-      .caption { max-width:930px; color:#33445e; font-size:12px; line-height:1.5; }
-      .scene-count { color:#71819a; font-size:9px; font-weight:750; letter-spacing:.12em; white-space:nowrap; }
-      .track { height:2px; margin-top:13px; overflow:hidden; border-radius:999px; background:#d5dfeb; }
-      .track-fill { width:0%; height:100%; background:linear-gradient(90deg,#4c86f0,#25c9b3); box-shadow:0 0 12px rgba(37,201,179,.42); }
-      .slide-in { animation: slideIn .62s cubic-bezier(.2,.75,.25,1) both; }
-      .screen-pop { animation: screenPop .72s cubic-bezier(.16,1,.3,1) both; }
-      .pulse { animation: softPulse 2.1s ease-in-out infinite; }
-      @keyframes slideIn { from { opacity:0; transform:translateY(15px); } to { opacity:1; transform:translateY(0); } }
-      @keyframes screenPop { from { opacity:0; transform:translateX(20px) scale(.985); } to { opacity:1; transform:translateX(0) scale(1); } }
-      @keyframes softPulse { 0%,100% { box-shadow:0 0 0 0 rgba(76,134,240,.18); } 50% { box-shadow:0 0 0 10px rgba(76,134,240,0); } }
+      @font-face { font-family: Jakarta; src: url('../node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2'); font-weight: 200 800; }
+      @font-face { font-family: InterV; src: url('../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'); font-weight: 100 900; }
+      * { box-sizing: border-box; margin: 0; }
+      html, body { width: 1280px; height: 720px; overflow: hidden; }
+      body { background: #003399; color: #fff; font-family: InterV, 'Segoe UI', sans-serif; }
+      .scene { position: absolute; inset: 0; display: none; padding: 0 96px; }
+      .scene.on { display: grid; grid-template-columns: 1fr 360px; gap: 72px; align-items: center; }
+      .scene.wide.on { grid-template-columns: 1fr; }
+      .light { background: #fff; color: #0f172a; }
+      .aqua { background: #15e7ca; color: #06251f; }
+      .ink { background: #0f172a; }
+      h1 { font-family: Jakarta, 'Segoe UI', sans-serif; font-weight: 700; font-size: 72px; line-height: 1.06; letter-spacing: -0.03em; text-wrap: balance; }
+      p { margin-top: 24px; max-width: 560px; font-size: 26px; line-height: 1.45; opacity: 0.86; }
+      .phone { align-self: end; margin-bottom: -170px; padding: 11px; border-radius: 46px; background: #0b1220; box-shadow: 0 34px 70px rgba(2, 10, 40, 0.5); }
+      .phone img { display: block; width: 100%; border-radius: 36px; }
+      .light .phone { box-shadow: 0 30px 60px rgba(15, 23, 42, 0.28); }
+      .code { margin-top: 40px; display: flex; gap: 18px; }
+      .code span { width: 104px; height: 128px; display: grid; place-items: center; border-radius: 16px; background: #06251f; color: #fff; font: 700 68px Jakarta, sans-serif; }
+      .split { display: grid; grid-template-columns: 85fr 15fr; margin-top: 48px; height: 150px; font: 700 60px Jakarta, sans-serif; }
+      .split div { display: flex; align-items: center; padding: 0 32px; }
+      .split div:first-child { background: #1d4ed8; }
+      .split div:last-child { background: #15e7ca; color: #06251f; justify-content: center; padding: 0; font-size: 40px; }
+      .labels { display: grid; grid-template-columns: 85fr 15fr; margin-top: 16px; font-size: 22px; opacity: 0.86; }
+      .end { text-align: center; justify-items: center; }
+      .end img { width: 150px; margin-bottom: 36px; }
+      .example { position: absolute; left: 96px; bottom: 24px; font-size: 16px; opacity: 0.7; z-index: 5; }
+      .bar { position: absolute; left: 0; bottom: 0; height: 6px; background: #15e7ca; z-index: 6; }
     </style>
   </head>
   <body>
-    <main class="frame">
-      <div class="grid"></div>
-      <header class="topbar">
-        <div class="brand">
-          <img class="brand-logo" src="../public/images/skavia-logo.png" alt="SKAVIA logo" />
-          <div class="brand-sub">ACCOUNTABLE SERVICE PLATFORM</div>
-        </div>
-        <div class="demo-label">ILLUSTRATIVE PRODUCT DEMO · SAMPLE UI</div>
-      </header>
-      <section class="layout">
-        <div class="copy" id="copy"></div>
-        <div class="screen-wrap"><div class="app-window" id="appWindow"></div></div>
-      </section>
-      <footer class="footer">
-        <div class="caption-row">
-          <div class="caption" id="caption"></div>
-          <div class="scene-count" id="sceneCount"></div>
-        </div>
-        <div class="track"><div class="track-fill" id="trackFill"></div></div>
-      </footer>
-    </main>
-
+    <section class="scene"><div class="t"><h1>Skilled help for your home and business.</h1><p>See how a booking works in the SKAVIA app.</p></div><div class="phone v"><img src="../public/images/app-booking-status.png" alt="" /></div></section>
+    <section class="scene light"><div class="t"><h1>Tell us what you need.</h1><p>Choose a service, add your address, and pick a time that suits you.</p></div><div class="phone v"><img src="../public/images/app-request-booking.png" alt="" /></div></section>
+    <section class="scene"><div class="t"><h1>Know who is coming.</h1><p>See your specialist, agree the price in chat, and follow the job.</p></div><div class="phone v"><img src="../public/images/app-booking-status.png" alt="" /></div></section>
+    <section class="scene wide aqua"><div><div class="t"><h1>Check the finished work. Then share your code.</h1><p>Sharing the code releases the payment, so keep it private until you are happy.</p></div><div class="code v"><span>7</span><span>3</span><span>9</span><span>1</span></div></div></section>
+    <section class="scene wide ink"><div><div class="t"><h1>Most of the price goes to the specialist.</h1></div><div class="v"><div class="split"><div>85%</div><div>15%</div></div><div class="labels"><span>Specialist</span><span>SKAVIA</span></div></div></div></section>
+    <section class="scene wide light"><div class="end t"><img src="../public/images/skavia-emblem.png" alt="" /><h1>Get the SKAVIA app.</h1><p style="margin-inline: auto">Your bookings, payments and support in one place.</p></div></section>
+    <div class="example" id="example">Example screens</div>
+    <div class="bar" id="bar"></div>
     <script>
-      const scenes = [
-        {
-          duration: 5320,
-          eyebrow: 'SKAVIA · PRODUCT OVERVIEW',
-          title: 'One accountable workflow for skilled service.',
-          description: 'Follow a service request through assignment status, confirmation, and the records shown for that booking.',
-          steps: ['Service request', 'Assignment status', 'Arrival confirmation', 'Settlement record'],
-          caption: 'Welcome to SKAVIA. This is an illustrative walkthrough of the service workflow.',
-          app: `<div class="window-bar"><div class="window-brand"><span class="window-brand-mark">S</span> SKAVIA <span style="color:#98a4b5;font-weight:500;letter-spacing:0">· Customer workspace</span></div><div class="window-meta"><i class="status-dot"></i> Sample workflow</div></div><div class="screen-content"><div class="screen-heading"><div><div class="screen-kicker">Customer platform</div><div class="screen-title">Services, handled with accountability.</div><div class="screen-subtitle">Review the request and the booking status shown in the app.</div></div><span class="pill">SAMPLE UI</span></div><div class="request-grid"><div class="card service-tile"><div class="tile-icon">⌂</div><div class="tile-title">Home services</div><div class="tile-sub">Repairs and maintenance</div></div><div class="card service-tile"><div class="tile-icon">▦</div><div class="tile-title">Business projects</div><div class="tile-sub">Discuss scope and availability</div></div><div class="card service-tile"><div class="tile-icon">✓</div><div class="tile-title">Specialist profiles</div><div class="tile-sub">Review status as shown in account</div></div><div class="card service-tile"><div class="tile-icon">↗</div><div class="tile-title">Completion record</div><div class="tile-sub">Booking details and history</div></div></div></div>`,
-        },
-        {
-          duration: 5200,
-          eyebrow: '01 · REQUEST & SCOPE',
-          title: 'Start with a clear service request.',
-          description: 'Describe the work, choose the right service category, and review the request before sending it.',
-          steps: ['Service request', 'Assignment status', 'Arrival confirmation', 'Settlement record'],
-          caption: 'Choose a catalog service, describe the work, and review your request before sending.',
-          app: `<div class="window-bar"><div class="window-brand"><span class="window-brand-mark">S</span> SKAVIA <span style="color:#98a4b5;font-weight:500;letter-spacing:0">· New request</span></div><div class="window-meta">Draft · Step 1 of 3</div></div><div class="screen-content"><div class="screen-heading"><div><div class="screen-kicker">Create service request</div><div class="screen-title">What do you need help with?</div><div class="screen-subtitle">Share the task details so the right service team can respond.</div></div><span class="pill">STEP 1 / 3</span></div><div class="request-grid"><div class="card service-tile"><div class="tile-icon">❄</div><div class="tile-title">AC servicing</div><div class="tile-sub">Cleaning, inspection, repair</div></div><div class="card service-tile"><div class="tile-icon">⌂</div><div class="tile-title">Home maintenance</div><div class="tile-sub">Plumbing, electrical, and more</div></div></div><div class="field"><div class="field-label">Describe the task</div>Inverter AC service and gas pressure check</div><div class="field"><div class="field-label">Service location</div>Choose the address for this request</div><span class="primary-btn">Review request&nbsp; →</span></div>`,
-        },
-        {
-          duration: 4160,
-          eyebrow: '02 · ASSIGNMENT STATUS',
-          title: 'Match the request with a specialist.',
-          description: 'Review the specialist profile and dispatch status in the same connected workflow.',
-          steps: ['Service request', 'Assignment status', 'Arrival confirmation', 'Settlement record'],
-          caption: 'Review profile information and follow assignment status for your booking.',
-          app: `<div class="window-bar"><div class="window-brand"><span class="window-brand-mark">S</span> SKAVIA <span style="color:#98a4b5;font-weight:500;letter-spacing:0">· Dispatch workspace</span></div><div class="window-meta"><i class="status-dot"></i> Sample status</div></div><div class="screen-content"><div class="screen-heading"><div><div class="screen-kicker">Example request · AC servicing</div><div class="screen-title">Assignment status</div><div class="screen-subtitle">The assigned profile and response status appear with the booking.</div></div><span class="pill">SAMPLE UI</span></div><div class="match-layout"><div class="map"><div class="map-road one"></div><div class="map-road two"></div><div class="map-ring"></div><div class="map-pin customer"><span>C</span></div><div class="map-pin specialist"><span>S</span></div><div class="map-label">Service area · illustrative map</div></div><div class="card profile-card"><div class="profile-head"><div class="avatar">S</div><div><div class="profile-name">Example specialist profile</div><div class="profile-role">AC service · sample content</div></div></div><div class="verified"><i></i> Example profile status</div><div class="profile-row"><span>Service</span><b>AC servicing</b></div><div class="profile-row"><span>Request status</span><b>Sample · pending</b></div><div class="match-status"><i></i> Illustrative assignment state</div></div></div></div>`,
-        },
-        {
-          duration: 4260,
-          eyebrow: '03 · ARRIVAL CONFIRMATION',
-          title: 'Confirm arrival before work begins.',
-          description: 'A private four-digit OTP records the arrival handoff between the customer and specialist.',
-          steps: ['Service request', 'Assignment status', 'Arrival confirmation', 'Settlement record'],
-          caption: 'Use the private arrival code when the app asks you to confirm the handoff.',
-          app: `<div class="window-bar"><div class="window-brand"><span class="window-brand-mark">S</span> SKAVIA <span style="color:#98a4b5;font-weight:500;letter-spacing:0">· Active service</span></div><div class="window-meta"><i class="status-dot"></i> Arrival check-in</div></div><div class="screen-content"><div class="screen-heading"><div><div class="screen-kicker">Request · AC servicing</div><div class="screen-title">Confirm the arrival handoff</div><div class="screen-subtitle">The service phase starts after the customer confirms the specialist's arrival.</div></div><span class="pill">OTP REQUIRED</span></div><div class="otp-layout"><div class="card timeline"><div class="timeline-title">Service progress</div><div class="timeline-item done"><span class="timeline-mark">✓</span><div>Request accepted<small>Specialist assigned to the request</small></div></div><div class="timeline-item active"><span class="timeline-mark"></span><div>Arrival confirmation<small>Waiting for customer and specialist OTP handoff</small></div></div><div class="timeline-item"><span class="timeline-mark"></span><div>Work in progress<small>Begins after arrival is confirmed</small></div></div></div><div class="otp-card"><div class="otp-shield">✓</div><div class="otp-caption">Private arrival OTP</div><div class="otp-digits"><span>•</span><span>•</span><span>•</span><span>•</span></div><div class="otp-note">Customer shares the code on site to confirm arrival.<br>Sample UI · no real code shown</div></div></div></div>`,
-        },
-        {
-          duration: 8640,
-          eyebrow: '04 · ILLUSTRATIVE SPLIT',
-          title: 'See how an example share is calculated.',
-          description: 'This sample illustrates the current 15 / 85 / 0 default. Real bookings use the approved rate saved for that booking.',
-          steps: ['Request and scope', 'Specialist dispatch', 'Arrival confirmation', 'Example allocation'],
-          caption: 'Example only: this sample shows the current fifteen / eighty-five / zero allocation. Actual shares follow the approved commission rule recorded for each booking.',
-          app: `<div class="window-bar"><div class="window-brand"><span class="window-brand-mark">S</span> SKAVIA <span style="color:#98a4b5;font-weight:500;letter-spacing:0">· Example allocation</span></div><div class="window-meta"><i class="status-dot"></i> Illustrative figures</div></div><div class="screen-content"><div class="screen-heading"><div><div class="screen-kicker">Example allocation · service request</div><div class="screen-title">How the current share is calculated</div><div class="screen-subtitle">Illustrative split for a ৳2,500 service.</div></div><span class="pill">EXAMPLE</span></div><div class="card settlement"><div class="settle-top"><span>Illustrative service amount</span><b>৳2,500</b></div><div class="settle-row"><div class="settle-label">Specialist share<small>85% in the current default rule</small></div><div class="settle-value worker">৳2,125</div></div><div class="settle-row"><div class="settle-label">Platform share<small>15% in the current default rule</small></div><div class="settle-value platform">৳375</div></div><div class="settle-row"><div class="settle-label">External broker share<small>0% in the current rule</small></div><div class="settle-value broker">৳0</div></div><div class="settle-note">Sample figures only. Actual shares use the approved rule saved for the booking.</div></div></div>`,
-        },
-        {
-          duration: 6420,
-          eyebrow: 'SKAVIA · CONNECTED SERVICE',
-          title: 'From request to recorded completion.',
-          description: 'One accountable workflow for customers, skilled specialists, and service operations.',
-          steps: ['Service request', 'Assignment status', 'Arrival confirmation', 'Settlement record'],
-          caption: 'Check the booking, payment, and completion records in SKAVIA.',
-          app: `<div class="closing"><div><div class="demo-label" style="display:inline-flex;color:#1f4da7;border-color:#c9d8ee;background:rgba(255,255,255,.72)">ILLUSTRATIVE WORKFLOW</div><div class="closing-title">Booking records in one place.</div><div class="closing-copy">Review request, assignment, confirmation, and payment details shown for your booking.</div><div class="closing-steps"><div class="closing-step"><i></i> Service request details</div><div class="closing-step"><i></i> Approved commission rate per booking</div><div class="closing-step"><i></i> Booking and payment history</div></div></div><div class="closing-mark"><img class="closing-logo" src="../public/images/skavia-logo.png" alt="SKAVIA logo" /></div></div>`,
-        },
-      ];
-
-      const totalDuration = scenes.reduce((sum, scene) => sum + scene.duration, 0);
-      const copy = document.getElementById('copy');
-      const appWindow = document.getElementById('appWindow');
-      const caption = document.getElementById('caption');
-      const sceneCount = document.getElementById('sceneCount');
-      const trackFill = document.getElementById('trackFill');
-      let activeIndex = -1;
-      let startTime = 0;
-
-      function renderScene(index) {
-        activeIndex = index;
-        const scene = scenes[index];
-        copy.classList.remove('visible');
-        appWindow.classList.remove('visible');
-        const activeStep = Math.min(Math.max(index - 1, 0), 3);
-        copy.innerHTML = `<div class="eyebrow">${scene.eyebrow}</div><h1>${scene.title}</h1><div class="description">${scene.description}</div><div class="steps">${scene.steps.map((step, stepIndex) => `<div class="step ${stepIndex === activeStep ? 'active' : ''}"><span class="step-num">${String(stepIndex + 1).padStart(2, '0')}</span><span>${step}</span></div>`).join('')}</div>`;
-        appWindow.innerHTML = scene.app;
-        caption.textContent = scene.caption;
-        sceneCount.textContent = `${String(index + 1).padStart(2, '0')} / ${String(scenes.length).padStart(2, '0')}`;
-        requestAnimationFrame(() => {
-          copy.classList.add('visible');
-          appWindow.classList.add('visible');
-          appWindow.querySelectorAll('.card, .otp-card, .closing').forEach((el, elementIndex) => {
-            el.style.animationDelay = `${Math.min(elementIndex * 90, 270)}ms`;
-            el.classList.add('screen-pop');
-          });
-        });
-      }
-
-      window.renderAt = (elapsed) => {
-        let cursor = 0;
-        let nextIndex = scenes.length - 1;
-        for (let index = 0; index < scenes.length; index += 1) {
-          cursor += scenes[index].duration;
-          if (elapsed < cursor) { nextIndex = index; break; }
-        }
-        if (nextIndex !== activeIndex) renderScene(nextIndex);
-        trackFill.style.width = `${Math.min(100, (elapsed / totalDuration) * 100)}%`;
-        window.demoComplete = elapsed >= totalDuration;
+      const durations = [5320, 5200, 4160, 4260, 8640, 6420];
+      const scenes = [...document.querySelectorAll('.scene')];
+      const total = durations.reduce((a, b) => a + b, 0);
+      const ease = (x) => 1 - (1 - Math.min(1, Math.max(0, x))) ** 3;
+      // Every frame is drawn from the time alone, so each render is identical.
+      window.renderAt = (ms) => {
+        let i = 0, start = 0;
+        while (i < durations.length - 1 && ms >= start + durations[i]) start += durations[i++];
+        const t = ms - start;
+        scenes.forEach((s, k) => s.classList.toggle('on', k === i));
+        const move = (el, delay, y) => { if (!el) return; const e = ease((t - delay) / 520); el.style.opacity = e; el.style.transform = `translateY(${(1 - e) * y}px)`; };
+        move(scenes[i].querySelector('.t'), i ? 40 : -520, 26);
+        move(scenes[i].querySelector('.v'), i ? 200 : -520, 60);
+        const dark = [0, 2, 4].includes(i);
+        document.getElementById('example').style.color = dark ? '#fff' : '#0f172a';
+        document.getElementById('example').style.display = i === 5 ? 'none' : 'block';
+        document.getElementById('bar').style.width = `${(ms / total) * 100}%`;
       };
-
-      window.startDemo = () => {
-        startTime = performance.now();
-        window.demoComplete = false;
-        window.renderAt(0);
-        function tick(now) {
-          const elapsed = now - startTime;
-          window.renderAt(elapsed);
-          if (!window.demoComplete) requestAnimationFrame(tick);
-        }
-        requestAnimationFrame(tick);
-      };
+      window.renderAt(0);
     </script>
   </body>
 </html>

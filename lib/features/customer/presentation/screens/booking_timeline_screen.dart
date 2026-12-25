@@ -248,6 +248,7 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme;
     final tokens = context.skavia;
+    final isBn = context.isBengali;
 
     return Scaffold(
       backgroundColor: tokens.canvasBg,
@@ -261,7 +262,7 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
               Navigator.of(context).popUntil((route) => route.isFirst),
         ),
         title: Text(
-          'Booking status',
+          isBn ? 'বুকিংয়ের অবস্থা' : 'Booking status',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: AppTypography.headingMedium.copyWith(
@@ -332,7 +333,7 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
                                 );
                               },
                               icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
-                              label: const Text('Open Booking Chat'),
+                              label: Text(isBn ? 'চ্যাট খুলুন' : 'Open Booking Chat'),
                             ),
                           ),
                           if (_negotiationSummary?.canActivatePayment == true) ...[
@@ -372,7 +373,7 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
 
                     // Tracking Stepper
                     Text(
-                      'Progress',
+                      isBn ? 'অগ্রগতি' : 'Progress',
                       style: AppTypography.titleMedium.copyWith(
                         fontWeight: FontWeight.w800,
                         color: colorScheme.onSurface,
@@ -383,31 +384,39 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
                     BookingTimelineStep(
                       stepIndex: 0,
                       currentStep: _currentStep,
-                      title: 'Request sent',
-                      subtitle:
-                          'Scheduled for ${widget.scheduledSlot}',
+                      title: isBn ? 'অনুরোধ পাঠানো হয়েছে' : 'Request sent',
+                      subtitle: widget.scheduledSlot.isEmpty
+                          ? (isBn ? 'সময় চ্যাটে ঠিক করুন' : 'Agree a time in chat')
+                          : (isBn
+                                ? 'সময়: ${widget.scheduledSlot}'
+                                : 'Scheduled for ${widget.scheduledSlot}'),
                       icon: Icons.send_rounded,
                     ),
                     BookingTimelineStep(
                       stepIndex: 1,
                       currentStep: _currentStep,
-                      title: 'Accepted',
-                      subtitle:
-                          '${widget.workerName} accepted your booking',
+                      title: isBn ? 'গৃহীত হয়েছে' : 'Accepted',
+                      subtitle: isBn
+                          ? '${widget.workerName} আপনার বুকিং নিয়েছেন'
+                          : '${widget.workerName} accepted your booking',
                       icon: Icons.check_circle_rounded,
                     ),
                     BookingTimelineStep(
                       stepIndex: 2,
                       currentStep: _currentStep,
-                      title: 'Work in progress',
-                      subtitle: 'At ${widget.address}',
+                      title: isBn ? 'কাজ চলছে' : 'Work in progress',
+                      subtitle: widget.address.isEmpty
+                          ? (isBn ? 'আপনার ঠিকানায়' : 'At your address')
+                          : (isBn
+                                ? 'ঠিকানা: ${widget.address}'
+                                : 'At ${widget.address}'),
                       icon: Icons.handyman_rounded,
                     ),
                     BookingTimelineStep(
                       stepIndex: 3,
                       currentStep: _currentStep,
-                      title: 'Completed',
-                      subtitle: 'Code confirmed and payment released',
+                      title: isBn ? 'কাজ শেষ' : 'Completed',
+                      subtitle: isBn ? 'কোড নিশ্চিত, পেমেন্ট ছাড় হয়েছে' : 'Code confirmed and payment released',
                       icon: Icons.task_alt_rounded,
                       isLast: true,
                     ),
@@ -439,7 +448,7 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'Share your code only after you have checked the finished work. Sharing it releases the payment.',
+                              isBn ? 'কাজ দেখে নেওয়ার পরই কোডটি দিন। কোড দিলে পেমেন্ট ছাড় হয়।' : 'Share your code only after you have checked the finished work. Sharing it releases the payment.',
                               style: AppTypography.caption.copyWith(
                                 color: colorScheme.onSurface,
                                 fontWeight: FontWeight.w600,
@@ -468,8 +477,8 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
                           children: [
                             Text(
                               _isRejected
-                                  ? 'Booking Declined by Specialist'
-                                  : 'Booking Cancelled',
+                                  ? isBn ? 'বিশেষজ্ঞ বুকিং নেননি' : 'Booking Declined by Specialist'
+                                  : isBn ? 'বুকিং বাতিল হয়েছে' : 'Booking Cancelled',
                               style: AppTypography.titleSmall.copyWith(
                                 color: colorScheme.error,
                                 fontWeight: FontWeight.w800,
@@ -501,7 +510,7 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
                                 onPressed: _isUpdating
                                     ? null
                                     : _submitRefundRequest,
-                                child: const Text('Submit Refund Request'),
+                                child: Text(isBn ? 'রিফান্ডের অনুরোধ করুন' : 'Submit Refund Request'),
                               ),
                             ],
                           ],
@@ -541,7 +550,7 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
                                   ),
                                 )
                               : Text(
-                                  'Refresh status',
+                                  isBn ? 'আপডেট দেখুন' : 'Refresh status',
                                   textAlign: TextAlign.center,
                                   style: AppTypography.button.copyWith(
                                     color: tokens.brandAccent,
@@ -558,7 +567,7 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
                                 ? null
                                 : _openCancellationSheet,
                             child: Text(
-                              'Cancel Booking',
+                              isBn ? 'বুকিং বাতিল করুন' : 'Cancel Booking',
                               style: AppTypography.button.copyWith(
                                 color: colorScheme.error,
                               ),
@@ -572,7 +581,7 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
                       SizedBox(
                         width: double.infinity,
                         child: AppButton(
-                          text: 'Rate & Review Specialist',
+                          text: isBn ? 'রেটিং ও রিভিউ দিন' : 'Rate & Review Specialist',
                           onPressed: () {
                             Navigator.pushNamed(
                               context,
@@ -607,7 +616,7 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
                           Icons.report_problem_outlined,
                           size: 18,
                         ),
-                        label: const Text('Report Issue / File Dispute'),
+                        label: Text(isBn ? 'সমস্যা জানান' : 'Report Issue / File Dispute'),
                       ),
                     ),
 

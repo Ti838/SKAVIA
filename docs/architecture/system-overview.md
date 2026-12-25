@@ -5,7 +5,7 @@
 **SKAVIA** is an accountable on-demand service and workforce management platform designed to deliver guaranteed, high-accountability service fulfillment across Bangladesh. 
 
 Unlike traditional gig-economy listings or unmonitored directories, SKAVIA enforces:
-1. **Physical Arrival Verification:** Cryptographic 4-digit arrival OTP handoff required before any billable timer or job execution begins.
+1. **Completion code:** The customer shares a 4-digit code after checking the finished work. It completes the job and releases the payment.
 2. **Atomic Escrow Financial Settlement:** Customer funds are locked in escrow upon order confirmation and released to worker earnings only upon digital customer sign-off or resolution.
 3. **Multi-Role Single Enterprise Ecosystem:** One unified database architecture serving Individual Customers, Enterprise Business Clients, Skilled Specialists (Workers), and Governance Administrators.
 4. **Zero-Cost Production Identity Rails:** Dual-channel OTP challenge engine combining **Mailjet SMTP** with a deterministic **Firebase Auth Spark Bridge** to bypass cellular SMS gating.

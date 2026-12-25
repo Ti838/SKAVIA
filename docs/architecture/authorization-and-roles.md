@@ -6,8 +6,8 @@ SKAVIA supports four core user roles across its ecosystem:
 
 | Role Name | Internal Code | Primary Interface | Allowed Capabilities |
 | :--- | :--- | :--- | :--- |
-| **Customer** | `customer` | Mobile App (`CustomerDashboardView`) | Browse categories, post requirements, accept bids, book on-demand technicians, pay into escrow, issue arrival OTP, and review completed work. |
-| **Worker / Specialist** | `worker` | Mobile App (`WorkerDashboardView`) | View nearby dispatch radar, accept jobs, verify arrival OTP, submit completion proof, request payouts, and maintain trade verification. |
+| **Customer** | `customer` | Mobile App (`CustomerDashboardView`) | Browse categories, post requirements, accept bids, book on-demand technicians, pay into escrow, share the completion code after checking the work, and review completed work. |
+| **Worker / Specialist** | `worker` | Mobile App (`WorkerDashboardView`) | View nearby dispatch radar, accept jobs, enter the customer’s completion code, submit completion proof, request payouts, and maintain trade verification. |
 | **Business Client** | `business_client` | Mobile App / Client Web | Commission turnkey multi-phase commercial projects, manage teams, fund milestone escrows, and inspect Kanban deliverables. |
 | **Administrator** | `admin` / `superadmin` | Admin Web Console (`admin-web/`) | Review KYC verifications, mediate financial disputes, monitor live platform telemetry, manage releases, and administer staff accounts. |
 

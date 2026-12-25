@@ -7,7 +7,7 @@ flowchart LR
     WT --> TL["TEAM LEADER (is_team_leader = true)"]
     TL --> P["PROJECT (projects, project_milestones)"]
     P --> T["TASK (tasks + deliverables)"]
-    T --> W["WORK (service_requests + Arrival OTP + Completion)"]
+    T --> W["WORK (service_requests + work + completion code)"]
     W --> PAY["PAYMENT (payments + SSLCommerz IPN + EscrowHold)"]
     PAY --> EARN["EARNING (85% worker_earnings / 15% commission_rules)"]
     EARN --> REV["REVIEW (reviews verified ownership + rating)"]

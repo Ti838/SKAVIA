@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Fixed
+- Customers are told to share the completion code only after checking the work. The app, website and video had said to share it on arrival, but it releases the payment.
+- The booking status screen can be opened from home and chat. Customers could not reach it, so they could not cancel, report a problem or leave a review.
+- Worker schedules, certificates, portfolio items, price quotes and the AI service lookup used database columns that do not exist.
+- Corrupted Bengali text in chat, quotes and payments.
+- The home booking updates while the app is open.
+
+### Security
+- Migration `20261226000001` stops workers from marking their own certificates as verified. It must be applied to the database.
+
+### Changed
+- New home page, page headers and product video. Plain wording across the website, app and portals.
+
+### Added
+- `scripts/check-query-columns.cjs` checks every query against the migrations.
+
 ## [1.0.3] - 2026-12-24
 
 ### Centralized Multi-Role AI, Cross-Device Sync & Release Center Hardening

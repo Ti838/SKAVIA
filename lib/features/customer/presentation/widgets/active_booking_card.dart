@@ -4,12 +4,13 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/extensions/context_extensions.dart';
 
-/// Uber/Grab-Style Active Booking Card with Real 4-Digit Security OTP
+/// The customer's current booking, with a way into its full status screen.
 class ActiveBookingCard extends StatelessWidget {
   final Map<String, dynamic> booking;
   final String locationZone;
   final VoidCallback onViewOtp;
   final VoidCallback onOpenChat;
+  final VoidCallback? onOpenBooking;
 
   const ActiveBookingCard({
     super.key,
@@ -17,6 +18,7 @@ class ActiveBookingCard extends StatelessWidget {
     required this.locationZone,
     required this.onViewOtp,
     required this.onOpenChat,
+    this.onOpenBooking,
   });
 
   @override
@@ -32,153 +34,173 @@ class ActiveBookingCard extends StatelessWidget {
         worker?['users']?['phone_number']?.toString() ??
         '';
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFF0F1E36),
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primaryRoyal.withValues(alpha: 0.2),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    return Material(
+      color: AppColors.primaryRoyal,
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onOpenBooking,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Flexible(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.accentAqua.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 6,
-                        height: 6,
-                        decoration: const BoxDecoration(
-                          color: AppColors.accentAqua,
-                          shape: BoxShape.circle,
-                        ),
+              Row(
+                children: [
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
                       ),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          status.toUpperCase(),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AppColors.accentAqua,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: const BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                            ),
                           ),
-                        ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              status,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
-                ),
+                  const SizedBox(width: 8),
+                  Text(
+                    price > 0
+                        ? '৳ ${price.toStringAsFixed(0)}'
+                        : (isBn ? 'দাম ঠিক হয়নি' : 'Price not agreed'),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 8),
+              const SizedBox(height: 12),
               Text(
-                '৳ ${price.toStringAsFixed(0)}',
+                notes,
                 style: const TextStyle(
                   color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
                 ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            notes,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            isBn ? 'টেকনিশিয়ান: $techName • $locationZone' : 'Technician: $techName • $locationZone',
-            style: const TextStyle(color: Colors.white70, fontSize: 12),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.accentPeach,
-                    foregroundColor: AppColors.primaryRoyal,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 10,
+              const SizedBox(height: 4),
+              Text(
+                isBn
+                    ? 'টেকনিশিয়ান: $techName • $locationZone'
+                    : 'Technician: $techName • $locationZone',
+                style: const TextStyle(color: Colors.white70, fontSize: 12),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: AppColors.primaryRoyal,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 10,
+                        ),
+                      ),
+                      icon: const Icon(Icons.key_rounded, size: 16),
+                      label: Text(
+                        isBn ? 'কাজ শেষের কোড' : 'Completion code',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12,
+                        ),
+                      ),
+                      onPressed: onViewOtp,
                     ),
                   ),
-                  icon: const Icon(Icons.key_rounded, size: 16),
+                  const SizedBox(width: 10),
+                  // Only offer a call when there is a number to call.
+                  if (techPhone.isNotEmpty)
+                    IconButton(
+                      tooltip: isBn ? 'কল করুন' : 'Call',
+                      style: IconButton.styleFrom(
+                        backgroundColor: Colors.white.withValues(alpha: 0.15),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      icon: const Icon(
+                        Icons.phone_rounded,
+                        color: Colors.white,
+                        size: 18,
+                      ),
+                      onPressed: () async {
+                        final uri = Uri(scheme: 'tel', path: techPhone);
+                        if (await canLaunchUrl(uri)) launchUrl(uri);
+                      },
+                    ),
+                  const SizedBox(width: 6),
+                  IconButton(
+                    style: IconButton.styleFrom(
+                      backgroundColor: Colors.white.withValues(alpha: 0.15),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    icon: const Icon(
+                      Icons.chat_bubble_outline_rounded,
+                      color: Colors.white,
+                      size: 18,
+                    ),
+                    tooltip: isBn ? 'চ্যাট' : 'Chat',
+                    onPressed: onOpenChat,
+                  ),
+                ],
+              ),
+              if (onOpenBooking != null)
+                TextButton.icon(
+                  onPressed: onOpenBooking,
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    padding: EdgeInsets.zero,
+                  ),
+                  icon: const Icon(Icons.arrow_forward_rounded, size: 18),
                   label: Text(
-                    isBn ? 'জব ওটিপি দেখুন' : 'View Job OTP',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
-                  ),
-                  onPressed: onViewOtp,
-                ),
-              ),
-              const SizedBox(width: 10),
-              IconButton(
-                style: IconButton.styleFrom(
-                  backgroundColor: Colors.white.withValues(alpha: 0.15),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    isBn ? 'বুকিংয়ের বিস্তারিত দেখুন' : 'View booking',
                   ),
                 ),
-                icon: const Icon(
-                  Icons.phone_rounded,
-                  color: Colors.white,
-                  size: 18,
-                ),
-                onPressed: () async {
-                  final uri = Uri(scheme: 'tel', path: techPhone);
-                  if (await canLaunchUrl(uri)) launchUrl(uri);
-                },
-              ),
-              const SizedBox(width: 6),
-              IconButton(
-                style: IconButton.styleFrom(
-                  backgroundColor: Colors.white.withValues(alpha: 0.15),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                icon: const Icon(
-                  Icons.chat_bubble_outline_rounded,
-                  color: Colors.white,
-                  size: 18,
-                ),
-                onPressed: onOpenChat,
-              ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }
