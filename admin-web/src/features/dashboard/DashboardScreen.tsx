@@ -21,7 +21,7 @@ import { DataTable, type TableColumn } from '@/components/ui/DataTable';
 import { ErrorPanel, LoadingPanel } from '@/components/ui/StatePanels';
 import { HeroAtmosphere } from '@/features/public-website/components/HeroAtmosphere';
 
-export default function DashboardPage() {
+export default function DashboardScreen() {
   const { session, selectedBranchId } = useAdminSession();
   const { isBengali } = useTranslation();
   const [metrics, setMetrics] = useState<DashboardMetricsDto | null>(null);

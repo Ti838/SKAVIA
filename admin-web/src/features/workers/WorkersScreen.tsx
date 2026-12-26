@@ -12,7 +12,7 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { ErrorPanel, LoadingPanel } from '@/components/ui/StatePanels';
 
-export default function WorkersPage() {
+export default function WorkersScreen() {
   const { session, availableBranches, selectedBranchId } = useAdminSession();
   const [workers, setWorkers] = useState<WorkerDirectoryDto[]>([]);
   const [statusFilter, setStatusFilter] = useState('');

@@ -10,7 +10,7 @@ import { SideDrawer } from '@/components/ui/SideDrawer';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ErrorPanel, LoadingPanel } from '@/components/ui/StatePanels';
 
-export default function DisputesPage() {
+export default function DisputesScreen() {
   const { session, selectedBranchId } = useAdminSession();
   const [disputes, setDisputes] = useState<DisputeDto[]>([]);
   const [selected, setSelected] = useState<DisputeDto | null>(null);

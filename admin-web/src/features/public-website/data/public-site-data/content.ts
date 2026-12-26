@@ -1,8 +1,4 @@
 import {
-  BadgeCheck,
-  CalendarClock,
-  KeyRound,
-  Users,
 } from 'lucide-react';
 
 export function getBusinessHighlights(isBengali = false): string[] {
