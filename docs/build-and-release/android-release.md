@@ -13,6 +13,8 @@
 | `SKAVIA-vX.Y.Z-release.aab` | Google Play |
 | `SKAVIA-vX.Y.Z-checksums.txt` | SHA-256 of every file |
 
+> **Give people the universal APK only.** Flutter adds 1000, 2000 or 4000 to the build number of the smaller APKs. For build 9 they become 1009, 2009 and 4009. A phone with one of them sees no in-app update, and Android refuses to install the universal APK over it.
+
 Releases up to 1.0.5 use older names such as `SKAVIA-Android-Universal.apk`.
 
 ## Make a release
