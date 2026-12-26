@@ -55,10 +55,10 @@ export function PricingScreen({
                 </p>
               </div>
               <div className={`rounded-2xl border p-7 space-y-2 ${t.railBorder} ${t.cardBg}`}>
-                <span className="text-xs font-medium text-indigo-400 font-bold">SKAVIA Platform Share</span>
+                <span className="text-xs font-medium text-indigo-400 font-bold">SKAVIA fee</span>
                 <div className={`text-4xl font-extrabold ${t.textPrimary}`}>{platformFeePercent}%</div>
                 <p className={`text-xs leading-relaxed ${t.textSecondary}`}>
-                  Covers escrow governance, SSLCommerz gateway processing, dispute resolution, and 24/7 support.
+                  Covers holding your payment safely, payment processing, support and help with disputes.
                 </p>
               </div>
             </div>
@@ -71,7 +71,7 @@ export function PricingScreen({
                   <Calculator className="h-5 w-5" />
                 </div>
                 <div>
-                  <h2 className={`text-xl font-bold ${t.textPrimary}`}>Interactive Quote Split Calculator</h2>
+                  <h2 className={`text-xl font-bold ${t.textPrimary}`}>See how a payment is split</h2>
                   <p className={`text-xs ${t.textSecondary}`}>Test any agreed booking amount in BDT</p>
                 </div>
               </div>
@@ -126,8 +126,8 @@ export function PricingScreen({
           <section className="px-4 sm:px-6 lg:px-8">
             <div className="max-w-4xl mx-auto grid grid-cols-1 sm:grid-cols-2 gap-4">
               {[
-                'Structured quote proposal & counter-offer log inside booking chat',
-                'SSLCommerz server-verified escrow checkout (bKash, Nagad, Cards)',
+                'Agree the price with offers and counter-offers in chat',
+                'Pay with bKash, Nagad or card through SSLCommerz',
                 'You confirm the finished work with a private code',
                 'Downloadable PDF invoices & QR-verifiable receipts for every payment',
               ].map((point) => (

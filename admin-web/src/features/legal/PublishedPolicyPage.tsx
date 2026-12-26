@@ -1,6 +1,7 @@
 ﻿'use client';
 
 import { useEffect, useState } from 'react';
+import { PolicyBody } from './PolicyBody';
 
 type PublishedPolicy = {
   policy_document_id: string;
@@ -50,7 +51,7 @@ export function PublishedPolicyPage({
 
   return (
     <main className="mx-auto min-h-[70vh] max-w-4xl px-5 py-12 md:py-20">
-      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-600">SKAVIA · Legal</p>
+      <p className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>Legal</p>
       {state === 'loading' && (
         <div className="mt-4">
           <h1 className="text-2xl font-bold">{fallbackTitle}</h1>
@@ -62,7 +63,7 @@ export function PublishedPolicyPage({
           <h1 className="text-2xl font-bold">{fallbackTitle}</h1>
           {fallbackSummary && <p className="text-sm leading-relaxed">{fallbackSummary}</p>}
           <p className="text-xs opacity-80">
-            No formally signed legal document is currently published for {policyCode}. Please check back later or contact SKAVIA support.
+            The full policy has not been published yet. If you have a question about it, contact SKAVIA support.
           </p>
         </section>
       )}
@@ -76,19 +77,23 @@ export function PublishedPolicyPage({
         <article className="mt-6 rounded-2xl border bg-white p-6 shadow-sm dark:border-[var(--border-subtle)] dark:bg-[var(--bg-surface)] md:p-10">
           <h1 className="text-3xl font-bold">{policy.title}</h1>
           <p className="mt-3 text-sm text-neutral-500">
-            {policy.policy_code} · Version {policy.version} · {policy.language_code} · {policy.jurisdiction} · Effective {new Date(policy.effective_at).toLocaleDateString()}
+            Version {policy.version}, in effect from{' '}
+            {new Date(policy.effective_at).toLocaleDateString(policy.language_code === 'bn' ? 'bn-BD' : 'en-GB', {
+              dateStyle: 'long',
+            })}
           </p>
           {policy.summary && (
             <p className="mt-6 rounded-xl bg-[var(--bg-surface-subtle)] p-4 text-sm dark:bg-[var(--bg-surface-subtle)]">
               {policy.summary}
             </p>
           )}
-          <pre className="mt-8 whitespace-pre-wrap break-words font-sans text-sm leading-7 text-neutral-800 dark:text-neutral-200">
-            {policy.body_markdown}
-          </pre>
-          <p className="mt-10 border-t pt-4 text-[11px] text-neutral-500">
-            SHA-256 content hash: {policy.content_sha256}
-          </p>
+          <PolicyBody markdown={policy.body_markdown} />
+          <details className="mt-10 border-t pt-4 text-xs text-neutral-500">
+            <summary className="cursor-pointer">Document details</summary>
+            <p className="mt-2 break-all">
+              {policy.policy_code}, {policy.jurisdiction}. SHA-256: {policy.content_sha256}
+            </p>
+          </details>
         </article>
       )}
     </main>

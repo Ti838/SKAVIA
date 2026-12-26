@@ -372,7 +372,7 @@ class AppLocalizationsBn extends AppLocalizations {
   String get homeNidVerified => 'NID যাচাইকৃত';
 
   @override
-  String get homeHelpline => '২৪/৭ হেল্পলাইন';
+  String get homeHelpline => 'হেল্পলাইন';
 
   @override
   String get homeSkaviaAiTitle => 'SKAVIA AI';

@@ -46,7 +46,7 @@ export function BranchHomeScreen({
                   className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-xs sm:text-sm font-semibold text-[#003399] bg-white hover:bg-blue-50 transition-all active:scale-[0.98]"
                 >
                   <Smartphone className="h-4 w-4" />
-                  <span>Book Home Specialist</span>
+                  <span>Get the app to book</span>
                   <ArrowRight className="h-4 w-4" />
                 </SakugaLink>
 
@@ -54,7 +54,7 @@ export function BranchHomeScreen({
                   href="/services-catalog"
                   className={`inline-flex items-center gap-2 px-6 py-3 rounded-xl text-xs sm:text-sm font-semibold border transition-all active:scale-[0.98] border-white/40 text-white hover:bg-white/10`}
                 >
-                  <span>All Home Services</span>
+                  <span>See services</span>
                 </SakugaLink>
               </div>
             </div>
@@ -117,10 +117,10 @@ export function BranchHomeScreen({
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                 <div className="space-y-2">
                   <span className="text-xs font-medium text-[var(--brand-primary)] font-semibold">
-                    CORE HOME TRADES
+                    Services
                   </span>
                   <h2 className={`text-2xl sm:text-3xl font-extrabold ${t.textPrimary}`}>
-                    Engineered Solutions for Common Home Issues
+                    Home services
                   </h2>
                 </div>
 
@@ -128,7 +128,7 @@ export function BranchHomeScreen({
                   href="/services-catalog"
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brand-primary)] dark:text-[var(--brand-primary)] hover:underline"
                 >
-                  <span>Explore All Services</span>
+                  <span>See all services</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
@@ -139,7 +139,7 @@ export function BranchHomeScreen({
                     No home services published yet
                   </p>
                   <p className={`text-sm mt-1 max-w-md mx-auto ${t.textSecondary}`}>
-                    Standardized residential maintenance packages will appear here once officially published.
+                    You can still post your job in the app and get a quote.
                   </p>
                 </div>
               ) : (
@@ -174,7 +174,7 @@ export function BranchHomeScreen({
                           href={`/services-catalog/${service.slug}`}
                           className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brand-primary)] dark:text-[var(--brand-primary)] hover:underline"
                         >
-                          <span>Full Trade Protocol</span>
+                          <span>See details</span>
                           <ArrowRight className="h-3 w-3" />
                         </Link>
 
@@ -183,7 +183,7 @@ export function BranchHomeScreen({
                           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold text-[var(--on-brand-primary)] bg-[var(--brand-primary)] hover:brightness-110 transition shadow-sm"
                         >
                           <Smartphone className="h-3.5 w-3.5" />
-                          <span>Book Specialist</span>
+                          <span>Book in the app</span>
                         </Link>
                       </div>
                     </div>

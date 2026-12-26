@@ -112,8 +112,8 @@ class OrderSummaryCard extends StatelessWidget {
             ),
             Formatters.formatCurrency(platformFee),
             subtitle: context.pick(
-              '0% client surcharge • Escrow & 24/7 protection',
-              'গ্রাহকের অতিরিক্ত চার্জ ০% • এসক্রো ও ২৪/৭ সুরক্ষা',
+              '0% client surcharge • Payment held in escrow',
+              'গ্রাহকের অতিরিক্ত চার্জ ০% • টাকা এসক্রোতে সুরক্ষিত',
             ),
           ),
           Divider(height: 24, color: tokens.border),
