@@ -4,7 +4,7 @@ PostgreSQL 17 on Supabase. The schema is defined only by the files in `supabase/
 
 - 114 tables, all with row-level security on
 - 2 views: `marketplace_public_profiles`, `published_services`
-- 90 functions, including triggers
+- 89 functions, including triggers
 
 ## Conventions
 
