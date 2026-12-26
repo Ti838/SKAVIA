@@ -136,7 +136,7 @@ export function DownloadQrCode({
           <div className="space-y-0.5">
             <h3 className="text-sm font-extrabold text-neutral-950 dark:text-white tracking-tight flex items-center justify-center sm:justify-start gap-1.5">
               <QrIcon className="h-4 w-4 text-[var(--brand-primary)] dark:text-[var(--brand-primary)] shrink-0" />
-              <span>Scan to Download APK</span>
+              <span>Scan to get the app</span>
             </h3>
             <p className="text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed">
               Point your phone camera at the code to download the app.
@@ -157,7 +157,7 @@ export function DownloadQrCode({
               ) : (
                 <>
                   <Copy className="h-3.5 w-3.5" />
-                  <span>Copy Direct URL</span>
+                  <span>Copy the link</span>
                 </>
               )}
             </button>
@@ -205,7 +205,7 @@ export function DownloadQrCode({
         ) : (
           <>
             <Copy className="h-3.5 w-3.5" />
-            <span>Copy Direct URL</span>
+            <span>Copy the link</span>
           </>
         )}
       </button>

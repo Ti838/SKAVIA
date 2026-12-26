@@ -423,6 +423,9 @@ class ProfileRemoteDataSource {
   Future<List<UserSessionModel>> getUserSessions(String userId) =>
       _sessionDataSource.getUserSessions(userId);
 
+  Future<bool> isSignedOutRemotely(String userId) =>
+      _sessionDataSource.isSignedOutRemotely(userId);
+
   Future<bool> revokeSession(String sessionId, String userId) =>
       _sessionDataSource.revokeSession(sessionId, userId);
 

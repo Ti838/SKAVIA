@@ -364,18 +364,19 @@ export function evaluatePlatformRecommendation(params: {
           actionHint: 'Use Windows 10/11 x64 for desktop, or scan the Android QR code for mobile access.',
         };
       }
+      const isSetupFile = /\.(exe|msi)$/i.test(platDist.fileName ?? '');
       const arm64Note =
         telemetry.architecture === 'arm64'
-          ? ' Your Windows ARM64 device can run the x64 build via built-in Windows x64 emulation.'
+          ? ' It also runs on Windows on ARM.'
           : '';
       return {
         verdictTone: 'ready',
-        badgeLabel: 'Windows Native Build Ready',
-        headline: `${osFull} detected — SKAVIA Windows Desktop v${platDist.version} is ready`,
-        explanation:
-          `Your PC runs Windows, and the verified Windows x64 portable release archive (${platDist.fileName || 'SKAVIA-Windows-x64.zip'}) is live with SHA-256 verification.` +
-          arm64Note,
-        actionHint: 'Download the Windows ZIP below, extract the folder, and run skavia.exe — or scan the Android QR code for mobile.',
+        badgeLabel: 'Ready to install',
+        headline: `SKAVIA ${platDist.version} is ready for your ${osFull} computer`,
+        explanation: (isSetupFile
+          ? 'Download the setup file, open it and follow the steps.'
+          : 'Download the ZIP file, extract it and open skavia.exe.') + arm64Note,
+        actionHint: 'Want it on your phone too? Scan the QR code.',
       };
     }
     return {
@@ -402,11 +403,12 @@ export function evaluatePlatformRecommendation(params: {
       }
       return {
         verdictTone: 'ready',
-        badgeLabel: 'Linux Native Build Ready',
-        headline: `${osFull} detected — SKAVIA Linux GTK3 Desktop v${platDist.version} is ready`,
-        explanation:
-          `Your Linux system matches the live SHA-256 verified x64 desktop bundle (${platDist.fileName || 'SKAVIA-Linux-x64.tar.gz'}). GTK 3 runtime is required.`,
-        actionHint: 'Download the .tar.gz bundle below, extract it, and run ./skavia from the extracted folder.',
+        badgeLabel: 'Ready to install',
+        headline: `SKAVIA ${platDist.version} is ready for your ${osFull} computer`,
+        explanation: /\.deb$/i.test(platDist.fileName ?? '')
+          ? 'Download the .deb file and open it with your software installer.'
+          : 'Download the file, extract it and run ./skavia from the folder.',
+        actionHint: 'Want it on your phone too? Scan the QR code.',
       };
     }
     return {
@@ -415,7 +417,7 @@ export function evaluatePlatformRecommendation(params: {
       headline: `The Linux app is not available yet`,
       explanation:
         'You can use SKAVIA on an Android phone instead.',
-      actionHint: 'Transfer the signed Android APK via QR code for your smartphone in the meantime.',
+      actionHint: 'Choose Android above to use SKAVIA on your phone.',
     };
   }
 
@@ -425,7 +427,7 @@ export function evaluatePlatformRecommendation(params: {
       return {
         verdictTone: 'warning',
         badgeLabel: 'Coming soon',
-        headline: `${osFull} detected — No Android APK published yet`,
+        headline: 'The Android app is not available yet',
         explanation:
           'The Android app is not available to download yet.',
         actionHint: 'Please check back soon.',
@@ -443,11 +445,10 @@ export function evaluatePlatformRecommendation(params: {
     }
     return {
       verdictTone: 'ready',
-      badgeLabel: 'Android Universal APK Ready',
-      headline: `${osFull} ${telemetry.deviceCategory} detected — Direct signed APK ready`,
-      explanation:
-        `Your Android device meets SKAVIA minimum requirements (API ${minSdk}+) and supports the official universal signed APK (ARM64 + ARMv7).`,
-      actionHint: 'Tap Download Universal APK below and allow installation from your browser when prompted.',
+      badgeLabel: 'Ready to install',
+      headline: `SKAVIA ${platDist.version} is ready for your phone`,
+      explanation: 'Tap the download button below, then open the file.',
+      actionHint: 'If Android asks, allow your browser to install apps.',
     };
   }
 
@@ -464,11 +465,10 @@ export function evaluatePlatformRecommendation(params: {
     }
     return {
       verdictTone: 'warning',
-      badgeLabel: 'Requires Apple Developer Signing',
-      headline: `${osFull} detected — iOS awaiting Apple Developer Program release`,
-      explanation:
-        'iPhone & iPad do not install Android APKs or unsigned binaries. Native iOS builds pass macOS CI validation and require an Apple Developer account, certificates & App Store review before public installation.',
-      actionHint: 'Use SKAVIA on Android, Windows Desktop, or Linux Desktop right now until Apple TestFlight/App Store goes live.',
+      badgeLabel: 'Coming soon',
+      headline: 'The iPhone and iPad app is not available yet',
+      explanation: 'It still has to go through the App Store.',
+      actionHint: 'For now, use SKAVIA on Android, Windows or Linux.',
     };
   }
 

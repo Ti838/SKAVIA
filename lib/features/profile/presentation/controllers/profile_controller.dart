@@ -305,6 +305,9 @@ class ProfileController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<bool> isSignedOutRemotely(String userId) =>
+      _dataSource.isSignedOutRemotely(userId);
+
   Future<bool> revokeSession(String sessionId) async {
     final userId = _profile?.id ?? _tryCurrentFirebaseUser()?.uid ?? 'guest';
     final ok = await _dataSource.revokeSession(sessionId, userId);
