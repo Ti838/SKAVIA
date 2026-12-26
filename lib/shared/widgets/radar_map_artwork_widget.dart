@@ -7,7 +7,7 @@ import '../../../core/services/app_language_service.dart';
 import '../../../core/services/location_service.dart';
 import 'skavia_map_tiles.dart';
 
-/// Interactive-preview map card powered by cached OpenFreeMap vector styles.
+/// Map preview card.
 /// Tapping anywhere expands the full interactive [RadarMapSheet].
 class RadarMapArtworkWidget extends StatefulWidget {
   final String locationZone;
@@ -112,7 +112,6 @@ class _RadarMapArtworkWidgetState extends State<RadarMapArtworkWidget>
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
     final mapHeight = textScale > 1.3 ? 196.0 : 172.0;
     final mapStyle = isDark ? SkaviaMapStyle.dark : SkaviaMapStyle.street;
-    // Using fast theme-aware CartoDB/OSM raster tiles directly.
 
     return GestureDetector(
       onTap: widget.onExpand,
@@ -157,8 +156,6 @@ class _RadarMapArtworkWidgetState extends State<RadarMapArtworkWidget>
                   ),
                   children: [
                     SkaviaMapTiles.buildRasterTileLayer(
-                useOsmFallback: _fallbackTileRevision % 2 == 1,
-                
                         style: mapStyle,
                         revision: _fallbackTileRevision,
                         onTileError: (_, _, _) => _recordFallbackTileError(),
@@ -345,7 +342,7 @@ class _RadarMapArtworkWidgetState extends State<RadarMapArtworkWidget>
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: const Text(
-                      '© OpenStreetMap · OpenFreeMap',
+                      SkaviaMapTiles.attribution,
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 8,

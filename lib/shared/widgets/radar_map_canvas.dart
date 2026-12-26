@@ -10,7 +10,7 @@ import 'skavia_map_tiles.dart';
 
 export 'skavia_map_tiles.dart' show SkaviaMapStyle;
 
-/// Interactive service-area map canvas using cached OpenFreeMap vector styles.
+/// Interactive service-area map.
 class RadarMapCanvas extends StatefulWidget {
   final MapController mapController;
   final LatLng userPosition;
@@ -57,7 +57,6 @@ class _RadarMapCanvasState extends State<RadarMapCanvas> {
   SkaviaMapStyle? _selectedStyle;
   int _fallbackTileErrorCount = 0;
   int _fallbackTileRevision = 0;
-  bool _autoSwitchedToOsm = false;
 
   SkaviaMapStyle _effectiveStyle(BuildContext context) {
     if (_selectedStyle != null) return _selectedStyle!;
@@ -81,11 +80,6 @@ class _RadarMapCanvasState extends State<RadarMapCanvas> {
     if (!mounted || _fallbackTileErrorCount >= 3) return;
     setState(() {
       _fallbackTileErrorCount++;
-      if (_fallbackTileErrorCount >= 3 && !_autoSwitchedToOsm) {
-        _autoSwitchedToOsm = true;
-        _fallbackTileErrorCount = 0;
-        _fallbackTileRevision++;
-      }
     });
   }
 
@@ -96,7 +90,7 @@ class _RadarMapCanvasState extends State<RadarMapCanvas> {
     });
   }
 
-  String _attributionText() => '© OpenStreetMap · CARTO';
+  String _attributionText() => SkaviaMapTiles.attribution;
 
   String _styleLabel(SkaviaMapStyle style) {
     return switch (style) {
@@ -110,7 +104,6 @@ class _RadarMapCanvasState extends State<RadarMapCanvas> {
     final colorScheme = Theme.of(context).colorScheme;
     final tokens = context.skavia;
     final activeStyle = _effectiveStyle(context);
-    // Using fast theme-aware CartoDB/OSM raster tiles directly.
 
     return Stack(
       children: [
@@ -128,8 +121,6 @@ class _RadarMapCanvasState extends State<RadarMapCanvas> {
           ),
           children: [
             SkaviaMapTiles.buildRasterTileLayer(
-                useOsmFallback: _fallbackTileRevision % 2 == 1,
-                
                 style: activeStyle,
                 revision: _fallbackTileRevision,
                 onTileError: (_, _, _) => _recordFallbackTileError(),
