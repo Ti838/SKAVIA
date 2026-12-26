@@ -182,7 +182,7 @@ class _RadarMapArtworkWidgetState extends State<RadarMapArtworkWidget>
                                     width: haloSize,
                                     height: haloSize,
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF1A73E8)
+                                      color: const Color(0xFF0145C9)
                                           .withValues(alpha: haloOpacity),
                                       shape: BoxShape.circle,
                                     ),
@@ -191,7 +191,7 @@ class _RadarMapArtworkWidgetState extends State<RadarMapArtworkWidget>
                                     width: 18,
                                     height: 18,
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF1A73E8),
+                                      color: const Color(0xFF0145C9),
                                       shape: BoxShape.circle,
                                       border: Border.all(
                                         color: Colors.white,
@@ -269,7 +269,7 @@ class _RadarMapArtworkWidgetState extends State<RadarMapArtworkWidget>
                             ? Icons.my_location_rounded
                             : Icons.location_on_rounded,
                         size: 14,
-                        color: const Color(0xFF1A73E8),
+                        color: const Color(0xFF0145C9),
                       ),
                       const SizedBox(width: 5),
                       Text(

@@ -135,15 +135,33 @@ class BrandOverlapHeader extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             header,
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: overlapping,
+            ReadableWidth(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: overlapping,
+              ),
             ),
           ],
         ),
       ],
     );
   }
+}
+
+/// Keeps cards and buttons a comfortable width on tablets and computers.
+class ReadableWidth extends StatelessWidget {
+  final Widget child;
+
+  const ReadableWidth({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) => Center(
+    heightFactor: 1,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 880),
+      child: child,
+    ),
+  );
 }
 
 /// White icon on a circle in one of the ribbon's colours.

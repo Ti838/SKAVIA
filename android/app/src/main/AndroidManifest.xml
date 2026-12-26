@@ -63,6 +63,16 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- How push messages look when the app is closed -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_skavia" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/brand_royal" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="skavia_general_channel" />
 
         <!-- Scoped FileProvider for verified downloaded APK installer handoff -->
         <provider

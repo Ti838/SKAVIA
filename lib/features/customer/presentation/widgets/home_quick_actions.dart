@@ -38,7 +38,11 @@ class HomeActionGrid extends StatelessWidget {
           final scale = MediaQuery.textScalerOf(context).scale(1);
           final columns = scale > 1.6
               ? 2
-              : (scale > 1.25 || constraints.maxWidth < 280 ? 3 : 4);
+              : (scale > 1.25 || constraints.maxWidth < 280
+                    ? 3
+                    : (constraints.maxWidth >= 620 && actions.length >= 7
+                          ? actions.length
+                          : 4));
           return Wrap(
             runSpacing: 6,
             children: [

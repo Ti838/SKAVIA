@@ -12,7 +12,7 @@ import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/storage/local_cache_service.dart';
 import '../../../../core/utils/supabase_guard.dart';
-import '../../../../shared/widgets/skavia_brand_image.dart';
+import '../../../../shared/widgets/brand_surface.dart';
 import '../../../app_update/providers/app_update_provider.dart';
 import '../../../navigation/data/repositories/dashboard_repository.dart';
 import '../../../../core/localization/bilingual_text.dart';
@@ -209,119 +209,83 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
-    // Minimal, professional canvas background
-    final backgroundColor = isDark ? const Color(0xFF05080F) : Colors.white;
-    final primaryTextColor = isDark ? Colors.white : AppColors.textDark;
-    final secondaryTextColor = isDark
-        ? const Color(0xFF94A3B8)
-        : const Color(0xFF475569);
-
-    return Scaffold(
-      backgroundColor: backgroundColor,
-      body: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: isDark
-            ? SystemUiOverlayStyle.light.copyWith(
-                statusBarColor: Colors.transparent,
-                systemNavigationBarColor: backgroundColor,
-              )
-            : SystemUiOverlayStyle.dark.copyWith(
-                statusBarColor: Colors.transparent,
-                systemNavigationBarColor: backgroundColor,
-              ),
-        child: SafeArea(
-          child: Center(
-            child: FadeTransition(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light.copyWith(
+        statusBarColor: Colors.transparent,
+        systemNavigationBarColor: AppColors.primaryRoyal,
+      ),
+      child: Scaffold(
+        backgroundColor: AppColors.primaryRoyal,
+        // Same colour and logo position as the system's launch screen, so the
+        // change from one to the other cannot be seen.
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            FadeTransition(
               opacity: _fadeAnimation,
-              child: ScaleTransition(
-                scale: _scaleAnimation,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    // Official SKAVIA Emblem
-                    Container(
-                      width: 92,
-                      height: 92,
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? Colors.white.withValues(alpha: 0.05)
-                            : const Color(0xFFF8FAFC),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: isDark
-                              ? Colors.white.withValues(alpha: 0.08)
-                              : const Color(0xFFE2E8F0),
-                          width: 1.2,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: isDark
-                                ? const Color(0xFF3898EC)
-                                      .withValues(alpha: 0.12)
-                                : AppColors.primaryBlue
-                                      .withValues(alpha: 0.08),
-                            blurRadius: 32,
-                            spreadRadius: 4,
-                          ),
-                        ],
-                      ),
-                      child: SkaviaBrandImage(
-                        assetPath: AppAssets.emblem,
-                        width: 60,
-                        height: 60,
-                        fit: BoxFit.contain,
-                        errorBuilder: (context, error, stackTrace) {
-                          return Icon(
-                            Icons.engineering_rounded,
-                            size: 48,
-                            color: isDark
-                                ? Colors.white
-                                : AppColors.primaryBlue,
-                          );
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: 22),
-
-                    // Refined SKAVIA Wordmark
-                    Text(
-                      AppStrings.appName,
-                      style: TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w800,
-                        color: primaryTextColor,
-                        letterSpacing: 1.0,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-
-                    // Brand Subtitle
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 32),
-                      child: Text(
-                        context.pick(
-                          'Skilled help for home and business',
-                          'ঘর ও ব্যবসার কাজে দক্ষ মানুষ',
-                        ),
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          color: secondaryTextColor,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                    ),
-                  ],
+              child: const BrandSurface(
+                ribbonWidth: 460,
+                ribbonTop: -60,
+                ribbonRight: -170,
+                child: SizedBox.expand(),
+              ),
+            ),
+            Center(
+              child: Container(
+                width: 120,
+                height: 120,
+                padding: const EdgeInsets.all(24),
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                ),
+                child: Image.asset(
+                  AppAssets.emblem,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, _, _) => const Icon(
+                    Icons.engineering_rounded,
+                    size: 56,
+                    color: AppColors.primaryBlue,
+                  ),
                 ),
               ),
             ),
-          ),
+            Align(
+              alignment: const Alignment(0, 0.42),
+              child: FadeTransition(
+                opacity: _fadeAnimation,
+                child: ScaleTransition(
+                  scale: _scaleAnimation,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 32),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          AppStrings.appName,
+                          style: Theme.of(context).textTheme.headlineMedium
+                              ?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                              ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          context.pick(
+                            'Skilled help for home and business',
+                            'ঘর ও ব্যবসার কাজে দক্ষ মানুষ',
+                          ),
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodyLarge
+                              ?.copyWith(color: Colors.white),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

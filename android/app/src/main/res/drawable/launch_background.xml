@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Minimalist, seamless launch splash for SKAVIA Android application -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/splash_bg_light" />
-
+    <item android:drawable="@color/brand_royal" />
+    <item android:width="120dp" android:height="120dp" android:gravity="center">
+        <shape android:shape="oval">
+            <solid android:color="#FFFFFF" />
+        </shape>
+    </item>
     <item>
         <bitmap
             android:gravity="center"

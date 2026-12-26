@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Named only from Dart, so the release build would remove them as unused. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/urgent_dispatch,@raw/message_chime,@raw/job_completed,@raw/notification_sound,@drawable/ic_stat_skavia" />

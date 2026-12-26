@@ -44,7 +44,20 @@ class LocationService {
   ];
 
   /// Detects real-time device location using GPS sensors with reverse geocoding
-  static Future<LocationResult> getRealTimeLocation() async {
+  ///
+  /// The home header and the map both ask on opening; they share one lookup, so
+  /// the phone shows its permission question once.
+  static Future<LocationResult> getRealTimeLocation() {
+    final running = _lookup;
+    if (running != null) return running;
+    final started = _findLocation();
+    _lookup = started;
+    return started.whenComplete(() => _lookup = null);
+  }
+
+  static Future<LocationResult>? _lookup;
+
+  static Future<LocationResult> _findLocation() async {
     try {
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
@@ -167,6 +180,7 @@ class LocationService {
             url,
             headers: {
               'User-Agent': 'SKAVIA_Mobile_App/1.0 (https://skavia-bd.vercel.app)',
+              'Accept-Language': 'en',
             },
           )
           .timeout(const Duration(seconds: 4));
@@ -175,33 +189,44 @@ class LocationService {
         final data = jsonDecode(response.body) as Map<String, dynamic>;
         final address = data['address'] as Map<String, dynamic>? ?? {};
 
-        final suburb =
-            address['suburb'] ??
-            address['neighbourhood'] ??
-            address['residential'] ??
-            address['quarter'] ??
-            address['city_district'];
-
-        final matchedZone = _matchDhakaZone(
-          suburb?.toString() ?? data['display_name']?.toString() ?? '',
-        );
-
-        final formatted = suburb != null
-            ? '$suburb, Dhaka'
-            : (matchedZone.isNotEmpty
-                  ? '$matchedZone, Dhaka'
-                  : 'Dhaka, Bangladesh');
-
-        return {
-          'zone': matchedZone.isNotEmpty ? matchedZone : 'Dhaka',
-          'formatted': formatted,
-        };
+        return describeAddress(address);
       }
     } catch (e) {
       debugPrint('[LocationService] Reverse geocode error: $e');
     }
 
     return {'zone': 'Dhaka', 'formatted': 'Dhaka, Bangladesh'};
+  }
+
+  /// Area and city from an OpenStreetMap address, anywhere in the country.
+  static Map<String, String> describeAddress(Map<String, dynamic> address) {
+    String? first(List<String> keys) {
+      for (final key in keys) {
+        final value = address[key]?.toString().trim() ?? '';
+        if (value.isNotEmpty) return value;
+      }
+      return null;
+    }
+
+    final area = first([
+      'suburb',
+      'neighbourhood',
+      'residential',
+      'quarter',
+      'city_district',
+      'village',
+    ]);
+    final city =
+        first(['city', 'town', 'municipality', 'county', 'state_district']) ??
+        'Dhaka';
+    final known = _matchDhakaZone(area ?? '');
+    final zone = known.isNotEmpty ? known : (area ?? city);
+    return {
+      'zone': zone,
+      'formatted': area == null || area == city
+          ? '$city, Bangladesh'
+          : '$area, $city',
+    };
   }
 
   /// Fallback using HTTPS IP geolocation if GPS is disabled or denied.
@@ -213,6 +238,8 @@ class LocationService {
 
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body) as Map<String, dynamic>;
+        // Behind a foreign VPN the address says nothing about where they are.
+        if (data['country_code']?.toString() != 'BD') return _unknownLocation;
         final city = data['city']?.toString() ?? 'Dhaka';
         final lat = (data['latitude'] as num?)?.toDouble() ?? 23.8103;
         final lon = (data['longitude'] as num?)?.toDouble() ?? 90.4125;
@@ -229,14 +256,16 @@ class LocationService {
       }
     } catch (_) {}
 
-    return const LocationResult(
-      formattedAddress: 'Dhaka, Bangladesh',
-      zone: 'Dhaka',
-      latitude: 23.8103,
-      longitude: 90.4125,
-      isFromGps: false,
-    );
+    return _unknownLocation;
   }
+
+  static const LocationResult _unknownLocation = LocationResult(
+    formattedAddress: 'Dhaka, Bangladesh',
+    zone: 'Dhaka',
+    latitude: 23.8103,
+    longitude: 90.4125,
+    isFromGps: false,
+  );
 
   /// Maps raw locality strings to canonical SKAVIA Dhaka operating zones
   static String _matchDhakaZone(String text) {

@@ -178,7 +178,7 @@ class _RadarMapCanvasState extends State<RadarMapCanvas> {
                           width: 44,
                           height: 44,
                           decoration: BoxDecoration(
-                            color: const Color(0xFF1A73E8)
+                            color: const Color(0xFF0145C9)
                                 .withValues(alpha: 0.22),
                             shape: BoxShape.circle,
                           ),
@@ -187,7 +187,7 @@ class _RadarMapCanvasState extends State<RadarMapCanvas> {
                           width: 20,
                           height: 20,
                           decoration: BoxDecoration(
-                            color: const Color(0xFF1A73E8),
+                            color: const Color(0xFF0145C9),
                             shape: BoxShape.circle,
                             border: Border.all(color: Colors.white, width: 3),
                             boxShadow: const [

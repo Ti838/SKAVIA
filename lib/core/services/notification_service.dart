@@ -7,10 +7,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import 'notification_sound.dart';
 import 'sound_haptic_preferences.dart';
 
-/// Notification sound categories supported across the SKAVIA ecosystem.
-enum NotificationSoundType { general, urgent, message, completed }
+export 'notification_sound.dart';
 
 /// Production-Grade Notification & Audio Chime Service for SKAVIA.
 ///
@@ -66,6 +66,11 @@ class NotificationService {
   static const String ongoingChannelDescription =
       'Silent persistent progress updates while a technician or job is active.';
 
+  /// Used when the person turned sounds off: Android takes the sound from the
+  /// channel, so silence needs a channel of its own.
+  static const String silentChannelId = 'skavia_silent_channel';
+  static const String silentChannelName = 'Silent notifications';
+
   /// Custom notification sound assets in res/raw (Android)
   static const String customSoundResource = 'notification_sound';
   static const String customSoundUrgent = 'urgent_dispatch';
@@ -75,11 +80,13 @@ class NotificationService {
   /// Initializes the notification channels, plugin drivers, and audio pool.
   Future<void> initialize() async {
     if (_isInitialized) return;
+    // The plugin has no Windows support; the app plays the sound itself there.
+    if (kIsWeb || defaultTargetPlatform == TargetPlatform.windows) return;
 
     try {
       // 1. Android & Darwin (iOS/macOS) Initialization Settings
       const androidSettings = AndroidInitializationSettings(
-        '@mipmap/ic_launcher',
+        'ic_stat_skavia',
       );
       const darwinSettings = DarwinInitializationSettings(
         requestAlertPermission: false,
@@ -90,6 +97,8 @@ class NotificationService {
       const initSettings = InitializationSettings(
         android: androidSettings,
         iOS: darwinSettings,
+        macOS: darwinSettings,
+        linux: LinuxInitializationSettings(defaultActionName: 'Open'),
       );
 
       // 2. Initialize Plugin with Payload Tap Callback
@@ -182,6 +191,14 @@ class NotificationService {
           await androidImpl.createNotificationChannel(generalChannel);
           await androidImpl.createNotificationChannel(completedChannel);
           await androidImpl.createNotificationChannel(ongoingChannel);
+          await androidImpl.createNotificationChannel(
+            const AndroidNotificationChannel(
+              silentChannelId,
+              silentChannelName,
+              importance: Importance.defaultImportance,
+              playSound: false,
+            ),
+          );
         }
       }
 
@@ -381,8 +398,11 @@ class NotificationService {
           : prefs.notificationSoundEnabled;
       final allowHaptic = prefs.hapticFeedbackEnabled;
 
-      // Play in-app chime if foreground sound is enabled; avoid double OS sound when chime plays.
-      final playInApp = triggerInAppChime && allowSound;
+      // Android's channel already makes the sound, so the app's own chime is
+      // only for platforms where the system stays quiet.
+      final onAndroid =
+          !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+      final playInApp = triggerInAppChime && allowSound && !onAndroid;
       if (playInApp) {
         unawaited(playInAppNotificationSound(soundType: effectiveType));
       }
@@ -431,8 +451,9 @@ class NotificationService {
 
       final playOsSound = allowSound && !playInApp;
       final androidDetails = AndroidNotificationDetails(
-        channelId,
-        channelName,
+        allowSound ? channelId : silentChannelId,
+        allowSound ? channelName : silentChannelName,
+        color: const Color(0xFF0134AB),
         channelDescription: channelDesc,
         importance: importance,
         priority: priority,
@@ -451,7 +472,7 @@ class NotificationService {
         styleInformation: BigTextStyleInformation(
           body,
           contentTitle: title,
-          summaryText: isUrgent ? 'Urgent Alert' : 'SKAVIA',
+          summaryText: 'SKAVIA',
         ),
       );
 
@@ -465,8 +486,11 @@ class NotificationService {
       final platformDetails = NotificationDetails(
         android: androidDetails,
         iOS: darwinDetails,
+        macOS: darwinDetails,
+        linux: const LinuxNotificationDetails(),
       );
 
+      if (!_isInitialized) return;
       await _notificationsPlugin.show(
         id,
         title,

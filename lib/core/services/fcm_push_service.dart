@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart';
 
 import '../../app/app.dart';
 import '../../app/router/app_routes.dart';
+import '../../features/notifications/data/notification_link.dart';
+import '../../features/notifications/presentation/controllers/notification_center_controller.dart';
 import '../constants/database_tables.dart';
 import '../utils/supabase_guard.dart';
 import 'notification_service.dart';
@@ -58,7 +60,8 @@ class FcmPushService {
         final typeStr = (message.data['type'] ?? message.data['category'] ?? '')
             .toString()
             .toLowerCase();
-        final soundType = _resolveSoundType(typeStr);
+        final soundType = notificationSoundFor(typeStr);
+        unawaited(NotificationCenterController.instance.syncFromBackend());
         unawaited(
           NotificationService.instance.showNotification(
             id: DateTime.now().millisecondsSinceEpoch.remainder(100000),
@@ -91,24 +94,6 @@ class FcmPushService {
     }
   }
 
-  NotificationSoundType _resolveSoundType(String typeStr) {
-    if (typeStr.contains('chat') || typeStr.contains('message')) {
-      return NotificationSoundType.message;
-    }
-    if (typeStr.contains('urgent') ||
-        typeStr.contains('booking') ||
-        typeStr.contains('bid') ||
-        typeStr.contains('otp')) {
-      return NotificationSoundType.urgent;
-    }
-    if (typeStr.contains('complet') ||
-        typeStr.contains('payment') ||
-        typeStr.contains('receipt')) {
-      return NotificationSoundType.completed;
-    }
-    return NotificationSoundType.general;
-  }
-
   String _resolveTargetRoute(RemoteMessage message) {
     final route = message.data['action_route']?.toString().trim() ?? '';
     if (route.isNotEmpty) return route;
@@ -121,10 +106,8 @@ class FcmPushService {
     if (typeStr.contains('update') || typeStr.contains('release')) {
       return AppRoutes.appUpdate;
     }
-    if (typeStr.contains('booking') || typeStr.contains('job')) {
-      return AppRoutes.notificationCenter;
-    }
-    return AppRoutes.notificationCenter;
+    return NotificationLink.forType(typeStr).route ??
+        AppRoutes.notificationCenter;
   }
 
   void _handleMessageTap(RemoteMessage message) {
