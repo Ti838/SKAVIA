@@ -23,7 +23,7 @@ export const CustomerUpdateSchema = z.object({
 
 export const WorkerActionSchema = z.object({
   action: z.enum(['suspend', 'reactivate', 'assign_branch']),
-  branchId: z.string().uuid().optional(),
+  branchId: z.guid().optional(),
   reason: z.string().trim().min(5).max(500),
 });
 
@@ -41,13 +41,13 @@ export const VerificationDecisionSchema = z.object({
 
 export const BookingActionSchema = z.object({
   action: z.enum(['assign_worker', 'reschedule', 'cancel', 'complete']),
-  workerProfileId: z.string().uuid().optional(),
+  workerProfileId: z.guid().optional(),
   scheduledAt: z.string().datetime().optional(),
   reason: z.string().trim().min(5).max(500),
 });
 
 export const AdminTaskStatusUpdateSchema = z.object({
-  taskId: z.string().uuid(),
+  taskId: z.guid(),
   status: z.enum(['Assigned', 'In Progress', 'Submitted', 'Verified', 'Rejected']),
   revisionNotes: z.string().trim().max(500).optional(),
 });
@@ -72,9 +72,9 @@ export const DisputeResolveSchema = z.object({
 export const ServiceManageSchema = z.object({
   type: z.enum(['category', 'service', 'skill']),
   action: z.enum(['create', 'update', 'toggle']),
-  id: z.string().uuid().optional(),
-  branchId: z.string().uuid().optional(),
-  categoryId: z.string().uuid().optional(),
+  id: z.guid().optional(),
+  branchId: z.guid().optional(),
+  categoryId: z.guid().optional(),
   name: z.string().trim().min(2).max(150).optional(),
   slug: z.string().trim().min(2).max(100).optional(),
   iconName: z.string().trim().min(1).max(50).optional(),
@@ -91,11 +91,11 @@ export const IncidentCreateSchema = z.object({
   severity: z.enum(['Low', 'Medium', 'High', 'Critical']),
   summary: z.string().trim().min(10).max(2000),
   affectedUserId: z.string().optional(),
-  branchId: z.string().uuid().optional(),
+  branchId: z.guid().optional(),
 });
 
 export const IncidentUpdateSchema = z.object({
-  incidentId: z.string().uuid(),
+  incidentId: z.guid(),
   status: z.enum(['Investigating', 'Contained', 'Resolved', 'Closed']),
   containmentNote: z.string().trim().min(5).max(1000).optional(),
 });

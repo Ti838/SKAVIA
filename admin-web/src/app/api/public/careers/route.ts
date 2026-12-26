@@ -46,7 +46,7 @@ export async function GET() {
 }
 
 const CareerApplicationSchema = z.object({
-  postingId: z.string().uuid(),
+  postingId: z.guid(),
   applicantName: z.string().trim().min(2).max(150),
   applicantEmail: z.string().trim().email().max(180),
   applicantPhone: z.string().trim().max(40).optional(),

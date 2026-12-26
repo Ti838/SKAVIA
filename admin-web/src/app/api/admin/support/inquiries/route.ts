@@ -19,7 +19,7 @@ export async function GET(req: Request) {
 }
 
 const UpdateInquirySchema = z.object({
-  inquiryId: z.string().uuid(),
+  inquiryId: z.guid(),
   status: z.enum(['New', 'InReview', 'Responded', 'Closed']),
 });
 

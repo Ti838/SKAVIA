@@ -11,7 +11,7 @@ import { assertCanAddPasskey } from '@/server/auth/passkey-setup';
 import { withAdminRoute } from '@/server/http/guard';
 
 const RegisterVerifySchema = z.object({
-  challengeId: z.string().uuid(),
+  challengeId: z.guid(),
   friendlyName: z.string().trim().min(2).max(120).default('Biometric Passkey'),
   response: z.custom<RegistrationResponseJSON>(
     (v) => Boolean(v && typeof v === 'object' && 'id' in v && 'response' in v),

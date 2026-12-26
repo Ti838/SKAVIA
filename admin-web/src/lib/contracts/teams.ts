@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { workerPoolOf } from '../commission';
 
 export const TeamAssemblyMemberSchema = z.object({
-  workerProfileId: z.string().uuid(),
+  workerProfileId: z.guid(),
   roleInTeam: z.string().trim().min(2).max(100),
   isTeamLeader: z.boolean().default(false),
   allocationType: z.enum(['PERCENTAGE', 'FIXED_AMOUNT']).optional(),
@@ -10,7 +10,7 @@ export const TeamAssemblyMemberSchema = z.object({
 });
 
 export const TeamAssemblyCreateSchema = z.object({
-  projectId: z.string().uuid(),
+  projectId: z.guid(),
   teamName: z.string().trim().min(3).max(150),
   members: z.array(TeamAssemblyMemberSchema).min(1),
   initialTasks: z
@@ -20,7 +20,7 @@ export const TeamAssemblyCreateSchema = z.object({
         description: z.string().max(1000).optional(),
         priority: z.enum(['Low', 'Medium', 'High']).default('Medium'),
         deadline: z.string().optional(),
-        assignedWorkerProfileId: z.string().uuid().optional(),
+        assignedWorkerProfileId: z.guid().optional(),
       })
     )
     .default([]),

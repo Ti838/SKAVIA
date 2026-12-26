@@ -8,11 +8,11 @@ import { withAdminRoute } from '@/server/http/guard';
 
 const IssueDocumentSchema = z.object({
   documentType: z.enum(['quotation', 'agreement_summary', 'earnings_statement', 'branch_statement']),
-  branchId: z.string().uuid().nullable().optional(),
+  branchId: z.guid().nullable().optional(),
   ownerUserId: z.string().trim().max(120).nullable().optional(),
   counterpartyUserId: z.string().trim().max(120).nullable().optional(),
-  serviceRequestId: z.string().uuid().nullable().optional(),
-  projectId: z.string().uuid().nullable().optional(),
+  serviceRequestId: z.guid().nullable().optional(),
+  projectId: z.guid().nullable().optional(),
   ownerName: z.string().trim().min(2).max(150),
   counterpartyName: z.string().trim().max(150).nullable().optional(),
   subtotalBdt: z.number().nonnegative().max(50_000_000),

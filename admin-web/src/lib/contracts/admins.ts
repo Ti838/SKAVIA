@@ -33,7 +33,7 @@ export const AdminInviteCreateSchema = z
     fullName: z.string().trim().min(2).max(150),
     email: z.string().trim().email().max(150),
     roleName: z.enum(INVITABLE_ADMIN_ROLES),
-    branchIds: z.array(z.string().uuid()).default([]).refine((ids) => new Set(ids).size === ids.length, {
+    branchIds: z.array(z.guid()).default([]).refine((ids) => new Set(ids).size === ids.length, {
       message: 'Branch assignments must be unique.',
     }),
     workspaceKeys: z.array(z.enum(ADMIN_WORKSPACE_KEYS)).min(1).default(['dashboard']).refine(
@@ -82,12 +82,12 @@ export const AdminProvisionSchema = z.object({
   email: z.string().email(),
   fullName: z.string().trim().min(2).max(150),
   roleName: z.enum(ADMIN_ROLE_NAMES),
-  branchIds: z.array(z.string().uuid()).default([]),
+  branchIds: z.array(z.guid()).default([]),
 });
 
 export const AdminPermissionUpdateSchema = z.object({
   roleName: z.enum(ADMIN_ROLE_NAMES).optional(),
-  branchIds: z.array(z.string().uuid()).optional(),
+  branchIds: z.array(z.guid()).optional(),
   workspaceKeys: z.array(z.enum(ADMIN_WORKSPACE_KEYS)).optional(),
   defaultWorkspace: z.enum(ADMIN_WORKSPACE_KEYS).nullable().optional(),
   override: z

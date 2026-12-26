@@ -65,8 +65,8 @@ const HrActionSchema = z.discriminatedUnion('action', [
   }),
   z.object({
     action: z.literal('create_posting'),
-    departmentId: z.string().uuid().optional().nullable(),
-    branchId: z.string().uuid().optional().nullable(),
+    departmentId: z.guid().optional().nullable(),
+    branchId: z.guid().optional().nullable(),
     title: z.string().trim().min(3).max(150),
     employmentType: z.enum(['FullTime', 'PartTime', 'Contract', 'Intern']).default('FullTime'),
     location: z.string().trim().min(2).max(150).default('Dhaka, Bangladesh'),
@@ -76,17 +76,17 @@ const HrActionSchema = z.discriminatedUnion('action', [
   }),
   z.object({
     action: z.literal('advance_application'),
-    applicationId: z.string().uuid(),
+    applicationId: z.guid(),
     stage: z.enum(['Applied', 'Shortlisted', 'Interview', 'Offered', 'Hired', 'Rejected']),
     reviewNotes: z.string().trim().max(1000).optional(),
   }),
   z.object({
     action: z.literal('invite_staff'),
-    applicationId: z.string().uuid().optional().nullable(),
+    applicationId: z.guid().optional().nullable(),
     fullName: z.string().trim().min(2).max(150),
     email: z.string().trim().email().max(180),
-    departmentId: z.string().uuid().optional().nullable(),
-    branchId: z.string().uuid().optional().nullable(),
+    departmentId: z.guid().optional().nullable(),
+    branchId: z.guid().optional().nullable(),
     designation: z.string().trim().min(2).max(120),
     employeeCategory: z.enum(EMPLOYEE_CATEGORIES),
     permissionKeys: z
@@ -109,7 +109,7 @@ const HrActionSchema = z.discriminatedUnion('action', [
   }),
   z.object({
     action: z.literal('set_staff_permissions'),
-    staffId: z.string().uuid(),
+    staffId: z.guid(),
     permissionKeys: z
       .array(z.enum(STAFF_PERMISSION_KEYS))
       .min(1)
@@ -120,13 +120,13 @@ const HrActionSchema = z.discriminatedUnion('action', [
   }),
   z.object({
     action: z.literal('decide_leave'),
-    leaveId: z.string().uuid(),
+    leaveId: z.guid(),
     status: z.enum(['Approved', 'Rejected']),
     decisionNotes: z.string().trim().max(500).optional(),
   }),
   z.object({
     action: z.literal('offboard_staff'),
-    staffId: z.string().uuid(),
+    staffId: z.guid(),
     reason: z.string().trim().min(5).max(500),
   }),
 ]);

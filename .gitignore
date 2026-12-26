@@ -67,11 +67,13 @@ admin-web/playwright-report/
 # Supabase CLI local ephemeral state
 supabase/.temp/
 *.tsbuildinfo
+.vercel/
+
+# Local environment files (only the documented examples are tracked)
+.env*
 !.env.example
 
-.vercel
-.env*
-
-# Organized local/CI release binaries (keep metadata/docs tracked)
-releases/**/*.apk
-releases/**/*.aab
+# Release binaries are published on GitHub Releases, never committed
+/releases/
+*.apk
+*.aab

@@ -12,7 +12,7 @@ export const ApprovalRequestCreateSchema = z.object({
   idempotencyKey: z.string().min(12).max(120),
   amount: z.number().positive().optional(),
   feePercent: z.number().min(0).max(0.5).optional(),
-  branchId: z.string().uuid().nullable().optional(),
+  branchId: z.guid().nullable().optional(),
 }).superRefine((input, ctx) => {
   if (input.actionType === 'COMMISSION_CHANGE' && input.feePercent === undefined) {
     ctx.addIssue({
@@ -24,7 +24,7 @@ export const ApprovalRequestCreateSchema = z.object({
 });
 
 export const ApprovalDecisionSchema = z.object({
-  approvalId: z.string().uuid(),
+  approvalId: z.guid(),
   decision: z.enum(['Approved', 'Rejected']),
   checkerNotes: z.string().trim().min(5).max(500),
 });
@@ -37,5 +37,5 @@ export const PayoutSettleSchema = z.object({
 export const RunReconciliationSchema = z.object({
   periodStart: z.string().datetime().optional(),
   periodEnd: z.string().datetime().optional(),
-  branchId: z.string().uuid().optional().nullable(),
+  branchId: z.guid().optional().nullable(),
 });

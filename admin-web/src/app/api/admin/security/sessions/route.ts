@@ -4,7 +4,7 @@ import { recordAdminAudit } from '@/server/audit/logger';
 import { withAdminRoute } from '@/server/http/guard';
 
 const RevokeSessionSchema = z.object({
-  sessionId: z.string().uuid(),
+  sessionId: z.guid(),
 });
 
 export async function GET(req: Request) {

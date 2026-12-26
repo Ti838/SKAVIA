@@ -95,7 +95,7 @@ export const ReleaseLifecycleActionSchema = z.discriminatedUnion('action', [
   }),
   z.object({
     action: z.literal('rollback'),
-    targetReleaseId: z.string().uuid(),
+    targetReleaseId: z.guid(),
     reason: z.string().trim().min(5).max(500),
     confirmed: z.literal(true),
   }),
@@ -122,7 +122,7 @@ export const ReleaseSigningPinSchema = z.object({
 });
 
 export const PublicReleaseTelemetrySchema = z.object({
-  releaseId: z.string().uuid().optional().nullable(),
+  releaseId: z.guid().optional().nullable(),
   platform: z.enum(APP_RELEASE_PLATFORMS).default('android'),
   channel: z.enum(APP_RELEASE_CHANNELS).default('stable'),
   installedBuild: z.number().int().nonnegative().optional(),
@@ -131,5 +131,5 @@ export const PublicReleaseTelemetrySchema = z.object({
   eventType: z.enum(RELEASE_TELEMETRY_EVENT_TYPES),
   deviceFingerprintHash: z.string().trim().max(64).optional(),
   androidApiLevel: z.number().int().min(19).max(99).optional(),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
