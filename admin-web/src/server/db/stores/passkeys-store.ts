@@ -1,4 +1,5 @@
 import type { AdminPasskeyRecord, WebAuthnChallengeRecord } from '../repository';
+import { mustSucceed } from '../must-succeed';
 import type { StoreDbClient } from './base';
 
 const CHALLENGE_SELECT_COLUMNS =
@@ -117,27 +118,27 @@ export class SupabasePasskeysStore {
   }
 
   async touchPasskeyUsage(credentialId: string, newCounter: number): Promise<void> {
-    await this.db
+    await mustSucceed(this.db
       .from('admin_passkeys')
       .update({
         counter: newCounter,
         last_used_at: new Date().toISOString(),
       })
-      .eq('credential_id', credentialId);
+      .eq('credential_id', credentialId), 'Could not record the passkey use');
   }
 
   async revokePasskey(credentialId: string, revokedBy: string): Promise<void> {
-    await this.db
+    await mustSucceed(this.db
       .from('admin_passkeys')
       .update({
         revoked_at: new Date().toISOString(),
         revoked_by: revokedBy,
       })
-      .eq('credential_id', credentialId);
+      .eq('credential_id', credentialId), 'Could not remove the passkey');
   }
 
   async setRecoveryCodeHashes(userId: string, hashes: string[]): Promise<void> {
-    await this.db.from('admin_profiles').upsert(
+    await mustSucceed(this.db.from('admin_profiles').upsert(
       {
         user_id: userId,
         recovery_codes_hashes: hashes,
@@ -145,7 +146,7 @@ export class SupabasePasskeysStore {
         updated_at: new Date().toISOString(),
       },
       { onConflict: 'user_id' }
-    );
+    ), 'Could not save the recovery codes');
   }
 
   async getRecoveryCodeHashes(

@@ -5,6 +5,7 @@ import type {
   ProjectSummaryItem,
   ServiceTaxonomyItem,
 } from '../repository';
+import { mustSucceed } from '../must-succeed';
 import { sendBookingLifecycleEmail, sendDisputeResolutionEmail } from '@/server/services/email';
 import { dispatchBestEffortUserEmail, firstJoined, type StoreDbClient } from './base';
 
@@ -205,14 +206,14 @@ export class SupabaseOperationsDispatchStore {
           .eq('idempotency_key', `cancel-sr-${bookingId}`)
           .maybeSingle();
         if (!existingRefund) {
-          await this.db.from('refund_requests').insert({
+          await mustSucceed(this.db.from('refund_requests').insert({
             payment_id: paidRow.payment_id,
             refund_amount: Number(paidRow.total_amount),
             reason: patch.reason || 'Booking cancelled by platform administrator',
             status: 'Requested',
             idempotency_key: `cancel-sr-${bookingId}`,
             requested_by: patch.actorUserId,
-          });
+          }), 'The booking was cancelled, but the refund request was not created');
         }
       }
     }
@@ -397,10 +398,10 @@ export class SupabaseOperationsDispatchStore {
       if (taskErr) throw new Error(`Failed inserting project tasks: ${taskErr.message}`);
     }
 
-    await this.db
+    await mustSucceed(this.db
       .from('projects')
       .update({ status: 'Team Formed', updated_at: new Date().toISOString() })
-      .eq('project_id', input.projectId);
+      .eq('project_id', input.projectId), 'The team was saved, but the project status was not updated');
 
     const projects = await this.listProjects(null, input.projectId);
     const updated = projects[0];
@@ -520,18 +521,18 @@ export class SupabaseOperationsDispatchStore {
 
     // Synchronize parent complaint status
     if (disputeRow.complaint_id) {
-      await this.db
+      await mustSucceed(this.db
         .from('complaints')
         .update({ status: input.status })
-        .eq('complaint_id', disputeRow.complaint_id);
+        .eq('complaint_id', disputeRow.complaint_id), 'The dispute was decided, but the complaint was not updated');
     }
 
-    await this.db.from('dispute_notes').insert({
+    await mustSucceed(this.db.from('dispute_notes').insert({
       dispute_id: input.disputeId,
       author_id: input.adminUserId,
       note_type: input.noteType,
       content: input.resolution,
-    });
+    }), 'The dispute was decided, but the note was not saved');
 
     if (
       input.noteType === 'RefundRecommendation' &&
@@ -556,7 +557,7 @@ export class SupabaseOperationsDispatchStore {
         if (paymentRow) {
           const refundAmt = Math.min(input.recommendedRefundAmount, Number(paymentRow.total_amount ?? 0));
           if (refundAmt > 0) {
-            const { data: refundRow } = await this.db
+            const { data: refundRow, error: refundErr } = await this.db
               .from('refund_requests')
               .insert({
                 payment_id: paymentRow.payment_id,
@@ -570,8 +571,10 @@ export class SupabaseOperationsDispatchStore {
               .select('refund_id')
               .single();
 
+            if (refundErr) throw new Error(`The dispute was decided, but the refund request was not created: ${refundErr.message}`);
+
             if (refundRow) {
-              const { data: appRow } = await this.db
+              const { data: appRow, error: approvalErr } = await this.db
                 .from('maker_checker_approvals')
                 .insert({
                   action_type: 'REFUND_APPROVAL',
@@ -591,11 +594,13 @@ export class SupabaseOperationsDispatchStore {
                 .select('approval_id')
                 .single();
 
+              if (approvalErr) throw new Error(`The refund request was created, but not sent for approval: ${approvalErr.message}`);
+
               if (appRow) {
-                await this.db
+                await mustSucceed(this.db
                   .from('refund_requests')
                   .update({ approval_id: appRow.approval_id })
-                  .eq('refund_id', refundRow.refund_id);
+                  .eq('refund_id', refundRow.refund_id), 'The refund was not linked to its approval');
               }
             }
           }

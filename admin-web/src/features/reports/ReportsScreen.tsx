@@ -70,7 +70,7 @@ export default function ReportsPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Reports</h1>
+          <h1 className="font-heading text-3xl font-extrabold tracking-tight">Reports</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
             Income, costs and exports for the branches you can see.
           </p>
@@ -82,25 +82,25 @@ export default function ReportsPage() {
           style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
         >
           <Download className="h-4 w-4" />
-          Export Authorized CSV
+          Download CSV
         </a>
       </div>
 
       {accounting && (
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="rounded-xl border p-4" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
+          <div className="rounded-2xl border p-4" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
             <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Recognized Revenue</p>
             <p className="text-xl font-bold mt-1">{formatBdt(accounting.profitAndLoss.totalRevenueBdt)}</p>
           </div>
-          <div className="rounded-xl border p-4" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
+          <div className="rounded-2xl border p-4" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
             <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Operating Expenses</p>
             <p className="text-xl font-bold mt-1">{formatBdt(accounting.profitAndLoss.totalExpensesBdt)}</p>
           </div>
-          <div className="rounded-xl border p-4" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
+          <div className="rounded-2xl border p-4" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
             <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Net Operating Surplus</p>
             <p className="text-xl font-bold mt-1">{formatBdt(accounting.profitAndLoss.netOperatingSurplusBdt)}</p>
           </div>
-          <div className="rounded-xl border p-4" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
+          <div className="rounded-2xl border p-4" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
             <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Escrow &amp; Worker Liabilities</p>
             <p className="text-xl font-bold mt-1">{formatBdt(accounting.balanceSheet.totalLiabilitiesBdt)}</p>
           </div>

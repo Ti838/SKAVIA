@@ -65,7 +65,7 @@ export function AdminDetailDrawer({
         <div className="space-y-5">
           {selected.isPrimarySuperAdmin ? (
             <>
-              <div className="flex items-start gap-2.5 rounded-xl border border-indigo-300 bg-indigo-50 p-4 text-xs text-indigo-950 dark:border-indigo-800/70 dark:bg-indigo-950/50 dark:text-indigo-100">
+              <div className="flex items-start gap-2.5 rounded-2xl border border-indigo-300 bg-indigo-50 p-4 text-xs text-indigo-950 dark:border-indigo-800/70 dark:bg-indigo-950/50 dark:text-indigo-100">
                 <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-indigo-700 dark:text-indigo-300" />
                 <div className="min-w-0">
                   <p className="font-bold">Primary Super Admin Account Protected</p>

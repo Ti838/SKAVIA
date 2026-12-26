@@ -10,7 +10,7 @@ export function ReleaseAnalyticsPanel({ analytics }: { analytics: AppReleaseAnal
   if (!analytics) {
     return (
       <div
-        className="rounded-xl border p-6 text-xs"
+        className="rounded-2xl border p-6 text-xs"
         style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
       >
         Release telemetry analytics unavailable.
@@ -58,7 +58,7 @@ export function ReleaseAnalyticsPanel({ analytics }: { analytics: AppReleaseAnal
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div
-          className="lg:col-span-5 rounded-xl border p-5 space-y-4"
+          className="lg:col-span-5 rounded-2xl border p-5 space-y-4"
           style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
         >
           <div className="flex items-center gap-2">
@@ -94,7 +94,7 @@ export function ReleaseAnalyticsPanel({ analytics }: { analytics: AppReleaseAnal
         </div>
 
         <div
-          className="lg:col-span-7 rounded-xl border p-5 space-y-3"
+          className="lg:col-span-7 rounded-2xl border p-5 space-y-3"
           style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
         >
           <h3 className="text-sm font-semibold">Recent Real-Device Update Events</h3>

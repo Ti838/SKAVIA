@@ -56,7 +56,7 @@ export function ApprovalQueuePanel({
     <div className={`${canRequest ? 'lg:col-span-7' : 'lg:col-span-12'} space-y-3`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold">
-          Dual-Control Approvals Queue{archivedRequestsOnly ? ' — Archived' : ''}
+          Waiting for approval{archivedRequestsOnly ? ' — Archived' : ''}
         </h2>
         {canArchiveRequests && (
           <button
@@ -89,7 +89,7 @@ export function ApprovalQueuePanel({
       <div className="space-y-3">
         {approvals.length === 0 ? (
           <div
-            className="rounded-xl border p-6 text-xs"
+            className="rounded-2xl border p-6 text-xs"
             style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
           >
             No maker-checker approvals queued yet.
@@ -103,7 +103,7 @@ export function ApprovalQueuePanel({
             return (
               <div
                 key={app.approval_id}
-                className="rounded-xl border p-4 space-y-2"
+                className="rounded-2xl border p-4 space-y-2"
                 style={{
                   backgroundColor: 'var(--bg-surface)',
                   borderColor: 'var(--border-subtle)',
@@ -111,7 +111,7 @@ export function ApprovalQueuePanel({
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <span className="text-xs font-mono-code font-bold text-blue-700 dark:text-sky-400">
+                    <span className="text-xs font-mono-code font-bold text-[var(--brand-primary)]">
                       {app.action_type}
                     </span>{' '}
                     <span className="text-xs" style={{ color: 'var(--text-muted)' }}>

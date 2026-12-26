@@ -225,7 +225,7 @@ export default function SecurityPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Security</h1>
+        <h1 className="font-heading text-3xl font-extrabold tracking-tight">Security</h1>
         <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
           Activity log, incidents, signed-in sessions and backups.
         </p>
@@ -235,7 +235,7 @@ export default function SecurityPage() {
         {(
           [
             ['audit', 'Activity log'],
-            ['telemetry', `Login Telemetry & Passkeys (${loginEvents.length})`],
+            ['telemetry', `Sign-ins and passkeys (${loginEvents.length})`],
             ['incidents', 'Security Incidents'],
             ['sessions', 'Active Admin Sessions'],
             ['backups', 'Backups & System Settings'],
@@ -271,7 +271,7 @@ export default function SecurityPage() {
       ) : tab === 'telemetry' ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div
-            className="lg:col-span-8 rounded-xl border p-5 space-y-3"
+            className="lg:col-span-8 rounded-2xl border p-5 space-y-3"
             style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
           >
             <h2 className="text-base font-semibold">Authentication &amp; Surface Attempt Telemetry</h2>
@@ -307,7 +307,7 @@ export default function SecurityPage() {
           </div>
 
           <div
-            className="lg:col-span-4 rounded-xl border p-5 space-y-3"
+            className="lg:col-span-4 rounded-2xl border p-5 space-y-3"
             style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
           >
             <h2 className="text-base font-semibold">Enrolled Admin Passkeys ({passkeys.length})</h2>
@@ -322,7 +322,7 @@ export default function SecurityPage() {
                     <span className="font-semibold">{pk.friendly_name}</span>
                     <StatusBadge status={pk.revoked_at ? 'Revoked' : 'Active'} />
                   </div>
-                  <p className="font-mono-code text-[10px]" style={{ color: 'var(--text-muted)' }}>
+                  <p className="font-mono-code text-[11px]" style={{ color: 'var(--text-muted)' }}>
                     UID: {pk.user_id}
                   </p>
                 </div>
@@ -340,7 +340,7 @@ export default function SecurityPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <form
             onSubmit={handleCreateIncident}
-            className="lg:col-span-4 rounded-xl border p-5 space-y-3 h-fit"
+            className="lg:col-span-4 rounded-2xl border p-5 space-y-3 h-fit"
             style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
           >
             <h2 className="text-base font-semibold">Log Security Incident</h2>
@@ -389,7 +389,7 @@ export default function SecurityPage() {
           <div className="lg:col-span-8 space-y-3">
             {incidents.length === 0 ? (
               <div
-                className="rounded-xl border p-6 text-xs"
+                className="rounded-2xl border p-6 text-xs"
                 style={{
                   backgroundColor: 'var(--bg-surface)',
                   borderColor: 'var(--border-subtle)',
@@ -402,7 +402,7 @@ export default function SecurityPage() {
               incidents.map((inc) => (
                 <div
                   key={inc.incident_id}
-                  className="rounded-xl border p-4 space-y-2.5"
+                  className="rounded-2xl border p-4 space-y-2.5"
                   style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -449,7 +449,7 @@ export default function SecurityPage() {
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div
-            className="rounded-xl border p-5 space-y-3"
+            className="rounded-2xl border p-5 space-y-3"
             style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
           >
             <h2 className="text-base font-semibold">Restore & Backup Verification Log</h2>
@@ -471,7 +471,7 @@ export default function SecurityPage() {
           </div>
 
           <div
-            className="rounded-xl border p-5 space-y-3"
+            className="rounded-2xl border p-5 space-y-3"
             style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
           >
             <h2 className="text-base font-semibold">Governance System Settings</h2>

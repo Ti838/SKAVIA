@@ -147,7 +147,7 @@ export default function BookingsPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Bookings</h1>
+          <h1 className="font-heading text-3xl font-extrabold tracking-tight">Bookings</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
             Track scheduled service requests, reassign specialists, or intervene on stalled orders.
           </p>
@@ -183,20 +183,20 @@ export default function BookingsPage() {
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="rounded-xl border p-3.5" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
-          <p className="text-[11px] uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Total Bookings</p>
+        <div className="rounded-2xl border p-3.5" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
+          <p className="text-[11px] " style={{ color: 'var(--text-muted)' }}>Total Bookings</p>
           <p className="text-xl font-bold mt-1">{bookings.length}</p>
         </div>
-        <div className="rounded-xl border p-3.5" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
-          <p className="text-[11px] uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>In Negotiation</p>
+        <div className="rounded-2xl border p-3.5" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
+          <p className="text-[11px] " style={{ color: 'var(--text-muted)' }}>In Negotiation</p>
           <p className="text-xl font-bold mt-1">{negotiatingCount}</p>
         </div>
-        <div className="rounded-xl border p-3.5" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
-          <p className="text-[11px] uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Awaiting Payment</p>
+        <div className="rounded-2xl border p-3.5" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
+          <p className="text-[11px] " style={{ color: 'var(--text-muted)' }}>Awaiting Payment</p>
           <p className="text-xl font-bold mt-1">{awaitingPaymentCount}</p>
         </div>
-        <div className="rounded-xl border p-3.5" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
-          <p className="text-[11px] uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Completed</p>
+        <div className="rounded-2xl border p-3.5" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
+          <p className="text-[11px] " style={{ color: 'var(--text-muted)' }}>Completed</p>
           <p className="text-xl font-bold mt-1">{completedCount}</p>
         </div>
       </div>
@@ -244,7 +244,7 @@ export default function BookingsPage() {
             </dl>
 
             <div
-              className="rounded-xl border p-4 space-y-2.5"
+              className="rounded-2xl border p-4 space-y-2.5"
               style={{ borderColor: 'var(--border-subtle)' }}
             >
               <div className="flex items-center justify-between gap-2">
@@ -308,7 +308,7 @@ export default function BookingsPage() {
             {canManage && (
               <form
                 onSubmit={handleBookingMutation}
-                className="rounded-xl border p-4 space-y-3"
+                className="rounded-2xl border p-4 space-y-3"
                 style={{ borderColor: 'var(--border-subtle)' }}
               >
                 <p className="text-xs font-semibold uppercase" style={{ color: 'var(--text-muted)' }}>

@@ -19,7 +19,7 @@ import { useTranslation } from '@/lib/l10n/LanguageContext';
 import { KpiCard } from '@/components/ui/KpiCard';
 import { DataTable, type TableColumn } from '@/components/ui/DataTable';
 import { ErrorPanel, LoadingPanel } from '@/components/ui/StatePanels';
-import { StatusBadge } from '@/components/ui/StatusBadge';
+import { HeroAtmosphere } from '@/features/public-website/components/HeroAtmosphere';
 
 export default function DashboardPage() {
   const { session, selectedBranchId } = useAdminSession();
@@ -87,7 +87,7 @@ export default function DashboardPage() {
     },
     {
       key: 'volume',
-      header: isBengali ? 'সম্পন্ন ভলিউম' : 'Completed Volume',
+      header: isBengali ? 'সম্পন্ন ভলিউম' : 'Paid so far',
       align: 'right',
       render: (r) => formatBdt(r.volumeBdt),
     },
@@ -95,38 +95,38 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>
+      <div className="relative flex flex-wrap items-center justify-between gap-4 overflow-hidden rounded-3xl px-6 py-7 text-white sm:px-8 sm:py-9">
+        <HeroAtmosphere dark={false} />
+        <div className="relative z-10">
+          <h1 className="font-heading text-3xl font-extrabold tracking-tight sm:text-4xl">
             {session.primaryRole === 'Super Admin'
               ? isBengali
-                ? 'এক্সিকিউটিভ গভর্নেন্স ও প্ল্যাটফর্ম ওভারভিউ'
+                ? 'এক নজরে'
                 : 'Overview'
               : session.primaryRole === 'Company Admin'
                 ? isBengali
-                  ? 'কোম্পানি-ওয়াইড অপারেশনস কনসোল'
+                  ? 'কোম্পানির অবস্থা'
                   : 'Company overview'
                 : isBengali
-                  ? 'নির্ধারিত শাখা অপারেশনস কনসোল'
+                  ? 'শাখার অবস্থা'
                   : 'Branch overview'}
           </h1>
-          <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
+          <p className="mt-1.5 text-base text-blue-50">
             {isBengali ? `${session.fullName} হিসেবে লগইনকৃত` : `Signed in as ${session.fullName}`} ({session.primaryRole})
           </p>
         </div>
 
-        <StatusBadge
-          status={
+        <span className="relative z-10 rounded-full bg-white px-3.5 py-1.5 text-sm font-semibold text-[#0134AB]">
+          {
             session.branchScoped
               ? isBengali
                 ? 'শাখা ভিত্তিক সীমাবদ্ধ'
-                : 'Branch Scoped'
+                : 'Your branch'
               : isBengali
                 ? 'কোম্পানি ওয়াইড'
-                : 'Company Wide'
+                : 'Whole company'
           }
-          variant="info"
-        />
+        </span>
       </div>
 
       {loading && <LoadingPanel />}
@@ -165,14 +165,14 @@ export default function DashboardPage() {
             <KpiCard
               label={isBengali ? 'উন্মুক্ত বিরোধ' : 'Open Disputes'}
               value={metrics.openDisputes}
-              subtitle={isBengali ? 'মধ্যস্থতা পর্যালোচনা প্রয়োজন' : 'Requires mediation review'}
+              subtitle={isBengali ? 'মধ্যস্থতা পর্যালোচনা প্রয়োজন' : 'Need a decision'}
               href="/disputes"
               tone={metrics.openDisputes > 0 ? 'danger' : 'neutral'}
               icon={<Scale className="h-4 w-4" />}
             />
             {canSeeGlobalFinance ? (
               <KpiCard
-                label={isBengali ? 'সম্পন্ন ভলিউম' : 'Completed Volume'}
+                label={isBengali ? 'সম্পন্ন ভলিউম' : 'Paid so far'}
                 value={formatBdt(metrics.completedPaymentsVolume)}
                 subtitle={
                   isBengali
@@ -216,7 +216,7 @@ export default function DashboardPage() {
               <KpiCard
                 label={isBengali ? 'পেন্ডিং মেকার-চেকার' : 'Waiting for approval'}
                 value={metrics.pendingFinancialApprovals}
-                subtitle={isBengali ? 'পেআউট, রিফান্ড ও কমিশন' : 'Payouts, Refunds & Commission Rules'}
+                subtitle={isBengali ? 'পেআউট, রিফান্ড ও কমিশন' : 'Payouts, refunds and fees'}
                 href="/finance"
                 tone="peach"
                 icon={<AlertTriangle className="h-4 w-4" />}
@@ -224,7 +224,7 @@ export default function DashboardPage() {
               <KpiCard
                 label={isBengali ? 'উন্মুক্ত সিকিউরিটি ইনসিডেন্ট' : 'Open Security Incidents'}
                 value={metrics.openSecurityIncidents}
-                subtitle={isBengali ? 'সক্রিয় তদন্ত ও নিয়ন্ত্রণ' : 'Active containment / investigation'}
+                subtitle={isBengali ? 'সক্রিয় তদন্ত ও নিয়ন্ত্রণ' : 'Being looked into'}
                 href="/security"
                 tone={metrics.openSecurityIncidents > 0 ? 'danger' : 'aqua'}
                 icon={<ShieldAlert className="h-4 w-4" />}
@@ -236,7 +236,7 @@ export default function DashboardPage() {
             <div className="flex items-center gap-2">
               <Building2 className="h-4 w-4 text-blue-600" />
               <h2 className="text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
-                {isBengali ? 'অভ্যন্তরীণ স্ক্যাভিয়া শাখা পারফরম্যান্স' : 'Branches'}
+                {isBengali ? 'শাখাগুলো' : 'Branches'}
               </h2>
             </div>
             <DataTable
@@ -256,11 +256,11 @@ export default function DashboardPage() {
             <section className="space-y-3">
               <h2 className="text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
                 {isBengali
-                  ? 'সাম্প্রতিক অপরিবর্তনীয় নিরাপত্তা ও অপারেশনস অডিট ট্রেইল'
+                  ? 'সাম্প্রতিক কাজ'
                   : 'Recent activity'}
               </h2>
               <div
-                className="rounded-xl border divide-y"
+                className="rounded-2xl border divide-y"
                 style={{
                   backgroundColor: 'var(--bg-surface)',
                   borderColor: 'var(--border-subtle)',
@@ -279,7 +279,7 @@ export default function DashboardPage() {
                       className="px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
                     >
                       <div className="min-w-0">
-                        <span className="font-mono-code font-semibold text-blue-700 dark:text-sky-400">
+                        <span className="font-semibold text-[var(--brand-primary)]">
                           {log.action}
                         </span>{' '}
                         <span style={{ color: 'var(--text-secondary)' }}>

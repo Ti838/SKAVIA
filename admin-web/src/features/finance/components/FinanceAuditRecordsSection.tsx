@@ -44,7 +44,7 @@ export function FinanceAuditRecordsSection({ finance }: { finance: FinanceLedger
           <h2 className="text-base font-semibold">Active Commission Rules</h2>
           {finance.commissionRules.length === 0 ? (
             <div
-              className="rounded-xl border p-5 text-xs"
+              className="rounded-2xl border p-5 text-xs"
               style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
             >
               No explicit commission rules configured (platform default applies).
@@ -54,7 +54,7 @@ export function FinanceAuditRecordsSection({ finance }: { finance: FinanceLedger
               {finance.commissionRules.map((c) => (
                 <div
                   key={c.rule_id}
-                  className="rounded-xl border p-3.5 flex items-center justify-between text-xs"
+                  className="rounded-2xl border p-3.5 flex items-center justify-between text-xs"
                   style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
                 >
                   <div>
@@ -78,7 +78,7 @@ export function FinanceAuditRecordsSection({ finance }: { finance: FinanceLedger
           <h2 className="text-base font-semibold">Reconciliation History</h2>
           {finance.reconciliationRuns.length === 0 ? (
             <div
-              className="rounded-xl border p-5 text-xs"
+              className="rounded-2xl border p-5 text-xs"
               style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
             >
               No reconciliation audits recorded yet.
@@ -88,7 +88,7 @@ export function FinanceAuditRecordsSection({ finance }: { finance: FinanceLedger
               {finance.reconciliationRuns.map((run) => (
                 <div
                   key={run.run_id}
-                  className="rounded-xl border p-3.5 flex items-center justify-between text-xs"
+                  className="rounded-2xl border p-3.5 flex items-center justify-between text-xs"
                   style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
                 >
                   <div>
@@ -120,7 +120,7 @@ export function FinanceAuditRecordsSection({ finance }: { finance: FinanceLedger
           </h2>
           {finance.receipts.length === 0 ? (
             <div
-              className="rounded-xl border p-5 text-xs"
+              className="rounded-2xl border p-5 text-xs"
               style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
             >
               Receipts are generated exclusively when gateway settlements complete.
@@ -130,7 +130,7 @@ export function FinanceAuditRecordsSection({ finance }: { finance: FinanceLedger
               {finance.receipts.slice(0, 25).map((rec) => (
                 <div
                   key={rec.receipt_id}
-                  className="rounded-xl border p-3.5 flex items-center justify-between text-xs"
+                  className="rounded-2xl border p-3.5 flex items-center justify-between text-xs"
                   style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
                 >
                   <div>
@@ -154,7 +154,7 @@ export function FinanceAuditRecordsSection({ finance }: { finance: FinanceLedger
           </h2>
           {finance.creditNotes.length === 0 ? (
             <div
-              className="rounded-xl border p-5 text-xs"
+              className="rounded-2xl border p-5 text-xs"
               style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
             >
               Credit notes appear here once an approved SSLCommerz refund settles.
@@ -164,7 +164,7 @@ export function FinanceAuditRecordsSection({ finance }: { finance: FinanceLedger
               {finance.creditNotes.slice(0, 25).map((cn) => (
                 <div
                   key={cn.credit_note_id}
-                  className="rounded-xl border p-3.5 flex items-center justify-between text-xs"
+                  className="rounded-2xl border p-3.5 flex items-center justify-between text-xs"
                   style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
                 >
                   <div>

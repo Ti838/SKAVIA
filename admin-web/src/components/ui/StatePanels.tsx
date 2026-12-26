@@ -5,7 +5,7 @@ import { AlertOctagon, Inbox, Loader2, RefreshCw } from 'lucide-react';
 export function LoadingPanel({ label = 'Loading...' }: { label?: string }) {
   return (
     <div
-      className="rounded-xl border p-12 flex flex-col items-center justify-center text-center"
+      className="rounded-2xl border p-12 flex flex-col items-center justify-center text-center"
       style={{
         backgroundColor: 'var(--bg-surface)',
         borderColor: 'var(--border-subtle)',
@@ -36,7 +36,7 @@ export function ErrorPanel({
   return (
     <div
       role="alert"
-      className="rounded-xl border border-red-300 dark:border-red-800/70 bg-red-50/90 dark:bg-red-950/50 p-6 text-red-950 dark:text-red-100"
+      className="rounded-2xl border border-red-300 dark:border-red-800/70 bg-red-50/90 dark:bg-red-950/50 p-6 text-red-950 dark:text-red-100"
     >
       <div className="flex items-start gap-3">
         <AlertOctagon className="h-5 w-5 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
@@ -79,7 +79,7 @@ export function EmptyPanel({
 }) {
   return (
     <div
-      className="rounded-xl border p-10 sm:p-12 flex flex-col items-center justify-center text-center"
+      className="rounded-2xl border p-10 sm:p-12 flex flex-col items-center justify-center text-center"
       style={{
         backgroundColor: 'var(--bg-surface)',
         borderColor: 'var(--border-subtle)',

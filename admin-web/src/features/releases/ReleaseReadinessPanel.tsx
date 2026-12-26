@@ -69,7 +69,7 @@ function stateBadge(state: ReadinessState): { label: string; className: string }
     case 'manual_operations':
       return {
         label: 'Manual Settlement',
-        className: 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30',
+        className: 'bg-blue-500/15 text-[var(--brand-primary)] border-blue-500/30',
       };
     case 'owner_action_required':
       return {
@@ -120,13 +120,13 @@ export function ReleaseReadinessPanel() {
   return (
     <div className="space-y-6">
       <div
-        className="rounded-xl border p-4 flex flex-wrap items-center justify-between gap-3"
+        className="rounded-2xl border p-4 flex flex-wrap items-center justify-between gap-3"
         style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
       >
         <div className="flex items-center gap-2.5 text-xs">
           <Cpu className="h-4 w-4 text-blue-600 shrink-0" />
           <div>
-            <p className="font-semibold">Live Runtime &amp; Launch Readiness Telemetry</p>
+            <p className="font-semibold">Launch checklist</p>
             <p style={{ color: 'var(--text-muted)' }}>
               Verified at {formatDateTime(data.generatedAt)} · Sandbox &amp; unconfigured gateways never report green.
             </p>
@@ -145,7 +145,7 @@ export function ReleaseReadinessPanel() {
 
       {/* Multi-Platform Delivery Pipeline */}
       <div
-        className="rounded-xl border p-5 space-y-4"
+        className="rounded-2xl border p-5 space-y-4"
         style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
       >
         <div className="flex items-center gap-2">
@@ -159,7 +159,7 @@ export function ReleaseReadinessPanel() {
             return (
               <div
                 key={plat.platform}
-                className="rounded-xl border p-4 space-y-2"
+                className="rounded-2xl border p-4 space-y-2"
                 style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-subtle)' }}
               >
                 <div className="flex items-start justify-between gap-2">
@@ -167,7 +167,7 @@ export function ReleaseReadinessPanel() {
                     <Smartphone className="h-4 w-4 shrink-0 text-blue-600" />
                     <span className="text-xs font-semibold truncate">{plat.label}</span>
                   </div>
-                  <span className={`inline-flex shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${badge.className}`}>
+                  <span className={`inline-flex shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${badge.className}`}>
                     {badge.label}
                   </span>
                 </div>
@@ -186,7 +186,7 @@ export function ReleaseReadinessPanel() {
 
       {/* Infrastructure & External Integration Status */}
       <div
-        className="rounded-xl border p-5 space-y-4"
+        className="rounded-2xl border p-5 space-y-4"
         style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
       >
         <div className="flex items-center gap-2">
@@ -200,12 +200,12 @@ export function ReleaseReadinessPanel() {
             return (
               <div
                 key={item.id}
-                className="rounded-xl border p-4 space-y-2"
+                className="rounded-2xl border p-4 space-y-2"
                 style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-subtle)' }}
               >
                 <div className="flex items-start justify-between gap-2">
                   <span className="text-xs font-semibold">{item.label}</span>
-                  <span className={`inline-flex shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${badge.className}`}>
+                  <span className={`inline-flex shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${badge.className}`}>
                     {badge.label}
                   </span>
                 </div>
@@ -226,7 +226,7 @@ export function ReleaseReadinessPanel() {
 
       {/* Pending Owner Actions Before Commercial Launch */}
       <div
-        className="rounded-xl border p-5 space-y-3"
+        className="rounded-2xl border p-5 space-y-3"
         style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
       >
         <div className="flex items-center justify-between gap-2">

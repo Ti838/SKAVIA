@@ -4,6 +4,7 @@ import type {
   FinanceRequestArchiveTarget,
   FinanceRequestArchiveType,
 } from '../repository';
+import { mustSucceed } from '../must-succeed';
 import { prepareWorkerPayoutDisbursement } from '@/server/payments/payout-adapter';
 import { executeSslCommerzRefund, querySslCommerzRefundStatus } from '@/server/payments/sslcommerz-refund';
 import { sendPayoutDisbursedEmail, sendRefundCreditNoteEmail } from '@/server/services/email';
@@ -505,16 +506,16 @@ export class SupabaseFinanceStore {
     if (error || !data) throw new Error(error?.message ?? 'Failed creating approval request');
 
     if (input.actionType === 'PAYOUT_APPROVAL') {
-      await this.db
+      await mustSucceed(this.db
         .from('payout_requests')
         .update({ approval_id: data.approval_id, status: 'PendingApproval' })
         .eq('payout_id', effectiveEntityId)
-        .in('status', ['Requested', 'PendingApproval']);
+        .in('status', ['Requested', 'PendingApproval']), 'Could not link the payout to its approval');
     } else if (input.actionType === 'REFUND_APPROVAL') {
-      await this.db
+      await mustSucceed(this.db
         .from('refund_requests')
         .update({ approval_id: data.approval_id })
-        .eq('refund_id', effectiveEntityId);
+        .eq('refund_id', effectiveEntityId), 'Could not link the refund to its approval');
     }
 
     return data;
@@ -559,15 +560,15 @@ export class SupabaseFinanceStore {
 
     if (input.decision === 'Rejected') {
       if (existing.action_type === 'REFUND_APPROVAL') {
-        await this.db
+        await mustSucceed(this.db
           .from('refund_requests')
           .update({ status: 'Rejected' })
-          .or(`approval_id.eq.${input.approvalId},refund_id.eq.${existing.entity_id}`);
+          .or(`approval_id.eq.${input.approvalId},refund_id.eq.${existing.entity_id}`), 'The refund was not marked as rejected');
       } else if (existing.action_type === 'PAYOUT_APPROVAL') {
-        await this.db
+        await mustSucceed(this.db
           .from('payout_requests')
           .update({ status: 'Rejected' })
-          .or(`approval_id.eq.${input.approvalId},payout_id.eq.${existing.entity_id}`);
+          .or(`approval_id.eq.${input.approvalId},payout_id.eq.${existing.entity_id}`), 'The payout was not marked as rejected');
       }
       return { approval_id: input.approvalId, status: input.decision };
     }
@@ -583,19 +584,19 @@ export class SupabaseFinanceStore {
         .eq('is_active', true)
         .is('category_id', null);
       if (existing.branch_id) {
-        await deactQuery.eq('branch_id', existing.branch_id);
+        await mustSucceed(deactQuery.eq('branch_id', existing.branch_id), 'Could not replace the old commission rate');
       } else {
-        await deactQuery.is('branch_id', null);
+        await mustSucceed(deactQuery.is('branch_id', null), 'Could not replace the old commission rate');
       }
 
-      await this.db.from('commission_rules').insert({
+      await mustSucceed(this.db.from('commission_rules').insert({
         branch_id: existing.branch_id,
         fee_percent: feePercent,
         is_active: true,
         effective_from: now,
         approved_by: input.checkerUserId,
         approval_id: input.approvalId,
-      });
+      }), 'Could not save the new commission rate');
       executionDetail = `Activated commission rate ${(feePercent * 100).toFixed(1)}%.`;
     } else if (existing.action_type === 'PAYOUT_APPROVAL') {
       const { data: payoutRow } = await this.db
@@ -606,10 +607,10 @@ export class SupabaseFinanceStore {
         .maybeSingle();
 
       if (payoutRow) {
-        await this.db
+        await mustSucceed(this.db
           .from('payout_requests')
           .update({ status: 'Approved', approval_id: input.approvalId })
-          .eq('payout_id', payoutRow.payout_id);
+          .eq('payout_id', payoutRow.payout_id), 'The payout was not marked as approved');
 
         const prep = prepareWorkerPayoutDisbursement({
           payoutId: payoutRow.payout_id,
@@ -790,6 +791,15 @@ export class SupabaseFinanceStore {
     }
 
     const now = new Date().toISOString();
+    // Read the balance first: once the payout is marked as sent it has to come off.
+    const { data: availRows, error: availErr } = await this.db
+      .from('worker_earnings')
+      .select('earning_id, payment_id, amount')
+      .eq('worker_profile_id', payout.worker_profile_id)
+      .eq('status', 'Available')
+      .order('created_at', { ascending: true });
+    if (availErr) throw new Error(`Could not read the specialist's balance: ${availErr.message}`);
+
     const { data: updatedPayout, error: updErr } = await this.db
       .from('payout_requests')
       .update({
@@ -809,48 +819,43 @@ export class SupabaseFinanceStore {
     // FIFO transition of Available worker_earnings up to payout.amount
     let remaining = Number(payout.amount);
     let settledCount = 0;
-    const { data: availRows } = await this.db
-      .from('worker_earnings')
-      .select('earning_id, payment_id, amount')
-      .eq('worker_profile_id', payout.worker_profile_id)
-      .eq('status', 'Available')
-      .order('created_at', { ascending: true });
-
     for (const row of availRows ?? []) {
       if (remaining <= 0.009) break;
       const rowAmt = Number(row.amount ?? 0);
       if (rowAmt <= remaining + 0.009) {
-        await this.db
+        await mustSucceed(this.db
           .from('worker_earnings')
           .update({ status: 'Withdrawn', payout_id: input.payoutId })
-          .eq('earning_id', row.earning_id);
+          .eq('earning_id', row.earning_id), 'The payout is marked as sent, but the balance was not updated. Check it before paying this specialist again');
         remaining -= rowAmt;
         settledCount++;
       } else {
         // Partial deduction from an earning row: keep remainder Available & split withdrawn record
         const leftover = Number((rowAmt - remaining).toFixed(2));
-        await this.db
+        await mustSucceed(this.db
           .from('worker_earnings')
           .update({ amount: leftover })
-          .eq('earning_id', row.earning_id);
-        await this.db.from('worker_earnings').insert({
+          .eq('earning_id', row.earning_id), 'The payout is marked as sent, but the balance was not updated. Check it before paying this specialist again');
+        await mustSucceed(this.db.from('worker_earnings').insert({
           worker_profile_id: payout.worker_profile_id,
           payment_id: row.payment_id,
           amount: Number(remaining.toFixed(2)),
           status: 'Withdrawn',
           payout_id: input.payoutId,
           created_at: now,
-        });
+        }), 'The payout is marked as sent, but the balance was not updated. Check it before paying this specialist again');
         remaining = 0;
         settledCount++;
       }
     }
 
     // Consume outstanding Cash-job commission due via immutable EARNINGS_OFFSET_APPLIED
-    const { data: ledgerRows } = await this.db
+    const { data: ledgerRows, error: ledgerErr } = await this.db
       .from('worker_commission_ledger')
       .select('entry_type, amount_bdt, commission_percent_snapshot')
       .eq('worker_profile_id', payout.worker_profile_id);
+
+    if (ledgerErr) throw new Error(`The payout is marked as sent, but commission owed could not be read: ${ledgerErr.message}`);
 
     let dueTotal = 0;
     let offsetTotal = 0;
@@ -879,33 +884,33 @@ export class SupabaseFinanceStore {
         if (outstandingCommissionDue <= 0.009) break;
         const rowAmt = Number(row.amount ?? 0);
         if (rowAmt <= outstandingCommissionDue + 0.009) {
-          await this.db
+          await mustSucceed(this.db
             .from('worker_earnings')
             .update({ status: 'Withdrawn', payout_id: input.payoutId })
-            .eq('earning_id', row.earning_id);
+            .eq('earning_id', row.earning_id), 'The payout is marked as sent, but the balance was not updated. Check it before paying this specialist again');
           outstandingCommissionDue -= rowAmt;
           appliedCommissionOffset += rowAmt;
         } else {
           const leftover = Number((rowAmt - outstandingCommissionDue).toFixed(2));
-          await this.db
+          await mustSucceed(this.db
             .from('worker_earnings')
             .update({ amount: leftover })
-            .eq('earning_id', row.earning_id);
-          await this.db.from('worker_earnings').insert({
+            .eq('earning_id', row.earning_id), 'The payout is marked as sent, but the balance was not updated. Check it before paying this specialist again');
+          await mustSucceed(this.db.from('worker_earnings').insert({
             worker_profile_id: payout.worker_profile_id,
             payment_id: row.payment_id,
             amount: Number(outstandingCommissionDue.toFixed(2)),
             status: 'Withdrawn',
             payout_id: input.payoutId,
             created_at: now,
-          });
+          }), 'The payout is marked as sent, but the balance was not updated. Check it before paying this specialist again');
           appliedCommissionOffset += outstandingCommissionDue;
           outstandingCommissionDue = 0;
         }
       }
 
       if (appliedCommissionOffset > 0.009) {
-        await this.db.from('worker_commission_ledger').insert({
+        await mustSucceed(this.db.from('worker_commission_ledger').insert({
           worker_profile_id: payout.worker_profile_id,
           payout_id: input.payoutId,
           entry_type: 'EARNINGS_OFFSET_APPLIED',
@@ -917,7 +922,7 @@ export class SupabaseFinanceStore {
           notes: `Automatic Cash-commission offset applied during payout ${input.payoutId}`,
           created_by: input.actorUserId,
           created_at: now,
-        });
+        }), 'The payout is marked as sent, but the balance was not updated. Check it before paying this specialist again');
       }
     }
 

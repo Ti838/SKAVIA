@@ -61,6 +61,15 @@
   box-sizing: border-box;
 }
 
+/* Lines without a colour of their own use the soft border, not the text colour. */
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border-subtle);
+  }
+}
+
 html,
 body {
   margin: 0;

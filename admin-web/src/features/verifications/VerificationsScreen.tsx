@@ -113,7 +113,7 @@ export default function VerificationsPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Specialist review</h1>
+          <h1 className="font-heading text-3xl font-extrabold tracking-tight">Specialist review</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
             Check documents, then approve or reject with a note.
           </p>
@@ -145,13 +145,13 @@ export default function VerificationsPage() {
         <LoadingPanel />
       ) : items.length === 0 ? (
         <EmptyPanel
-          title="Verification queue is clear"
+          title="Nothing to review"
           description="No specialist KYC submissions match the selected branch and status filter."
         />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div
-            className="lg:col-span-5 rounded-xl border divide-y overflow-hidden"
+            className="lg:col-span-5 rounded-2xl border divide-y overflow-hidden"
             style={{
               backgroundColor: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',
@@ -187,7 +187,7 @@ export default function VerificationsPage() {
           </div>
 
           <div
-            className="lg:col-span-7 rounded-xl border p-6 space-y-5"
+            className="lg:col-span-7 rounded-2xl border p-6 space-y-5"
             style={{
               backgroundColor: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',
@@ -207,7 +207,7 @@ export default function VerificationsPage() {
                 </div>
 
                 <div
-                  className="rounded-xl border p-4 space-y-3"
+                  className="rounded-2xl border p-4 space-y-3"
                   style={{
                     backgroundColor: 'var(--bg-canvas)',
                     borderColor: 'var(--border-subtle)',
@@ -227,7 +227,7 @@ export default function VerificationsPage() {
                       style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
                     >
                       <ShieldCheck className="h-3.5 w-3.5" />
-                      Load Private Signed Document (60s)
+                      Show the document
                     </button>
                   </div>
 
@@ -240,9 +240,9 @@ export default function VerificationsPage() {
                         href={signedUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-blue-700 dark:text-sky-400 underline font-medium"
+                        className="inline-flex items-center gap-1 text-[var(--brand-primary)] underline font-medium"
                       >
-                        Open Encrypted KYC Document <ExternalLink className="h-3.5 w-3.5" />
+                        Open the document <ExternalLink className="h-3.5 w-3.5" />
                       </a>
                     </div>
                   )}
@@ -251,8 +251,8 @@ export default function VerificationsPage() {
                 {active.status === 'Pending' ? (
                   <>
                     <div className="space-y-2">
-                      <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-                        Mandatory Verification Checklist
+                      <p className="text-xs font-semibold " style={{ color: 'var(--text-muted)' }}>
+                        Check before you decide
                       </p>
                       <label className="flex items-center gap-2 text-sm">
                         <input
@@ -281,8 +281,8 @@ export default function VerificationsPage() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5">
-                        Compliance Review Notes (min 5 characters)
+                      <label className="block text-xs font-semibold mb-1.5">
+                        Your note (at least 5 characters)
                       </label>
                       <textarea
                         rows={3}
@@ -305,7 +305,7 @@ export default function VerificationsPage() {
                         className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
                       >
                         <XCircle className="h-4 w-4" />
-                        Reject KYC
+                        Reject
                       </button>
                       <button
                         type="button"

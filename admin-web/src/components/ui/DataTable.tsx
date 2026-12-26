@@ -106,7 +106,7 @@ export function DataTable<T>({
   if (rows.length === 0) {
     return (
       <div
-        className="rounded-xl border p-8 sm:p-10 text-center"
+        className="rounded-2xl border p-8 sm:p-10 text-center"
         style={{
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-subtle)',
@@ -124,7 +124,7 @@ export function DataTable<T>({
 
   return (
     <div
-      className="rounded-xl border overflow-hidden"
+      className="rounded-2xl border overflow-hidden"
       style={{
         backgroundColor: 'var(--bg-surface)',
         borderColor: 'var(--border-subtle)',
@@ -189,7 +189,7 @@ export function DataTable<T>({
         <table className="w-full text-left border-collapse text-sm">
           <thead className="sticky top-0 z-10">
             <tr
-              className="border-b text-xs uppercase tracking-wider"
+              className="border-b text-xs "
               style={{
                 backgroundColor: 'var(--bg-surface-subtle)',
                 borderColor: 'var(--border-subtle)',
@@ -212,7 +212,7 @@ export function DataTable<T>({
                     <button
                       type="button"
                       onClick={() => toggleSort(col.key)}
-                      className="inline-flex items-center gap-1 rounded uppercase tracking-wider font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                      className="inline-flex items-center gap-1 rounded font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                     >
                       {col.header}
                       {sort?.key !== col.key ? (

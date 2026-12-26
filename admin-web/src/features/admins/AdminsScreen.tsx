@@ -226,7 +226,7 @@ export default function AdminsPage() {
           <div className="flex items-center gap-1.5">
             <p className="font-medium">{r.full_name}</p>
             {r.isPrimarySuperAdmin && (
-              <span className="rounded bg-indigo-100 dark:bg-indigo-950/70 px-1.5 py-0.5 text-[10px] font-bold text-indigo-800 dark:text-indigo-200">
+              <span className="rounded bg-indigo-100 dark:bg-indigo-950/70 px-1.5 py-0.5 text-[11px] font-bold text-indigo-800 dark:text-indigo-200">
                 PRIMARY ROOT
               </span>
             )}
@@ -256,7 +256,7 @@ export default function AdminsPage() {
           ? r.assignedBranches.map((b) => b.code).join(', ')
           : r.roles.includes('Branch Manager')
             ? 'Unassigned'
-            : 'All SKAVIA Branches',
+            : 'All branches',
     },
     {
       key: 'passkey',
@@ -322,7 +322,7 @@ export default function AdminsPage() {
         <div>
           <StatusBadge status={r.delivery_status} />
           {r.delivery_error && (
-            <p className="text-[10px] mt-0.5 max-w-[180px] truncate" title={r.delivery_error}>
+            <p className="text-[11px] mt-0.5 max-w-[180px] truncate" title={r.delivery_error}>
               {r.delivery_error}
             </p>
           )}
@@ -415,7 +415,7 @@ export default function AdminsPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{isPrimarySuperAdmin ? 'Admins and invitations' : 'Branch Manager Invitations'}</h1>
+          <h1 className="font-heading text-3xl font-extrabold tracking-tight">{isPrimarySuperAdmin ? 'Admins and invitations' : 'Branch Manager Invitations'}</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
             {isPrimarySuperAdmin
               ? 'Invite Company Admins and review organization-wide access governance.'
@@ -435,7 +435,7 @@ export default function AdminsPage() {
       </div>
 
       {inviteOutcomeBanner && (
-        <div className="rounded-xl border border-blue-300 dark:border-blue-800/70 bg-blue-50 dark:bg-blue-950/40 p-4 text-xs text-blue-950 dark:text-blue-100 space-y-2">
+        <div className="rounded-2xl border border-blue-300 dark:border-blue-800/70 bg-blue-50 dark:bg-blue-950/40 p-4 text-xs text-blue-950 dark:text-blue-100 space-y-2">
           <p className="font-semibold">{inviteOutcomeBanner.message}</p>
           {inviteOutcomeBanner.manualUrl && (
             <div className="flex flex-wrap items-center gap-2 rounded-lg bg-white dark:bg-[var(--bg-surface-subtle)] border border-blue-200 dark:border-blue-800/70 p-2.5 font-mono-code text-[11px] break-all">

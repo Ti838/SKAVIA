@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { SkaviaBrandMark } from '@/components/brand/SkaviaBrandMark';
@@ -34,6 +34,19 @@ import type { TranslationDictionary } from '@/lib/l10n/translations';
 import { useAdminSession } from './SessionProvider';
 import { TopBar } from './TopBar';
 import { PlatformFooter } from '@/components/navigation/PlatformFooter';
+
+/** The sidebar is the logo's ink in both themes, so its colours are fixed here. */
+const SIDEBAR_COLOURS = {
+  '--bg-sidebar': '#04133F',
+  '--bg-surface-subtle': 'rgba(255,255,255,0.08)',
+  '--border-subtle': 'rgba(255,255,255,0.12)',
+  '--border-strong': 'rgba(255,255,255,0.24)',
+  '--text-primary': '#FFFFFF',
+  '--text-secondary': '#C9D7F3',
+  '--text-muted': '#9DB2DC',
+  backgroundColor: '#04133F',
+  color: '#FFFFFF',
+} as CSSProperties;
 
 interface NavItemDef {
   key: keyof TranslationDictionary;
@@ -187,7 +200,7 @@ const NAV_ITEM_DEFS: NavItemDef[] = [
   },
   {
     key: 'navSettings',
-    title: 'Legal Policies',
+    title: 'Legal policies',
     href: '/legal-policies',
     workspace: 'settings',
     permission: 'system.settings.manage',
@@ -286,17 +299,17 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const renderSidebarContent = (collapsed = false) => (
     <div
       className="flex flex-col h-full"
-      style={{ backgroundColor: 'var(--bg-sidebar)', color: 'var(--text-primary)' }}
+      style={SIDEBAR_COLOURS}
     >
-      <div className="h-16 px-5 flex items-center justify-between border-b border-[var(--border-subtle)] dark:border-[var(--border-subtle)]">
+      <div className="h-16 px-5 flex items-center justify-between border-b border-[var(--border-subtle)]">
         <Link href="/dashboard" className="flex items-center gap-2.5">
-          <div className="h-9 w-9 rounded-lg bg-[var(--bg-surface-subtle)] border border-[var(--border-subtle)] flex items-center justify-center p-1">
+          <div className="h-9 w-9 shrink-0 rounded-xl bg-white flex items-center justify-center p-1">
             <SkaviaBrandMark variant="emblem" size={24} />
           </div>
           {!collapsed && (
             <div>
-              <p className="text-sm font-bold tracking-tight text-neutral-950 dark:text-white">SKAVIA</p>
-            <p className="text-[10px] font-medium text-[var(--text-muted)]">
+              <p className="font-heading text-base font-extrabold tracking-tight text-white">SKAVIA</p>
+            <p className="text-[11px] font-medium text-[var(--text-muted)]">
               {session.isPrimarySuperAdmin ? 'Super Admin Portal' : session.primaryRole}
             </p>
             </div>
@@ -315,7 +328,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           type="button"
           onClick={() => setMobileNavOpen(false)}
           aria-label="Close mobile menu"
-          className="lg:hidden p-1 text-neutral-500 hover:text-neutral-950 dark:hover:text-white"
+          className="lg:hidden p-1 text-[var(--text-secondary)] hover:text-white"
         >
           <X className="h-5 w-5" />
         </button>
@@ -331,7 +344,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           return (
             <div key={section}>
               {!collapsed && (
-              <p className="px-3 mb-1.5 text-[10px] font-medium text-[var(--text-muted)] font-semibold">
+              <p className="px-3 mb-1.5 text-xs font-semibold text-[var(--text-muted)]">
                 {t[sectionLabelKeys[section]]}
               </p>
               )}
@@ -344,13 +357,13 @@ export function AdminShell({ children }: { children: ReactNode }) {
                         href={item.href}
                         title={collapsed ? (item.title ?? t[item.key]) : undefined}
                         onClick={() => setMobileNavOpen(false)}
-                        className={`sakuga-spring-tap flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium transition-colors ${
+                        className={`sakuga-spring-tap flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
                           active
-                            ? 'bg-[var(--brand-primary)]/10 text-[var(--brand-primary)] font-semibold'
+                            ? 'bg-[#0145C9] text-white font-semibold'
                             : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-subtle)]'
                         }`}
                       >
-                        <span className={`shrink-0 ${active ? 'text-[var(--brand-primary)]' : 'text-[var(--text-secondary)]'}`}>
+                        <span className={`shrink-0 ${active ? 'text-[#15E7CA]' : 'text-[var(--text-secondary)]'}`}>
                           {item.icon}
                         </span>
                         {!collapsed && <span className="truncate">{item.title ?? t[item.key]}</span>}
@@ -365,7 +378,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       </nav>
 
       <div
-        className="p-3.5 border-t border-[var(--border-subtle)] dark:border-[var(--border-subtle)]"
+        className="p-3.5 border-t border-[var(--border-subtle)]"
         style={{ backgroundColor: 'var(--bg-surface-subtle)' }}
       >
         <div className="flex items-center gap-2.5">
@@ -377,7 +390,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             <p className="text-xs font-semibold text-[var(--text-primary)] truncate">
               {session.fullName}
             </p>
-            <p className="text-[10px] font-mono text-[var(--text-muted)] flex items-center gap-1 truncate">
+            <p className="text-[11px] text-[var(--text-muted)] flex items-center gap-1 truncate">
               <Activity className="h-3 w-3 text-emerald-500 shrink-0" />
               {session.primaryRole}
             </p>
@@ -394,14 +407,14 @@ export function AdminShell({ children }: { children: ReactNode }) {
       style={{ backgroundColor: 'var(--bg-canvas)', color: 'var(--text-primary)' }}
     >
       {/* Desktop Fixed Sidebar */}
-      <aside className={`hidden lg:block shrink-0 border-r border-[var(--border-subtle)] dark:border-[var(--border-subtle)] transition-all duration-200 ${sidebarCollapsed ? 'w-[68px]' : 'w-64'}`}>
+      <aside className={`hidden lg:block shrink-0 border-r border-[var(--border-subtle)] transition-all duration-200 ${sidebarCollapsed ? 'w-[68px]' : 'w-64'}`}>
         <div className="sticky top-0 h-screen">{renderSidebarContent(sidebarCollapsed)}</div>
       </aside>
 
       {/* Mobile Drawer Sidebar */}
       {mobileNavOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="w-64 h-full shadow-sm border-r border-[var(--border-subtle)] dark:border-[var(--border-subtle)]">{renderSidebarContent(false)}</div>
+          <div className="w-64 h-full shadow-sm border-r border-[var(--border-subtle)]">{renderSidebarContent(false)}</div>
           <div className="flex-1 bg-black/50 backdrop-blur-xs" onClick={() => setMobileNavOpen(false)} />
         </div>
       )}
