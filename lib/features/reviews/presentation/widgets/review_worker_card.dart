@@ -4,6 +4,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../shared/widgets/user_avatar.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Worker profile summary card displayed at the top of review screens.
 class ReviewWorkerCard extends StatelessWidget {
@@ -55,7 +56,7 @@ class ReviewWorkerCard extends StatelessWidget {
                     color: tokens.softMintBg,
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
@@ -66,7 +67,10 @@ class ReviewWorkerCard extends StatelessWidget {
                       SizedBox(width: 4),
                       Flexible(
                         child: Text(
-                          'Service Completed',
+                          context.pick(
+                            'Service Completed',
+                            'সার্ভিস সম্পন্ন হয়েছে',
+                          ),
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,

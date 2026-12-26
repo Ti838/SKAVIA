@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -30,6 +30,10 @@ import '../widgets/chat_input_bar.dart';
 import '../widgets/chat_message_bubble.dart';
 import '../widgets/quote_proposal_sheet.dart';
 import '../../../customer/presentation/screens/booking_timeline_screen.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../data/datasources/user_blocks_datasource.dart';
+import '../../../../shared/dialogs/confirmation_dialog.dart';
+import '../../../../core/utils/user_error_text.dart';
 
 class ChatRoomScreen extends StatefulWidget {
   final String conversationId;
@@ -60,6 +64,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
   final AuthController _authController = AuthController();
   final RemoteStorageDataSource _storageDataSource = RemoteStorageDataSource();
 
+  final _blocks = const UserBlocksDataSource();
+  bool _isBlocked = false;
   bool _isSending = false;
   bool _isUploadingAttachment = false;
   bool _isResolvingConversation = false;
@@ -84,6 +90,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
         ? widget.serviceRequestId!.trim()
         : null;
 
+    unawaited(_loadBlocked());
     if (widget.otherParticipantId.trim().isNotEmpty) {
       _presenceSub = PresenceService.instance
           .watchUserPresence(widget.otherParticipantId)
@@ -106,6 +113,35 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     if (_serviceRequestId != null) {
       _quotesStream = _quoteDataSource.watchQuotesForBooking(_serviceRequestId!);
       unawaited(_refreshBookingSummary());
+    }
+  }
+
+  Future<void> _loadBlocked() async {
+    try {
+      final blocked = await _blocks.isBlocked(widget.otherParticipantId.trim());
+      if (mounted) setState(() => _isBlocked = blocked);
+    } catch (_) {}
+  }
+
+  Future<void> _setBlocked(bool blocked) async {
+    if (blocked) {
+      final confirmed = await ConfirmationDialog.show(
+        context,
+        title: pickText('Block this person?', 'এই ব্যক্তিকে ব্লক করবেন?'),
+        message: pickText(
+          'Neither of you can send messages in this chat until you unblock. Your bookings stay as they are.',
+          'ব্লক না খোলা পর্যন্ত দুজনের কেউ এই চ্যাটে বার্তা পাঠাতে পারবেন না। আপনার বুকিং আগের মতোই থাকবে।',
+        ),
+        confirmText: pickText('Block', 'ব্লক করুন'),
+        isDestructive: true,
+      );
+      if (confirmed != true || !mounted) return;
+    }
+    try {
+      await _blocks.setBlocked(widget.otherParticipantId.trim(), blocked);
+      if (mounted) setState(() => _isBlocked = blocked);
+    } catch (e) {
+      if (mounted) UiFeedbackHelper.showError(context, userErrorText(e));
     }
   }
 
@@ -237,8 +273,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
         UiFeedbackHelper.showSuccess(
           context,
           isCounterOffer
-              ? 'Counter-offer sent to specialist.'
-              : 'Price proposal sent to customer.',
+              ? pickText('Counter-offer sent to specialist.', 'বিশেষজ্ঞকে পাল্টা দাম পাঠানো হয়েছে।')
+              : pickText('Price proposal sent to customer.', 'গ্রাহককে দামের প্রস্তাব পাঠানো হয়েছে।'),
         );
       }
     } catch (e) {
@@ -269,10 +305,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       if (decision == 'accept') {
         UiFeedbackHelper.showSuccess(
           context,
-          'Price agreement confirmed! You can now proceed to payment.',
+          pickText('Price agreement confirmed! You can now proceed to payment.', 'দাম চূড়ান্ত হয়েছে! এখন পেমেন্ট করতে পারেন।'),
         );
       } else {
-        UiFeedbackHelper.showInfo(context, 'Quote proposal declined.');
+        UiFeedbackHelper.showInfo(context, pickText('Quote proposal declined.', 'দামের প্রস্তাব ফিরিয়ে দেওয়া হয়েছে।'));
       }
     } catch (e) {
       if (mounted) {
@@ -317,7 +353,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
           tradeTitle: summary.branchName ?? 'Specialist',
           scheduledSlot: scheduled == null
               ? ''
-              : DateFormat('EEE, d MMM, h:mm a').format(scheduled),
+              : Formatters.localizeDate(DateFormat('EEE, d MMM, h:mm a').format(scheduled)),
           totalPrice: summary.agreedPrice,
           jobOtp: '',
           address: '',
@@ -331,13 +367,13 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     final text = _messageController.text.trim();
     if (text.isEmpty || _isSending || _isUploadingAttachment) return;
     if (_currentUserId.isEmpty) {
-      UiFeedbackHelper.showError(context, 'Please sign in to send messages.');
+      UiFeedbackHelper.showError(context, pickText('Please sign in to send messages.', 'বার্তা পাঠাতে সাইন ইন করুন।'));
       return;
     }
     if (!UuidUtil.isValidUuid(_conversationId)) {
       UiFeedbackHelper.showError(
         context,
-        'Conversation is still initializing. Please try again in a moment.',
+        pickText('Conversation is still initializing. Please try again in a moment.', 'কথোপকথন এখনও চালু হচ্ছে। একটু পরে আবার চেষ্টা করুন।'),
       );
       return;
     }
@@ -366,7 +402,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
         _messageController.text = text;
         UiFeedbackHelper.showError(
           context,
-          'Could not send message. Please try again.',
+          pickText('Could not send message. Please try again.', 'বার্তা পাঠানো যায়নি। আবার চেষ্টা করুন।'),
         );
       }
     } finally {
@@ -377,14 +413,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
   Future<void> _sendAttachment() async {
     if (_isSending || _isUploadingAttachment) return;
     if (_currentUserId.isEmpty) {
-      UiFeedbackHelper.showError(context, 'Please sign in to send files.');
+      UiFeedbackHelper.showError(context, pickText('Please sign in to send files.', 'ফাইল পাঠাতে সাইন ইন করুন।'));
       return;
     }
 
     if (!UuidUtil.isValidUuid(_conversationId)) {
       UiFeedbackHelper.showError(
         context,
-        'Conversation is still initializing. Please try again in a moment.',
+        pickText('Conversation is still initializing. Please try again in a moment.', 'কথোপকথন এখনও চালু হচ্ছে। একটু পরে আবার চেষ্টা করুন।'),
       );
       return;
     }
@@ -394,7 +430,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     if (!hasPhotosAccess && mounted) {
       UiFeedbackHelper.showInfo(
         context,
-        'Gallery permission is needed to attach images. Opening picker...',
+        pickText('Gallery permission is needed to attach images. Opening picker...', 'ছবি যোগ করতে গ্যালারির অনুমতি লাগবে। ছবি বাছাই খোলা হচ্ছে...'),
       );
     }
     final picked = await MediaPickerService.pickImage();
@@ -414,7 +450,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       if (!uploadRes.isSuccess) {
         UiFeedbackHelper.showError(
           context,
-          uploadRes.errorMessage ?? 'Attachment upload failed.',
+          uploadRes.errorMessage ?? pickText('Attachment upload failed.', 'ফাইল আপলোড করা যায়নি।'),
         );
         return;
       }
@@ -429,7 +465,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       );
     } catch (_) {
       if (mounted) {
-        UiFeedbackHelper.showError(context, 'Could not upload chat attachment.');
+        UiFeedbackHelper.showError(context, pickText('Could not upload chat attachment.', 'চ্যাটের ফাইল আপলোড করা যায়নি।'));
       }
     } finally {
       if (mounted) setState(() => _isUploadingAttachment = false);
@@ -627,9 +663,31 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
             onSelected: (value) {
               if (value == 'report') {
                 Navigator.pushNamed(context, AppRoutes.submitComplaint);
+              } else if (value == 'block') {
+                _setBlocked(!_isBlocked);
               }
             },
             itemBuilder: (_) => [
+              if (widget.otherParticipantId.trim().isNotEmpty)
+                PopupMenuItem(
+                  value: 'block',
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.block_rounded,
+                        size: 18,
+                        color: colorScheme.onSurface,
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        _isBlocked
+                            ? context.pick('Unblock', 'ব্লক খুলুন')
+                            : context.pick('Block', 'ব্লক করুন'),
+                        style: TextStyle(color: colorScheme.onSurface),
+                      ),
+                    ],
+                  ),
+                ),
               PopupMenuItem(
                 value: 'report',
                 child: Row(
@@ -641,7 +699,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                     ),
                     const SizedBox(width: 10),
                     Text(
-                      'Report Conversation',
+                      context.pick('Report Conversation', 'কথোপকথন রিপোর্ট করুন'),
                       style: TextStyle(color: colorScheme.onSurface),
                     ),
                   ],
@@ -660,8 +718,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                   ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
                   : _messagesStream == null
                   ? ErrorView(
-                      title: 'Conversation Unavailable',
-                      message: 'Unable to initialize this chat room.',
+                      title: context.pick('Conversation Unavailable', 'কথোপকথন পাওয়া যাচ্ছে না'),
+                      message: context.pick('Unable to initialize this chat room.', 'এই চ্যাটটি চালু করা যায়নি।'),
                       onRetry: _resubscribe,
                     )
                   : StreamBuilder<List<BookingQuoteModel>>(
@@ -677,9 +735,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                           builder: (context, snapshot) {
                             if (snapshot.hasError) {
                               return ErrorView(
-                                title: 'Connection Interrupted',
+                                title: context.pick('Connection Interrupted', 'সংযোগ বিচ্ছিন্ন হয়েছে'),
                                 message:
-                                    'Unable to load messages for this conversation.',
+                                    context.pick('Unable to load messages for this conversation.', 'এই কথোপকথনের বার্তা লোড করা যায়নি।'),
                                 onRetry: _resubscribe,
                               );
                             }
@@ -697,9 +755,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                             if (messages.isEmpty) {
                               return EmptyDataView(
                                 icon: Icons.chat_bubble_outline_rounded,
-                                title: 'Start the Conversation',
+                                title: context.pick('Start the Conversation', 'কথোপকথন শুরু করুন'),
                                 message:
-                                    'Send a message to coordinate service details with $roomTitle.',
+                                    context.pick('Send a message to coordinate service details with $roomTitle.', 'সার্ভিসের বিস্তারিত ঠিক করতে $roomTitle-কে বার্তা পাঠান।'),
                               );
                             }
 
@@ -789,13 +847,34 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                       },
                     ),
             ),
-            ChatInputBar(
+            if (_isBlocked)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      context.pick(
+                        'You blocked this person.',
+                        'আপনি এই ব্যক্তিকে ব্লক করেছেন।',
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => _setBlocked(false),
+                      child: Text(context.pick('Unblock', 'ব্লক খুলুন')),
+                    ),
+                  ],
+                ),
+              )
+            else
+              ChatInputBar(
               controller: _messageController,
               isSending: _isSending,
               isUploadingAttachment: _isUploadingAttachment,
               onSend: _sendMessage,
               onAttach: _sendAttachment,
-            ),
+              ),
           ],
         ),
       ),

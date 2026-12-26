@@ -6,7 +6,10 @@ import '../../../../app/theme/app_dimensions.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../shared/widgets/app_app_bar.dart';
 import '../controllers/notification_center_controller.dart';
+import '../../../customer/data/repositories/booking_history_repository.dart';
 import '../../data/models/app_notification_model.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../../../core/utils/formatters.dart';
 
 class NotificationCenterScreen extends StatefulWidget {
   const NotificationCenterScreen({super.key});
@@ -105,8 +108,8 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                             count = _controller.unreadCount;
                           }
                           final label = count != null && count > 0
-                              ? '$filter ($count)'
-                              : filter;
+                              ? '${context.localized(filter)} ($count)'
+                              : context.localized(filter);
 
                           return Padding(
                             padding: const EdgeInsets.only(right: 8),
@@ -183,7 +186,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                                             Text(
                                               _selectedFilter == 'All'
                                                   ? l10n.notificationsEmptyTitle
-                                                  : 'No $_selectedFilter Notifications',
+                                                  : context.pick('No $_selectedFilter Notifications', 'এই ধরনের কোনো নোটিফিকেশন নেই'),
                                               textAlign: TextAlign.center,
                                               style: TextStyle(
                                                 fontSize: 16,
@@ -238,6 +241,22 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
     );
   }
 
+  Future<void> _open(AppNotificationModel notif) async {
+    _controller.markAsRead(notif.id);
+    var route = notif.actionRoute;
+    if (route == null && notif.category == 'booking') {
+      final id = notif.metadata['referenceId']?.toString() ?? '';
+      final asWorker = await const BookingHistoryRepository().isWorkerOf(id);
+      route = asWorker ? AppRoutes.myJobs : AppRoutes.myBookings;
+    }
+    if (route == null || !mounted) return;
+    await Navigator.pushNamed(
+      context,
+      route,
+      arguments: notif.metadata.isNotEmpty ? notif.metadata : null,
+    );
+  }
+
   Widget _buildNotificationCard(
     BuildContext context,
     AppNotificationModel notif,
@@ -262,6 +281,10 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
         break;
       case 'booking':
         icon = Icons.handyman_rounded;
+        iconColor = tokens.success as Color;
+        break;
+      case 'payment':
+        icon = Icons.payments_outlined;
         iconColor = tokens.success as Color;
         break;
       case 'security':
@@ -289,16 +312,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
       ),
       onDismissed: (_) => _controller.dismiss(notif.id),
       child: InkWell(
-        onTap: () {
-          _controller.markAsRead(notif.id);
-          if (notif.actionRoute != null) {
-            Navigator.pushNamed(
-              context,
-              notif.actionRoute!,
-              arguments: notif.metadata.isNotEmpty ? notif.metadata : null,
-            );
-          }
-        },
+        onTap: () => _open(notif),
         borderRadius: BorderRadius.circular(14),
         child: Container(
           padding: const EdgeInsets.all(14),
@@ -378,7 +392,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      DateFormat('dd MMM, hh:mm a').format(notif.createdAt),
+                      Formatters.localizeDate(DateFormat('dd MMM, hh:mm a').format(notif.createdAt)),
                       style: TextStyle(fontSize: 10, color: tokens.mutedText),
                     ),
                   ],

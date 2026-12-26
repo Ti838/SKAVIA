@@ -13,6 +13,8 @@ import '../widgets/ai_analyzing_view.dart';
 import '../widgets/ai_chat_view.dart';
 import '../widgets/ai_results_view.dart';
 import '../../../../core/utils/user_error_text.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../../../core/utils/formatters.dart';
 
 enum AiScreenMode {
   analyzing, // Screen 7: "Analyzing your requirements..."
@@ -56,7 +58,7 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
   final List<Map<String, String>> _messages = [
     {
       'role': 'assistant',
-      'content': 'Hello! I am SKAVIA AI, your enterprise project assistant. Tell me what skills, service, or team you need, and I will find verified professionals in Dhaka for you.',
+      'content': pickText('Hello! I am SKAVIA AI, your enterprise project assistant. Tell me what skills, service, or team you need, and I will find verified professionals in Dhaka for you.', 'হ্যালো! আমি SKAVIA AI, আপনার প্রজেক্ট সহকারী। কী দক্ষতা, সার্ভিস বা টিম লাগবে বলুন, আমি ঢাকায় যাচাইকৃত পেশাদার খুঁজে দেব।'),
     },
   ];
 
@@ -64,10 +66,10 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
   int _generationToken = 0;
 
   final List<String> _analysisChecklist = [
-    'Reviewing requirement scope...',
-    'Identifying required trade skills...',
-    'Checking service categories...',
-    'Preparing recommendations...',
+    pickText('Reviewing requirement scope...', 'কাজের পরিধি দেখা হচ্ছে...'),
+    pickText('Identifying required trade skills...', 'প্রয়োজনীয় দক্ষতা খোঁজা হচ্ছে...'),
+    pickText('Checking service categories...', 'সার্ভিসের ধরন মেলানো হচ্ছে...'),
+    pickText('Preparing recommendations...', 'পরামর্শ তৈরি হচ্ছে...'),
   ];
 
   List<AiConversation> _conversations = [];
@@ -77,31 +79,31 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
     switch (widget.appContext) {
       case 'worker':
         return [
-          {'icon': Icons.work_outline_rounded, 'label': 'Show open matching job leads'},
-          {'icon': Icons.account_balance_wallet_outlined, 'label': 'Check my recent earnings & payouts'},
-          {'icon': Icons.request_quote_outlined, 'label': 'Help me draft a service proposal'},
-          {'icon': Icons.assignment_outlined, 'label': 'Check my active service requests'},
+          {'icon': Icons.work_outline_rounded, 'label': pickText('Show open matching job leads', 'আমার সঙ্গে মেলে এমন খোলা কাজ দেখাও')},
+          {'icon': Icons.account_balance_wallet_outlined, 'label': pickText('Check my recent earnings & payouts', 'আমার সাম্প্রতিক আয় ও পাওনা দেখাও')},
+          {'icon': Icons.request_quote_outlined, 'label': pickText('Help me draft a service proposal', 'একটি কাজের প্রস্তাব লিখতে সাহায্য করো')},
+          {'icon': Icons.assignment_outlined, 'label': pickText('Check my active service requests', 'আমার চলমান সার্ভিস অনুরোধ দেখাও')},
         ];
       case 'business':
         return [
-          {'icon': Icons.business_center_outlined, 'label': 'Summarize my active business projects'},
-          {'icon': Icons.architecture_rounded, 'label': 'Plan a multi-branch office setup'},
-          {'icon': Icons.insights_rounded, 'label': 'Review project budgets & milestones'},
-          {'icon': Icons.category_outlined, 'label': 'Compare SKAVIA branch services'},
+          {'icon': Icons.business_center_outlined, 'label': pickText('Summarize my active business projects', 'আমার চলমান প্রজেক্টের সারাংশ দাও')},
+          {'icon': Icons.architecture_rounded, 'label': pickText('Plan a multi-branch office setup', 'একাধিক শাখার অফিস সাজানোর পরিকল্পনা করো')},
+          {'icon': Icons.insights_rounded, 'label': pickText('Review project budgets & milestones', 'প্রজেক্টের বাজেট ও মাইলস্টোন দেখাও')},
+          {'icon': Icons.category_outlined, 'label': pickText('Compare SKAVIA branch services', 'SKAVIA-র শাখাগুলোর সার্ভিস তুলনা করো')},
         ];
       case 'team_leader':
         return [
-          {'icon': Icons.groups_rounded, 'label': 'Summarize team tasks & deadlines'},
-          {'icon': Icons.checklist_rounded, 'label': 'Explain high-priority team tasks'},
-          {'icon': Icons.engineering_outlined, 'label': 'Coordinate specialist task allocation'},
-          {'icon': Icons.trending_up_rounded, 'label': 'Check team progress status'},
+          {'icon': Icons.groups_rounded, 'label': pickText('Summarize team tasks & deadlines', 'টিমের টাস্ক ও শেষ তারিখের সারাংশ দাও')},
+          {'icon': Icons.checklist_rounded, 'label': pickText('Explain high-priority team tasks', 'টিমের জরুরি টাস্কগুলো বুঝিয়ে দাও')},
+          {'icon': Icons.engineering_outlined, 'label': pickText('Coordinate specialist task allocation', 'বিশেষজ্ঞদের মধ্যে টাস্ক ভাগ করতে সাহায্য করো')},
+          {'icon': Icons.trending_up_rounded, 'label': pickText('Check team progress status', 'টিমের অগ্রগতি দেখাও')},
         ];
       default:
         return [
-          {'icon': Icons.ac_unit, 'label': 'AC Repair in Gulshan'},
-          {'icon': Icons.flash_on, 'label': 'Emergency Electrician'},
-          {'icon': Icons.videocam_rounded, 'label': 'CCTV & POS Network Setup'},
-          {'icon': Icons.receipt_long_outlined, 'label': 'Check my booking status'},
+          {'icon': Icons.ac_unit, 'label': pickText('AC Repair in Gulshan', 'গুলশানে এসি মেরামত (AC Repair)')},
+          {'icon': Icons.flash_on, 'label': pickText('Emergency Electrician', 'জরুরি ইলেকট্রিশিয়ান (Electrician)')},
+          {'icon': Icons.videocam_rounded, 'label': pickText('CCTV & POS Network Setup', 'সিসিটিভি ও POS নেটওয়ার্ক বসানো (CCTV)')},
+          {'icon': Icons.receipt_long_outlined, 'label': pickText('Check my booking status', 'আমার বুকিংয়ের অবস্থা দেখাও')},
         ];
     }
   }
@@ -270,7 +272,7 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Live AI Match Error. ${userErrorText(e)}'),
+          content: Text(pickText('Live AI Match Error. ${userErrorText(e)}', 'এআই মিল খুঁজতে সমস্যা হয়েছে। ${userErrorText(e)}')),
           backgroundColor: Theme.of(context).colorScheme.error,
         ),
       );
@@ -360,7 +362,7 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
         ..clear()
         ..add({
           'role': 'assistant',
-          'content': 'Hello! I am SKAVIA AI (${widget.appContext.replaceAll('_', ' ')} assistant). How can I help you today?',
+          'content': pickText('Hello! I am SKAVIA AI (${widget.appContext.replaceAll('_', ' ')} assistant). How can I help you today?', 'হ্যালো! আমি SKAVIA AI। আজ আপনাকে কীভাবে সাহায্য করতে পারি?'),
         });
     });
   }
@@ -399,9 +401,9 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
                 children: [
                   Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
-                          'AI Conversations',
+                          pickText('AI Conversations', 'এআই কথোপকথন'),
                           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                         ),
                       ),
@@ -411,14 +413,14 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
                           _startNewConversation();
                         },
                         icon: const Icon(Icons.add_comment_outlined, size: 18),
-                        label: const Text('New Chat'),
+                        label: Text(pickText('New Chat', 'নতুন চ্যাট')),
                       ),
                     ],
                   ),
                   TextField(
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       prefixIcon: Icon(Icons.search, size: 18),
-                      hintText: 'Search conversations...',
+                      hintText: pickText('Search conversations...', 'কথোপকথন খুঁজুন...'),
                       isDense: true,
                       border: OutlineInputBorder(),
                     ),
@@ -428,13 +430,13 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
                   Row(
                     children: [
                       FilterChip(
-                        label: const Text('Active'),
+                        label: Text(pickText('Active', 'সক্রিয়')),
                         selected: !showDeleted,
                         onSelected: (_) => setSheetState(() => showDeleted = false),
                       ),
                       const SizedBox(width: 8),
                       FilterChip(
-                        label: const Text('Deleted'),
+                        label: Text(pickText('Deleted', 'মুছে ফেলা')),
                         selected: showDeleted,
                         onSelected: (_) => setSheetState(() => showDeleted = true),
                       ),
@@ -443,9 +445,9 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
                   const SizedBox(height: 8),
                   Flexible(
                     child: filtered.isEmpty
-                        ? const Padding(
+                        ? Padding(
                             padding: EdgeInsets.all(20),
-                            child: Text('No conversations found.'),
+                            child: Text(pickText('No conversations found.', 'কোনো কথোপকথন পাওয়া যায়নি।')),
                           )
                         : ListView.builder(
                             shrinkWrap: true,
@@ -455,7 +457,7 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
                               return ListTile(
                                 dense: true,
                                 title: Text(conv.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                                subtitle: Text('${conv.appContext.toUpperCase()} • ${conv.messages.length} msgs'),
+                                subtitle: Text(pickText('${conv.appContext.toUpperCase()} • ${conv.messages.length} msgs', '${conv.appContext.toUpperCase()} • ${Formatters.toBengaliDigits(conv.messages.length)}টি বার্তা')),
                                 onTap: conv.isDeleted
                                     ? null
                                     : () {
@@ -473,17 +475,17 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
                                     if (!conv.isDeleted)
                                       IconButton(
                                         icon: const Icon(Icons.edit_outlined, size: 18),
-                                        tooltip: 'Rename',
+                                        tooltip: pickText('Rename', 'নাম বদলান'),
                                         onPressed: () async {
                                           final ctrl = TextEditingController(text: conv.title);
                                           final newName = await showDialog<String>(
                                             context: ctx,
                                             builder: (dCtx) => AlertDialog(
-                                              title: const Text('Rename Conversation'),
+                                              title: Text(pickText('Rename Conversation', 'কথোপকথনের নাম বদলান')),
                                               content: TextField(controller: ctrl, autofocus: true),
                                               actions: [
-                                                TextButton(onPressed: () => Navigator.pop(dCtx), child: const Text('Cancel')),
-                                                FilledButton(onPressed: () => Navigator.pop(dCtx, ctrl.text.trim()), child: const Text('Save')),
+                                                TextButton(onPressed: () => Navigator.pop(dCtx), child: Text(pickText('Cancel', 'বাতিল'))),
+                                                FilledButton(onPressed: () => Navigator.pop(dCtx, ctrl.text.trim()), child: Text(pickText('Save', 'সংরক্ষণ করুন'))),
                                               ],
                                             ),
                                           );
@@ -501,7 +503,7 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
                                         conv.isDeleted ? Icons.restore_from_trash : Icons.delete_outline,
                                         size: 18,
                                       ),
-                                      tooltip: conv.isDeleted ? 'Restore' : 'Delete',
+                                      tooltip: conv.isDeleted ? pickText('Restore', 'ফিরিয়ে আনুন') : pickText('Delete', 'মুছুন'),
                                       onPressed: () async {
                                         conv.isDeleted = !conv.isDeleted;
                                         conv.updatedAt = DateTime.now();
@@ -612,7 +614,7 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
             ? [
                 'প্রয়োজনীয় কাজের পরিধি পর্যালোচনা করা হচ্ছে...',
                 'প্রয়োজনীয় ট্রেড ও দক্ষতা চিহ্নিত করা হচ্ছে...',
-                'সেবা বিভাগ যাচাই করা হচ্ছে...',
+                'সার্ভিস বিভাগ যাচাই করা হচ্ছে...',
                 'সুপারিশ প্রস্তুত করা হচ্ছে...',
               ]
             : _analysisChecklist;
@@ -800,7 +802,7 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
         actions: [
           IconButton(
             icon: Icon(Icons.history_rounded, color: colorScheme.onSurface),
-            tooltip: 'Conversations',
+            tooltip: context.pick('Conversations', 'কথোপকথন'),
             onPressed: _openConversationsSheet,
           ),
           if (!compactModeBar) _buildModeTogglePill(context),

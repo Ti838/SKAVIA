@@ -19,6 +19,7 @@ import '../widgets/forgot_password_modal_sheet.dart';
 import '../widgets/login_method_toggle.dart';
 import '../widgets/phone_login_form.dart';
 import '../widgets/social_auth_buttons_row.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Enterprise Sign In Screen for SKAVIA supporting Email/Password, Phone OTP,
 /// Google Sign-In, and persisted Remember Me preferences.
@@ -221,7 +222,10 @@ class _LoginScreenState extends State<LoginScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                'Your account is suspended. Please contact ${AppConstants.supportEmail}.',
+                pickText(
+                  'Your account is suspended. Please contact ${AppConstants.supportEmail}.',
+                  'আপনার অ্যাকাউন্ট স্থগিত আছে। ${AppConstants.supportEmail} ঠিকানায় যোগাযোগ করুন।',
+                ),
               ),
               backgroundColor: AppColors.error,
             ),

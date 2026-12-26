@@ -5,6 +5,7 @@ import '../../data/datasources/payment_remote_datasource.dart';
 import '../../data/datasources/sslcommerz_gateway_service.dart';
 import '../../data/models/payment_transaction_model.dart';
 import '../../../../core/utils/user_error_text.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 enum PaymentState {
   initial,
@@ -114,7 +115,7 @@ class PaymentController extends ChangeNotifier {
       if (!result.isSuccess || result.paymentId == null) {
         _state = PaymentState.failed;
         _errorMessage =
-            result.errorMessage ?? 'Failed to initialize payment session.';
+            result.errorMessage ?? pickText('Failed to initialize payment session.', 'পেমেন্ট শুরু করা যায়নি।');
         notifyListeners();
         return result;
       }
@@ -154,7 +155,7 @@ class PaymentController extends ChangeNotifier {
       return result;
     } catch (e) {
       _state = PaymentState.failed;
-      _errorMessage = 'Payment initialization failed. ${userErrorText(e)}';
+      _errorMessage = pickText('Payment initialization failed. ${userErrorText(e)}', 'পেমেন্ট শুরু করা যায়নি। ${userErrorText(e)}');
       notifyListeners();
       return SslCommerzInitResult(isSuccess: false, errorMessage: _errorMessage);
     }
@@ -168,7 +169,7 @@ class PaymentController extends ChangeNotifier {
     Duration retryInterval = const Duration(milliseconds: 1500),
   }) async {
     if (paymentId.trim().isEmpty) {
-      _errorMessage = 'No active payment session found.';
+      _errorMessage = pickText('No active payment session found.', 'কোনো চলমান পেমেন্ট পাওয়া যায়নি।');
       _state = PaymentState.failed;
       notifyListeners();
       return false;
@@ -201,16 +202,16 @@ class PaymentController extends ChangeNotifier {
       }
       _state = PaymentState.failed;
       if (latest?.status == 'Failed' || latest?.status == 'Cancelled') {
-        _errorMessage = 'Payment was declined or cancelled at SSLCommerz.';
+        _errorMessage = pickText('Payment was declined or cancelled at SSLCommerz.', 'SSLCommerz-এ পেমেন্ট হয়নি বা বাতিল হয়েছে।');
       } else {
         _errorMessage =
-            'Gateway verification is still pending server IPN confirmation. Tap "Re-check Status" in a moment.';
+            pickText('Gateway verification is still pending server IPN confirmation. Tap "Re-check Status" in a moment.', 'পেমেন্ট এখনও সার্ভারে নিশ্চিত হয়নি। একটু পরে "পেমেন্ট স্ট্যাটাস পুনরায় যাচাই করুন" চাপুন।');
       }
       notifyListeners();
       return false;
     } catch (e) {
       _state = PaymentState.failed;
-      _errorMessage = 'Unable to verify backend settlement. ${userErrorText(e)}';
+      _errorMessage = pickText('Unable to verify backend settlement. ${userErrorText(e)}', 'পেমেন্ট যাচাই করা যায়নি। ${userErrorText(e)}');
       notifyListeners();
       return false;
     }
@@ -273,13 +274,13 @@ class PaymentController extends ChangeNotifier {
         _state = PaymentState.failed;
         _errorMessage =
             result.errorMessage ??
-            'Failed to initialize payment gateway session.';
+            pickText('Failed to initialize payment gateway session.', 'পেমেন্ট পেজ চালু করা যায়নি।');
         notifyListeners();
         return null;
       }
     } catch (e) {
       _state = PaymentState.failed;
-      _errorMessage = 'Payment error. ${userErrorText(e)}';
+      _errorMessage = pickText('Payment error. ${userErrorText(e)}', 'পেমেন্টে সমস্যা হয়েছে। ${userErrorText(e)}');
       notifyListeners();
       return null;
     }
@@ -293,7 +294,7 @@ class PaymentController extends ChangeNotifier {
     String? workerProfileId,
   }) async {
     if (_currentPayment == null) {
-      _errorMessage = 'No active payment session found.';
+      _errorMessage = pickText('No active payment session found.', 'কোনো চলমান পেমেন্ট পাওয়া যায়নি।');
       _state = PaymentState.failed;
       notifyListeners();
       return false;
@@ -344,7 +345,7 @@ class PaymentController extends ChangeNotifier {
       return true;
     } catch (e) {
       _state = PaymentState.failed;
-      _errorMessage = 'Failed to record completed payment. ${userErrorText(e)}';
+      _errorMessage = pickText('Failed to record completed payment. ${userErrorText(e)}', 'পেমেন্টের রেকর্ড রাখা যায়নি। ${userErrorText(e)}');
       notifyListeners();
       return false;
     }
@@ -365,7 +366,7 @@ class PaymentController extends ChangeNotifier {
         );
       } else if (payment.status == 'Failed' || payment.status == 'Cancelled') {
         _state = PaymentState.failed;
-        _errorMessage = 'Payment failed at gateway.';
+        _errorMessage = pickText('Payment failed at gateway.', 'পেমেন্ট হয়নি।');
       }
       notifyListeners();
     }

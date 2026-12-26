@@ -208,6 +208,7 @@ export default function BookingsPage() {
         <DataTable
           columns={columns}
           rows={filteredBookings}
+          exportName="skavia-bookings"
           rowKey={(r) => r.service_request_id}
           onRowClick={(r) => {
             setSelected(r);

@@ -7,6 +7,7 @@ import 'package:permission_handler/permission_handler.dart';
 import '../../app/theme/app_colors.dart';
 import '../../core/services/fcm_push_service.dart';
 import '../../core/services/notification_service.dart';
+import '../../core/localization/bilingual_text.dart';
 
 /// Polite In-App Notification Permission Sheet (Industry standard pre-prompt).
 ///
@@ -160,7 +161,10 @@ class _NotificationPermissionSheetState
 
               // Title
               Text(
-                'Stay Updated in Real Time',
+                context.pick(
+                  'Stay Updated in Real Time',
+                  'সব খবর সঙ্গে সঙ্গে পান',
+                ),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 22,
@@ -173,7 +177,10 @@ class _NotificationPermissionSheetState
 
               // Subtitle
               Text(
-                'Enable notifications to receive urgent job offers, real-time bids, and instant customer messages.',
+                context.pick(
+                  'Enable notifications to receive urgent job offers, real-time bids, and instant customer messages.',
+                  'জরুরি কাজ, নতুন প্রস্তাব ও গ্রাহকের বার্তা পেতে নোটিফিকেশন চালু করুন।',
+                ),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 14,
@@ -188,25 +195,42 @@ class _NotificationPermissionSheetState
                 context: context,
                 icon: Icons.bolt_rounded,
                 iconColor: AppColors.warning,
-                title: 'Instant Job Bids & Match Alerts',
-                description: 'Get notified immediately with custom sound when new tasks match your skill.',
+                title: context.pick(
+                  'Instant Job Bids & Match Alerts',
+                  'নতুন কাজ ও প্রস্তাবের খবর',
+                ),
+                description: context.pick(
+                  'Get notified immediately with custom sound when new tasks match your skill.',
+                  'আপনার দক্ষতার সঙ্গে মিললে শব্দসহ সঙ্গে সঙ্গে জানতে পারবেন।',
+                ),
               ),
               const SizedBox(height: 14),
               _buildFeatureRow(
                 context: context,
                 icon: Icons.chat_bubble_outline_rounded,
                 iconColor: AppColors.primarySky,
-                title: 'Direct Client & Worker Chat',
-                description: 'Never miss an update or message during an ongoing project.',
+                title: context.pick(
+                  'Direct Client & Worker Chat',
+                  'গ্রাহক ও কর্মীর সরাসরি চ্যাট',
+                ),
+                description: context.pick(
+                  'Never miss an update or message during an ongoing project.',
+                  'প্রজেক্ট চলার সময় কোনো বার্তা বাদ যাবে না।',
+                ),
               ),
               const SizedBox(height: 14),
               _buildFeatureRow(
                 context: context,
                 icon: Icons.security_rounded,
                 iconColor: AppColors.success,
-                title: 'Secure OTPs & Completion Alerts',
-                description:
-                    'Receive time-sensitive job verification pins securely.',
+                title: context.pick(
+                  'Secure OTPs & Completion Alerts',
+                  'নিরাপদ কোড ও কাজ শেষের খবর',
+                ),
+                description: context.pick(
+                  'Receive time-sensitive job verification pins securely.',
+                  'কাজ যাচাইয়ের জরুরি কোড নিরাপদে পাবেন।',
+                ),
               ),
               const SizedBox(height: 28),
 
@@ -235,8 +259,14 @@ class _NotificationPermissionSheetState
                         )
                       : Text(
                           _isPermanentlyDenied
-                              ? 'Open App Settings'
-                              : 'Turn on Sound & Alerts',
+                              ? context.pick(
+                                  'Open App Settings',
+                                  'অ্যাপ সেটিংস খুলুন',
+                                )
+                              : context.pick(
+                                  'Turn on Sound & Alerts',
+                                  'শব্দ ও নোটিফিকেশন চালু করুন',
+                                ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -255,7 +285,7 @@ class _NotificationPermissionSheetState
                   Navigator.of(context).pop(false);
                 },
                 child: Text(
-                  'Maybe Later',
+                  context.pick('Maybe Later', 'পরে করব'),
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,

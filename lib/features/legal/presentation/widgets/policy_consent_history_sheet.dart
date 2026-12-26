@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../data/legal_consent_service.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 class PolicyConsentHistorySheet extends StatefulWidget {
   const PolicyConsentHistorySheet({super.key});
@@ -51,7 +52,14 @@ class _PolicyConsentHistorySheetState extends State<PolicyConsentHistorySheet> {
     await Clipboard.setData(ClipboardData(text: lines.join('\n')));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Consent history copied as CSV.')),
+      SnackBar(
+        content: Text(
+          pickText(
+            'Consent history copied as CSV.',
+            'সম্মতির ইতিহাস CSV হিসেবে কপি হয়েছে।',
+          ),
+        ),
+      ),
     );
   }
 
@@ -67,9 +75,12 @@ class _PolicyConsentHistorySheetState extends State<PolicyConsentHistorySheet> {
               padding: const EdgeInsets.fromLTRB(20, 14, 12, 8),
               child: Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Policy consent history',
+                      context.pick(
+                        'Policy consent history',
+                        'নীতিমালায় সম্মতির ইতিহাস',
+                      ),
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
@@ -113,7 +124,9 @@ class _PolicyConsentHistorySheetState extends State<PolicyConsentHistorySheet> {
                                     .getConsentHistory();
                               }),
                               icon: const Icon(Icons.refresh_rounded),
-                              label: const Text('Retry'),
+                              label: Text(
+                                context.pick('Retry', 'আবার চেষ্টা করুন'),
+                              ),
                             ),
                           ],
                         ),
@@ -122,11 +135,14 @@ class _PolicyConsentHistorySheetState extends State<PolicyConsentHistorySheet> {
                   }
                   final records = snapshot.data ?? const [];
                   if (records.isEmpty) {
-                    return const Center(
+                    return Center(
                       child: Padding(
                         padding: EdgeInsets.all(24),
                         child: Text(
-                          'No policy consent events have been recorded.',
+                          context.pick(
+                            'No policy consent events have been recorded.',
+                            'নীতিমালায় সম্মতির কোনো রেকর্ড নেই।',
+                          ),
                         ),
                       ),
                     );
@@ -138,7 +154,7 @@ class _PolicyConsentHistorySheetState extends State<PolicyConsentHistorySheet> {
                         child: TextButton.icon(
                           onPressed: () => _copyHistory(records),
                           icon: const Icon(Icons.copy_all_rounded),
-                          label: const Text('Copy CSV'),
+                          label: Text(context.pick('Copy CSV', 'CSV কপি করুন')),
                         ),
                       ),
                       Expanded(
@@ -166,9 +182,19 @@ class _PolicyConsentHistorySheetState extends State<PolicyConsentHistorySheet> {
                                     Text(
                                       '${row['event_type']} · ${row['consent_source']} · ${row['language_code']}',
                                     ),
-                                    Text('Recorded: ${row['created_at']}'),
+                                    Text(
+                                      context.pick(
+                                        'Recorded: ${row['created_at']}',
+                                        'রেকর্ডের সময়: ${row['created_at']}',
+                                      ),
+                                    ),
                                     if (row['app_version'] != null)
-                                      Text('App: ${row['app_version']}'),
+                                      Text(
+                                        context.pick(
+                                          'App: ${row['app_version']}',
+                                          'অ্যাপ: ${row['app_version']}',
+                                        ),
+                                      ),
                                     const SizedBox(height: 6),
                                     SelectableText(
                                       'SHA-256: ${row['content_sha256']}',

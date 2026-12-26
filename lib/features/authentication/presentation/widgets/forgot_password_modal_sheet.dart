@@ -5,6 +5,7 @@ import '../../../../app/theme/app_dimensions.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../controllers/auth_controller.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Modal bottom sheet for resetting account password via Supabase Auth
 class ForgotPasswordModalSheet extends StatefulWidget {
@@ -73,7 +74,12 @@ class _ForgotPasswordModalSheetState extends State<ForgotPasswordModalSheet> {
       navigator.pop();
       messenger.showSnackBar(
         SnackBar(
-          content: Text('Password reset link sent to $email'),
+          content: Text(
+            pickText(
+              'Password reset link sent to $email',
+              '$email ঠিকানায় পাসওয়ার্ড রিসেট লিংক পাঠানো হয়েছে',
+            ),
+          ),
           backgroundColor: AppColors.success,
         ),
       );
@@ -83,7 +89,10 @@ class _ForgotPasswordModalSheetState extends State<ForgotPasswordModalSheet> {
         SnackBar(
           content: Text(
             widget.authController.errorMessage ??
-                'Password reset failed. Please verify email.',
+                pickText(
+                  'Password reset failed. Please verify email.',
+                  'পাসওয়ার্ড রিসেট করা যায়নি। ইমেইলটি দেখে নিন।',
+                ),
           ),
           backgroundColor: AppColors.error,
         ),
@@ -124,7 +133,7 @@ class _ForgotPasswordModalSheetState extends State<ForgotPasswordModalSheet> {
             ),
             const SizedBox(height: 18),
             Text(
-              'Reset Account Password',
+              context.pick('Reset Account Password', 'পাসওয়ার্ড রিসেট করুন'),
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w800,
@@ -133,7 +142,10 @@ class _ForgotPasswordModalSheetState extends State<ForgotPasswordModalSheet> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Enter your registered email address to receive password reset instructions.',
+              context.pick(
+                'Enter your registered email address to receive password reset instructions.',
+                'পাসওয়ার্ড রিসেটের নির্দেশনা পেতে আপনার নিবন্ধিত ইমেইল লিখুন।',
+              ),
               style: TextStyle(
                 fontSize: 13,
                 color: colorScheme.onSurfaceVariant,
@@ -143,7 +155,7 @@ class _ForgotPasswordModalSheetState extends State<ForgotPasswordModalSheet> {
             const SizedBox(height: 20),
             AppTextField(
               controller: _resetEmailController,
-              label: 'Account Email',
+              label: context.pick('Account Email', 'অ্যাকাউন্টের ইমেইল'),
               hint: 'name@example.com',
               keyboardType: TextInputType.emailAddress,
               prefixIcon: const Icon(
@@ -175,8 +187,8 @@ class _ForgotPasswordModalSheetState extends State<ForgotPasswordModalSheet> {
                           strokeWidth: 2,
                         ),
                       )
-                    : const Text(
-                        'Send Reset Link',
+                    : Text(
+                        context.pick('Send Reset Link', 'রিসেট লিংক পাঠান'),
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,

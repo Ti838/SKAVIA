@@ -21,7 +21,6 @@ class UnifiedProfileView extends StatefulWidget {
   final VoidCallback onAvatarPick;
   final VoidCallback? onCoverPick;
   final VoidCallback onOpenSettings;
-  final VoidCallback onOpenServices;
   final VoidCallback onOpenProjects;
   final VoidCallback onCallHelpline;
   final VoidCallback onSwitchRole;
@@ -37,7 +36,6 @@ class UnifiedProfileView extends StatefulWidget {
     required this.onAvatarPick,
     this.onCoverPick,
     required this.onOpenSettings,
-    required this.onOpenServices,
     required this.onOpenProjects,
     required this.onCallHelpline,
     required this.onSwitchRole,
@@ -182,7 +180,6 @@ class _UnifiedProfileViewState extends State<UnifiedProfileView> {
               ProfileMenuSection(
                 profileController: _profileController,
                 currentMode: widget.currentMode,
-                onOpenServices: widget.onOpenServices,
                 onOpenProjects: widget.onOpenProjects,
                 onCallHelpline: widget.onCallHelpline,
                 onSwitchRole: widget.onSwitchRole,

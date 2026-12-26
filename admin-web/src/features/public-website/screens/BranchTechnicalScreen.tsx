@@ -37,7 +37,7 @@ export function BranchTechnicalScreen({
               </h1>
 
               <p className="mt-4 text-base sm:text-lg leading-relaxed max-w-2xl text-blue-100">
-                Engineered solutions for residential and industrial HVAC cooling, electrical load distribution, IP CCTV camera grids, and enterprise network deployment.
+                AC servicing, wiring, CCTV and networks for homes, shops and offices.
               </p>
 
               <div className="pt-2 flex flex-wrap items-center gap-4">
@@ -46,7 +46,7 @@ export function BranchTechnicalScreen({
                   className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-xs sm:text-sm font-semibold text-[#003399] bg-white hover:bg-blue-50 transition-all active:scale-[0.98]"
                 >
                   <Smartphone className="h-4 w-4" />
-                  <span>Request Technical Dispatch</span>
+                  <span>Get the app to book</span>
                   <ArrowRight className="h-4 w-4" />
                 </SakugaLink>
 
@@ -54,7 +54,7 @@ export function BranchTechnicalScreen({
                   href="/services-catalog"
                   className={`inline-flex items-center gap-2 px-6 py-3 rounded-xl text-xs sm:text-sm font-semibold border transition-all active:scale-[0.98] border-white/40 text-white hover:bg-white/10`}
                 >
-                  <span>View Technical Catalog</span>
+                  <span>See services</span>
                 </SakugaLink>
               </div>
             </div>
@@ -69,10 +69,10 @@ export function BranchTechnicalScreen({
                     Good to know
                   </span>
                   <h2 className={`text-2xl sm:text-3xl font-extrabold ${t.textPrimary}`}>
-                    Measured Diagnostics Over Guesswork
+                    Before the technician starts
                   </h2>
                   <p className={`text-sm sm:text-base leading-relaxed ${t.textSecondary}`}>
-                    Diagnostic steps and tools vary by technician and job. Confirm the proposed scope, materials, and price before work begins.
+                    Ask what is wrong, what will be done and what it costs, and agree the price first.
                   </p>
                 </div>
 
@@ -80,20 +80,20 @@ export function BranchTechnicalScreen({
                   <div className={`rounded-2xl border p-5 space-y-2.5 ${t.railBorder} ${t.surfaceBg}`}>
                     <Zap className="h-6 w-6 text-[#3898EC]" />
                     <h3 className={`font-bold text-sm ${t.textPrimary}`}>
-                      1,000V Insulated Safety
+                      Electrical safety
                     </h3>
                     <p className={`text-xs leading-relaxed ${t.textSecondary}`}>
-                      Ask the assigned technician about the tools and safety precautions planned for your specific job.
+                      Ask how the power will be switched off and which safety gear will be used.
                     </p>
                   </div>
 
                   <div className={`rounded-2xl border p-5 space-y-2.5 ${t.railBorder} ${t.surfaceBg}`}>
                     <Clock className="h-6 w-6 text-teal-400" />
                     <h3 className={`font-bold text-sm ${t.textPrimary}`}>
-                      Availability depends on service area
+                      Check your area
                     </h3>
                     <p className={`text-xs leading-relaxed ${t.textSecondary}`}>
-                      Contact SKAVIA to confirm whether a technician is available for your location and requested time.
+                      Contact us to find out if a technician can come to your area at the time you need.
                     </p>
                   </div>
 
@@ -103,7 +103,7 @@ export function BranchTechnicalScreen({
                       Materials agreed before work
                     </h3>
                     <p className={`text-xs leading-relaxed ${t.textSecondary}`}>
-                      Confirm material specifications and costs with the technician before installation.
+                      Agree the parts and their cost before anything is installed.
                     </p>
                   </div>
                 </div>
@@ -120,7 +120,7 @@ export function BranchTechnicalScreen({
                     Services
                   </span>
                   <h2 className={`text-2xl sm:text-3xl font-extrabold ${t.textPrimary}`}>
-                    Core High-Voltage &amp; Precision Services
+                    Technical services
                   </h2>
                 </div>
 
@@ -128,7 +128,7 @@ export function BranchTechnicalScreen({
                   href="/services-catalog"
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brand-primary)] dark:text-[var(--brand-primary)] hover:underline"
                 >
-                  <span>Explore All Services</span>
+                  <span>See all services</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
@@ -139,7 +139,7 @@ export function BranchTechnicalScreen({
                     No technical services published yet
                   </p>
                   <p className={`text-sm mt-1 max-w-md mx-auto ${t.textSecondary}`}>
-                    Standardized engineering trade packages will appear here once officially published.
+                    You can still post your job in the app and get a quote.
                   </p>
                 </div>
               ) : (
@@ -174,7 +174,7 @@ export function BranchTechnicalScreen({
                           href={`/services-catalog/${service.slug}`}
                           className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brand-primary)] dark:text-[var(--brand-primary)] hover:underline"
                         >
-                          <span>Trade SOP</span>
+                          <span>See details</span>
                           <ArrowRight className="h-3 w-3" />
                         </Link>
 
@@ -183,7 +183,7 @@ export function BranchTechnicalScreen({
                           className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold text-[var(--on-brand-primary)] bg-[var(--brand-primary)] hover:brightness-110 transition shadow-sm"
                         >
                           <Smartphone className="h-3.5 w-3.5" />
-                          <span>Book Dispatch</span>
+                          <span>Book in the app</span>
                         </Link>
                       </div>
                     </div>

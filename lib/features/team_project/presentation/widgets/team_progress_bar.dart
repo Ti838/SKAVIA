@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Project Progress & Budget overview card aligned with SKAVIA screen 10.
 class TeamProgressBar extends StatelessWidget {
@@ -43,7 +45,7 @@ class TeamProgressBar extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Project Progress',
+                  context.pick('Project Progress', 'প্রজেক্টের অগ্রগতি'),
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
@@ -75,7 +77,10 @@ class TeamProgressBar extends StatelessWidget {
           if (budget > 0) ...[
             const SizedBox(height: 10),
             Text(
-              'Budget: ৳ ${budget.toStringAsFixed(0)}',
+              context.pick(
+                'Budget: ৳ ${budget.toStringAsFixed(0)}',
+                'বাজেট: ৳ ${Formatters.toBengaliDigits(budget.toStringAsFixed(0))}',
+              ),
               style: TextStyle(
                 fontSize: 12,
                 color: tokens.mutedText,

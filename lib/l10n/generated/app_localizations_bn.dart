@@ -55,7 +55,7 @@ class AppLocalizationsBn extends AppLocalizations {
   String get roleWorkerMode => 'কর্মী মোড';
 
   @override
-  String get roleSpecialistWorker => 'দক্ষ কর্মী / স্পেশালিস্ট';
+  String get roleSpecialistWorker => 'দক্ষ কর্মী / বিশেষজ্ঞ';
 
   @override
   String get switchAccountMode => 'অ্যাকাউন্ট মোড পরিবর্তন';
@@ -315,7 +315,7 @@ class AppLocalizationsBn extends AppLocalizations {
   String get authRequiredMessage => 'চালিয়ে যেতে অনুগ্রহ করে সাইন ইন করুন।';
 
   @override
-  String get homeSearchHint => 'সার্ভিস, দক্ষতা বা স্পেশালিস্ট খুঁজুন...';
+  String get homeSearchHint => 'সার্ভিস, দক্ষতা বা বিশেষজ্ঞ খুঁজুন...';
 
   @override
   String get homePostJob => 'কাজ পোস্ট';
@@ -360,7 +360,7 @@ class AppLocalizationsBn extends AppLocalizations {
   String get homeActiveService => 'চলমান সার্ভিস ট্র্যাকিং';
 
   @override
-  String get homeViewOtp => 'জব OTP দেখুন';
+  String get homeViewOtp => 'কাজ শেষের কোড দেখুন';
 
   @override
   String get homeVerifiedShield => 'SKAVIA যাচাইকৃত সুরক্ষা';
@@ -372,7 +372,7 @@ class AppLocalizationsBn extends AppLocalizations {
   String get homeNidVerified => 'NID যাচাইকৃত';
 
   @override
-  String get homeHelpline => '২৪/৭ হেল্পলাইন';
+  String get homeHelpline => 'হেল্পলাইন';
 
   @override
   String get homeSkaviaAiTitle => 'SKAVIA AI';
@@ -381,7 +381,7 @@ class AppLocalizationsBn extends AppLocalizations {
   String get homeSkaviaAiDesc => 'AI ডায়াগনস্টিক ও তাৎক্ষণিক প্রজেক্ট হিসাব';
 
   @override
-  String get homeRadarTitle => 'লাইভ স্পেশালিস্ট রাডার';
+  String get homeRadarTitle => 'লাইভ বিশেষজ্ঞ রাডার';
 
   @override
   String get homeRadarSubtitle =>
@@ -454,7 +454,7 @@ class AppLocalizationsBn extends AppLocalizations {
       'NID আপলোড করুন, রেট ও কর্মএলাকা নির্ধারণ করুন';
 
   @override
-  String get workerVerifiedTitle => 'যাচাইকৃত স্পেশালিস্ট';
+  String get workerVerifiedTitle => 'যাচাইকৃত বিশেষজ্ঞ';
 
   @override
   String get workerVerifiedDesc =>
@@ -643,8 +643,7 @@ class AppLocalizationsBn extends AppLocalizations {
   String get messagesTitle => 'সরাসরি মেসেজ';
 
   @override
-  String get messagesSubtitle =>
-      'গ্রাহক ও স্পেশালিস্টদের মধ্যে তাৎক্ষণিক যোগাযোগ';
+  String get messagesSubtitle => 'গ্রাহক ও বিশেষজ্ঞদের মধ্যে তাৎক্ষণিক যোগাযোগ';
 
   @override
   String get messagesSearchHint => 'কথোপকথন বা নাম খুঁজুন...';
@@ -818,13 +817,13 @@ class AppLocalizationsBn extends AppLocalizations {
   String get bookingTimelineTitle => 'লাইভ সার্ভিস ট্র্যাকিং';
 
   @override
-  String get bookingSecurityOtp => 'জব সিকিউরিটি OTP';
+  String get bookingSecurityOtp => 'কাজ শেষের কোড';
 
   @override
-  String get bookingRateSpecialist => 'স্পেশালিস্টকে রেটিং ও রিভিউ দিন';
+  String get bookingRateSpecialist => 'বিশেষজ্ঞকে রেটিং ও রিভিউ দিন';
 
   @override
-  String get invoiceTitle => 'ট্যাক্স ও এসক্রো ইনভয়েস';
+  String get invoiceTitle => 'ইনভয়েস';
 
   @override
   String get invoiceCopySummary => 'ইনভয়েস সারাংশ কপি করুন';
@@ -852,7 +851,7 @@ class AppLocalizationsBn extends AppLocalizations {
   String get invoiceStatusRefunded => 'রিফান্ডকৃত';
 
   @override
-  String get matchingTitle => 'মানানসই স্পেশালিস্ট';
+  String get matchingTitle => 'মানানসই বিশেষজ্ঞ';
 
   @override
   String get matchingTeamTitle => 'প্রস্তাবিত প্রজেক্ট টিম';
@@ -862,12 +861,11 @@ class AppLocalizationsBn extends AppLocalizations {
       'অ্যালগরিদমিক ম্যাচ স্কোর যাচাই করা হচ্ছে...';
 
   @override
-  String get matchingEmptyTitle =>
-      'এখনও কোনো মানানসই স্পেশালিস্ট পাওয়া যায়নি';
+  String get matchingEmptyTitle => 'এখনও কোনো মানানসই বিশেষজ্ঞ পাওয়া যায়নি';
 
   @override
   String get matchingEmptyMessage =>
-      'এই এলাকায় এই মুহূর্তে কোনো উপলব্ধ স্পেশালিস্ট নেই। পরে আবার চেষ্টা করুন।';
+      'এই এলাকায় এই মুহূর্তে কোনো উপলব্ধ বিশেষজ্ঞ নেই। পরে আবার চেষ্টা করুন।';
 
   @override
   String get matchingReevaluate => 'পুনরায় যাচাই করুন';
@@ -961,7 +959,7 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get reviewsWriteCommentHint =>
-      'এই স্পেশালিস্টের সাথে আপনার অভিজ্ঞতা লিখুন...';
+      'এই বিশেষজ্ঞের সাথে আপনার অভিজ্ঞতা লিখুন...';
 
   @override
   String get reviewsReputationTitle => 'সুনাম ও পরিসংখ্যান';

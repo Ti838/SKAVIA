@@ -17,6 +17,7 @@ import '../../../../shared/widgets/storage_network_image.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 import '../controllers/profile_controller.dart';
 import '../../../../core/utils/user_error_text.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 enum ProfileMediaSlot { avatar, cover }
 
@@ -123,13 +124,13 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
         setState(() => _isUploading = false);
         UiFeedbackHelper.showError(
           context,
-          result.errorMessage ?? 'Failed to upload image.',
+          result.errorMessage ?? pickText('Failed to upload image.', 'ছবি আপলোড করা যায়নি।'),
         );
       }
     } catch (e) {
       if (mounted) {
         setState(() => _isUploading = false);
-        UiFeedbackHelper.showError(context, 'Upload failed. ${userErrorText(e)}');
+        UiFeedbackHelper.showError(context, pickText('Upload failed. ${userErrorText(e)}', 'আপলোড করা যায়নি। ${userErrorText(e)}'));
       }
     } finally {
       if (croppedFile != null) {
@@ -485,7 +486,7 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
                               if (uri == null || !uri.isScheme('https')) {
                                 UiFeedbackHelper.showError(
                                   context,
-                                  'Enter a valid https:// image URL.',
+                                  context.pick('Enter a valid https:// image URL.', 'সঠিক https:// ছবির লিংক দিন।'),
                                 );
                                 return;
                               }

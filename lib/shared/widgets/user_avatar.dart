@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/extensions/context_extensions.dart';
 import 'storage_network_image.dart';
+import '../../core/localization/bilingual_text.dart';
 
 /// Reusable user avatar with verified badge and safe network image fallback.
 /// Uses adaptive semantic tokens and always renders genuine user initials
@@ -124,7 +125,9 @@ class UserAvatar extends StatelessWidget {
     if (onTap != null) {
       return Semantics(
         button: true,
-        label: name.trim().isEmpty ? 'User profile' : '$name profile',
+        label: name.trim().isEmpty
+            ? context.pick('User profile', 'ব্যবহারকারীর প্রোফাইল')
+            : context.pick('$name profile', '$name-এর প্রোফাইল'),
         child: InkResponse(onTap: onTap, radius: radius + 8, child: avatar),
       );
     }

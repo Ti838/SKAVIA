@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Text input field with attachment & send buttons for chat conversations.
 class ChatInputBar extends StatelessWidget {
@@ -42,7 +43,7 @@ class ChatInputBar extends StatelessWidget {
         children: [
           if (onAttach != null) ...[
             IconButton(
-              tooltip: 'Attach Photo',
+              tooltip: context.pick('Attach Photo', 'ছবি যোগ করুন'),
               visualDensity: VisualDensity.compact,
               constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
               padding: const EdgeInsets.all(6),
@@ -79,7 +80,10 @@ class ChatInputBar extends StatelessWidget {
                 maxLines: 4,
                 style: TextStyle(color: colorScheme.onSurface, fontSize: 14),
                 decoration: InputDecoration(
-                  hintText: 'Type a message...',
+                  hintText: context.pick(
+                    'Type a message...',
+                    'বার্তা লিখুন...',
+                  ),
                   hintStyle: TextStyle(fontSize: 14, color: tokens.mutedText),
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,

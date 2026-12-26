@@ -4,6 +4,7 @@ import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../core/services/app_language_service.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Trust, Turnkey Hub Banner, and Verified Safety widgets for Dashboard
 class DashboardTrustSafetySection extends StatelessWidget {
@@ -36,8 +37,8 @@ class DashboardTrustSafetySection extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text(
-              'Understood',
+            child: Text(
+              pickText('Understood', 'বুঝেছি'),
               style: TextStyle(fontWeight: FontWeight.w700),
             ),
           ),
@@ -184,8 +185,14 @@ class DashboardTrustSafetySection extends StatelessWidget {
                 color: AppColors.primaryRoyal,
                 onTap: () => _showTrustDialog(
                   context,
-                  'SKAVIA Trust & Verification',
-                  'All skilled professionals undergo national NID identity checks, trade skill tests, and background verification before entering client premises.',
+                  context.pick(
+                    'SKAVIA Trust & Verification',
+                    'SKAVIA নিরাপত্তা ও যাচাই',
+                  ),
+                  context.pick(
+                    'All skilled professionals undergo national NID identity checks, trade skill tests, and background verification before entering client premises.',
+                    'গ্রাহকের জায়গায় যাওয়ার আগে সব দক্ষ কর্মীর জাতীয় পরিচয়পত্র, কাজের দক্ষতা ও পূর্ব ইতিহাস যাচাই করা হয়।',
+                  ),
                 ),
               ),
             ),
@@ -198,8 +205,14 @@ class DashboardTrustSafetySection extends StatelessWidget {
                 color: AppColors.successGreen,
                 onTap: () => _showTrustDialog(
                   context,
-                  'Escrow Payment Security',
-                  'Your payment is held safely in SKAVIA Escrow. Funds are released to the provider only after you confirm satisfactory completion with OTP.',
+                  context.pick(
+                    'Escrow Payment Security',
+                    'এসক্রো পেমেন্ট সুরক্ষা',
+                  ),
+                  context.pick(
+                    'Your payment is held safely in SKAVIA Escrow. Funds are released to the provider only after you confirm satisfactory completion with OTP.',
+                    'আপনার পেমেন্ট SKAVIA এসক্রোতে নিরাপদে থাকে। কাজ ঠিকমতো শেষ হয়েছে বলে আপনি কোড দিয়ে নিশ্চিত করার পরই সেবাদাতা টাকা পান।',
+                  ),
                 ),
               ),
             ),
@@ -284,7 +297,10 @@ class KycTrustCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Connected as ${userIdentifier ?? 'Active User'} • ${AppLanguageService.tr('escrow_active')}',
+                  context.pick(
+                    'Connected as ${userIdentifier ?? 'Active User'} • ${AppLanguageService.tr('escrow_active')}',
+                    '${userIdentifier ?? 'Active User'} হিসেবে যুক্ত • ${AppLanguageService.tr('escrow_active')}',
+                  ),
                   style: TextStyle(
                     fontSize: 11,
                     color: colorScheme.onSurfaceVariant,

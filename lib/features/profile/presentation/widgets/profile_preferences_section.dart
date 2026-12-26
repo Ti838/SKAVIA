@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Preferences & Regional Localization Section for EditDetailedProfileScreen.
 class ProfilePreferencesSection extends StatelessWidget {
@@ -38,7 +40,10 @@ class ProfilePreferencesSection extends StatelessWidget {
       children: [
         // Date of Birth & Birthday Reminders
         Text(
-          'Date of Birth & Birthday Gifts',
+          context.pick(
+            'Date of Birth & Birthday Gifts',
+            'জন্মতারিখ ও জন্মদিনের উপহার',
+          ),
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w800,
@@ -71,8 +76,14 @@ class ProfilePreferencesSection extends StatelessWidget {
                       Flexible(
                         child: Text(
                           selectedDob != null
-                              ? DateFormat('dd MMMM yyyy').format(selectedDob!)
-                              : 'Select your date of birth',
+                              ? Formatters.localizeDate(
+                                  DateFormat('dd MMMM yyyy')
+                                      .format(selectedDob!),
+                                )
+                              : context.pick(
+                                  'Select your date of birth',
+                                  'আপনার জন্মতারিখ বেছে নিন',
+                                ),
                           style: TextStyle(
                             fontSize: 14,
                             color: selectedDob != null
@@ -92,12 +103,18 @@ class ProfilePreferencesSection extends StatelessWidget {
         const SizedBox(height: 6),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text(
-            'Receive Birthday Greetings',
+          title: Text(
+            context.pick(
+              'Receive Birthday Greetings',
+              'জন্মদিনের শুভেচ্ছা পেতে চাই',
+            ),
             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
           ),
           subtitle: Text(
-            'Get a celebratory notification on your birthday',
+            context.pick(
+              'Get a celebratory notification on your birthday',
+              'জন্মদিনে শুভেচ্ছা নোটিফিকেশন পাবেন',
+            ),
             style: TextStyle(fontSize: 11, color: colorScheme.onSurfaceVariant),
           ),
           value: birthdayAlertsEnabled,
@@ -108,7 +125,7 @@ class ProfilePreferencesSection extends StatelessWidget {
 
         // Preferred Language & Timezone
         Text(
-          'Language & Region',
+          context.pick('Language & Region', 'ভাষা ও অঞ্চল'),
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w800,
@@ -141,7 +158,7 @@ class ProfilePreferencesSection extends StatelessWidget {
           initialValue: selectedTimezone,
           isExpanded: true,
           decoration: InputDecoration(
-            labelText: 'Timezone',
+            labelText: context.pick('Timezone', 'সময় অঞ্চল'),
             prefixIcon: const Icon(Icons.schedule_outlined),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
           ),

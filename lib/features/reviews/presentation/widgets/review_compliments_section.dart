@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Tag chips selection section for highlighting specific strengths in a review.
 class ReviewComplimentsSection extends StatelessWidget {
@@ -27,7 +28,7 @@ class ReviewComplimentsSection extends StatelessWidget {
         Align(
           alignment: Alignment.centerLeft,
           child: Text(
-            'What stood out the most?',
+            context.pick('What stood out the most?', 'সবচেয়ে ভালো কী লেগেছে?'),
             style: TextStyle(
               fontFamily: AppTypography.headingFont,
               fontSize: 15,
@@ -43,7 +44,7 @@ class ReviewComplimentsSection extends StatelessWidget {
           children: availableTags.map((tag) {
             final isSelected = selectedTags.contains(tag);
             return FilterChip(
-              label: Text(tag),
+              label: Text(context.localized(tag)),
               selected: isSelected,
               onSelected: (_) => onTagToggled(tag),
               selectedColor: tokens.softBlueBg,

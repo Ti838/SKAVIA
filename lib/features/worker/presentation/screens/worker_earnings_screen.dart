@@ -11,6 +11,8 @@ import '../widgets/earnings_metric_tile.dart';
 import '../widgets/worker_balance_card.dart';
 import '../widgets/worker_withdrawal_sheet.dart';
 import '../../../../core/utils/user_error_text.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Screen displaying Worker Earnings, Escrow Releases, and bKash/Nagad Payouts.
 /// Pulls authoritative live balances from Supabase RPC `get_worker_wallet_summary`
@@ -137,7 +139,10 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
             earningsTx.add({
               'transaction_id': row['earning_id']?.toString() ?? '',
               'amount': amount,
-              'transaction_type': 'Credit ($status)',
+              'transaction_type': pickText(
+                'Credit ($status)',
+                'জমা (${localizedText((status).toString())})',
+              ),
               'status': status,
               'created_at': row['created_at'],
             });
@@ -168,8 +173,14 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
               'transaction_id': row['payout_id']?.toString() ?? '',
               'amount': -amt,
               'transaction_type': dest.isNotEmpty
-                  ? 'Withdrawal (${row['channel'] ?? 'bKash'} • $dest)'
-                  : 'Withdrawal (${row['channel'] ?? 'bKash'})',
+                  ? pickText(
+                      'Withdrawal (${row['channel'] ?? 'bKash'} • $dest)',
+                      'উত্তোলন (${row['channel'] ?? 'bKash'} • $dest)',
+                    )
+                  : pickText(
+                      'Withdrawal (${row['channel'] ?? 'bKash'})',
+                      'উত্তোলন (${row['channel'] ?? 'bKash'})',
+                    ),
               'status': pStatus,
               'created_at': row['created_at'],
             });
@@ -247,7 +258,10 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
               recoveryTx.add({
                 'transaction_id': row['ledger_id']?.toString() ?? '',
                 'amount': -amount,
-                'transaction_type': 'Refund recovery offset',
+                'transaction_type': pickText(
+                  'Refund recovery offset',
+                  'রিফান্ড বাবদ সমন্বয়',
+                ),
                 'status': 'Applied to verified earnings',
                 'created_at': row['created_at'],
               });
@@ -294,7 +308,10 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Active connection required to submit a payout request.',
+            pickText(
+              'Active connection required to submit a payout request.',
+              'টাকা তোলার অনুরোধ পাঠাতে ইন্টারনেট সংযোগ লাগবে।',
+            ),
           ),
           backgroundColor: context.skavia.error,
         ),
@@ -316,7 +333,10 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Payout request of ৳ ${amount.toStringAsFixed(0)} via $method ($destination) queued for Maker-Checker review.',
+              pickText(
+                'Payout request of ৳ ${Formatters.localizeDigits(amount.toStringAsFixed(0))} via $method ($destination) queued for Maker-Checker review.',
+                '$method ($destination)-এ ৳ ${Formatters.toBengaliDigits(amount.toStringAsFixed(0))} তোলার অনুরোধ পর্যালোচনার অপেক্ষায় আছে।',
+              ),
             ),
             backgroundColor: context.skavia.success,
           ),
@@ -326,8 +346,11 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              res['error']?.toString() ??
-                  'Could not submit withdrawal request.',
+              localizedOrNull(res['error']) ??
+                  pickText(
+                    'Could not submit withdrawal request.',
+                    'টাকা তোলার অনুরোধ জমা দেওয়া যায়নি।',
+                  ),
             ),
             backgroundColor: context.skavia.error,
           ),
@@ -337,7 +360,12 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Withdrawal request failed. ${userErrorText(e)}'),
+          content: Text(
+            pickText(
+              'Withdrawal request failed. ${userErrorText(e)}',
+              'টাকা তোলার অনুরোধ হয়নি। ${userErrorText(e)}',
+            ),
+          ),
           backgroundColor: context.skavia.error,
         ),
       );
@@ -349,9 +377,12 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
   void _showWithdrawModal() {
     if (_availableBalance <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'No available settled balance to withdraw yet. Complete jobs or wait for escrow release.',
+            pickText(
+              'No available settled balance to withdraw yet. Complete jobs or wait for escrow release.',
+              'তোলার মতো টাকা এখনও জমা হয়নি। কাজ শেষ করুন অথবা এসক্রো ছাড় হওয়া পর্যন্ত অপেক্ষা করুন।',
+            ),
           ),
         ),
       );
@@ -381,7 +412,7 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
-          'Earnings & Payouts',
+          context.pick('Earnings & Payouts', 'আয় ও টাকা উত্তোলন'),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: AppTypography.headingMedium.copyWith(
@@ -444,15 +475,20 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
                                   size: 18,
                                 ),
                                 const SizedBox(width: 8),
-                                const Expanded(
+                                Expanded(
                                   child: Text(
-                                    'Could not refresh wallet summary.',
+                                    context.pick(
+                                      'Could not refresh wallet summary.',
+                                      'ওয়ালেটের হিসাব রিফ্রেশ করা যায়নি।',
+                                    ),
                                     style: TextStyle(fontSize: 12.5),
                                   ),
                                 ),
                                 TextButton(
                                   onPressed: _fetchRealEarnings,
-                                  child: const Text('Retry'),
+                                  child: Text(
+                                    context.pick('Retry', 'আবার চেষ্টা করুন'),
+                                  ),
                                 ),
                               ],
                             ),
@@ -461,8 +497,14 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
                           width: double.infinity,
                           child: AppButton(
                             text: _availableBalance > 0
-                                ? 'Request payout'
-                                : 'No balance to withdraw',
+                                ? context.pick(
+                                    'Request payout',
+                                    'টাকা তোলার অনুরোধ করুন',
+                                  )
+                                : context.pick(
+                                    'No balance to withdraw',
+                                    'তোলার মতো টাকা নেই',
+                                  ),
                             isLoading: _isSubmittingWithdrawal,
                             onPressed: _isSubmittingWithdrawal
                                 ? null
@@ -472,7 +514,10 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
                         const SizedBox(height: AppDimensions.paddingXLarge),
 
                         Text(
-                          'Recent Transactions & Escrow',
+                          context.pick(
+                            'Recent Transactions & Escrow',
+                            'সাম্প্রতিক লেনদেন ও এসক্রো',
+                          ),
                           style: AppTypography.titleMedium.copyWith(
                             fontWeight: FontWeight.w800,
                             color: colorScheme.onSurface,
@@ -493,7 +538,10 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
                                   ),
                                   const SizedBox(height: 12),
                                   Text(
-                                    'No transactions yet',
+                                    context.pick(
+                                      'No transactions yet',
+                                      'এখনও কোনো লেনদেন নেই',
+                                    ),
                                     textAlign: TextAlign.center,
                                     style: AppTypography.titleMedium.copyWith(
                                       color: colorScheme.onSurface,
@@ -501,7 +549,10 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    'When you complete jobs, earnings will appear here.',
+                                    context.pick(
+                                      'When you complete jobs, earnings will appear here.',
+                                      'কাজ শেষ করলে আপনার আয় এখানে দেখা যাবে।',
+                                    ),
                                     style: AppTypography.bodySmall.copyWith(
                                       color: tokens.secondaryText,
                                     ),

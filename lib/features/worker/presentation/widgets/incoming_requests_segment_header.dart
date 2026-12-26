@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Segment tab switcher (Direct vs Open Jobs) for IncomingRequestsScreen.
 class IncomingRequestsSegmentHeader extends StatelessWidget {
@@ -52,7 +54,10 @@ class IncomingRequestsSegmentHeader extends StatelessWidget {
                       ),
                       alignment: Alignment.center,
                       child: Text(
-                        'Direct ($directCount)',
+                        context.pick(
+                          'Direct ($directCount)',
+                          'সরাসরি (${Formatters.toBengaliDigits(directCount)})',
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -82,7 +87,7 @@ class IncomingRequestsSegmentHeader extends StatelessWidget {
                       ),
                       alignment: Alignment.center,
                       child: Text(
-                        'Open jobs',
+                        context.pick('Open jobs', 'খোলা কাজ'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(

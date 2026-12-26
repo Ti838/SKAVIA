@@ -2,16 +2,19 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../shared/widgets/app_card.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Password reset trigger and MFA notices card.
 class SecurityAuthRecoveryCard extends StatelessWidget {
   final bool isSendingReset;
   final VoidCallback onSendPasswordReset;
+  final VoidCallback? onChangePassword;
 
   const SecurityAuthRecoveryCard({
     super.key,
     required this.isSendingReset,
     required this.onSendPasswordReset,
+    this.onChangePassword,
   });
 
   @override
@@ -23,7 +26,10 @@ class SecurityAuthRecoveryCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Account Authentication & Recovery',
+          context.pick(
+            'Account Authentication & Recovery',
+            'অ্যাকাউন্টের নিরাপত্তা ও পুনরুদ্ধার',
+          ),
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w800,
@@ -36,6 +42,32 @@ class SecurityAuthRecoveryCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (onChangePassword != null) ...[
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: tokens.softBlueBg,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.password_rounded,
+                      color: tokens.brandAccent,
+                    ),
+                  ),
+                  title: Text(
+                    context.pick('Change password', 'পাসওয়ার্ড বদলান'),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: colorScheme.onSurface,
+                    ),
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: onChangePassword,
+                ),
+                Divider(color: tokens.subtleBorder, height: 12),
+              ],
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: Container(
@@ -50,14 +82,20 @@ class SecurityAuthRecoveryCard extends StatelessWidget {
                   ),
                 ),
                 title: Text(
-                  'Reset Account Password',
+                  context.pick(
+                    'Reset Account Password',
+                    'পাসওয়ার্ড রিসেট করুন',
+                  ),
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     color: colorScheme.onSurface,
                   ),
                 ),
                 subtitle: Text(
-                  'Send a password reset email via Firebase Auth',
+                  context.pick(
+                    'Get a reset link by email if you forgot it',
+                    'ইমেইলে পাসওয়ার্ড রিসেট লিংক পাঠান',
+                  ),
                   style: TextStyle(
                     fontSize: 12,
                     color: colorScheme.onSurfaceVariant,
@@ -84,7 +122,10 @@ class SecurityAuthRecoveryCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'SMS Phone OTP & Job PIN Verification protect bookings. Hardware/TOTP MFA is managed through Firebase Phone/Google sign-in.',
+                      context.pick(
+                        'SMS Phone OTP & Job PIN Verification protect bookings. Hardware/TOTP MFA is managed through Firebase Phone/Google sign-in.',
+                        'ফোনের এসএমএস কোড ও কাজ শেষের কোড আপনার বুকিং সুরক্ষিত রাখে। দুই ধাপের যাচাই ফোন/Google সাইন ইনের মাধ্যমে পরিচালিত হয়।',
+                      ),
                       style: TextStyle(
                         fontSize: 11.5,
                         color: colorScheme.onSurfaceVariant,

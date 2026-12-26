@@ -1,12 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, ExternalLink, FileCheck2, ShieldCheck, XCircle } from 'lucide-react';
 import { AdminApiError, apiFetch } from '@/lib/api-client';
 import { formatDateTime } from '@/lib/formatters';
 import type { VerificationQueueDto } from '@/lib/types';
 import { useAdminSession } from '@/components/shell/SessionProvider';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { ListSearch, NoSearchMatch, matchesSearch } from '@/components/ui/ListSearch';
 import { EmptyPanel, ErrorPanel, LoadingPanel } from '@/components/ui/StatePanels';
 
 export default function VerificationsPage() {
@@ -22,6 +23,20 @@ export default function VerificationsPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const activeId = active?.verification_id ?? null;
+  const activeIdRef = useRef(activeId);
+
+  // Checks, notes and the opened document belong to one person. Clear them
+  // whenever another submission is shown so they cannot count for the next one.
+  useEffect(() => {
+    activeIdRef.current = activeId;
+    setSignedUrl(null);
+    setNidMatched(false);
+    setDocumentLegible(false);
+    setPoliceClearanceChecked(false);
+    setReviewNotes('');
+  }, [activeId]);
 
   const loadQueue = useCallback(async () => {
     setLoading(true);
@@ -53,12 +68,13 @@ export default function VerificationsPage() {
 
   async function handleRequestDocument() {
     if (!active) return;
+    const requestedId = active.verification_id;
     setError(null);
     try {
       const res = await apiFetch<{ signedUrl: string; expiresInSeconds: number }>(
         `/api/admin/verifications/${active.verification_id}/document`
       );
-      setSignedUrl(res.signedUrl);
+      if (activeIdRef.current === requestedId) setSignedUrl(res.signedUrl);
     } catch (err) {
       setError(err instanceof AdminApiError ? err.message : 'Failed issuing signed URL.');
     }
@@ -81,10 +97,6 @@ export default function VerificationsPage() {
           },
         }),
       });
-      setReviewNotes('');
-      setSignedUrl(null);
-      setNidMatched(false);
-      setDocumentLegible(false);
       await loadQueue();
     } catch (err) {
       setError(err instanceof AdminApiError ? err.message : 'Decision submission failed.');
@@ -92,6 +104,10 @@ export default function VerificationsPage() {
       setSubmitting(false);
     }
   }
+
+  const visibleItems = items.filter((v) =>
+    matchesSearch(query, v.worker_name, v.document_type, v.document_number, v.branch_name)
+  );
 
   return (
     <div className="space-y-5">
@@ -103,7 +119,10 @@ export default function VerificationsPage() {
           </p>
         </div>
 
+        <div className="flex flex-wrap items-center gap-2">
+        <ListSearch value={query} onChange={setQuery} label="Search name, document or branch" />
         <select
+          aria-label="Review status"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
           className="rounded-lg border px-3 py-2 text-sm outline-none"
@@ -117,6 +136,7 @@ export default function VerificationsPage() {
           <option value="Rejected">Rejected</option>
           <option value="">All Verifications</option>
         </select>
+        </div>
       </div>
 
       {error && <ErrorPanel message={error} onRetry={() => void loadQueue()} />}
@@ -137,16 +157,14 @@ export default function VerificationsPage() {
               borderColor: 'var(--border-subtle)',
             }}
           >
-            {items.map((v) => {
+            {visibleItems.length === 0 && <NoSearchMatch query={query} />}
+            {visibleItems.map((v) => {
               const isSelected = active?.verification_id === v.verification_id;
               return (
                 <button
                   key={v.verification_id}
                   type="button"
-                  onClick={() => {
-                    setActive(v);
-                    setSignedUrl(null);
-                  }}
+                  onClick={() => setActive(v)}
                   className={`w-full text-left p-4 transition ${
                     isSelected ? 'bg-blue-50/70 dark:bg-slate-800/70' : ''
                   }`}

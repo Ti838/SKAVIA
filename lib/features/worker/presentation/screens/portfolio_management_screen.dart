@@ -14,6 +14,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/storage_network_image.dart';
 import '../../data/datasources/worker_profile_remote_datasource.dart';
 import '../../../../core/utils/user_error_text.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Screen enabling skilled workers to showcase past projects and verified work samples
 /// backed by PostgreSQL `portfolio_items` and Supabase Storage `portfolios` (`FR-B06`).
@@ -73,9 +74,12 @@ class _PortfolioManagementScreenState extends State<PortfolioManagementScreen> {
   Future<void> _deleteItem(String portfolioId) async {
     final confirmed = await ConfirmationDialog.show(
       context,
-      title: 'Remove Work Sample?',
-      message: 'This removes the project sample from your public portfolio.',
-      confirmText: 'Remove',
+      title: pickText('Remove Work Sample?', 'কাজের নমুনা মুছবেন?'),
+      message: pickText(
+        'This removes the project sample from your public portfolio.',
+        'আপনার প্রকাশিত পোর্টফোলিও থেকে এই কাজের নমুনা মুছে যাবে।',
+      ),
+      confirmText: pickText('Remove', 'মুছুন'),
       isDestructive: true,
     );
     if (confirmed != true) return;
@@ -83,11 +87,20 @@ class _PortfolioManagementScreenState extends State<PortfolioManagementScreen> {
       await _dataSource.deletePortfolioItem(portfolioId);
       await _loadPortfolio();
       if (mounted) {
-        UiFeedbackHelper.showSuccess(context, 'Work sample removed.');
+        UiFeedbackHelper.showSuccess(
+          context,
+          pickText('Work sample removed.', 'কাজের নমুনা মুছে ফেলা হয়েছে।'),
+        );
       }
     } catch (e) {
       if (mounted) {
-        UiFeedbackHelper.showError(context, 'Failed removing sample. ${userErrorText(e)}');
+        UiFeedbackHelper.showError(
+          context,
+          pickText(
+            'Failed removing sample. ${userErrorText(e)}',
+            'নমুনা মোছা যায়নি। ${userErrorText(e)}',
+          ),
+        );
       }
     }
   }
@@ -135,7 +148,7 @@ class _PortfolioManagementScreenState extends State<PortfolioManagementScreen> {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'Add Verified Work Sample',
+                  pickText('Add Verified Work Sample', 'কাজের নমুনা যোগ করুন'),
                   style: TextStyle(
                     fontFamily: AppTypography.headingFont,
                     fontWeight: FontWeight.w800,
@@ -147,9 +160,12 @@ class _PortfolioManagementScreenState extends State<PortfolioManagementScreen> {
                 TextField(
                   controller: titleController,
                   style: TextStyle(color: colorScheme.onSurface),
-                  decoration: const InputDecoration(
-                    labelText: 'Project Title',
-                    hintText: 'e.g. Modern Residential Rewiring',
+                  decoration: InputDecoration(
+                    labelText: pickText('Project Title', 'প্রজেক্টের শিরোনাম'),
+                    hintText: pickText(
+                      'e.g. Modern Residential Rewiring',
+                      'যেমন: আধুনিক বাসার নতুন ওয়্যারিং',
+                    ),
                     border: OutlineInputBorder(),
                   ),
                 ),
@@ -158,9 +174,15 @@ class _PortfolioManagementScreenState extends State<PortfolioManagementScreen> {
                   controller: descController,
                   maxLines: 3,
                   style: TextStyle(color: colorScheme.onSurface),
-                  decoration: const InputDecoration(
-                    labelText: 'Work Description & Deliverables',
-                    hintText: 'Describe the challenge, tools used, and outcome',
+                  decoration: InputDecoration(
+                    labelText: pickText(
+                      'Work Description & Deliverables',
+                      'কাজের বিবরণ ও ফলাফল',
+                    ),
+                    hintText: pickText(
+                      'Describe the challenge, tools used, and outcome',
+                      'সমস্যা, ব্যবহৃত যন্ত্রপাতি ও ফলাফল লিখুন',
+                    ),
                     border: OutlineInputBorder(),
                   ),
                 ),
@@ -168,9 +190,15 @@ class _PortfolioManagementScreenState extends State<PortfolioManagementScreen> {
                 TextField(
                   controller: skillController,
                   style: TextStyle(color: colorScheme.onSurface),
-                  decoration: const InputDecoration(
-                    labelText: 'Tags / Skills (comma separated)',
-                    hintText: 'e.g. Electrical, Smart Home, Safety',
+                  decoration: InputDecoration(
+                    labelText: pickText(
+                      'Tags / Skills (comma separated)',
+                      'ট্যাগ / দক্ষতা (কমা দিয়ে আলাদা করুন)',
+                    ),
+                    hintText: pickText(
+                      'e.g. Electrical, Smart Home, Safety',
+                      'যেমন: ইলেকট্রিক্যাল, স্মার্ট হোম, নিরাপত্তা',
+                    ),
                     border: OutlineInputBorder(),
                   ),
                 ),
@@ -191,13 +219,24 @@ class _PortfolioManagementScreenState extends State<PortfolioManagementScreen> {
                   ),
                   label: Text(
                     pickedPhoto != null
-                        ? 'Work Sample Photo Attached'
-                        : 'Attach Work Photo (Optional)',
+                        ? pickText(
+                            'Work Sample Photo Attached',
+                            'কাজের ছবি যুক্ত হয়েছে',
+                          )
+                        : pickText(
+                            'Attach Work Photo (Optional)',
+                            'কাজের ছবি যোগ করুন (ঐচ্ছিক)',
+                          ),
                   ),
                 ),
                 const SizedBox(height: 20),
                 AppButton(
-                  text: isPublishing ? 'Publishing...' : 'Publish to Portfolio',
+                  text: isPublishing
+                      ? pickText('Publishing...', 'প্রকাশ হচ্ছে...')
+                      : pickText(
+                          'Publish to Portfolio',
+                          'পোর্টফোলিওতে প্রকাশ করুন',
+                        ),
                   isLoading: isPublishing,
                   onPressed: isPublishing
                       ? null
@@ -206,7 +245,10 @@ class _PortfolioManagementScreenState extends State<PortfolioManagementScreen> {
                           if (cleanTitle.isEmpty) {
                             UiFeedbackHelper.showError(
                               context,
-                              'Please enter a project title.',
+                              pickText(
+                                'Please enter a project title.',
+                                'প্রজেক্টের শিরোনাম লিখুন।',
+                              ),
                             );
                             return;
                           }
@@ -236,7 +278,10 @@ class _PortfolioManagementScreenState extends State<PortfolioManagementScreen> {
                             if (mounted) {
                               UiFeedbackHelper.showSuccess(
                                 context,
-                                'Portfolio work sample published!',
+                                pickText(
+                                  'Portfolio work sample published!',
+                                  'কাজের নমুনা প্রকাশ হয়েছে!',
+                                ),
                               );
                             }
                           } catch (e) {
@@ -244,7 +289,10 @@ class _PortfolioManagementScreenState extends State<PortfolioManagementScreen> {
                             if (mounted) {
                               UiFeedbackHelper.showError(
                                 context,
-                                'Could not publish portfolio item. ${userErrorText(e)}',
+                                pickText(
+                                  'Could not publish portfolio item. ${userErrorText(e)}',
+                                  'নমুনা প্রকাশ করা যায়নি। ${userErrorText(e)}',
+                                ),
                               );
                             }
                           }
@@ -270,7 +318,10 @@ class _PortfolioManagementScreenState extends State<PortfolioManagementScreen> {
     return Scaffold(
       backgroundColor: tokens.sheetBg,
       appBar: AppAppBar(
-        title: 'Work Samples & Portfolio',
+        title: context.pick(
+          'Work Samples & Portfolio',
+          'কাজের নমুনা ও পোর্টফোলিও',
+        ),
         centerTitle: true,
         actions: [
           IconButton(
@@ -284,9 +335,7 @@ class _PortfolioManagementScreenState extends State<PortfolioManagementScreen> {
         ],
       ),
       body: _isLoading
-          ? Center(
-              child: CircularProgressIndicator(color: tokens.brandAccent),
-            )
+          ? Center(child: CircularProgressIndicator(color: tokens.brandAccent))
           : _loadError != null && _portfolioItems.isEmpty
           ? Center(
               child: Padding(
@@ -301,7 +350,10 @@ class _PortfolioManagementScreenState extends State<PortfolioManagementScreen> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      'Could not load portfolio items.',
+                      context.pick(
+                        'Could not load portfolio items.',
+                        'পোর্টফোলিও লোড করা যায়নি।',
+                      ),
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
                         color: colorScheme.onSurface,
@@ -311,7 +363,7 @@ class _PortfolioManagementScreenState extends State<PortfolioManagementScreen> {
                     ElevatedButton.icon(
                       onPressed: _loadPortfolio,
                       icon: const Icon(Icons.refresh_rounded, size: 18),
-                      label: const Text('Retry'),
+                      label: Text(context.pick('Retry', 'আবার চেষ্টা করুন')),
                     ),
                   ],
                 ),
@@ -331,7 +383,10 @@ class _PortfolioManagementScreenState extends State<PortfolioManagementScreen> {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'No Work Samples Yet',
+                      context.pick(
+                        'No Work Samples Yet',
+                        'এখনও কোনো কাজের নমুনা নেই',
+                      ),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontFamily: AppTypography.headingFont,
@@ -342,7 +397,10 @@ class _PortfolioManagementScreenState extends State<PortfolioManagementScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Add your completed projects and verified trade work samples to showcase your skills to clients.',
+                      context.pick(
+                        'Add your completed projects and verified trade work samples to showcase your skills to clients.',
+                        'গ্রাহকদের আপনার দক্ষতা দেখাতে শেষ করা কাজের নমুনা যোগ করুন।',
+                      ),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 13,
@@ -353,7 +411,12 @@ class _PortfolioManagementScreenState extends State<PortfolioManagementScreen> {
                     ElevatedButton.icon(
                       onPressed: _addNewProject,
                       icon: const Icon(Icons.add_rounded, size: 18),
-                      label: const Text('Add First Work Sample'),
+                      label: Text(
+                        context.pick(
+                          'Add First Work Sample',
+                          'প্রথম কাজের নমুনা যোগ করুন',
+                        ),
+                      ),
                       style: ElevatedButton.styleFrom(
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(20),
@@ -417,7 +480,7 @@ class _PortfolioManagementScreenState extends State<PortfolioManagementScreen> {
                                   color: tokens.brandAccent,
                                 ),
                                 Text(
-                                  'Verified',
+                                  context.pick('Verified', 'যাচাইকৃত'),
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
@@ -436,7 +499,10 @@ class _PortfolioManagementScreenState extends State<PortfolioManagementScreen> {
                                 IconButton(
                                   padding: EdgeInsets.zero,
                                   constraints: const BoxConstraints(),
-                                  tooltip: 'Remove sample',
+                                  tooltip: context.pick(
+                                    'Remove sample',
+                                    'নমুনা মুছুন',
+                                  ),
                                   icon: Icon(
                                     Icons.delete_outline_rounded,
                                     size: 18,
@@ -520,7 +586,7 @@ class _PortfolioManagementScreenState extends State<PortfolioManagementScreen> {
         backgroundColor: tokens.brandAccent,
         foregroundColor: tokens.onBrandAccent,
         icon: const Icon(Icons.add_rounded),
-        label: const Text('Add Work Sample'),
+        label: Text(context.pick('Add Work Sample', 'নমুনা যোগ করুন')),
       ),
     );
   }

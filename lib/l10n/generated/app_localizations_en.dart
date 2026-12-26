@@ -373,7 +373,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeNidVerified => 'NID Verified';
 
   @override
-  String get homeHelpline => '24/7 Helpline';
+  String get homeHelpline => 'Helpline';
 
   @override
   String get homeSkaviaAiTitle => 'SKAVIA AI';
@@ -832,7 +832,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookingRateSpecialist => 'Rate & Review Specialist';
 
   @override
-  String get invoiceTitle => 'Tax & Escrow Invoice';
+  String get invoiceTitle => 'Invoice';
 
   @override
   String get invoiceCopySummary => 'Copy invoice summary';

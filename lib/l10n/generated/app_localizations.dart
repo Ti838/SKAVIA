@@ -815,7 +815,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeHelpline.
   ///
   /// In en, this message translates to:
-  /// **'24/7 Helpline'**
+  /// **'Helpline'**
   String get homeHelpline;
 
   /// No description provided for @homeSkaviaAiTitle.
@@ -1661,7 +1661,7 @@ abstract class AppLocalizations {
   /// No description provided for @invoiceTitle.
   ///
   /// In en, this message translates to:
-  /// **'Tax & Escrow Invoice'**
+  /// **'Invoice'**
   String get invoiceTitle;
 
   /// No description provided for @invoiceCopySummary.

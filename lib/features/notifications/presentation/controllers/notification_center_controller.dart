@@ -10,6 +10,9 @@ import '../../../../core/constants/database_tables.dart';
 import '../../../profile/data/models/user_profile_model.dart';
 import '../../../profile/domain/services/profile_completion_engine.dart';
 import '../../data/models/app_notification_model.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../data/notification_link.dart';
+import '../../../../core/utils/formatters.dart';
 
 class NotificationCenterController extends ChangeNotifier {
   static final NotificationCenterController instance =
@@ -105,6 +108,9 @@ class NotificationCenterController extends ChangeNotifier {
               .limit(30);
           return (legacyRows as List).map((row) {
             final map = Map<String, dynamic>.from(row);
+            final link = NotificationLink.forType(
+              map['type']?.toString() ?? 'general',
+            );
             return AppNotificationModel(
               id:
                   map['notification_id']?.toString() ??
@@ -115,7 +121,12 @@ class NotificationCenterController extends ChangeNotifier {
                   : null,
               title: map['title']?.toString() ?? 'Notification',
               body: map['body']?.toString() ?? '',
-              category: map['type']?.toString() ?? 'general',
+              category: link.category,
+              actionRoute: link.route,
+              metadata: {
+                if (map['reference_id'] != null)
+                  'referenceId': map['reference_id'].toString(),
+              },
               isRead: map['is_read'] as bool? ?? false,
               createdAt: map['created_at'] != null
                   ? DateTime.tryParse(map['created_at'].toString()) ??
@@ -355,9 +366,9 @@ class NotificationCenterController extends ChangeNotifier {
           id: UuidUtil.generateUuidV4(),
           userId: profile.id,
           dedupKey: dedupKey,
-          title: '🎂 Happy Birthday from SKAVIA!',
+          title: pickText('🎂 Happy Birthday from SKAVIA!', '🎂 SKAVIA-র পক্ষ থেকে শুভ জন্মদিন!'),
           body:
-              'Wishing you a wonderful birthday, ${profile.fullName.trim().isEmpty ? 'SKAVIA Member' : profile.fullName.trim()}! Thank you for being a valued member of the SKAVIA community.',
+              pickText('Wishing you a wonderful birthday, ${profile.fullName.trim().isEmpty ? 'SKAVIA Member' : profile.fullName.trim()}! Thank you for being a valued member of the SKAVIA community.', 'শুভ জন্মদিন, ${profile.fullName.trim().isEmpty ? 'SKAVIA Member' : profile.fullName.trim()}! SKAVIA-র সঙ্গে থাকার জন্য ধন্যবাদ।'),
           category: 'birthday',
           createdAt: now,
         ),
@@ -385,9 +396,9 @@ class NotificationCenterController extends ChangeNotifier {
         id: UuidUtil.generateUuidV4(),
         userId: profile.id,
         dedupKey: dedupKey,
-        title: 'Complete Profile: Add ${action.label}',
+        title: pickText('Complete Profile: Add ${action.label}', 'প্রোফাইল সম্পূর্ণ করুন: ${localizedText((action.label).toString())} যোগ করুন'),
         body:
-            'Your profile is ${result.percentage}% complete. ${action.reason}.',
+            pickText('Your profile is ${result.percentage}% complete. ${action.reason}.', 'আপনার প্রোফাইল ${Formatters.toBengaliDigits(result.percentage)}% সম্পূর্ণ। ${localizedText((action.reason).toString())}।'),
         category: 'profile',
         actionRoute: action.actionRoute,
         createdAt: DateTime.now(),

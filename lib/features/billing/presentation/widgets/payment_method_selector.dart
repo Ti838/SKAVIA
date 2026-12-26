@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Reusable list of selectable payment rails (bKash, Nagad, Card, SSLCommerz, Cash).
 class PaymentMethodSelector extends StatelessWidget {
@@ -67,7 +68,7 @@ class PaymentMethodSelector extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          method['name'] as String,
+                          context.localized(method['name'] as String),
                           style: TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: 14.5,
@@ -75,7 +76,7 @@ class PaymentMethodSelector extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          method['subtitle'] as String,
+                          context.localized(method['subtitle'] as String),
                           style: TextStyle(
                             fontSize: 12,
                             color: tokens.mutedText,

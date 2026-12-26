@@ -5,6 +5,8 @@ import '../../../app/theme/app_colors.dart';
 import '../../../core/extensions/context_extensions.dart';
 import '../../../core/services/app_language_service.dart';
 import '../models/radar_technician.dart';
+import '../../core/localization/bilingual_text.dart';
+import '../../core/utils/formatters.dart';
 
 /// Bottom preview and action card for selected technician on live radar map
 class RadarTechnicianCard extends StatelessWidget {
@@ -32,7 +34,12 @@ class RadarTechnicianCard extends StatelessWidget {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Could not launch Google Maps for ($lat, $lng)'),
+              content: Text(
+                pickText(
+                  'Could not launch Google Maps for ($lat, $lng)',
+                  'Google Maps খোলা যায়নি ($lat, $lng)',
+                ),
+              ),
             ),
           );
         }
@@ -40,7 +47,14 @@ class RadarTechnicianCard extends StatelessWidget {
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error launching Google Maps: $e')),
+          SnackBar(
+            content: Text(
+              pickText(
+                'Error launching Google Maps: $e',
+                'Google Maps খুলতে সমস্যা হয়েছে: $e',
+              ),
+            ),
+          ),
         );
       }
     }
@@ -150,7 +164,7 @@ class RadarTechnicianCard extends StatelessWidget {
           style: TextStyle(fontSize: 10, color: colorScheme.onSurfaceVariant),
         ),
         Text(
-          '৳ ${tech.startingRate.toStringAsFixed(0)}',
+          '৳ ${Formatters.localizeDigits(tech.startingRate.toStringAsFixed(0))}',
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w900,
@@ -219,7 +233,7 @@ class RadarTechnicianCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '৳ ${tech.startingRate.toStringAsFixed(0)}',
+                      '৳ ${Formatters.localizeDigits(tech.startingRate.toStringAsFixed(0))}',
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w900,

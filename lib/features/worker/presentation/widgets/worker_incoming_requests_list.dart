@@ -5,6 +5,8 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/services/app_language_service.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Incoming job requests list for worker dashboard with empty radar state.
 class WorkerIncomingRequestsList extends StatelessWidget {
@@ -138,7 +140,10 @@ class WorkerIncomingRequestsList extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Incoming Service Request',
+                              context.pick(
+                                'Incoming Service Request',
+                                'নতুন সার্ভিস অনুরোধ',
+                              ),
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
@@ -146,7 +151,10 @@ class WorkerIncomingRequestsList extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              'Agreed Fare: ৳ ${price.toStringAsFixed(0)}',
+                              context.pick(
+                                'Agreed Fare: ৳ ${Formatters.localizeDigits(price.toStringAsFixed(0))}',
+                                'চূড়ান্ত দাম: ৳ ${Formatters.toBengaliDigits(price.toStringAsFixed(0))}',
+                              ),
                               style: TextStyle(
                                 fontSize: 11,
                                 color: tokens.secondaryText,
@@ -174,8 +182,8 @@ class WorkerIncomingRequestsList extends StatelessWidget {
                       context,
                       AppRoutes.incomingRequests,
                     ),
-                    child: const Text(
-                      'Review',
+                    child: Text(
+                      context.pick('Review', 'যাচাই'),
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,

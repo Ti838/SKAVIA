@@ -9,6 +9,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../data/models/user_address_model.dart';
 import '../controllers/profile_controller.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Modal bottom sheet to create or edit delivery and service addresses.
 class AddressEditorSheet extends StatefulWidget {
@@ -122,7 +123,10 @@ class _AddressEditorSheetState extends State<AddressEditorSheet> {
         setState(() => _isSaving = false);
         UiFeedbackHelper.showError(
           context,
-          'Please sign in to save service addresses.',
+          pickText(
+            'Please sign in to save service addresses.',
+            'ঠিকানা সংরক্ষণ করতে সাইন ইন করুন।',
+          ),
         );
       }
       return;
@@ -159,10 +163,15 @@ class _AddressEditorSheetState extends State<AddressEditorSheet> {
       Navigator.pop(context);
       UiFeedbackHelper.showSuccess(
         context,
-        widget.editAddress != null ? 'Address updated.' : 'Address saved.',
+        widget.editAddress != null
+            ? pickText('Address updated.', 'ঠিকানা আপডেট হয়েছে।')
+            : pickText('Address saved.', 'ঠিকানা সংরক্ষণ হয়েছে।'),
       );
     } else {
-      UiFeedbackHelper.showError(context, 'Could not save address.');
+      UiFeedbackHelper.showError(
+        context,
+        pickText('Could not save address.', 'ঠিকানা সংরক্ষণ করা যায়নি।'),
+      );
     }
   }
 
@@ -196,8 +205,11 @@ class _AddressEditorSheetState extends State<AddressEditorSheet> {
                     Expanded(
                       child: Text(
                         widget.editAddress != null
-                            ? 'Edit Address'
-                            : 'Add New Address',
+                            ? context.pick('Edit Address', 'ঠিকানা সম্পাদনা')
+                            : context.pick(
+                                'Add New Address',
+                                'নতুন ঠিকানা যোগ করুন',
+                              ),
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
@@ -218,7 +230,7 @@ class _AddressEditorSheetState extends State<AddressEditorSheet> {
                   children: ['Home', 'Work', 'Office', 'Other'].map((label) {
                     final isSel = _selectedLabel == label;
                     return ChoiceChip(
-                      label: Text(label),
+                      label: Text(context.localized(label)),
                       selected: isSel,
                       selectedColor: tokens.brandAccent.withValues(alpha: 0.18),
                       labelStyle: TextStyle(
@@ -249,22 +261,40 @@ class _AddressEditorSheetState extends State<AddressEditorSheet> {
                         ),
                   label: Text(
                     _isDetectingGps
-                        ? 'Detecting Current Location...'
-                        : 'Use Current GPS Location',
+                        ? context.pick(
+                            'Detecting Current Location...',
+                            'আপনার জায়গা খোঁজা হচ্ছে...',
+                          )
+                        : context.pick(
+                            'Use Current GPS Location',
+                            'জিপিএস দিয়ে বর্তমান জায়গা নিন',
+                          ),
                   ),
                 ),
                 const SizedBox(height: 14),
                 AppTextField(
                   controller: _recipientNameController,
-                  label: 'Contact Person Name',
-                  hint: 'Who will coordinate on arrival?',
+                  label: context.pick(
+                    'Contact Person Name',
+                    'যোগাযোগের ব্যক্তির নাম',
+                  ),
+                  hint: context.pick(
+                    'Who will coordinate on arrival?',
+                    'পৌঁছানোর পর কে কথা বলবেন?',
+                  ),
                   prefixIcon: const Icon(Icons.person_outline),
                 ),
                 const SizedBox(height: 12),
                 AppTextField(
                   controller: _recipientPhoneController,
-                  label: 'Contact Phone Number',
-                  hint: '+8801XXXXXXXXX or 017XXXXXXXX',
+                  label: context.pick(
+                    'Contact Phone Number',
+                    'যোগাযোগের ফোন নম্বর',
+                  ),
+                  hint: context.pick(
+                    '+8801XXXXXXXXX or 017XXXXXXXX',
+                    '+8801XXXXXXXXX বা 017XXXXXXXX',
+                  ),
                   prefixIcon: const Icon(Icons.phone_outlined),
                   keyboardType: TextInputType.phone,
                   validator: Validators.optionalBdPhone,
@@ -272,11 +302,17 @@ class _AddressEditorSheetState extends State<AddressEditorSheet> {
                 const SizedBox(height: 12),
                 AppTextField(
                   controller: _addressLineController,
-                  label: 'Street Address',
-                  hint: 'House/Flat #, Road #, Area',
+                  label: context.pick('Street Address', 'রাস্তার ঠিকানা'),
+                  hint: context.pick(
+                    'House/Flat #, Road #, Area',
+                    'বাসা/ফ্ল্যাট নং, রোড নং, এলাকা',
+                  ),
                   prefixIcon: const Icon(Icons.location_on_outlined),
                   validator: (val) => val == null || val.trim().length < 5
-                      ? 'Please enter detailed address'
+                      ? context.pick(
+                          'Please enter detailed address',
+                          'বিস্তারিত ঠিকানা লিখুন',
+                        )
                       : null,
                 ),
                 const SizedBox(height: 12),
@@ -287,13 +323,16 @@ class _AddressEditorSheetState extends State<AddressEditorSheet> {
                         constraints.maxWidth < 340 || textScale > 1.35;
                     final zoneField = AppTextField(
                       controller: _zoneController,
-                      label: 'Zone / Sector',
-                      hint: 'e.g. Dhanmondi, Gulshan',
+                      label: context.pick('Zone / Sector', 'এলাকা / সেক্টর'),
+                      hint: context.pick(
+                        'e.g. Dhanmondi, Gulshan',
+                        'যেমন: ধানমন্ডি, গুলশান',
+                      ),
                       prefixIcon: const Icon(Icons.map_outlined),
                     );
                     final postalField = AppTextField(
                       controller: _postalCodeController,
-                      label: 'Postal Code',
+                      label: context.pick('Postal Code', 'পোস্ট কোড'),
                       hint: '1209',
                       keyboardType: TextInputType.number,
                     );
@@ -318,8 +357,11 @@ class _AddressEditorSheetState extends State<AddressEditorSheet> {
                 const SizedBox(height: 8),
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text(
-                    'Set as primary service address',
+                  title: Text(
+                    context.pick(
+                      'Set as primary service address',
+                      'সার্ভিসের প্রধান ঠিকানা হিসেবে রাখুন',
+                    ),
                     style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                   ),
                   value: _isDefault,
@@ -329,8 +371,8 @@ class _AddressEditorSheetState extends State<AddressEditorSheet> {
                 const SizedBox(height: 14),
                 AppButton(
                   text: widget.editAddress != null
-                      ? 'Update Address'
-                      : 'Save Address',
+                      ? context.pick('Update Address', 'ঠিকানা আপডেট করুন')
+                      : context.pick('Save Address', 'ঠিকানা সংরক্ষণ করুন'),
                   isLoading: _isSaving,
                   onPressed: _saveAddress,
                 ),

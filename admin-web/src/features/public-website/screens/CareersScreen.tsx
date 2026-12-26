@@ -94,7 +94,7 @@ export function CareersScreen() {
       <div className="space-y-2">
         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-600 dark:text-blue-400">
           <Briefcase className="h-4 w-4" />
-          SKAVIA Internal Careers
+          Careers
         </span>
         <h1 className="text-3xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>
           Join SKAVIA Operations &amp; Corporate Teams
@@ -114,7 +114,7 @@ export function CareersScreen() {
         <ErrorPanel message={loadError} onRetry={() => void loadJobs()} />
       ) : postings.length === 0 ? (
         <EmptyPanel
-          title="No Open Corporate Positions Right Now"
+          title="No open positions right now"
           description="SKAVIA HR publishes new corporate, operations, and engineering openings here when actively hiring."
         />
       ) : (

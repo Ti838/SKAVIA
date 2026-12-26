@@ -50,6 +50,58 @@ abstract class Formatters {
     return result;
   }
 
+  /// Shows digits in the chosen language. For display only: do not use it for a
+  /// value that is parsed or saved later.
+  static String localizeDigits(String input) =>
+      AppLanguageService.isBengali ? toBengaliDigits(input) : input;
+
+  static const Map<String, String> _bnDateWords = {
+    'Saturday': 'শনিবার',
+    'Sunday': 'রবিবার',
+    'Monday': 'সোমবার',
+    'Tuesday': 'মঙ্গলবার',
+    'Wednesday': 'বুধবার',
+    'Thursday': 'বৃহস্পতিবার',
+    'Friday': 'শুক্রবার',
+    'Sat': 'শনি',
+    'Sun': 'রবি',
+    'Mon': 'সোম',
+    'Tue': 'মঙ্গল',
+    'Wed': 'বুধ',
+    'Thu': 'বৃহস্পতি',
+    'Fri': 'শুক্র',
+  };
+
+  static const List<String> _enMonths = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+
+  /// Turns an already formatted English date ("Sat, 26 Dec") into Bengali
+  /// ("শনি, ২৬ ডিসেম্বর") when Bengali is chosen.
+  static String localizeDate(String formatted) {
+    if (!AppLanguageService.isBengali) return formatted;
+    final words = formatted.replaceAllMapped(RegExp('[A-Za-z]+'), (m) {
+      final word = m[0]!;
+      final day = _bnDateWords[word];
+      if (day != null) return day;
+      if (word.length < 3) return word;
+      final month = _enMonths.indexOf(word.substring(0, 3));
+      return month < 0 ? word : _bnMonths[month + 1];
+    });
+    return toBengaliDigits(words);
+  }
+
   /// Formats amount in BDT (৳) currency with script-aware numerals
   static String formatCurrency(
     num amount, {

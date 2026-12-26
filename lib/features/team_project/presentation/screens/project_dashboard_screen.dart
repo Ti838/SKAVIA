@@ -20,6 +20,8 @@ import '../widgets/project_top_tab_selector.dart';
 import 'task_board_screen.dart';
 import 'team_roster_screen.dart';
 import '../../../../core/utils/user_error_text.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Project Management & Task Board Screen aligned with Screen 10 & Screen 12 of SKAVIA reference design.
 /// Supports Overview, Tasks, and Members tabs with live Supabase query + LocalCacheService fallback.
@@ -210,7 +212,7 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
     } catch (e) {
       debugPrint('Error fetching live project data: $e');
       if (mounted) {
-        _loadError = 'Unable to load project workspace. Please check connection and retry.';
+        _loadError = pickText('Unable to load project workspace. Please check connection and retry.', 'প্রজেক্ট লোড করা যায়নি। সংযোগ দেখে আবার চেষ্টা করুন।');
       }
     } finally {
       if (mounted) {
@@ -273,7 +275,7 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
               _saveLocalState();
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text('Could not save task. ${userErrorText(e)}'),
+                  content: Text(pickText('Could not save task. ${userErrorText(e)}', 'টাস্ক সংরক্ষণ করা যায়নি। ${userErrorText(e)}')),
                 ),
               );
             }
@@ -287,8 +289,8 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
     final targetProjectId = _resolvedProjectId ?? widget.projectId ?? '';
     if (!UuidUtil.isValidUuid(targetProjectId)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Create or open a project before assigning verified specialists.'),
+        SnackBar(
+          content: Text(pickText('Create or open a project before assigning verified specialists.', 'যাচাইকৃত বিশেষজ্ঞ যোগ করার আগে একটি প্রজেক্ট তৈরি করুন বা খুলুন।')),
         ),
       );
       return;
@@ -333,7 +335,7 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
           });
           _saveLocalState();
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Could not update task status. ${userErrorText(e)}')),
+            SnackBar(content: Text(pickText('Could not update task status. ${userErrorText(e)}', 'টাস্কের অবস্থা আপডেট করা যায়নি। ${userErrorText(e)}'))),
           );
         }
       }
@@ -344,9 +346,9 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
     final targetProjectId = _resolvedProjectId ?? widget.projectId;
     if (targetProjectId == null || !UuidUtil.isValidUuid(targetProjectId)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Save or open an active turnkey project before funding a milestone.',
+            pickText('Save or open an active turnkey project before funding a milestone.', 'মাইলস্টোনে টাকা জমা দেওয়ার আগে একটি চালু প্রজেক্ট খুলুন বা সংরক্ষণ করুন।'),
           ),
         ),
       );
@@ -359,18 +361,18 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Fund Milestone Escrow'),
+        title: Text(pickText('Fund Milestone Escrow', 'মাইলস্টোনের টাকা এসক্রোতে জমা দিন')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Project Budget: ৳ ${_budget.toStringAsFixed(0)}'),
+            Text(pickText('Project Budget: ৳ ${_budget.toStringAsFixed(0)}', 'প্রজেক্টের বাজেট: ৳ ${Formatters.toBengaliDigits(_budget.toStringAsFixed(0))}')),
             const SizedBox(height: 12),
             TextField(
               controller: controller,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Milestone Amount (BDT)',
+              decoration: InputDecoration(
+                labelText: pickText('Milestone Amount (BDT)', 'মাইলস্টোনের পরিমাণ (টাকা)'),
                 prefixText: '৳ ',
                 border: OutlineInputBorder(),
               ),
@@ -380,7 +382,7 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: Text(pickText('Cancel', 'বাতিল')),
           ),
           ElevatedButton(
             onPressed: () async {
@@ -409,7 +411,7 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text('Could not prepare milestone record. ${userErrorText(e)}'),
+                      content: Text(pickText('Could not prepare milestone record. ${userErrorText(e)}', 'মাইলস্টোনের রেকর্ড তৈরি করা যায়নি। ${userErrorText(e)}')),
                     ),
                   );
                 }
@@ -430,7 +432,7 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
                   )
                   .then((_) => _fetchRealProjectData());
             },
-            child: const Text('Proceed to Checkout'),
+            child: Text(pickText('Proceed to Checkout', 'পেমেন্টে যান')),
           ),
         ],
       ),
@@ -481,16 +483,16 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Submit Work • ${task['title']}',
+                pickText('Submit Work • ${task['title']}', 'কাজ জমা দিন • ${task['title']}'),
                 style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: notesCtrl,
                 maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: 'Work Summary / Deliverable Notes',
-                  hintText: 'Describe completed work and test verification...',
+                decoration: InputDecoration(
+                  labelText: pickText('Work Summary / Deliverable Notes', 'কাজের সারাংশ / নোট'),
+                  hintText: pickText('Describe completed work and test verification...', 'কী কাজ শেষ হয়েছে ও কীভাবে পরীক্ষা করেছেন তা লিখুন...'),
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -509,8 +511,8 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
                 ),
                 label: Text(
                   pickedFile != null
-                      ? 'Proof Photo Attached'
-                      : 'Attach Work Proof Photo (Optional)',
+                      ? pickText('Proof Photo Attached', 'প্রমাণের ছবি যুক্ত হয়েছে')
+                      : pickText('Attach Work Proof Photo (Optional)', 'কাজের প্রমাণের ছবি যোগ করুন (ঐচ্ছিক)'),
                 ),
               ),
               const SizedBox(height: 16),
@@ -547,9 +549,9 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
                         if (!mounted) return;
                         if (res['success'] == true) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
+                            SnackBar(
                               content: Text(
-                                'Work submitted for Team Leader / Client sign-off.',
+                                pickText('Work submitted for Team Leader / Client sign-off.', 'টিম লিডার / গ্রাহকের অনুমোদনের জন্য কাজ জমা হয়েছে।'),
                               ),
                             ),
                           );
@@ -558,15 +560,15 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text(
-                                res['error']?.toString() ??
-                                    'Could not submit deliverable.',
+                                localizedOrNull(res['error']) ??
+                                    pickText('Could not submit deliverable.', 'কাজ জমা দেওয়া যায়নি।'),
                               ),
                             ),
                           );
                         }
                       },
                 child: Text(
-                  submitting ? 'Submitting...' : 'Submit for Sign-off',
+                  submitting ? pickText('Submitting...', 'জমা হচ্ছে...') : pickText('Submit for Sign-off', 'অনুমোদনের জন্য জমা দিন'),
                 ),
               ),
             ],
@@ -584,20 +586,20 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
     final action = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Review Deliverable • ${task['title']}'),
+        title: Text(pickText('Review Deliverable • ${task['title']}', 'জমা দেওয়া কাজ দেখুন • ${task['title']}')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if ((task['submissionNotes']?.toString() ?? '').isNotEmpty) ...[
-              Text('Submission: ${task['submissionNotes']}'),
+              Text(pickText('Submission: ${task['submissionNotes']}', 'জমা দেওয়া নোট: ${task['submissionNotes']}')),
               const SizedBox(height: 12),
             ],
             TextField(
               controller: revCtrl,
               maxLines: 2,
-              decoration: const InputDecoration(
-                labelText: 'Revision Note (required only if requesting changes)',
+              decoration: InputDecoration(
+                labelText: pickText('Revision Note (required only if requesting changes)', 'সংশোধনের নোট (শুধু পরিবর্তন চাইলে লাগবে)'),
                 border: OutlineInputBorder(),
               ),
             ),
@@ -606,11 +608,11 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, 'revise'),
-            child: const Text('Request Revision'),
+            child: Text(pickText('Request Revision', 'সংশোধন চান')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, 'approve'),
-            child: const Text('Verify & Approve'),
+            child: Text(pickText('Verify & Approve', 'যাচাই করে অনুমোদন দিন')),
           ),
         ],
       ),
@@ -632,8 +634,8 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
         SnackBar(
           content: Text(
             action == 'approve'
-                ? 'Task deliverable verified!'
-                : 'Revision requested from assignee.',
+                ? pickText('Task deliverable verified!', 'টাস্কের কাজ যাচাই হয়েছে!')
+                : pickText('Revision requested from assignee.', 'দায়িত্বপ্রাপ্ত সদস্যের কাছে সংশোধন চাওয়া হয়েছে।'),
           ),
         ),
       );
@@ -641,7 +643,7 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(res['error']?.toString() ?? 'Could not review task.'),
+          content: Text(localizedOrNull(res['error']) ?? pickText('Could not review task.', 'টাস্ক যাচাই করা যায়নি।')),
         ),
       );
     }
@@ -652,8 +654,8 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
     if (!mounted) return;
     if (res['success'] == true) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Milestone submitted for client approval & release!'),
+        SnackBar(
+          content: Text(pickText('Milestone submitted for client approval & release!', 'মাইলস্টোনটি গ্রাহকের অনুমোদন ও পেমেন্ট ছাড়ের জন্য জমা হয়েছে!')),
         ),
       );
       await _fetchRealProjectData();
@@ -661,7 +663,7 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            res['error']?.toString() ?? 'Could not submit milestone.',
+            localizedOrNull(res['error']) ?? pickText('Could not submit milestone.', 'মাইলস্টোন জমা দেওয়া যায়নি।'),
           ),
         ),
       );
@@ -673,8 +675,8 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
     if (!mounted) return;
     if (res['success'] == true) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Milestone approved & 85% worker pool released!'),
+        SnackBar(
+          content: Text(pickText('Milestone approved & 85% worker pool released!', 'মাইলস্টোন অনুমোদিত হয়েছে এবং কর্মীদের ৮৫% অংশ ছাড় হয়েছে!')),
         ),
       );
       await _fetchRealProjectData();
@@ -682,7 +684,7 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            res['error']?.toString() ?? 'Could not release milestone payout.',
+            localizedOrNull(res['error']) ?? pickText('Could not release milestone payout.', 'মাইলস্টোনের পেমেন্ট ছাড় করা যায়নি।'),
           ),
         ),
       );
@@ -693,8 +695,8 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
     final targetProjectId = _resolvedProjectId ?? widget.projectId;
     if (targetProjectId == null || !UuidUtil.isValidUuid(targetProjectId)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Open a live turnkey project before adding milestones.'),
+        SnackBar(
+          content: Text(pickText('Open a live turnkey project before adding milestones.', 'মাইলস্টোন যোগ করার আগে একটি চালু প্রজেক্ট খুলুন।')),
         ),
       );
       return;
@@ -706,15 +708,15 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Add Project Milestone'),
+        title: Text(pickText('Add Project Milestone', 'প্রজেক্ট মাইলস্টোন যোগ করুন')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: titleCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Milestone Title',
-                hintText: 'e.g. Phase 1 Wiring & Sign-off',
+              decoration: InputDecoration(
+                labelText: pickText('Milestone Title', 'মাইলস্টোনের শিরোনাম'),
+                hintText: pickText('e.g. Phase 1 Wiring & Sign-off', 'যেমন: ধাপ ১ ওয়্যারিং ও অনুমোদন'),
                 border: OutlineInputBorder(),
               ),
             ),
@@ -722,8 +724,8 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
             TextField(
               controller: amountCtrl,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Gross Amount (BDT · 85% pool / 15% fee)',
+              decoration: InputDecoration(
+                labelText: pickText('Gross Amount (BDT · 85% pool / 15% fee)', 'মোট পরিমাণ (টাকা · ৮৫% টিমের / ১৫% ফি)'),
                 prefixText: '৳ ',
                 border: OutlineInputBorder(),
               ),
@@ -733,7 +735,7 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: Text(pickText('Cancel', 'বাতিল')),
           ),
           ElevatedButton(
             onPressed: () async {
@@ -752,12 +754,12 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
               } catch (e) {
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Milestone error. ${userErrorText(e)}')),
+                    SnackBar(content: Text(pickText('Milestone error. ${userErrorText(e)}', 'মাইলস্টোনে সমস্যা হয়েছে। ${userErrorText(e)}'))),
                   );
                 }
               }
             },
-            child: const Text('Create Milestone'),
+            child: Text(pickText('Create Milestone', 'মাইলস্টোন তৈরি করুন')),
           ),
         ],
       ),
@@ -799,7 +801,7 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
                 },
               ),
               title: Text(
-                _title,
+                context.localized(_title),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -822,7 +824,7 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            _title,
+                            context.localized(_title),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -871,7 +873,7 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
                             ),
                             TextButton(
                               onPressed: _fetchRealProjectData,
-                              child: const Text('Retry'),
+                              child: Text(context.pick('Retry', 'আবার চেষ্টা করুন')),
                             ),
                           ],
                         ),
@@ -895,7 +897,7 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
       final targetProjectId = _resolvedProjectId ?? widget.projectId ?? '';
       return [
       IconButton(
-        tooltip: 'AI Team & Task Assistant',
+        tooltip: context.pick('AI Team & Task Assistant', 'এআই টিম ও টাস্ক সহকারী'),
         visualDensity: VisualDensity.compact,
         constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
         padding: const EdgeInsets.all(6),
@@ -917,7 +919,7 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
         },
       ),
       IconButton(
-        tooltip: 'Kanban Task Board',
+        tooltip: context.pick('Kanban Task Board', 'টাস্ক বোর্ড'),
         visualDensity: VisualDensity.compact,
         constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
         padding: const EdgeInsets.all(6),
@@ -938,7 +940,7 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
         },
       ),
       IconButton(
-        tooltip: 'Team Roster',
+        tooltip: context.pick('Team Roster', 'টিমের তালিকা'),
         visualDensity: VisualDensity.compact,
         constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
         padding: const EdgeInsets.all(6),
@@ -960,7 +962,7 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
       ),
       if (UuidUtil.isValidUuid(targetProjectId))
         IconButton(
-          tooltip: 'Escalate Project Issue',
+          tooltip: context.pick('Escalate Project Issue', 'প্রজেক্টের সমস্যা জানান'),
           visualDensity: VisualDensity.compact,
           constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
           padding: const EdgeInsets.all(6),
@@ -978,7 +980,7 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
           },
         ),
       IconButton(
-        tooltip: 'Add Item',
+        tooltip: context.pick('Add Item', 'যোগ করুন'),
         visualDensity: VisualDensity.compact,
         constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
         padding: const EdgeInsets.all(6),

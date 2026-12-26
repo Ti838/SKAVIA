@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/extensions/context_extensions.dart';
+import '../../core/localization/bilingual_text.dart';
 
 /// Floating map layer, zoom, and GPS recenter controls for radar map sheets.
 class RadarMapControls extends StatelessWidget {
@@ -57,7 +58,11 @@ class RadarMapControls extends StatelessWidget {
             context: context,
             icon: Icons.layers_rounded,
             tooltip:
-                layerLabel ?? 'Switch Map Style (Street / Satellite / Dark)',
+                layerLabel ??
+                context.pick(
+                  'Switch Map Style (Street / Satellite / Dark)',
+                  'ম্যাপের ধরন বদলান (রাস্তা / স্যাটেলাইট / ডার্ক)',
+                ),
             onTap: onCycleLayer!,
           ),
           const SizedBox(height: 8),
@@ -67,21 +72,24 @@ class RadarMapControls extends StatelessWidget {
           icon: isLocatingUser
               ? Icons.hourglass_top_rounded
               : Icons.my_location_rounded,
-          tooltip: 'Recenter to My GPS Location',
+          tooltip: context.pick(
+            'Recenter to My GPS Location',
+            'আমার জায়গায় ফিরুন',
+          ),
           onTap: onRecenter,
         ),
         const SizedBox(height: 8),
         _buildButton(
           context: context,
           icon: Icons.add,
-          tooltip: 'Zoom In',
+          tooltip: context.pick('Zoom In', 'বড় করুন'),
           onTap: onZoomIn,
         ),
         const SizedBox(height: 8),
         _buildButton(
           context: context,
           icon: Icons.remove,
-          tooltip: 'Zoom Out',
+          tooltip: context.pick('Zoom Out', 'ছোট করুন'),
           onTap: onZoomOut,
         ),
       ],

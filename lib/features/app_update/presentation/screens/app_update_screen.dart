@@ -10,6 +10,7 @@ import '../../../../shared/widgets/app_card.dart';
 import '../../data/models/app_release_model.dart';
 import '../../providers/app_update_provider.dart';
 import '../widgets/app_update_status_cards.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 class AppUpdateScreen extends StatefulWidget {
   final AppUpdateProvider? provider;
@@ -158,7 +159,7 @@ class _AppUpdateScreenState extends State<AppUpdateScreen>
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Text(
-                                  'Build #${release.buildNumber} · ${release.formattedSize}',
+                                  context.pick('Build #${release.buildNumber} · ${release.formattedSize}', 'বিল্ড #${release.buildNumber} · ${release.formattedSize}'),
                                   style: TextStyle(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w800,
@@ -341,7 +342,7 @@ class _AppUpdateScreenState extends State<AppUpdateScreen>
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              _provider.errorMessage!,
+                              context.localized(_provider.errorMessage!),
                               style: TextStyle(
                                 fontSize: 12.5,
                                 color: colorScheme.onSurface,
@@ -469,7 +470,7 @@ class _AppUpdateScreenState extends State<AppUpdateScreen>
               child: OutlinedButton.icon(
                 onPressed: _provider.cancelDownload,
                 icon: const Icon(Icons.close_rounded, size: 18),
-                label: const Text('Cancel Download'),
+                label: Text(context.pick('Cancel Download', 'ডাউনলোড বাতিল করুন')),
               ),
             ),
           ],
@@ -487,7 +488,7 @@ class _AppUpdateScreenState extends State<AppUpdateScreen>
             color: AppColors.success.withValues(alpha: 0.25),
           ),
         ),
-        child: const Row(
+        child: Row(
           children: [
             SizedBox(
               width: 18,
@@ -497,7 +498,7 @@ class _AppUpdateScreenState extends State<AppUpdateScreen>
             SizedBox(width: 12),
             Expanded(
               child: Text(
-                'Verifying cryptographic SHA-256 checksum...',
+                context.pick('Verifying cryptographic SHA-256 checksum...', 'ফাইলটি নিরাপদ কি না যাচাই হচ্ছে (SHA-256)...'),
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
               ),
             ),
@@ -519,8 +520,8 @@ class _AppUpdateScreenState extends State<AppUpdateScreen>
                 color: AppColors.warning.withValues(alpha: 0.4),
               ),
             ),
-            child: const Text(
-              'APK downloaded & SHA-256 verified! Grant Android permission to "Install unknown apps" for SKAVIA, then return here to finish upgrading.',
+            child: Text(
+              context.pick('APK downloaded & SHA-256 verified! Grant Android permission to "Install unknown apps" for SKAVIA, then return here to finish upgrading.', 'APK ডাউনলোড ও যাচাই হয়েছে। SKAVIA-কে "Install unknown apps" অনুমতি দিন, তারপর এখানে ফিরে এসে আপডেট শেষ করুন।'),
               style: TextStyle(fontSize: 12.5, height: 1.4),
             ),
           ),
@@ -536,13 +537,13 @@ class _AppUpdateScreenState extends State<AppUpdateScreen>
               ),
             ),
             icon: const Icon(Icons.settings_outlined),
-            label: const Text('Allow Install Permission in Settings'),
+            label: Text(context.pick('Allow Install Permission in Settings', 'সেটিংসে ইনস্টলের অনুমতি দিন')),
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: _provider.resumePendingInstallIfPermitted,
             icon: const Icon(Icons.install_mobile_rounded),
-            label: const Text('I Enabled Permission · Continue Install'),
+            label: Text(context.pick('I Enabled Permission · Continue Install', 'অনুমতি দিয়েছি · ইনস্টল চালিয়ে যান')),
           ),
         ],
       );
@@ -561,8 +562,8 @@ class _AppUpdateScreenState extends State<AppUpdateScreen>
                 color: AppColors.success.withValues(alpha: 0.3),
               ),
             ),
-            child: const Text(
-              'Android Package Installer opened. Tap "Update" in the Android prompt to apply this release.',
+            child: Text(
+              context.pick('Android Package Installer opened. Tap "Update" in the Android prompt to apply this release.', 'অ্যান্ড্রয়েডের ইনস্টলার খোলা হয়েছে। আপডেট বসাতে সেখানে "Update" চাপুন।'),
               style: TextStyle(fontSize: 12.5, height: 1.4),
             ),
           ),
@@ -570,7 +571,7 @@ class _AppUpdateScreenState extends State<AppUpdateScreen>
           OutlinedButton.icon(
             onPressed: _provider.startDownloadAndInstall,
             icon: const Icon(Icons.refresh_rounded),
-            label: const Text('Re-open Installer'),
+            label: Text(context.pick('Re-open Installer', 'ইনস্টলার আবার খুলুন')),
           ),
         ],
       );
@@ -600,7 +601,7 @@ class _AppUpdateScreenState extends State<AppUpdateScreen>
             ),
             icon: const Icon(Icons.download_for_offline_rounded),
             label: Text(
-              'Download & Verify Update (${release.formattedSize})',
+              context.pick('Download & Verify Update (${release.formattedSize})', 'আপডেট ডাউনলোড ও যাচাই করুন (${release.formattedSize})'),
               style: const TextStyle(
                 fontWeight: FontWeight.w800,
                 fontSize: 14.5,

@@ -14,6 +14,7 @@ import '../../../../shared/widgets/user_avatar.dart';
 import '../../../chat/data/datasources/chat_remote_datasource.dart';
 import '../../../chat/presentation/screens/chat_room_screen.dart';
 import '../../data/datasources/project_remote_datasource.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Screen listing team members, their roles, certifications, and project workload.
 /// Loads live data from Supabase with zero fake profiles.
@@ -87,11 +88,14 @@ class _TeamRosterScreenState extends State<TeamRosterScreen> {
             final worker = m['worker_profiles'] as Map<String, dynamic>?;
             final user = worker?['users'] as Map<String, dynamic>?;
             final name =
-                (user?['full_name'] as String?)?.trim() ?? 'Specialist';
+                (user?['full_name'] as String?)?.trim() ??
+                pickText('Specialist', 'বিশেষজ্ঞ');
             final role =
-                (m['role_in_team'] as String?)?.trim() ?? 'Team Member';
+                (m['role_in_team'] as String?)?.trim() ??
+                pickText('Team Member', 'টিমের সদস্য');
             final trade =
-                (worker?['title'] as String?)?.trim() ?? 'Trade Specialist';
+                (worker?['title'] as String?)?.trim() ??
+                pickText('Trade Specialist', 'বিশেষজ্ঞ');
             final reviews = (worker?['total_reviews'] as num?)?.toInt() ?? 0;
             final rawRating =
                 (worker?['rating_average'] as num?)?.toDouble() ?? 0.0;
@@ -122,7 +126,10 @@ class _TeamRosterScreenState extends State<TeamRosterScreen> {
     if (!UuidUtil.isValidUuid(widget.projectId)) {
       UiFeedbackHelper.showInfo(
         context,
-        'Open a live project workspace first to invite verified specialists.',
+        pickText(
+          'Open a live project workspace first to invite verified specialists.',
+          'যাচাইকৃত বিশেষজ্ঞকে আমন্ত্রণ জানাতে আগে একটি চালু প্রজেক্ট খুলুন।',
+        ),
       );
       return;
     }
@@ -147,16 +154,24 @@ class _TeamRosterScreenState extends State<TeamRosterScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Add Verified Specialist to Team',
+            Text(
+              pickText(
+                'Add Verified Specialist to Team',
+                'টিমে যাচাইকৃত বিশেষজ্ঞ যোগ করুন',
+              ),
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 12),
             if (candidates.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: 24),
                 child: Center(
-                  child: Text('No available verified specialists found yet.'),
+                  child: Text(
+                    pickText(
+                      'No available verified specialists found yet.',
+                      'এখনও কোনো যাচাইকৃত বিশেষজ্ঞ পাওয়া যায়নি।',
+                    ),
+                  ),
                 ),
               )
             else
@@ -189,12 +204,15 @@ class _TeamRosterScreenState extends State<TeamRosterScreen> {
                           if (ok && mounted) {
                             UiFeedbackHelper.showSuccess(
                               context,
-                              '$name added to team roster.',
+                              pickText(
+                                '$name added to team roster.',
+                                '$name টিমে যোগ হয়েছেন।',
+                              ),
                             );
                             await _loadTeamMembers();
                           }
                         },
-                        child: const Text('Assign'),
+                        child: Text(pickText('Assign', 'যোগ করুন')),
                       ),
                     );
                   },
@@ -215,7 +233,7 @@ class _TeamRosterScreenState extends State<TeamRosterScreen> {
     return Scaffold(
       backgroundColor: tokens.sheetBg,
       appBar: AppAppBar(
-        title: 'Team Roster',
+        title: context.pick('Team Roster', 'টিমের তালিকা'),
         actions: [
           IconButton(
             icon: Icon(
@@ -223,7 +241,7 @@ class _TeamRosterScreenState extends State<TeamRosterScreen> {
               size: 22,
               color: colorScheme.onSurface,
             ),
-            tooltip: 'Assign Specialist',
+            tooltip: context.pick('Assign Specialist', 'বিশেষজ্ঞ যোগ করুন'),
             onPressed: _openInviteSpecialistSheet,
           ),
         ],
@@ -244,7 +262,10 @@ class _TeamRosterScreenState extends State<TeamRosterScreen> {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'No Specialists Assigned Yet',
+                      context.pick(
+                        'No Specialists Assigned Yet',
+                        'এখনও কোনো বিশেষজ্ঞ যোগ হয়নি',
+                      ),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontFamily: AppTypography.headingFont,
@@ -255,7 +276,10 @@ class _TeamRosterScreenState extends State<TeamRosterScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Specialists assigned to this project team by the Team Leader will appear here.',
+                      context.pick(
+                        'Specialists assigned to this project team by the Team Leader will appear here.',
+                        'টিম লিডার এই প্রজেক্টে বিশেষজ্ঞ যোগ করলে এখানে দেখা যাবে।',
+                      ),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 13,
@@ -362,7 +386,10 @@ class _TeamRosterScreenState extends State<TeamRosterScreen> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              '${member['trade']} • ${member['activeTasks']} active tasks',
+                              context.pick(
+                                '${member['trade']} • ${member['activeTasks']} active tasks',
+                                '${member['trade']} • ${member['activeTasks']}টি চলমান টাস্ক',
+                              ),
                               style: TextStyle(
                                 fontSize: 11.5,
                                 color: tokens.mutedText,
@@ -388,7 +415,10 @@ class _TeamRosterScreenState extends State<TeamRosterScreen> {
                           if (currentUser == null || otherUid.isEmpty) {
                             UiFeedbackHelper.showInfo(
                               context,
-                              'Sign in to message ${member['name']}.',
+                              context.pick(
+                                'Sign in to message ${member['name']}.',
+                                '${member['name']}-কে বার্তা পাঠাতে সাইন ইন করুন।',
+                              ),
                             );
                             return;
                           }

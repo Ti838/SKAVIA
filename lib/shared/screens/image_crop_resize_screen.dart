@@ -10,6 +10,7 @@ import '../../core/services/app_language_service.dart';
 import '../../core/services/media_picker_service.dart';
 import '../widgets/crop_controls_toolbar.dart';
 import '../widgets/crop_mask_painter.dart';
+import '../../core/localization/bilingual_text.dart';
 
 /// Pure-Flutter interactive pinch-zoom, pan, and slider-resize crop editor
 /// for both circular profile pictures (1:1) and Facebook-style cover banners (16:9).
@@ -94,7 +95,12 @@ class _ImageCropResizeScreenState extends State<ImageCropResizeScreen> {
       });
     } catch (e) {
       if (mounted) {
-        setState(() => _loadError = 'Unable to open selected photo: $e');
+        setState(
+          () => _loadError = pickText(
+            'Unable to open selected photo: $e',
+            'বাছাই করা ছবি খোলা যায়নি: $e',
+          ),
+        );
       }
     }
   }
@@ -211,7 +217,9 @@ class _ImageCropResizeScreenState extends State<ImageCropResizeScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: AppColors.errorRed,
-          content: Text('Could not crop photo: $e'),
+          content: Text(
+            pickText('Could not crop photo: $e', 'ছবি কাটা যায়নি: $e'),
+          ),
         ),
       );
     }

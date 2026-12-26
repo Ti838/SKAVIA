@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../shared/empty_states/empty_data_view.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// AI Analysis Results and Recommended Team structure (backed strictly by actual analysis input).
 class AiResultsView extends StatelessWidget {
@@ -194,7 +195,8 @@ class AiResultsView extends StatelessWidget {
                       const SizedBox(width: 14),
                       Expanded(
                         child: Text(
-                          member['role'] ?? 'Specialist',
+                          member['role'] ??
+                              context.pick('Specialist', 'বিশেষজ্ঞ'),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(

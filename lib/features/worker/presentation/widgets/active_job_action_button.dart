@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../shared/widgets/app_button.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Phase-specific progression action button or completion badge for ActiveJobScreen.
 class ActiveJobActionButton extends StatelessWidget {
@@ -20,7 +21,10 @@ class ActiveJobActionButton extends StatelessWidget {
     if (jobPhase == 0) {
       return SizedBox(
         width: double.infinity,
-        child: AppButton(text: 'Heading to Location', onPressed: onNextPhase),
+        child: AppButton(
+          text: context.pick('Heading to Location', 'গ্রাহকের ঠিকানায় যাচ্ছি'),
+          onPressed: onNextPhase,
+        ),
       );
     }
 
@@ -28,7 +32,10 @@ class ActiveJobActionButton extends StatelessWidget {
       return SizedBox(
         width: double.infinity,
         child: AppButton(
-          text: 'Arrived at Site & Start Work',
+          text: context.pick(
+            'Arrived at Site & Start Work',
+            'পৌঁছেছি, কাজ শুরু করি',
+          ),
           onPressed: onNextPhase,
         ),
       );
@@ -38,7 +45,10 @@ class ActiveJobActionButton extends StatelessWidget {
       return SizedBox(
         width: double.infinity,
         child: AppButton(
-          text: 'Complete Work (Enter Job OTP)',
+          text: context.pick(
+            'Complete Work (Enter Job OTP)',
+            'কাজ শেষ (গ্রাহকের কোড লিখুন)',
+          ),
           onPressed: onNextPhase,
         ),
       );
@@ -53,7 +63,7 @@ class ActiveJobActionButton extends StatelessWidget {
       ),
       child: Center(
         child: Text(
-          'Job Finished & Verified',
+          context.pick('Job Finished & Verified', 'কাজ শেষ ও যাচাই হয়েছে'),
           textAlign: TextAlign.center,
           style: TextStyle(
             color: tokens.onSuccessBg,

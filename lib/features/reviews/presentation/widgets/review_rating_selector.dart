@@ -4,6 +4,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../shared/motion/sakuga_rating.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Interactive 5-star rating selector with Sakuga spring pop-in & glints.
 class ReviewRatingSelector extends StatelessWidget {
@@ -19,15 +20,15 @@ class ReviewRatingSelector extends StatelessWidget {
   String _getRatingLabel(int r) {
     switch (r) {
       case 5:
-        return 'Outstanding & Flawless';
+        return pickText('Outstanding & Flawless', 'অসাধারণ');
       case 4:
-        return 'Very Good & Professional';
+        return pickText('Very Good & Professional', 'খুব ভালো ও পেশাদার');
       case 3:
-        return 'Satisfactory Work';
+        return pickText('Satisfactory Work', 'সন্তোষজনক কাজ');
       case 2:
-        return 'Needs Improvement';
+        return pickText('Needs Improvement', 'আরও ভালো হওয়া দরকার');
       case 1:
-        return 'Unsatisfactory Experience';
+        return pickText('Unsatisfactory Experience', 'অসন্তোষজনক অভিজ্ঞতা');
       default:
         return '';
     }
@@ -41,7 +42,10 @@ class ReviewRatingSelector extends StatelessWidget {
     return Column(
       children: [
         Text(
-          'How was your service experience?',
+          context.pick(
+            'How was your service experience?',
+            'সার্ভিস কেমন লেগেছে?',
+          ),
           textAlign: TextAlign.center,
           style: TextStyle(
             fontFamily: AppTypography.headingFont,

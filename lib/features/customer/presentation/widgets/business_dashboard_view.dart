@@ -10,6 +10,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/skavia_badge.dart';
 import '../../../navigation/data/repositories/dashboard_repository.dart';
 import '../../../team_project/presentation/widgets/create_project_dialog.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Role-specific operational dashboard for Business Client & Organization workspaces.
 /// Strictly renders real Supabase project & requirement counts with honest empty states.
@@ -46,9 +47,9 @@ class BusinessDashboardView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ContextualAiCard(
-          title: isBn ? '??? ???????? ? ?????? ???????' : 'AI Project Planning & Insights',
+          title: isBn ? 'এআই প্রজেক্ট পরিকল্পনা ও বিশ্লেষণ' : 'AI Project Planning & Insights',
           subtitle: isBn
-              ? '???????? ???????, ????? ? ??????-??????? ??? ??????? ????'
+              ? 'প্রজেক্টের পরিকল্পনা, বাজেট ও শাখার সক্ষমতা বিশ্লেষণ করুন'
               : 'Plan projects, review budgets, or analyze branch capacity',
           appContext: 'business',
           workflowHint: 'business_project_planning',
@@ -229,7 +230,7 @@ class BusinessDashboardView extends StatelessWidget {
           )
         else
           ...stats.projects.map((p) {
-            final title = p['title']?.toString() ?? 'Untitled Project';
+            final title = p['title']?.toString() ?? context.pick('Untitled Project', 'নামহীন প্রজেক্ট');
             final status = p['status']?.toString() ?? 'Active';
             final budget = (p['total_budget'] as num?)?.toDouble() ?? 0.0;
             return Padding(
@@ -297,7 +298,7 @@ class BusinessDashboardView extends StatelessWidget {
                                   if (budget > 0) ...[
                                     const SizedBox(width: 8),
                                     Text(
-                                      '৳ ${budget.toStringAsFixed(0)}',
+                                      '৳ ${Formatters.localizeDigits(budget.toStringAsFixed(0))}',
                                       style: theme.textTheme.labelMedium
                                           ?.copyWith(
                                             fontFeatures:

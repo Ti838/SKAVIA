@@ -42,6 +42,8 @@ import '../widgets/dashboard_bottom_nav_bar.dart';
 import '../widgets/dashboard_top_app_bar.dart';
 import '../widgets/role_switch_bottom_sheet.dart';
 import '../../../customer/presentation/screens/booking_timeline_screen.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../../../core/utils/formatters.dart';
 
 export '../../../../shared/enums/app_role_mode.dart';
 
@@ -605,8 +607,8 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
         SnackBar(
           content: Text(
             hasPhone
-                ? 'Helpline: ${AppConstants.supportHelpline}'
-                : 'Support Email: ${AppConstants.supportEmail}',
+                ? pickText('Helpline: ${AppConstants.supportHelpline}', 'হেল্পলাইন: ${AppConstants.supportHelpline}')
+                : pickText('Support Email: ${AppConstants.supportEmail}', 'সাপোর্ট ইমেইল: ${AppConstants.supportEmail}'),
           ),
         ),
       );
@@ -642,7 +644,7 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
               : 'Specialist',
           scheduledSlot: scheduled == null
               ? ''
-              : DateFormat('EEE, d MMM, h:mm a').format(scheduled),
+              : Formatters.localizeDate(DateFormat('EEE, d MMM, h:mm a').format(scheduled)),
           totalPrice: (booking['agreed_price'] as num?)?.toDouble() ?? 0,
           jobOtp: '',
           address: '',
@@ -718,16 +720,16 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
                           color: Theme.of(context).colorScheme.error,
                         ),
                         const SizedBox(width: 8),
-                        const Expanded(
+                        Expanded(
                           child: Text(
-                            'Some live data failed to refresh. Pull down or retry.',
+                            context.pick('Some live data failed to refresh. Pull down or retry.', 'কিছু তথ্য রিফ্রেশ করা যায়নি। নিচে টানুন অথবা আবার চেষ্টা করুন।'),
                             style: TextStyle(fontSize: 12.5),
                           ),
                         ),
                         TextButton(
                           onPressed: () =>
                               _loadDashboardData(respectLocalMode: true),
-                          child: const Text('Retry'),
+                          child: Text(context.pick('Retry', 'আবার চেষ্টা করুন')),
                         ),
                       ],
                     ),
@@ -825,8 +827,9 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
                 onAvatarPick: _showAvatarPickerModal,
                 onCoverPick: _showCoverPickerModal,
                 onOpenSettings: _openSettings,
-                onOpenServices: () => _selectTab(1),
-                onOpenProjects: () => _selectTab(3),
+                onOpenProjects: () => isCustomer
+                    ? Navigator.pushNamed(context, AppRoutes.projectDashboard)
+                    : _selectTab(3),
                 onCallHelpline: _callHelpline,
                 onSwitchRole: () {
                   RoleSwitchBottomSheet.show(

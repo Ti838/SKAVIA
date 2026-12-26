@@ -3,6 +3,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// The customer's current booking, with a way into its full status screen.
 class ActiveBookingCard extends StatelessWidget {
@@ -28,7 +30,9 @@ class ActiveBookingCard extends StatelessWidget {
     final notes = booking['service_notes']?.toString() ?? 'Service in Progress';
     final price = (booking['agreed_price'] as num?)?.toDouble() ?? 0.0;
     final worker = booking['worker_profiles'];
-    final techName = worker?['users']?['full_name']?.toString() ?? 'Specialist';
+    final techName =
+        worker?['users']?['full_name']?.toString() ??
+        context.pick('Specialist', 'বিশেষজ্ঞ');
     final techPhone =
         worker?['users']?['phone']?.toString() ??
         worker?['users']?['phone_number']?.toString() ??
@@ -71,7 +75,7 @@ class ActiveBookingCard extends StatelessWidget {
                           const SizedBox(width: 6),
                           Flexible(
                             child: Text(
-                              status,
+                              context.statusLabel(status),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
@@ -88,7 +92,7 @@ class ActiveBookingCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   Text(
                     price > 0
-                        ? '৳ ${price.toStringAsFixed(0)}'
+                        ? '৳ ${Formatters.localizeDigits(price.toStringAsFixed(0))}'
                         : (isBn ? 'দাম ঠিক হয়নি' : 'Price not agreed'),
                     style: const TextStyle(
                       color: Colors.white,

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import 'team_member_tile.dart';
 import 'team_progress_bar.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../../../core/utils/formatters.dart';
 
 class ProjectOverviewTabView extends StatelessWidget {
   final double budget;
@@ -39,8 +41,8 @@ class ProjectOverviewTabView extends StatelessWidget {
               child: OutlinedButton.icon(
                 onPressed: onFundMilestone,
                 icon: const Icon(Icons.account_balance_wallet_outlined, size: 18),
-                label: const Text(
-                  'Fund Milestone Escrow (SSLCommerz)',
+                label: Text(
+                  context.pick('Fund Milestone Escrow (SSLCommerz)', 'মাইলস্টোনের টাকা এসক্রোতে জমা দিন (SSLCommerz)'),
                   style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
                 ),
                 style: OutlinedButton.styleFrom(
@@ -60,7 +62,7 @@ class ProjectOverviewTabView extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Team Members (${teamMembers.length})',
+                  context.pick('Team Members (${teamMembers.length})', 'টিমের সদস্য (${Formatters.toBengaliDigits(teamMembers.length)})'),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -80,7 +82,7 @@ class ProjectOverviewTabView extends StatelessWidget {
                     vertical: 2,
                   ),
                   child: Text(
-                    '+ Add',
+                    context.pick('+ Add', '+ যোগ করুন'),
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
@@ -105,8 +107,8 @@ class ProjectOverviewTabView extends StatelessWidget {
             child: ElevatedButton.icon(
               onPressed: onAddMember,
               icon: const Icon(Icons.add, size: 18),
-              label: const Text(
-                'Add Member',
+              label: Text(
+                context.pick('Add Member', 'সদস্য যোগ করুন'),
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
               ),
               style: ElevatedButton.styleFrom(

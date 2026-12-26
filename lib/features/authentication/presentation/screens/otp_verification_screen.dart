@@ -16,6 +16,8 @@ import '../../../profile/presentation/controllers/profile_controller.dart';
 import '../controllers/auth_controller.dart';
 import '../../data/datasources/auth_remote_datasource.dart';
 import '../widgets/otp_pin_input_row.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../../../core/utils/formatters.dart';
 
 class OtpVerificationScreen extends StatefulWidget {
   final String? phoneNumber;
@@ -135,9 +137,10 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   Future<void> _handleResend() async {
     if (!_canResend) return;
     final phone = widget.phoneNumber?.trim();
-    final targetEmail =
-        (widget.email ?? AuthRemoteDataSource.latestTargetEmail)?.trim();
-    final isEmailFlow = (phone == null || phone.isEmpty) &&
+    final targetEmail = (widget.email ?? AuthRemoteDataSource.latestTargetEmail)
+        ?.trim();
+    final isEmailFlow =
+        (phone == null || phone.isEmpty) &&
         targetEmail != null &&
         targetEmail.isNotEmpty;
 
@@ -157,10 +160,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
 
     final success = isEmailFlow
         ? await _authController.sendEmailOtp(targetEmail)
-        : await _authController.sendPhoneOtp(
-            phone!,
-            email: targetEmail,
-          );
+        : await _authController.sendPhoneOtp(phone!, email: targetEmail);
     if (!mounted) return;
     if (success) {
       if (_authController.user != null) {
@@ -168,8 +168,13 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Verification code sent successfully.'),
+        SnackBar(
+          content: Text(
+            pickText(
+              'Verification code sent successfully.',
+              'যাচাইকরণ কোড পাঠানো হয়েছে।',
+            ),
+          ),
           backgroundColor: AppColors.statusActive,
         ),
       );
@@ -178,7 +183,8 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            _authController.errorMessage ?? 'Failed to resend code.',
+            _authController.errorMessage ??
+                pickText('Failed to resend code.', 'কোড আবার পাঠানো যায়নি।'),
           ),
           backgroundColor: AppColors.statusCancelled,
         ),
@@ -190,8 +196,10 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
     final otp = _currentOtp;
     if (otp.length < _pinLength) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter all 6 digits.'),
+        SnackBar(
+          content: Text(
+            pickText('Please enter all 6 digits.', '৬টি সংখ্যাই লিখুন।'),
+          ),
           backgroundColor: AppColors.accentCoral,
         ),
       );
@@ -213,7 +221,11 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            _authController.errorMessage ?? 'Invalid verification code.',
+            _authController.errorMessage ??
+                pickText(
+                  'Invalid verification code.',
+                  'যাচাইকরণ কোডটি সঠিক নয়।',
+                ),
           ),
           backgroundColor: AppColors.statusCancelled,
         ),
@@ -224,7 +236,8 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   Future<void> _onVerificationSuccess() async {
     final channel =
         widget.deliveryChannel ?? AuthRemoteDataSource.latestDeliveryChannel;
-    final isEmailOnly = (widget.phoneNumber?.trim().isEmpty ?? true) &&
+    final isEmailOnly =
+        (widget.phoneNumber?.trim().isEmpty ?? true) &&
         ((widget.email ?? AuthRemoteDataSource.latestTargetEmail)
                 ?.trim()
                 .isNotEmpty ??
@@ -267,15 +280,16 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                'Your account is suspended. Please contact ${AppConstants.supportEmail}.',
+                pickText(
+                  'Your account is suspended. Please contact ${AppConstants.supportEmail}.',
+                  'আপনার অ্যাকাউন্ট স্থগিত আছে। ${AppConstants.supportEmail} ঠিকানায় যোগাযোগ করুন।',
+                ),
               ),
               backgroundColor: AppColors.statusCancelled,
             ),
           );
-          Navigator.of(context).pushNamedAndRemoveUntil(
-            AppRoutes.login,
-            (route) => false,
-          );
+          Navigator.of(context)
+              .pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
         }
         return;
       }
@@ -313,7 +327,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
     final targetEmail = widget.email ?? AuthRemoteDataSource.latestTargetEmail;
     final displayPhone = (widget.phoneNumber?.trim().isNotEmpty ?? false)
         ? widget.phoneNumber!.trim()
-        : (isBn ? 'আপনার নিবন্ধিত নম্বর' : 'your registered number');
+        : (isBn ? 'আপনার নিবন্ধিত' : 'your registered number');
     final sentTargetDescription =
         channel == 'email' && targetEmail != null && targetEmail.isNotEmpty
         ? (isBn
@@ -343,7 +357,10 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                       children: [
                         IconButton(
                           onPressed: () => Navigator.pop(context),
-                          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 22),
+                          icon: const Icon(
+                            Icons.arrow_back_ios_new_rounded,
+                            size: 22,
+                          ),
                         ),
                         const Spacer(),
                         Container(
@@ -387,7 +404,9 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                           style: TextStyle(
                             fontFamily: AppTypography.bodyFont,
                             fontSize: 14,
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
                             height: 1.4,
                           ),
                         ),
@@ -468,8 +487,9 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
 
                     const SizedBox(height: 24),
 
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 6,
                       children: [
                         Text(
                           l10n.authResendCode,
@@ -479,7 +499,6 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                             color: colorScheme.onSurfaceVariant,
                           ),
                         ),
-                        const SizedBox(width: 6),
                         GestureDetector(
                           onTap: _canResend ? _handleResend : null,
                           child: Text(
@@ -487,7 +506,10 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                                 ? (context.isBengali
                                       ? 'এখনই পাঠান'
                                       : 'Resend Now')
-                                : '${_resendCountdown}s',
+                                : context.pick(
+                                    '${_resendCountdown}s',
+                                    '${Formatters.toBengaliDigits(_resendCountdown)} সেকেন্ড',
+                                  ),
                             style: TextStyle(
                               fontFamily: AppTypography.bodyFont,
                               fontSize: 14,

@@ -148,7 +148,7 @@ class AppUpdateDialog extends StatelessWidget {
                   ),
                   child: Text(
                     isBn
-                        ? 'আপনার অ্যাপ সংস্করণে গুরুত্বপূর্ণ নিরাপত্তা ও সামঞ্জস্য আপডেট আবশ্যক। সেবা এবং পেমেন্ট সঠিকভাবে ব্যবহার করতে এখনই আপডেট করুন।'
+                        ? 'আপনার অ্যাপ সংস্করণে গুরুত্বপূর্ণ নিরাপত্তা ও সামঞ্জস্য আপডেট আবশ্যক। সার্ভিস এবং পেমেন্ট সঠিকভাবে ব্যবহার করতে এখনই আপডেট করুন।'
                         : (evaluation.status ==
                                   AppUpdateAvailability
                                       .unsupportedInstalledBuild

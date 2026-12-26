@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Deadline selection container for service request posting.
 class PostRequirementDeadlineSelector extends StatelessWidget {
@@ -22,7 +23,7 @@ class PostRequirementDeadlineSelector extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Deadline',
+          context.pick('Deadline', 'শেষ তারিখ'),
           style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w700,
@@ -66,7 +67,10 @@ class PostRequirementDeadlineSelector extends StatelessWidget {
                     child: Text(
                       selectedDeadline != null
                           ? '${selectedDeadline!.day}/${selectedDeadline!.month}/${selectedDeadline!.year}'
-                          : 'Select deadline',
+                          : context.pick(
+                              'Select deadline',
+                              'শেষ তারিখ বেছে নিন',
+                            ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(

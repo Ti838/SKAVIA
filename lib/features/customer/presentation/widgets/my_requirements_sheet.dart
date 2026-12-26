@@ -8,6 +8,8 @@ import '../../../../shared/empty_states/empty_data_view.dart';
 import '../../../../shared/widgets/skavia_badge.dart';
 import '../../data/datasources/customer_remote_datasource.dart';
 import '../../domain/entities/requirement_entity.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Bottom sheet allowing a Customer to inspect, edit, find matches for,
 /// or cancel their posted service requirements (`FR-D06`–`FR-D08`).
@@ -69,9 +71,12 @@ class _MyRequirementsSheetState extends State<MyRequirementsSheet> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Could not cancel this requirement. Refresh and try again.',
+            pickText(
+              'Could not cancel this requirement. Refresh and try again.',
+              'অনুরোধটি বাতিল করা যায়নি। রিফ্রেশ করে আবার চেষ্টা করুন।',
+            ),
           ),
         ),
       );
@@ -79,8 +84,13 @@ class _MyRequirementsSheetState extends State<MyRequirementsSheet> {
       return;
     }
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Requirement cancelled.')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          pickText('Requirement cancelled.', 'অনুরোধ বাতিল হয়েছে।'),
+        ),
+      ),
+    );
     await _load();
   }
 
@@ -91,8 +101,13 @@ class _MyRequirementsSheetState extends State<MyRequirementsSheet> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Could not load proposals. Please try again.'),
+          SnackBar(
+            content: Text(
+              pickText(
+                'Could not load proposals. Please try again.',
+                'প্রস্তাব লোড করা যায়নি। আবার চেষ্টা করুন।',
+              ),
+            ),
           ),
         );
       }
@@ -123,7 +138,10 @@ class _MyRequirementsSheetState extends State<MyRequirementsSheet> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Incoming Proposals • ${req.title}',
+                  pickText(
+                    'Incoming Proposals • ${req.title}',
+                    'পাওয়া প্রস্তাব • ${req.title}',
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -138,7 +156,10 @@ class _MyRequirementsSheetState extends State<MyRequirementsSheet> {
                     padding: const EdgeInsets.symmetric(vertical: 28),
                     child: Center(
                       child: Text(
-                        'No specialist proposals submitted yet. Check Matches to invite technicians.',
+                        pickText(
+                          'No specialist proposals submitted yet. Check Matches to invite technicians.',
+                          'এখনও কোনো বিশেষজ্ঞ প্রস্তাব দেননি। টেকনিশিয়ানদের আমন্ত্রণ জানাতে মিল দেখুন।',
+                        ),
                         textAlign: TextAlign.center,
                         style: TextStyle(color: tokens.secondaryText),
                       ),
@@ -157,8 +178,13 @@ class _MyRequirementsSheetState extends State<MyRequirementsSheet> {
                         final usr = wp?['users'] as Map<String, dynamic>?;
                         final name =
                             usr?['full_name']?.toString() ??
-                            'Verified Specialist';
-                        final title = wp?['title']?.toString() ?? 'Specialist';
+                            pickText(
+                              'Verified Specialist',
+                              'যাচাইকৃত বিশেষজ্ঞ',
+                            );
+                        final title =
+                            wp?['title']?.toString() ??
+                            pickText('Specialist', 'বিশেষজ্ঞ');
                         final price =
                             (bid['proposed_price'] as num?)?.toDouble() ?? 0.0;
                         final eta = bid['estimated_arrival']?.toString() ?? '';
@@ -188,7 +214,7 @@ class _MyRequirementsSheetState extends State<MyRequirementsSheet> {
                                     ),
                                   ),
                                   Text(
-                                    '৳${price.toStringAsFixed(0)}',
+                                    '৳${Formatters.localizeDigits(price.toStringAsFixed(0))}',
                                     style: TextStyle(
                                       fontWeight: FontWeight.w800,
                                       color: tokens.brandAccent,
@@ -199,7 +225,7 @@ class _MyRequirementsSheetState extends State<MyRequirementsSheet> {
                               if (eta.isNotEmpty) ...[
                                 const SizedBox(height: 4),
                                 Text(
-                                  'ETA: $eta',
+                                  pickText('ETA: $eta', 'পৌঁছানোর সময়: $eta'),
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: tokens.secondaryText,
@@ -234,9 +260,12 @@ class _MyRequirementsSheetState extends State<MyRequirementsSheet> {
                                               if (mounted) {
                                                 ScaffoldMessenger.of(context)
                                                     .showSnackBar(
-                                                      const SnackBar(
+                                                      SnackBar(
                                                         content: Text(
-                                                          'Specialist hired! Booking dispatch created.',
+                                                          pickText(
+                                                            'Specialist hired! Booking dispatch created.',
+                                                            'বিশেষজ্ঞ নিয়োগ হয়েছে! বুকিং তৈরি হয়েছে।',
+                                                          ),
                                                         ),
                                                       ),
                                                     );
@@ -254,7 +283,10 @@ class _MyRequirementsSheetState extends State<MyRequirementsSheet> {
                                                     content: Text(
                                                       res['error']
                                                               ?.toString() ??
-                                                          'Could not accept proposal.',
+                                                          pickText(
+                                                            'Could not accept proposal.',
+                                                            'প্রস্তাব গ্রহণ করা যায়নি।',
+                                                          ),
                                                     ),
                                                   ),
                                                 );
@@ -262,13 +294,24 @@ class _MyRequirementsSheetState extends State<MyRequirementsSheet> {
                                             }
                                           },
                                     child: Text(
-                                      hiring ? 'Assigning...' : 'Accept & Hire',
+                                      hiring
+                                          ? pickText(
+                                              'Assigning...',
+                                              'নিয়োগ হচ্ছে...',
+                                            )
+                                          : pickText(
+                                              'Accept & Hire',
+                                              'গ্রহণ করে নিয়োগ দিন',
+                                            ),
                                     ),
                                   ),
                                 )
                               else
                                 Text(
-                                  'Status: $status',
+                                  pickText(
+                                    'Status: $status',
+                                    'অবস্থা: ${localizedText((status).toString())}',
+                                  ),
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,
@@ -333,7 +376,10 @@ class _MyRequirementsSheetState extends State<MyRequirementsSheet> {
                 children: [
                   Expanded(
                     child: Text(
-                      'My Posted Requirements',
+                      context.pick(
+                        'My Posted Requirements',
+                        'আমার পোস্ট করা অনুরোধ',
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleLarge?.copyWith(
@@ -361,26 +407,37 @@ class _MyRequirementsSheetState extends State<MyRequirementsSheet> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Text(
-                              'Could not load your requirements. Check your connection and try again.',
+                            Text(
+                              context.pick(
+                                'Could not load your requirements. Check your connection and try again.',
+                                'আপনার অনুরোধ লোড করা যায়নি। সংযোগ দেখে আবার চেষ্টা করুন।',
+                              ),
                               textAlign: TextAlign.center,
                             ),
                             const SizedBox(height: 12),
                             OutlinedButton.icon(
                               onPressed: _load,
                               icon: const Icon(Icons.refresh_rounded),
-                              label: const Text('Retry'),
+                              label: Text(
+                                context.pick('Retry', 'আবার চেষ্টা করুন'),
+                              ),
                             ),
                           ],
                         ),
                       ),
                     )
                   : _items.isEmpty
-                  ? const SingleChildScrollView(
+                  ? SingleChildScrollView(
                       physics: AlwaysScrollableScrollPhysics(),
                       child: EmptyDataView(
-                        title: 'No Requirements Posted',
-                        message: 'Post a service requirement to track status, upload photos, or launch specialist matching.',
+                        title: context.pick(
+                          'No Requirements Posted',
+                          'কোনো অনুরোধ পোস্ট করা হয়নি',
+                        ),
+                        message: context.pick(
+                          'Post a service requirement to track status, upload photos, or launch specialist matching.',
+                          'অবস্থা দেখতে, ছবি দিতে বা বিশেষজ্ঞ খুঁজতে একটি সার্ভিস অনুরোধ পোস্ট করুন।',
+                        ),
                         icon: Icons.assignment_outlined,
                         scrollable: false,
                       ),
@@ -393,8 +450,11 @@ class _MyRequirementsSheetState extends State<MyRequirementsSheet> {
                         final req = _items[index];
                         final isOpen = req.status.toLowerCase() == 'open';
                         final budgetLabel = req.budget > 0
-                            ? '৳${req.budget.toStringAsFixed(0)}'
-                            : 'Budget not set';
+                            ? '৳${Formatters.localizeDigits(req.budget.toStringAsFixed(0))}'
+                            : context.pick(
+                                'Budget not set',
+                                'বাজেট দেওয়া হয়নি',
+                              );
                         return Container(
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
@@ -421,7 +481,7 @@ class _MyRequirementsSheetState extends State<MyRequirementsSheet> {
                                   ),
                                   const SizedBox(width: 8),
                                   SkaviaBadge(
-                                    label: req.status,
+                                    label: context.localized(req.status),
                                     tone: isOpen
                                         ? SkaviaBadgeTone.success
                                         : SkaviaBadgeTone.neutral,
@@ -431,7 +491,7 @@ class _MyRequirementsSheetState extends State<MyRequirementsSheet> {
                               ),
                               const SizedBox(height: 6),
                               Text(
-                                '${CategoryResolver.displayName(req.categoryId)} · ${req.location} · $budgetLabel',
+                                '${context.localized(CategoryResolver.displayName(req.categoryId))} · ${req.location} · $budgetLabel',
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: theme.textTheme.bodySmall?.copyWith(
@@ -441,7 +501,10 @@ class _MyRequirementsSheetState extends State<MyRequirementsSheet> {
                               if (req.attachmentUrls.isNotEmpty) ...[
                                 const SizedBox(height: 4),
                                 Text(
-                                  '${req.attachmentUrls.length} attachment(s)',
+                                  context.pick(
+                                    '${req.attachmentUrls.length} attachment(s)',
+                                    '${Formatters.toBengaliDigits(req.attachmentUrls.length)}টি ফাইল যুক্ত',
+                                  ),
                                   style: theme.textTheme.labelSmall?.copyWith(
                                     color: tokens.brandAccent,
                                     fontWeight: FontWeight.w600,
@@ -475,7 +538,9 @@ class _MyRequirementsSheetState extends State<MyRequirementsSheet> {
                                         Icons.auto_awesome_rounded,
                                         size: 16,
                                       ),
-                                      label: const Text('Matches'),
+                                      label: Text(
+                                        context.pick('Matches', 'মিল'),
+                                      ),
                                     ),
                                     OutlinedButton.icon(
                                       onPressed: () => _openIncomingBids(req),
@@ -483,7 +548,9 @@ class _MyRequirementsSheetState extends State<MyRequirementsSheet> {
                                         Icons.gavel_rounded,
                                         size: 16,
                                       ),
-                                      label: const Text('Bids'),
+                                      label: Text(
+                                        context.pick('Bids', 'প্রস্তাব'),
+                                      ),
                                     ),
                                     OutlinedButton.icon(
                                       onPressed: () => _editRequirement(req),
@@ -491,12 +558,17 @@ class _MyRequirementsSheetState extends State<MyRequirementsSheet> {
                                         Icons.edit_outlined,
                                         size: 16,
                                       ),
-                                      label: const Text('Edit'),
+                                      label: Text(
+                                        context.pick('Edit', 'সম্পাদনা'),
+                                      ),
                                     ),
                                     TextButton(
                                       onPressed: () => _cancelRequirement(req),
                                       child: Text(
-                                        'Cancel Post',
+                                        context.pick(
+                                          'Cancel Post',
+                                          'পোস্ট বাতিল করুন',
+                                        ),
                                         style: TextStyle(
                                           color: colorScheme.error,
                                         ),

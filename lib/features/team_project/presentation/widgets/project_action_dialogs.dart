@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Reusable modal dialogs for adding tasks and team members in project management.
 class ProjectActionDialogs {
@@ -19,7 +20,7 @@ class ProjectActionDialogs {
         backgroundColor: tokens.cardBg,
         scrollable: true,
         title: Text(
-          'Add New Task',
+          pickText('Add New Task', 'নতুন টাস্ক যোগ করুন'),
           style: TextStyle(
             fontWeight: FontWeight.w700,
             fontSize: 16,
@@ -30,15 +31,18 @@ class ProjectActionDialogs {
           controller: titleController,
           autofocus: true,
           style: TextStyle(color: colorScheme.onSurface),
-          decoration: const InputDecoration(
-            hintText: 'e.g. Implement payment flow',
+          decoration: InputDecoration(
+            hintText: pickText(
+              'e.g. Implement payment flow',
+              'যেমন: পেমেন্ট ফ্লো তৈরি',
+            ),
             border: OutlineInputBorder(),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: Text(pickText('Cancel', 'বাতিল')),
           ),
           ElevatedButton(
             onPressed: () {
@@ -52,7 +56,7 @@ class ProjectActionDialogs {
               backgroundColor: tokens.brandAccent,
               foregroundColor: tokens.onBrandAccent,
             ),
-            child: const Text('Add Task'),
+            child: Text(pickText('Add Task', 'টাস্ক যোগ করুন')),
           ),
         ],
       ),
@@ -75,7 +79,7 @@ class ProjectActionDialogs {
         backgroundColor: tokens.cardBg,
         scrollable: true,
         title: Text(
-          'Add Team Member',
+          pickText('Add Team Member', 'টিমে সদস্য যোগ করুন'),
           style: TextStyle(
             fontWeight: FontWeight.w700,
             fontSize: 16,
@@ -88,8 +92,8 @@ class ProjectActionDialogs {
             TextField(
               controller: nameController,
               style: TextStyle(color: colorScheme.onSurface),
-              decoration: const InputDecoration(
-                hintText: 'Member Name',
+              decoration: InputDecoration(
+                hintText: pickText('Member Name', 'সদস্যের নাম'),
                 border: OutlineInputBorder(),
               ),
             ),
@@ -97,8 +101,11 @@ class ProjectActionDialogs {
             TextField(
               controller: roleController,
               style: TextStyle(color: colorScheme.onSurface),
-              decoration: const InputDecoration(
-                hintText: 'Role (e.g. Developer, QA)',
+              decoration: InputDecoration(
+                hintText: pickText(
+                  'Role (e.g. Developer, QA)',
+                  'ভূমিকা (যেমন: ডেভেলপার, QA)',
+                ),
                 border: OutlineInputBorder(),
               ),
             ),
@@ -107,7 +114,7 @@ class ProjectActionDialogs {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: Text(pickText('Cancel', 'বাতিল')),
           ),
           ElevatedButton(
             onPressed: () {
@@ -122,7 +129,7 @@ class ProjectActionDialogs {
               backgroundColor: tokens.brandAccent,
               foregroundColor: tokens.onBrandAccent,
             ),
-            child: const Text('Add'),
+            child: Text(pickText('Add', 'যোগ করুন')),
           ),
         ],
       ),

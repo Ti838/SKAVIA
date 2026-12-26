@@ -203,6 +203,7 @@ export default function SecurityPage() {
     {
       key: 'action',
       header: 'Control',
+      sortable: false,
       align: 'right',
       render: (r) =>
         !r.revoked_at ? (
@@ -262,6 +263,8 @@ export default function SecurityPage() {
         <DataTable
           columns={auditCols}
           rows={logs}
+          exportName="skavia-audit-log"
+          searchLabel="Search the audit log"
           rowKey={(r) => r.audit_id}
           onRowClick={(r) => setSelectedLog(r)}
         />

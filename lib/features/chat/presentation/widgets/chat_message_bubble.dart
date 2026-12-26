@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../shared/widgets/storage_network_image.dart';
 import '../../data/models/chat_message_model.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Single chat message bubble with timestamp and delivery status indicators.
 class ChatMessageBubble extends StatelessWidget {
@@ -89,7 +90,7 @@ class ChatMessageBubble extends StatelessWidget {
                           const SizedBox(width: 6),
                           Flexible(
                             child: Text(
-                              'Attachment',
+                              context.pick('Attachment', 'সংযুক্ত ফাইল'),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(

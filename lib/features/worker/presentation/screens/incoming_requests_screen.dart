@@ -17,6 +17,7 @@ import '../../../chat/data/datasources/chat_remote_datasource.dart';
 import '../../../chat/presentation/screens/chat_room_screen.dart';
 import 'active_job_screen.dart';
 import '../../../../core/utils/user_error_text.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Screen for Workers to review, accept, or reject incoming live service requests.
 /// Aligned with SKAVIA SRS Section 3.1.H (FR-H02) and table `service_requests`.
@@ -88,9 +89,9 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
         final map = Map<String, dynamic>.from(row);
         final req = map['requirements'] as Map<String, dynamic>?;
         final clientUser = map['users'] as Map<String, dynamic>?;
-        map['job_title'] = req?['title']?.toString() ?? 'Service Request';
+        map['job_title'] = req?['title']?.toString() ?? pickText('Service Request', 'সার্ভিস অনুরোধ');
         map['location'] = req?['location']?.toString() ?? 'Dhaka';
-        map['client_name'] = clientUser?['full_name']?.toString() ?? 'Client';
+        map['client_name'] = clientUser?['full_name']?.toString() ?? pickText('Client', 'গ্রাহক');
         return map;
       }).toList();
     } catch (e) {
@@ -129,7 +130,7 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Could not open booking chat. ${userErrorText(e)}'),
+          content: Text(pickText('Could not open booking chat. ${userErrorText(e)}', 'বুকিং চ্যাট খোলা যায়নি। ${userErrorText(e)}')),
           backgroundColor: AppColors.error,
         ),
       );
@@ -148,7 +149,7 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              res['error']?.toString() ?? 'Unable to accept booking.',
+              localizedOrNull(res['error']) ?? pickText('Unable to accept booking.', 'বুকিং গ্রহণ করা যায়নি।'),
             ),
             backgroundColor: AppColors.error,
           ),
@@ -167,7 +168,7 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Accepted job: ${request['job_title'] ?? 'Service Request'}',
+          pickText('Accepted job: ${request['job_title'] ?? 'Service Request'}', 'কাজ গ্রহণ করেছেন: ${request['job_title'] ?? 'Service Request'}'),
         ),
         backgroundColor: AppColors.success,
       ),
@@ -203,7 +204,7 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              res['error']?.toString() ?? 'Unable to decline booking.',
+              localizedOrNull(res['error']) ?? pickText('Unable to decline booking.', 'বুকিং ফিরিয়ে দেওয়া যায়নি।'),
             ),
             backgroundColor: AppColors.error,
           ),
@@ -220,9 +221,9 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         content: Text(
-          'Request declined. Dispatched to next available specialist in pool.',
+          pickText('Request declined. Dispatched to next available specialist in pool.', 'অনুরোধ ফিরিয়ে দেওয়া হয়েছে। এটি অন্য বিশেষজ্ঞের কাছে যাবে।'),
         ),
       ),
     );
@@ -245,7 +246,7 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
                 onPressed: () => Navigator.of(context).pop(),
               ),
         title: Text(
-          'Incoming Job Requests',
+          context.pick('Incoming Job Requests', 'নতুন কাজের অনুরোধ'),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: AppTypography.headingMedium.copyWith(
@@ -283,16 +284,16 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
                       )
                     : _hasError
                     ? ErrorView(
-                        title: 'Could Not Load Requests',
-                        message: 'We had trouble fetching incoming requests. Please try again.',
+                        title: context.pick('Could Not Load Requests', 'অনুরোধ লোড করা যায়নি'),
+                        message: context.pick('We had trouble fetching incoming requests. Please try again.', 'নতুন অনুরোধ আনতে সমস্যা হয়েছে। আবার চেষ্টা করুন।'),
                         onRetry: _fetchIncomingRequests,
                       )
                     : _requests.isEmpty
                     ? EmptyDataView(
                         icon: Icons.inbox_rounded,
-                        title: 'No pending requests right now',
-                        message: 'Keep your availability active to receive direct dispatches from clients.',
-                        actionText: 'Refresh Queue',
+                        title: context.pick('No pending requests right now', 'এখন কোনো অনুরোধ অপেক্ষায় নেই'),
+                        message: context.pick('Keep your availability active to receive direct dispatches from clients.', 'গ্রাহকের সরাসরি অনুরোধ পেতে নিজেকে "কাজে আছি" অবস্থায় রাখুন।'),
+                        actionText: context.pick('Refresh Queue', 'তালিকা রিফ্রেশ করুন'),
                         onAction: _fetchIncomingRequests,
                       )
                     : RefreshIndicator(

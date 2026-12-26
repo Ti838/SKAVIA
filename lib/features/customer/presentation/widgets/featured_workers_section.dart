@@ -7,6 +7,7 @@ import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/constants/database_tables.dart';
 import '../../../../shared/widgets/skavia_badge.dart';
 import '../../../../shared/widgets/user_avatar.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Featured Trade Specialists Section backed strictly by live Supabase `worker_profiles`.
 /// Zero fabricated ratings, badges, or demo profiles.
@@ -274,8 +275,11 @@ class _FeaturedWorkersSectionState extends State<FeaturedWorkersSection> {
               'completedJobs': completedJobs,
               'location': location.isNotEmpty ? location : 'Dhaka, Bangladesh',
               'hourlyRate': expectedRate > 0
-                  ? '৳ ${expectedRate.toStringAsFixed(0)}/hr'
-                  : 'Rate on Request',
+                  ? context.pick(
+                      '৳ ${expectedRate.toStringAsFixed(0)}/hr',
+                      '৳ ${expectedRate.toStringAsFixed(0)}/ঘণ্টা',
+                    )
+                  : context.pick('Rate on Request', 'দাম জেনে নিন'),
               'avatarUrl': avatarUrl,
               'isVerified': isVerified,
             },

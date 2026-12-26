@@ -19,6 +19,8 @@ import '../widgets/app_lock_settings_section.dart';
 import '../widgets/settings_appearance_section.dart';
 import '../widgets/settings_storage_sync_section.dart';
 import '../widgets/settings_support_legal_section.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../../../core/utils/formatters.dart';
 
 class SettingsScreen extends StatefulWidget {
   final AuthController? authController;
@@ -75,8 +77,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
       UiFeedbackHelper.showInfo(
         context,
         hasPhone
-            ? 'Helpline: ${AppConstants.supportHelpline}'
-            : 'Support Email: ${AppConstants.supportEmail}',
+            ? pickText(
+                'Helpline: ${AppConstants.supportHelpline}',
+                'হেল্পলাইন: ${AppConstants.supportHelpline}',
+              )
+            : pickText(
+                'Support Email: ${AppConstants.supportEmail}',
+                'সাপোর্ট ইমেইল: ${AppConstants.supportEmail}',
+              ),
       );
     }
   }
@@ -90,22 +98,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
     UiFeedbackHelper.showSuccess(
       context,
       processed > 0
-          ? 'Synced $processed queued offline change(s).'
-          : 'All queued changes are up to date.',
+          ? pickText(
+              'Synced $processed queued offline change(s).',
+              'অফলাইনে রাখা ${Formatters.toBengaliDigits(processed)}টি পরিবর্তন সিঙ্ক হয়েছে।',
+            )
+          : pickText(
+              'All queued changes are up to date.',
+              'সব পরিবর্তন সিঙ্ক করা আছে।',
+            ),
     );
   }
 
   Future<void> _clearCache() async {
     final confirmed = await ConfirmationDialog.show(
       context,
-      title: 'Clear Cached Data?',
-      message: 'This removes locally cached service catalogs and stats. Your account and pending sync items are preserved.',
-      confirmText: 'Clear Cache',
+      title: pickText('Clear Cached Data?', 'ক্যাশ মুছবেন?'),
+      message: pickText(
+        'This removes locally cached service catalogs and stats. Your account and pending sync items are preserved.',
+        'ফোনে রাখা সার্ভিসের তালিকা ও পরিসংখ্যান মুছে যাবে। আপনার অ্যাকাউন্ট ও সিঙ্ক বাকি থাকা তথ্য থাকবে।',
+      ),
+      confirmText: pickText('Clear Cache', 'ক্যাশ মুছুন'),
       isDestructive: true,
     );
     if (confirmed == true && mounted) {
       LocalCacheService.instance.clear();
-      UiFeedbackHelper.showInfo(context, 'Local cache cleared.');
+      UiFeedbackHelper.showInfo(
+        context,
+        pickText('Local cache cleared.', 'ক্যাশ মুছে ফেলা হয়েছে।'),
+      );
       setState(() {});
     }
   }
@@ -113,9 +133,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _confirmSignOut() async {
     final confirmed = await ConfirmationDialog.show(
       context,
-      title: 'Sign Out?',
-      message: 'Are you sure you want to log out of your SKAVIA account?',
-      confirmText: 'Log Out',
+      title: pickText('Sign Out?', 'সাইন আউট করবেন?'),
+      message: pickText(
+        'Are you sure you want to log out of your SKAVIA account?',
+        'আপনি কি SKAVIA অ্যাকাউন্ট থেকে সাইন আউট করতে চান?',
+      ),
+      confirmText: pickText('Log Out', 'সাইন আউট'),
       isDestructive: true,
     );
     if (confirmed == true && mounted) {
@@ -130,7 +153,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const AppAppBar(title: 'Settings & Preferences'),
+      appBar: AppAppBar(
+        title: context.pick('Settings & Preferences', 'সেটিংস ও পছন্দ'),
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppDimensions.paddingLarge),

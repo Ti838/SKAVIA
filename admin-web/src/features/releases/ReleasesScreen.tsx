@@ -887,6 +887,7 @@ export default function ReleasesScreen() {
         <DataTable
           columns={columns}
           rows={filteredReleases}
+          exportName="skavia-releases"
           rowKey={(r) => r.release_id}
           onRowClick={(r) => setSelectedRelease(r)}
         />

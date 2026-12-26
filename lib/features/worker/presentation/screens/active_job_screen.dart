@@ -13,12 +13,15 @@ import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/utils/uuid_util.dart';
 import '../../../chat/data/datasources/chat_remote_datasource.dart';
 import '../../../chat/presentation/screens/chat_room_screen.dart';
+import '../../../customer/presentation/widgets/booking_schedule_card.dart';
 import '../../data/datasources/worker_remote_datasource.dart';
 import '../widgets/active_job_action_button.dart';
 import '../widgets/active_job_client_card.dart';
 import '../widgets/active_job_escrow_banner.dart';
 import '../widgets/active_job_lifecycle_stepper.dart';
 import '../widgets/worker_job_otp_sheet.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Screen for Workers to manage an active job in real-time, progress through phases,
 /// and complete the job securely by submitting the Customer's 4-Digit secret OTP.
@@ -90,7 +93,7 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                res['error']?.toString() ?? 'Could not transition booking state.',
+                localizedOrNull(res['error']) ?? pickText('Could not transition booking state.', 'বুকিংয়ের অবস্থা বদলানো যায়নি।'),
               ),
               backgroundColor: AppColors.error,
             ),
@@ -113,8 +116,8 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
       if (!ok || !mounted) return;
       setState(() => _jobPhase = 1);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Status updated: Heading to customer location'),
+        SnackBar(
+          content: Text(pickText('Status updated: Heading to customer location', 'অবস্থা আপডেট: গ্রাহকের ঠিকানায় যাচ্ছেন')),
         ),
       );
     } else if (_jobPhase == 1) {
@@ -122,8 +125,8 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
       if (!ok || !mounted) return;
       setState(() => _jobPhase = 2);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Status updated: Arrived at site & Work in progress'),
+        SnackBar(
+          content: Text(pickText('Status updated: Arrived at site & Work in progress', 'অবস্থা আপডেট: পৌঁছেছেন ও কাজ চলছে')),
         ),
       );
     } else if (_jobPhase == 2) {
@@ -180,7 +183,7 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
             ),
             const SizedBox(height: 16),
             Text(
-              'Job Completed Successfully',
+              pickText('Job Completed Successfully', 'কাজ সফলভাবে শেষ হয়েছে'),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 20,
@@ -190,7 +193,7 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              '৳ ${widget.agreedPrice.toStringAsFixed(0)} completion verified for escrow settlement.',
+              pickText('৳ ${widget.agreedPrice.toStringAsFixed(0)} completion verified for escrow settlement.', 'এসক্রো থেকে ৳ ${Formatters.toBengaliDigits(widget.agreedPrice.toStringAsFixed(0))} পাওয়ার জন্য কাজ শেষ হওয়া যাচাই হয়েছে।'),
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 14, color: tokens.secondaryText),
             ),
@@ -209,7 +212,7 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                child: const Text('Back to Dashboard'),
+                child: Text(pickText('Back to Dashboard', 'ড্যাশবোর্ডে ফিরুন')),
               ),
             ),
           ],
@@ -233,7 +236,7 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
-          'Active Service Dispatch',
+          context.pick('Active Service Dispatch', 'চলমান কাজ'),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: AppTypography.headingMedium.copyWith(
@@ -245,7 +248,7 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
           if (_jobPhase < 3)
             IconButton(
               icon: const Icon(Icons.report_problem_outlined),
-              tooltip: 'Report Issue / Escalate',
+              tooltip: context.pick('Report Issue / Escalate', 'সমস্যা জানান'),
               onPressed: () {
                 Navigator.pushNamed(
                   context,
@@ -277,6 +280,8 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    BookingScheduleCard(bookingId: widget.requestId),
+                    const SizedBox(height: 12),
                     ActiveJobClientCard(
                       jobTitle: widget.jobTitle,
                       clientName: widget.clientName,
@@ -293,8 +298,8 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
                             SnackBar(
                               content: Text(
                                 widget.clientPhone?.isNotEmpty == true
-                                    ? 'Dialer unavailable. Dial $phone directly.'
-                                    : 'Client phone not provided. Dialing SKAVIA Support: $phone',
+                                    ? context.pick('Dialer unavailable. Dial $phone directly.', 'ফোন অ্যাপ খোলা যায়নি। সরাসরি $phone নম্বরে কল করুন।')
+                                    : context.pick('Client phone not provided. Dialing SKAVIA Support: $phone', 'গ্রাহকের ফোন নম্বর দেওয়া নেই। SKAVIA সাপোর্টে কল করা হচ্ছে: $phone'),
                               ),
                             ),
                           );
@@ -348,8 +353,8 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
                         }
 
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Client chat requires a verified signed-in session.'),
+                          SnackBar(
+                            content: Text(context.pick('Client chat requires a verified signed-in session.', 'গ্রাহকের সঙ্গে চ্যাট করতে সাইন ইন থাকতে হবে।')),
                           ),
                         );
                       },

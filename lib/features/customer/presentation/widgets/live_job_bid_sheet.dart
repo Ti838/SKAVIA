@@ -10,6 +10,8 @@ import '../../../../core/utils/uuid_util.dart';
 import '../../../../core/constants/database_tables.dart';
 import '../../data/models/requirement_model.dart';
 import '../../../../core/utils/user_error_text.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Modal bottom sheet for workers to submit direct bids to client requirements
 class LiveJobBidSheet extends StatefulWidget {
@@ -70,7 +72,7 @@ class _LiveJobBidSheetState extends State<LiveJobBidSheet> {
     if (user == null) {
       UiFeedbackHelper.showError(
         context,
-        'Authentication required. Please sign in to submit a proposal.',
+        pickText('Authentication required. Please sign in to submit a proposal.', 'প্রস্তাব পাঠাতে সাইন ইন করুন।'),
       );
       return;
     }
@@ -79,7 +81,7 @@ class _LiveJobBidSheetState extends State<LiveJobBidSheet> {
     if (client == null) {
       UiFeedbackHelper.showError(
         context,
-        'Offline mode: submitting a proposal requires an active backend connection.',
+        pickText('Offline mode: submitting a proposal requires an active backend connection.', 'আপনি অফলাইনে আছেন। প্রস্তাব পাঠাতে ইন্টারনেট সংযোগ লাগবে।'),
       );
       return;
     }
@@ -100,7 +102,7 @@ class _LiveJobBidSheetState extends State<LiveJobBidSheet> {
           setState(() => _isSubmitting = false);
           UiFeedbackHelper.showError(
             context,
-            'Complete your Worker Profile first before submitting direct service bids.',
+            pickText('Complete your Worker Profile first before submitting direct service bids.', 'সরাসরি প্রস্তাব পাঠানোর আগে আপনার কর্মী প্রোফাইল সম্পূর্ণ করুন।'),
           );
         }
         return;
@@ -126,8 +128,8 @@ class _LiveJobBidSheetState extends State<LiveJobBidSheet> {
           UiFeedbackHelper.showError(
             context,
             clientId == user.uid
-                ? 'You cannot submit a service proposal on your own requirement.'
-                : 'This post is not linked to an open requirement yet.',
+                ? pickText('You cannot submit a service proposal on your own requirement.', 'নিজের অনুরোধে নিজে প্রস্তাব দেওয়া যায় না।')
+                : pickText('This post is not linked to an open requirement yet.', 'এই পোস্টটি এখনও কোনো চালু অনুরোধের সঙ্গে যুক্ত নয়।'),
           );
         }
         return;
@@ -141,7 +143,7 @@ class _LiveJobBidSheetState extends State<LiveJobBidSheet> {
           setState(() => _isSubmitting = false);
           UiFeedbackHelper.showError(
             context,
-            'Please enter a valid bid amount greater than ৳ 0.',
+            pickText('Please enter a valid bid amount greater than ৳ 0.', '৳ ০-এর বেশি সঠিক পরিমাণ লিখুন।'),
           );
         }
         return;
@@ -152,7 +154,7 @@ class _LiveJobBidSheetState extends State<LiveJobBidSheet> {
           setState(() => _isSubmitting = false);
           UiFeedbackHelper.showError(
             context,
-            'Please write a short message describing your availability and approach.',
+            pickText('Please write a short message describing your availability and approach.', 'আপনি কখন ও কীভাবে কাজটি করবেন তা সংক্ষেপে লিখুন।'),
           );
         }
         return;
@@ -182,7 +184,7 @@ class _LiveJobBidSheetState extends State<LiveJobBidSheet> {
             'user_id': clientId,
             'title': 'New Bid on "${widget.job.title}"',
             'body':
-                'A verified specialist proposed ৳ ${proposedPrice.toStringAsFixed(0)} (ETA: ${_arrivalController.text.trim()}).',
+                'A verified specialist proposed ৳ ${Formatters.localizeDigits(proposedPrice.toStringAsFixed(0))} (ETA: ${_arrivalController.text.trim()}).',
             'type': 'bid_received',
             'reference_id': widget.job.id,
           });
@@ -206,7 +208,7 @@ class _LiveJobBidSheetState extends State<LiveJobBidSheet> {
     } catch (e) {
       if (mounted) {
         setState(() => _isSubmitting = false);
-        UiFeedbackHelper.showError(context, 'Failed to submit proposal. ${userErrorText(e)}');
+        UiFeedbackHelper.showError(context, pickText('Failed to submit proposal. ${userErrorText(e)}', 'প্রস্তাব পাঠানো যায়নি। ${userErrorText(e)}'));
       }
     }
   }
@@ -285,7 +287,7 @@ class _LiveJobBidSheetState extends State<LiveJobBidSheet> {
                 ),
               ),
               Text(
-                'Client Budget: ৳ ${job.budgetMin.toStringAsFixed(0)} - ৳ ${job.budgetMax.toStringAsFixed(0)} • ${job.location}',
+                context.pick('Client Budget: ৳ ${job.budgetMin.toStringAsFixed(0)} - ৳ ${job.budgetMax.toStringAsFixed(0)} • ${job.location}', 'গ্রাহকের বাজেট: ৳ ${Formatters.toBengaliDigits(job.budgetMin.toStringAsFixed(0))} - ৳ ${Formatters.toBengaliDigits(job.budgetMax.toStringAsFixed(0))} • ${job.location}'),
                 style: TextStyle(
                   fontSize: 11,
                   color: colorScheme.onSurfaceVariant,

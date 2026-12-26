@@ -8,6 +8,7 @@ import '../../../../shared/motion/sakuga_toggle.dart';
 import '../../../../shared/widgets/skavia_badge.dart';
 import 'worker_incoming_requests_list.dart';
 import 'worker_stat_cards.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 export 'worker_incoming_requests_list.dart';
 export 'worker_stat_cards.dart';
@@ -79,9 +80,9 @@ class _WorkerDashboardViewState extends State<WorkerDashboardView> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ContextualAiCard(
-          title: isBn ? '??? ?? ? ????????? ???????????????' : 'AI Job & Proposal Assistant',
+          title: isBn ? 'এআই কাজ ও প্রস্তাব সহকারী' : 'AI Job & Proposal Assistant',
           subtitle: isBn
-              ? '??????? ??? ?????? ? ????????? ?????? ???? ????'
+              ? 'মানানসই কাজ খুঁজুন, আয় দেখুন বা প্রস্তাব লিখুন'
               : 'Find matching leads, review earnings, or draft quotes',
           appContext: 'worker',
           workflowHint: 'worker_job_matching',
@@ -148,7 +149,7 @@ class _WorkerDashboardViewState extends State<WorkerDashboardView> {
               SakugaToggle(
                 value: widget.isWorkerAvailable,
                 activeColor: tokens.tealAccent,
-                semanticLabel: 'Worker availability status',
+                semanticLabel: context.pick('Worker availability status', 'কর্মী কাজে আছেন কি না'),
                 onChanged: widget.onToggleAvailability,
               ),
             ],
@@ -168,7 +169,24 @@ class _WorkerDashboardViewState extends State<WorkerDashboardView> {
           workerCompletedJobs: widget.workerCompletedJobs,
           workerRating: widget.workerRating,
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 4,
+          children: [
+            TextButton.icon(
+              onPressed: () => Navigator.pushNamed(context, AppRoutes.myJobs),
+              icon: const Icon(Icons.work_outline_rounded, size: 18),
+              label: Text(context.pick('My jobs', 'আমার কাজ')),
+            ),
+            TextButton.icon(
+              onPressed: () =>
+                  Navigator.pushNamed(context, AppRoutes.portfolioManagement),
+              icon: const Icon(Icons.photo_library_outlined, size: 18),
+              label: Text(context.pick('Work samples', 'কাজের নমুনা')),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
 
         // 4. Honest KYC & Worker Profile Card
         Material(
@@ -220,7 +238,7 @@ class _WorkerDashboardViewState extends State<WorkerDashboardView> {
                               ),
                             ),
                             SkaviaBadge(
-                              label: widget.verificationStatus,
+                              label: context.localized(widget.verificationStatus),
                               tone: verifTone,
                               compact: true,
                             ),
@@ -260,8 +278,8 @@ class _WorkerDashboardViewState extends State<WorkerDashboardView> {
     final colorScheme = theme.colorScheme;
     final tokens = context.skavia;
     final reqId = job['service_request_id']?.toString() ?? '';
-    final title = job['title']?.toString() ?? 'Active Job';
-    final clientName = job['client_name']?.toString() ?? 'Client';
+    final title = job['title']?.toString() ?? context.pick('Active Job', 'চলমান কাজ');
+    final clientName = job['client_name']?.toString() ?? context.pick('Client', 'গ্রাহক');
     final location = job['location']?.toString() ?? 'Dhaka';
     final status = job['status']?.toString() ?? 'Accepted';
     final price = (job['agreed_price'] as num?)?.toDouble() ?? 0.0;

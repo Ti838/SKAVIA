@@ -10,6 +10,7 @@ import '../../data/datasources/review_remote_datasource.dart';
 import '../widgets/review_compliments_section.dart';
 import '../widgets/review_rating_selector.dart';
 import '../widgets/review_worker_card.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 class SubmitReviewScreen extends StatefulWidget {
   final String workerProfileId;
@@ -60,9 +61,12 @@ class _SubmitReviewScreenState extends State<SubmitReviewScreen> {
     final user = _authController.user;
     if (user == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Please sign in to submit a verified specialist review.',
+            pickText(
+              'Please sign in to submit a verified specialist review.',
+              'বিশেষজ্ঞকে রিভিউ দিতে সাইন ইন করুন।',
+            ),
           ),
           backgroundColor: AppColors.errorRed,
         ),
@@ -71,8 +75,13 @@ class _SubmitReviewScreenState extends State<SubmitReviewScreen> {
     }
     if (!UuidUtil.isValidUuid(widget.workerProfileId)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Specialist identifier is missing for this review.'),
+        SnackBar(
+          content: Text(
+            pickText(
+              'Specialist identifier is missing for this review.',
+              'এই রিভিউয়ের জন্য বিশেষজ্ঞের তথ্য পাওয়া যায়নি।',
+            ),
+          ),
           backgroundColor: AppColors.errorRed,
         ),
       );
@@ -84,9 +93,12 @@ class _SubmitReviewScreenState extends State<SubmitReviewScreen> {
     final hasProject = widget.projectId != null && widget.projectId!.isNotEmpty;
     if (hasServiceRequest == hasProject) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'This review must be linked to one completed booking or project.',
+            pickText(
+              'This review must be linked to one completed booking or project.',
+              'রিভিউটি একটি শেষ হওয়া বুকিং বা প্রজেক্টের সঙ্গে যুক্ত হতে হবে।',
+            ),
           ),
           backgroundColor: AppColors.errorRed,
         ),
@@ -123,7 +135,7 @@ class _SubmitReviewScreenState extends State<SubmitReviewScreen> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(24),
           ),
-          title: const Row(
+          title: Row(
             children: [
               Icon(
                 Icons.check_circle_rounded,
@@ -133,14 +145,17 @@ class _SubmitReviewScreenState extends State<SubmitReviewScreen> {
               SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Review Submitted',
+                  pickText('Review Submitted', 'রিভিউ জমা হয়েছে'),
                   style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
                 ),
               ),
             ],
           ),
           content: Text(
-            'Your review for ${widget.workerName} has been submitted to their verified SKAVIA reputation profile.',
+            pickText(
+              'Your review for ${widget.workerName} has been submitted to their verified SKAVIA reputation profile.',
+              '${widget.workerName}-এর জন্য আপনার রিভিউ তাঁর যাচাইকৃত SKAVIA প্রোফাইলে জমা হয়েছে।',
+            ),
             style: const TextStyle(fontSize: 14, height: 1.4),
           ),
           actions: [
@@ -149,8 +164,8 @@ class _SubmitReviewScreenState extends State<SubmitReviewScreen> {
                 Navigator.pop(ctx);
                 Navigator.pop(context, true);
               },
-              child: const Text(
-                'Done',
+              child: Text(
+                pickText('Done', 'ঠিক আছে'),
                 style: TextStyle(fontWeight: FontWeight.w700),
               ),
             ),
@@ -161,8 +176,13 @@ class _SubmitReviewScreenState extends State<SubmitReviewScreen> {
       if (!mounted) return;
       setState(() => _isSubmitting = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not submit review. Please try again.'),
+        SnackBar(
+          content: Text(
+            pickText(
+              'Could not submit review. Please try again.',
+              'রিভিউ জমা দেওয়া যায়নি। আবার চেষ্টা করুন।',
+            ),
+          ),
           backgroundColor: AppColors.errorRed,
         ),
       );
@@ -176,7 +196,12 @@ class _SubmitReviewScreenState extends State<SubmitReviewScreen> {
 
     return Scaffold(
       backgroundColor: tokens.sheetBg,
-      appBar: const AppAppBar(title: 'Rate & Review Specialist'),
+      appBar: AppAppBar(
+        title: context.pick(
+          'Rate & Review Specialist',
+          'বিশেষজ্ঞকে রেটিং ও রিভিউ দিন',
+        ),
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
@@ -216,7 +241,10 @@ class _SubmitReviewScreenState extends State<SubmitReviewScreen> {
               Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  'Write Detailed Review (Optional)',
+                  context.pick(
+                    'Write Detailed Review (Optional)',
+                    'বিস্তারিত রিভিউ লিখুন (ঐচ্ছিক)',
+                  ),
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
@@ -240,7 +268,10 @@ class _SubmitReviewScreenState extends State<SubmitReviewScreen> {
                   maxLines: 4,
                   style: TextStyle(fontSize: 14, color: colorScheme.onSurface),
                   decoration: InputDecoration(
-                    hintText: 'Share feedback regarding quality, punctuality, and tools...',
+                    hintText: context.pick(
+                      'Share feedback regarding quality, punctuality, and tools...',
+                      'কাজের মান, সময়মতো আসা ও যন্ত্রপাতি নিয়ে মতামত দিন...',
+                    ),
                     hintStyle: TextStyle(fontSize: 13, color: tokens.mutedText),
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,
@@ -254,7 +285,7 @@ class _SubmitReviewScreenState extends State<SubmitReviewScreen> {
               const SizedBox(height: 28),
 
               AppButton(
-                text: 'Submit Review',
+                text: context.pick('Submit Review', 'রিভিউ জমা দিন'),
                 isLoading: _isSubmitting,
                 onPressed: _submitReview,
               ),

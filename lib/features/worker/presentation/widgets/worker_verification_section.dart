@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../../../core/utils/formatters.dart';
 
 class WorkerVerificationBanner extends StatelessWidget {
   final String verificationStatus;
@@ -35,19 +37,37 @@ class WorkerVerificationBanner extends StatelessWidget {
                     ? Icons.hourglass_top_rounded
                     : Icons.badge_outlined));
     final String heading = isVerified
-        ? 'Verified Specialist'
+        ? context.pick('Verified Specialist', 'যাচাইকৃত বিশেষজ্ঞ')
         : (isRejected
-              ? 'Verification Resubmission Needed'
+              ? context.pick(
+                  'Verification Resubmission Needed',
+                  'আবার কাগজপত্র জমা দিতে হবে',
+                )
               : (isPending
-                    ? 'Verification Under Review'
-                    : 'Identity Not Verified Yet'));
+                    ? context.pick('Verification Under Review', 'যাচাই চলছে')
+                    : context.pick(
+                        'Identity Not Verified Yet',
+                        'পরিচয় এখনও যাচাই হয়নি',
+                      )));
     final String subtitle = isVerified
-        ? 'Your identity and trade credentials are verified by SKAVIA.'
+        ? context.pick(
+            'Your identity and trade credentials are verified by SKAVIA.',
+            'আপনার পরিচয় ও কাজের কাগজপত্র SKAVIA যাচাই করেছে।',
+          )
         : (isRejected
-              ? 'Please review and resubmit valid NID or trade documentation.'
+              ? context.pick(
+                  'Please review and resubmit valid NID or trade documentation.',
+                  'দেখে নিয়ে সঠিক এনআইডি বা কাজের কাগজপত্র আবার জমা দিন।',
+                )
               : (isPending
-                    ? 'Your submitted documents are being reviewed by SKAVIA.'
-                    : 'Submit your NID and trade documents to unlock verified status.'));
+                    ? context.pick(
+                        'Your submitted documents are being reviewed by SKAVIA.',
+                        'আপনার জমা দেওয়া কাগজপত্র SKAVIA যাচাই করছে।',
+                      )
+                    : context.pick(
+                        'Submit your NID and trade documents to unlock verified status.',
+                        'যাচাইকৃত হতে আপনার এনআইডি ও কাজের কাগজপত্র জমা দিন।',
+                      )));
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -118,7 +138,10 @@ class WorkerDocumentUploadSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Verification Documents & Identity',
+          context.pick(
+            'Verification Documents & Identity',
+            'পরিচয় ও যাচাইয়ের কাগজপত্র',
+          ),
           style: TextStyle(
             fontFamily: AppTypography.headingFont,
             fontSize: 15,
@@ -134,10 +157,12 @@ class WorkerDocumentUploadSection extends StatelessWidget {
 
             final nidCard = _buildDocUploadCard(
               context,
-              title: 'NID Card',
+              title: context.pick('NID Card', 'এনআইডি কার্ড'),
               statusText: nidStatusLabel.isNotEmpty
                   ? nidStatusLabel
-                  : (nidUploaded ? 'Submitted' : 'Tap to Verify'),
+                  : (nidUploaded
+                        ? context.pick('Submitted', 'জমা হয়েছে')
+                        : context.pick('Tap to Verify', 'যাচাই করতে চাপুন')),
               isUploaded: nidUploaded,
               icon: Icons.badge_rounded,
               onTap: onToggleNid,
@@ -145,10 +170,18 @@ class WorkerDocumentUploadSection extends StatelessWidget {
 
             final certCard = _buildDocUploadCard(
               context,
-              title: 'Trade Certificates',
+              title: context.pick('Trade Certificates', 'কাজের সার্টিফিকেট'),
               statusText: certificateCount > 0
-                  ? '$certificateCount Uploaded • Add'
-                  : (certUploaded ? 'Submitted • Add' : 'Tap to Upload'),
+                  ? context.pick(
+                      '$certificateCount Uploaded • Add',
+                      '${Formatters.toBengaliDigits(certificateCount)}টি আপলোড হয়েছে • যোগ করুন',
+                    )
+                  : (certUploaded
+                        ? context.pick(
+                            'Submitted • Add',
+                            'জমা হয়েছে • যোগ করুন',
+                          )
+                        : context.pick('Tap to Upload', 'আপলোড করতে চাপুন')),
               isUploaded: certUploaded || certificateCount > 0,
               icon: Icons.assignment_turned_in_rounded,
               onTap: onToggleCert,

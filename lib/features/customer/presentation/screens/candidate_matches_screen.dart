@@ -9,6 +9,8 @@ import '../../../../shared/error_states/error_view.dart';
 import '../../../../shared/widgets/app_app_bar.dart';
 import '../../../matching/presentation/controllers/matching_controller.dart';
 import '../widgets/candidate_match_card.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Screen displaying the algorithmic ranked match results for a Customer or Business Client requirement.
 /// Aligned with SRS Section 3.1.G (FR-G01 - FR-G04).
@@ -123,7 +125,7 @@ class _CandidateMatchesScreenState extends State<CandidateMatchesScreen> {
                         const SizedBox(height: 2),
                         Text(
                           widget.budget > 0
-                              ? '${widget.requirementZone} · Budget: ৳ ${widget.budget.toStringAsFixed(0)}'
+                              ? context.pick('${widget.requirementZone} · Budget: ৳ ${widget.budget.toStringAsFixed(0)}', '${widget.requirementZone} · বাজেট: ৳ ${Formatters.toBengaliDigits(widget.budget.toStringAsFixed(0))}')
                               : widget.requirementZone,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -202,7 +204,7 @@ class _CandidateMatchesScreenState extends State<CandidateMatchesScreen> {
                             icon: const Icon(Icons.explore_outlined, size: 18),
                             label: Text(
                               context.isBengali
-                                  ? 'ম্যানুয়ালি স্পেশালিস্ট খুঁজুন'
+                                  ? 'ম্যানুয়ালি বিশেষজ্ঞ খুঁজুন'
                                   : 'Browse Verified Specialists Manually',
                             ),
                           ),
@@ -231,7 +233,7 @@ class _CandidateMatchesScreenState extends State<CandidateMatchesScreen> {
                             icon: const Icon(Icons.manage_search_rounded, size: 18),
                             label: Text(
                               context.isBengali
-                                  ? 'ম্যানুয়াল স্পেশালিস্ট ডিরেক্টরি দেখুন'
+                                  ? 'ম্যানুয়াল বিশেষজ্ঞ ডিরেক্টরি দেখুন'
                                   : 'Browse All Specialists Manually',
                             ),
                           ),
@@ -250,7 +252,7 @@ class _CandidateMatchesScreenState extends State<CandidateMatchesScreen> {
                           runSpacing: 6,
                           children: [
                             Text(
-                              '${matches.length} Top Algorithmic Matches',
+                              context.pick('${matches.length} Top Algorithmic Matches', '${Formatters.toBengaliDigits(matches.length)}টি সেরা মিল'),
                               style: AppTypography.titleMedium.copyWith(
                                 fontWeight: FontWeight.w800,
                                 color: colorScheme.onSurface,
@@ -266,7 +268,7 @@ class _CandidateMatchesScreenState extends State<CandidateMatchesScreen> {
                                 borderRadius: BorderRadius.circular(16),
                               ),
                               child: Text(
-                                'SRS Rule-Based',
+                                context.pick('SRS Rule-Based', 'নিয়মভিত্তিক মিল'),
                                 style: AppTypography.caption.copyWith(
                                   color: tokens.brandAccent,
                                   fontWeight: FontWeight.w700,

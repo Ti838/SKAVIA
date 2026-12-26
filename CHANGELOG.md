@@ -9,15 +9,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- My bookings and My jobs screens with active, completed and cancelled lists, search, book again and rating.
+- Change password screen.
+- Either side of a booking can propose a new time. It changes when the other accepts.
+- Saved specialists, and blocking someone in a chat.
+- Search on the review, service, project and HR pages, and a draft or published filter for services.
+- Sorting and pages in the admin portal tables, search on the dispute, admin and audit lists, and CSV download for bookings, disputes, releases and the audit log.
+
 ### Fixed
 - Customers are told to share the completion code only after checking the work. The app, website and video had said to share it on arrival, but it releases the payment.
 - The booking status screen can be opened from home and chat. Customers could not reach it, so they could not cancel, report a problem or leave a review.
 - Worker schedules, certificates, portfolio items, price quotes and the AI service lookup used database columns that do not exist.
 - Corrupted Bengali text in chat, quotes and payments.
 - The home booking updates while the app is open.
+- A booking stayed off the home screen while payment was due.
+- Booking notifications did nothing when tapped and were missing from the Bookings filter.
+- Review checks, notes and the opened document stayed ticked when an admin moved to the next specialist.
+- The invoice PDF was saved where people could not open it. It now opens the share sheet.
+- The Terms and Privacy pages showed raw Markdown signs.
+- The website promised VAT invoices and 24/7 support, which SKAVIA does not offer. Several pages were rewritten in plain words.
+- A booking could not be cancelled while payment was due. Migration `20261227000004`, applied on 2026-12-26.
+- Two Bengali cards on the specialist and business home screens showed question marks.
+- The profile menu opened the service list instead of bookings, and the feed instead of projects.
+- Screens that stayed in English when Bengali was chosen, including payment, worker, project, support and error text. Bengali text no longer mentions VAT or tax invoices.
+- Text that was cut off or overflowed at large font sizes on the code, booking and restricted-access screens.
 
 ### Security
-- Migration `20261226000001` stops workers from marking their own certificates as verified. It must be applied to the database.
+- Migration `20261226000001` stops workers from marking their own certificates as verified. Applied on 2026-12-26.
+- Migration `20261227000002` makes two field guards work that never ran: chat participants and organization verification. Applied on 2026-12-26.
+- Migration `20261227000003` makes every new organization start as pending review. Applied on 2026-12-26.
 
 ### Changed
 - New home page, page headers and product video. Plain wording across the website, app and portals.

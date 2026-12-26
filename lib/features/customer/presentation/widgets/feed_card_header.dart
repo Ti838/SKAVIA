@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../data/models/requirement_model.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Top author identity, role badge, and status pill for feed cards.
 class FeedCardHeader extends StatelessWidget {
@@ -94,7 +95,7 @@ class FeedCardHeader extends StatelessWidget {
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
-                        job.authorRole,
+                        context.localized(job.authorRole),
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
@@ -103,7 +104,7 @@ class FeedCardHeader extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '• ${job.timeAgo}',
+                      '• ${context.localized(job.timeAgo)}',
                       style: TextStyle(
                         fontSize: 11,
                         color: colorScheme.onSurfaceVariant,

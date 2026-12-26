@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/services/location_service.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Interactive Dhaka Zone Selector and real-time GPS refresh bottom sheet.
 class DashboardLocationSheet extends StatelessWidget {
@@ -67,7 +68,10 @@ class DashboardLocationSheet extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      'Select Service Location',
+                      context.pick(
+                        'Select Service Location',
+                        'সার্ভিসের জায়গা বেছে নিন',
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -97,7 +101,10 @@ class DashboardLocationSheet extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                'SKAVIA dispatches verified local technicians across Dhaka metropolitan zones.',
+                context.pick(
+                  'SKAVIA dispatches verified local technicians across Dhaka metropolitan zones.',
+                  'SKAVIA ঢাকা মহানগরের বিভিন্ন এলাকায় যাচাইকৃত স্থানীয় টেকনিশিয়ান পাঠায়।',
+                ),
                 style: TextStyle(
                   fontSize: 12,
                   color: colorScheme.onSurfaceVariant,
@@ -143,8 +150,11 @@ class DashboardLocationSheet extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'Detect Real GPS Location',
+                            Text(
+                              context.pick(
+                                'Detect Real GPS Location',
+                                'জিপিএস দিয়ে জায়গা খুঁজুন',
+                              ),
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w800,
@@ -152,7 +162,10 @@ class DashboardLocationSheet extends StatelessWidget {
                               ),
                             ),
                             Text(
-                              'Auto-locate via hardware GPS sensor',
+                              context.pick(
+                                'Auto-locate via hardware GPS sensor',
+                                'ফোনের জিপিএস দিয়ে নিজে থেকেই জায়গা বের করুন',
+                              ),
                               style: TextStyle(
                                 fontSize: 11,
                                 color: colorScheme.onSurfaceVariant,
@@ -173,7 +186,7 @@ class DashboardLocationSheet extends StatelessWidget {
               const SizedBox(height: 18),
 
               Text(
-                'Dhaka Operating Zones',
+                context.pick('Dhaka Operating Zones', 'ঢাকায় সার্ভিসের এলাকা'),
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,

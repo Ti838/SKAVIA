@@ -14,6 +14,7 @@ import '../../../../core/utils/supabase_guard.dart';
 import '../../../../shared/widgets/skavia_brand_image.dart';
 import '../../../app_update/providers/app_update_provider.dart';
 import '../../../navigation/data/repositories/dashboard_repository.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Minimalist, high-performance SKAVIA startup splash screen.
 /// Follows modern Material 3 and Big-Tech (Instagram/Facebook) startup architecture:
@@ -302,7 +303,10 @@ class _SplashScreenState extends State<SplashScreen>
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 32),
                       child: Text(
-                        'One Accountable Organization',
+                        context.pick(
+                          'One Accountable Organization',
+                          'একটি দায়বদ্ধ প্রতিষ্ঠান',
+                        ),
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 12.5,

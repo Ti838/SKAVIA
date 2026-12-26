@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../shared/widgets/app_text_field.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Corporate Account Classification and Trade Details for EditDetailedProfileScreen.
 class ProfileCorporateDetailsSection extends StatelessWidget {
@@ -29,7 +30,7 @@ class ProfileCorporateDetailsSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Account Classification',
+          context.pick('Account Classification', 'অ্যাকাউন্টের ধরন'),
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w800,
@@ -45,7 +46,7 @@ class ProfileCorporateDetailsSection extends StatelessWidget {
           ) {
             final selected = customerType == type;
             return ChoiceChip(
-              label: Text(type),
+              label: Text(context.localized(type)),
               selected: selected,
               onSelected: (v) {
                 if (v) onCustomerTypeChanged(type);
@@ -57,27 +58,45 @@ class ProfileCorporateDetailsSection extends StatelessWidget {
           const SizedBox(height: 14),
           AppTextField(
             controller: companyNameController,
-            label: '$customerType Name',
-            hint: 'Registered legal company or organization name',
+            label: context.pick('$customerType Name', 'প্রতিষ্ঠানের নাম'),
+            hint: context.pick(
+              'Registered legal company or organization name',
+              'নিবন্ধিত কোম্পানি বা প্রতিষ্ঠানের নাম',
+            ),
             prefixIcon: const Icon(Icons.business_outlined),
             onChanged: (_) => onFieldChanged(),
             validator: (val) => val == null || val.trim().length < 2
-                ? 'Enter organization name for corporate billing'
+                ? context.pick(
+                    'Enter organization name for corporate billing',
+                    'বিলের জন্য প্রতিষ্ঠানের নাম লিখুন',
+                  )
                 : null,
           ),
           const SizedBox(height: 12),
           AppTextField(
             controller: tradeLicenseController,
-            label: 'Trade License / Registration No.',
-            hint: 'e.g. TRAD/DSCC/012345',
+            label: context.pick(
+              'Trade License / Registration No.',
+              'ট্রেড লাইসেন্স / নিবন্ধন নম্বর',
+            ),
+            hint: context.pick(
+              'e.g. TRAD/DSCC/012345',
+              'যেমন: TRAD/DSCC/012345',
+            ),
             prefixIcon: const Icon(Icons.badge_outlined),
             onChanged: (_) => onFieldChanged(),
           ),
           const SizedBox(height: 12),
           AppTextField(
             controller: billingAddressController,
-            label: 'Corporate Billing Address',
-            hint: 'Address to show on receipts',
+            label: context.pick(
+              'Corporate Billing Address',
+              'প্রতিষ্ঠানের বিলের ঠিকানা',
+            ),
+            hint: context.pick(
+              'Address to show on receipts',
+              'রসিদে যে ঠিকানা দেখাবে',
+            ),
             prefixIcon: const Icon(Icons.receipt_long_outlined),
             maxLines: 2,
             onChanged: (_) => onFieldChanged(),

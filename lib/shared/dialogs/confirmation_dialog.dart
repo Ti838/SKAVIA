@@ -4,6 +4,7 @@ import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_dimensions.dart';
 import '../../app/theme/app_typography.dart';
 import '../widgets/app_button.dart';
+import '../../core/localization/bilingual_text.dart';
 
 class ConfirmationDialog extends StatelessWidget {
   final String title;
@@ -81,7 +82,7 @@ class ConfirmationDialog extends StatelessWidget {
             TextButton(
               onPressed: onCancel ?? () => Navigator.of(context).pop(false),
               child: Text(
-                cancelText,
+                context.localized(cancelText),
                 style: TextStyle(
                   color: colorScheme.onSurfaceVariant,
                   fontWeight: FontWeight.w600,
@@ -103,7 +104,7 @@ class ConfirmationDialog extends StatelessWidget {
                   ),
                   onPressed: onConfirm,
                   child: Text(
-                    confirmText,
+                    context.localized(confirmText),
                     style: const TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 14,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Horizontal stepper indicator for the Request Service flow aligned with Screen 6
 class PostRequirementStepper extends StatelessWidget {
@@ -79,13 +80,33 @@ class PostRequirementStepper extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
       child: Row(
         children: [
-          _buildStepItem(context, 1, 'Details', activeStep >= 1),
+          _buildStepItem(
+            context,
+            1,
+            context.pick('Details', 'বিস্তারিত'),
+            activeStep >= 1,
+          ),
           _buildStepDivider(context),
-          _buildStepItem(context, 2, 'Skills', activeStep >= 2),
+          _buildStepItem(
+            context,
+            2,
+            context.pick('Skills', 'দক্ষতা'),
+            activeStep >= 2,
+          ),
           _buildStepDivider(context),
-          _buildStepItem(context, 3, 'Budget', activeStep >= 3),
+          _buildStepItem(
+            context,
+            3,
+            context.pick('Budget', 'বাজেট'),
+            activeStep >= 3,
+          ),
           _buildStepDivider(context),
-          _buildStepItem(context, 4, 'Review', activeStep >= 4),
+          _buildStepItem(
+            context,
+            4,
+            context.pick('Review', 'যাচাই'),
+            activeStep >= 4,
+          ),
         ],
       ),
     );

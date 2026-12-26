@@ -6,6 +6,8 @@ import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/utils/ui_feedback_helper.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 import '../../../chat/data/datasources/chat_remote_datasource.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Reusable team member tile for Project Management board
 class TeamMemberTile extends StatelessWidget {
@@ -22,7 +24,7 @@ class TeamMemberTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.skavia;
     final colorScheme = context.colorScheme;
-    final name = member['name'] as String? ?? 'Member';
+    final name = member['name'] as String? ?? context.pick('Member', 'সদস্য');
     final role = member['role'] as String? ?? 'Developer';
     final isLeader = member['isLeader'] == true;
     final allocationType =
@@ -31,8 +33,8 @@ class TeamMemberTile extends StatelessWidget {
         (member['allocationValue'] as num?)?.toDouble() ?? 0.0;
     final shareLabel = allocationValue > 0
         ? (allocationType == 'FIXED_AMOUNT'
-              ? '৳${allocationValue.toStringAsFixed(0)} share'
-              : '${allocationValue.toStringAsFixed(allocationValue.truncateToDouble() == allocationValue ? 0 : 1)}% pool')
+              ? context.pick('৳${allocationValue.toStringAsFixed(0)} share', '৳${Formatters.toBengaliDigits(allocationValue.toStringAsFixed(0))} অংশ')
+              : context.pick('${allocationValue.toStringAsFixed(allocationValue.truncateToDouble() == allocationValue ? 0 : 1)}% pool', 'টিমের অংশ ${Formatters.toBengaliDigits(allocationValue.toStringAsFixed(allocationValue.truncateToDouble() == allocationValue ? 0 : 1))}%'))
         : null;
 
     return Container(
@@ -74,8 +76,8 @@ class TeamMemberTile extends StatelessWidget {
                           color: tokens.softPeachBg,
                           borderRadius: BorderRadius.circular(6),
                         ),
-                        child: const Text(
-                          'Lead',
+                        child: Text(
+                          context.pick('Lead', 'লিডার'),
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
@@ -129,7 +131,7 @@ class TeamMemberTile extends StatelessWidget {
                 if (currentUid == null) {
                   UiFeedbackHelper.showError(
                     context,
-                    'Please sign in to chat with team members.',
+                    context.pick('Please sign in to chat with team members.', 'টিমের সদস্যদের সঙ্গে চ্যাট করতে সাইন ইন করুন।'),
                   );
                   return;
                 }
@@ -137,7 +139,7 @@ class TeamMemberTile extends StatelessWidget {
                 if (otherId.isEmpty) {
                   UiFeedbackHelper.showInfo(
                     context,
-                    'Messaging is available once the specialist joins with an active account.',
+                    context.pick('Messaging is available once the specialist joins with an active account.', 'বিশেষজ্ঞ সক্রিয় অ্যাকাউন্ট নিয়ে যোগ দিলে বার্তা পাঠানো যাবে।'),
                   );
                   return;
                 }

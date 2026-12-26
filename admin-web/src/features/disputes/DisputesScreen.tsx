@@ -124,6 +124,8 @@ export default function DisputesPage() {
         <DataTable
           columns={columns}
           rows={disputes}
+          exportName="skavia-disputes"
+          searchLabel="Search disputes"
           rowKey={(r) => r.dispute_id}
           onRowClick={(r) => setSelected(r)}
         />

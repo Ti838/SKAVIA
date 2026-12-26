@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../controllers/profile_controller.dart';
 import 'session_device_card.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Active devices and sessions management section for PrivacySecurityScreen.
 class SecuritySessionsSection extends StatelessWidget {
@@ -29,7 +30,10 @@ class SecuritySessionsSection extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                'Active Devices & Sessions',
+                context.pick(
+                  'Active Devices & Sessions',
+                  'সক্রিয় ডিভাইস ও সেশন',
+                ),
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
@@ -42,7 +46,7 @@ class SecuritySessionsSection extends StatelessWidget {
                   ? null
                   : () => controller.loadSessions(),
               icon: const Icon(Icons.refresh_rounded, size: 16),
-              label: const Text('Refresh'),
+              label: Text(context.pick('Refresh', 'রিফ্রেশ করুন')),
             ),
           ],
         ),
@@ -56,7 +60,10 @@ class SecuritySessionsSection extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
             child: Text(
-              'No active device sessions recorded yet.',
+              context.pick(
+                'No active device sessions recorded yet.',
+                'এখনও কোনো ডিভাইসের রেকর্ড নেই।',
+              ),
               style: TextStyle(
                 fontSize: 13,
                 color: colorScheme.onSurfaceVariant,
@@ -98,9 +105,12 @@ class SecuritySessionsSection extends StatelessWidget {
                 else
                   const Icon(Icons.logout, size: 16),
                 const SizedBox(width: 8),
-                const Flexible(
+                Flexible(
                   child: Text(
-                    'Log Out of All Other Devices',
+                    context.pick(
+                      'Log Out of All Other Devices',
+                      'অন্য সব ডিভাইস থেকে সাইন আউট করুন',
+                    ),
                     textAlign: TextAlign.center,
                   ),
                 ),

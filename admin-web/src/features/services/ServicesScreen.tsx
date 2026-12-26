@@ -6,6 +6,7 @@ import { AdminApiError, apiFetch } from '@/lib/api-client';
 import { formatBdt } from '@/lib/formatters';
 import type { ServiceTaxonomyDto } from '@/lib/types';
 import { useAdminSession } from '@/components/shell/SessionProvider';
+import { ListSearch, matchesSearch } from '@/components/ui/ListSearch';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ErrorPanel, LoadingPanel } from '@/components/ui/StatePanels';
 
@@ -29,6 +30,8 @@ export default function ServicesPage() {
   const [publishOnSave, setPublishOnSave] = useState(false);
   const [publicationConfirmed, setPublicationConfirmed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [query, setQuery] = useState('');
+  const [listing, setListing] = useState<'all' | 'published' | 'draft'>('all');
 
   const canManageServices = session.effectivePermissions.includes('service.manage');
   const canToggleBranchCategory =
@@ -227,6 +230,25 @@ export default function ServicesPage() {
     }
   }
 
+  const filtering = query.trim() !== '' || listing !== 'all';
+  const matchingServices = (taxonomy?.services ?? []).filter(
+    (service) =>
+      (listing === 'all' || service.is_published === (listing === 'published')) &&
+      matchesSearch(
+        query,
+        service.name,
+        service.description,
+        taxonomy?.categories.find((cat) => cat.category_id === service.category_id)?.name
+      )
+  );
+  const visibleCategories = (taxonomy?.categories ?? []).filter(
+    (cat) =>
+      !filtering ||
+      matchingServices.some((service) => service.category_id === cat.category_id) ||
+      (listing === 'all' && matchesSearch(query, cat.name))
+  );
+  const publishedCount = (taxonomy?.services ?? []).filter((service) => service.is_published).length;
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -253,6 +275,26 @@ export default function ServicesPage() {
 
       {error && <ErrorPanel message={error} onRetry={() => void loadTaxonomy()} />}
 
+      {taxonomy && taxonomy.services.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3">
+          <ListSearch value={query} onChange={setQuery} label="Search services or categories" />
+          <select
+            aria-label="Listing status"
+            value={listing}
+            onChange={(e) => setListing(e.target.value as 'all' | 'published' | 'draft')}
+            className="rounded-lg border px-3 py-2 text-sm"
+            style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+          >
+            <option value="all">All services</option>
+            <option value="published">Published</option>
+            <option value="draft">Drafts</option>
+          </select>
+          <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+            {publishedCount} of {taxonomy.services.length} published
+          </p>
+        </div>
+      )}
+
       {loading || !taxonomy ? (
         <LoadingPanel />
       ) : taxonomy.categories.length === 0 ? (
@@ -261,8 +303,13 @@ export default function ServicesPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          {taxonomy.categories.map((cat) => {
-            const catServices = taxonomy.services.filter((service) => service.category_id === cat.category_id);
+          {visibleCategories.length === 0 && (
+            <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+              No services match this search and status.
+            </p>
+          )}
+          {visibleCategories.map((cat) => {
+            const catServices = matchingServices.filter((service) => service.category_id === cat.category_id);
             const catSkills = taxonomy.skills.filter((skill) => skill.category_id === cat.category_id);
             return (
               <section key={cat.category_id} className="space-y-4 rounded-xl border p-5" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
@@ -284,7 +331,7 @@ export default function ServicesPage() {
                 <div className="space-y-2">
                   <p className="text-xs font-semibold uppercase" style={{ color: 'var(--text-muted)' }}>Services ({catServices.length})</p>
                   {catServices.length === 0 ? (
-                    <p className="text-xs" style={{ color: 'var(--text-muted)' }}>No service records in this category.</p>
+                    <p className="text-xs" style={{ color: 'var(--text-muted)' }}>{filtering ? 'No matching services here.' : 'No service records in this category.'}</p>
                   ) : (
                     <ul className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
                       {catServices.map((service) => (

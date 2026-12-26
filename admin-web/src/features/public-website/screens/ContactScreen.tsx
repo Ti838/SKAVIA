@@ -60,7 +60,7 @@ export function ContactScreen() {
         return;
       }
       setSubmitted(true);
-      showToast('SKAVIA Operations Desk received your inquiry.', 'success');
+      showToast('We received your message.', 'success');
     } catch {
       const msg = 'Network error while sending inquiry. Please check connection.';
       setErrorMsg(msg);
@@ -287,7 +287,7 @@ export function ContactScreen() {
                         className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-[var(--brand-primary)] hover:brightness-110 text-[var(--on-brand-primary)] text-xs sm:text-sm font-semibold shadow-sm transition disabled:opacity-50"
                       >
                         <Send className="h-4 w-4" />
-                        <span>{submitting ? 'Transmitting...' : 'Send Message to Operations Desk'}</span>
+                        <span>{submitting ? 'Sending...' : 'Send message'}</span>
                       </button>
                     </form>
                   )}

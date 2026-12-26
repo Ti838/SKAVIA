@@ -144,7 +144,7 @@ export function BusinessSolutionsScreen() {
                     One team for every trade
                   </h2>
                   <p className={`text-sm sm:text-base leading-relaxed ${t.textSecondary}`}>
-                    Eliminate the headache of managing fragmented vendors across electrical, HVAC, and civil trades. SKAVIA bundles your entire commercial facility lifecycle under one audited corporate contract.
+                    Instead of calling a separate electrician, AC technician and builder, you deal with one SKAVIA team leader who plans the work with you.
                   </p>
                 </div>
 
@@ -152,30 +152,30 @@ export function BusinessSolutionsScreen() {
                   <div className={`rounded-2xl border p-5 space-y-2.5 ${t.railBorder} ${t.surfaceBg}`}>
                     <FileText className="h-6 w-6 text-blue-500" />
                     <h3 className={`font-bold text-sm ${t.textPrimary}`}>
-                      Milestone Escrow Contracts
+                      Pay by milestone
                     </h3>
                     <p className={`text-xs leading-relaxed ${t.textSecondary}`}>
-                      Capital is released progressively as milestones are inspected and signed off.
+                      The work is split into stages. Each payment is released after you check that stage.
                     </p>
                   </div>
 
                   <div className={`rounded-2xl border p-5 space-y-2.5 ${t.railBorder} ${t.surfaceBg}`}>
                     <BadgeCheck className="h-6 w-6 text-teal-400" />
                     <h3 className={`font-bold text-sm ${t.textPrimary}`}>
-                      Official VAT Tax Invoices
+                      Receipts for every payment
                     </h3>
                     <p className={`text-xs leading-relaxed ${t.textSecondary}`}>
-                      Digital platform receipts and milestone settlement audit trails.
+                      Each payment has a receipt in the app that you can download as a PDF.
                     </p>
                   </div>
 
                   <div className={`rounded-2xl border p-5 space-y-2.5 ${t.railBorder} ${t.surfaceBg}`}>
                     <Clock className="h-6 w-6 text-amber-500" />
                     <h3 className={`font-bold text-sm ${t.textPrimary}`}>
-                      Contract response terms
+                      Response times in writing
                     </h3>
                     <p className={`text-xs leading-relaxed ${t.textSecondary}`}>
-                      Any response-time commitment must be agreed in a signed contract before service begins.
+                      If you need a fixed response time, we agree it in a contract before the work starts.
                     </p>
                   </div>
                 </div>
@@ -187,7 +187,7 @@ export function BusinessSolutionsScreen() {
           <section className="px-4 sm:px-6 lg:px-8">
             <div className="max-w-4xl mx-auto text-center space-y-6">
               <h2 className={`text-2xl sm:text-3xl font-extrabold ${t.textPrimary}`}>
-                Ready to Commission a SKAVIA Commercial Project?
+                Have a project in mind?
               </h2>
               <div className="flex flex-wrap items-center justify-center gap-4">
                 <Link
@@ -195,7 +195,7 @@ export function BusinessSolutionsScreen() {
                   className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[var(--brand-primary)] hover:brightness-110 text-[var(--on-brand-primary)] text-xs sm:text-sm font-semibold shadow-sm transition-all"
                 >
                   <Briefcase className="h-4 w-4" />
-                  <span>Contact Operations Desk</span>
+                  <span>Talk to us</span>
                   <ArrowRight className="h-4 w-4" />
                 </Link>
 
@@ -208,7 +208,7 @@ export function BusinessSolutionsScreen() {
                   }`}
                 >
                   <Smartphone className="h-4 w-4" />
-                  <span>View Mobile App</span>
+                  <span>Get the app</span>
                 </Link>
               </div>
             </div>

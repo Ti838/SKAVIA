@@ -23,14 +23,14 @@ export function ExperienceScreen() {
 
             <div className="max-w-6xl mx-auto space-y-4 relative z-10">
               <h1 className="font-heading font-bold text-3xl sm:text-5xl lg:text-5xl tracking-tight max-w-4xl text-white">
-                Engineered for
+                Your money and your job,
                 <span className="block mt-1 sm:mt-2 text-white">
-                  Clear booking records.
+                  on record.
                 </span>
               </h1>
 
               <p className="mt-4 text-base sm:text-lg leading-relaxed max-w-2xl text-blue-100">
-                Use the app to submit a service request, follow the available booking status, and review payment records. Service availability and terms depend on the booking.
+                Every booking keeps its price, messages, payment and status in one place, so you can always check what was agreed.
               </p>
 
               <div className="pt-2 flex flex-wrap items-center gap-4">
@@ -62,14 +62,14 @@ export function ExperienceScreen() {
                   <KeyRound className="h-6 w-6" />
                 </div>
                 <h3 className={`text-xl font-bold ${t.textPrimary}`}>
-                  In-app confirmation flow
+                  You confirm the work
                 </h3>
                 <p className={`text-xs sm:text-sm leading-relaxed ${t.textSecondary}`}>
-                  When a booking provides a confirmation code, follow the app instructions and share it only at the required service step.
+                  Each booking has a private code. Share it only after you have checked the finished work, because it releases the payment.
                 </p>
                 <div className={`p-4 rounded-2xl border text-xs font-mono-code ${t.railBorder} ${t.surfaceBg}`}>
-                  <span className="text-slate-400">Code display:</span>
-                  <div className="text-sm font-semibold text-teal-400 mt-1">Generated for a real booking in the app</div>
+                  <span className="text-slate-400">Where to find it</span>
+                  <div className="text-sm font-semibold text-teal-400 mt-1">On your booking in the app</div>
                 </div>
               </div>
 
@@ -79,15 +79,15 @@ export function ExperienceScreen() {
                   <Lock className="h-6 w-6" />
                 </div>
                 <h3 className={`text-xl font-bold ${t.textPrimary}`}>
-                  Payment and settlement records
+                  Your payment is held
                 </h3>
                 <p className={`text-xs sm:text-sm leading-relaxed ${t.textSecondary}`}>
-                  Online payment status is verified through the configured gateway. Commission and settlement values use the rate recorded for the booking.
+                  Online payments are checked with the payment provider and held until you confirm the work.
                 </p>
                 <div className={`p-4 rounded-2xl border text-xs font-mono-code ${t.railBorder} ${t.surfaceBg}`}>
-                  <span className="text-slate-400">Current default model:</span>
-                  <div className="text-xs font-bold text-blue-500 mt-1">85% Specialist &bull; 15% Platform &bull; 0% Broker default</div>
-                  <div className="text-[10px] text-slate-500 mt-1">An approved rule may change the rate for new bookings.</div>
+                  <span className="text-slate-400">Standard split</span>
+                  <div className="text-xs font-bold text-blue-500 mt-1">85% to the specialist, 15% to SKAVIA</div>
+                  <div className="text-[10px] text-slate-500 mt-1">The rate is saved with each booking.</div>
                 </div>
               </div>
 
@@ -97,13 +97,13 @@ export function ExperienceScreen() {
                   <RotateCcw className="h-6 w-6" />
                 </div>
                 <h3 className={`text-xl font-bold ${t.textPrimary}`}>
-                  Support and dispute review
+                  Help when something is wrong
                 </h3>
                 <p className={`text-xs sm:text-sm leading-relaxed ${t.textSecondary}`}>
-                  Submit a support ticket through the app or call SKAVIA at 01779976858. Reports are reviewed under the applicable service and refund terms.
+                  Report a problem from the booking in the app, or call 01779976858.
                 </p>
                 <div className={`p-4 rounded-2xl border text-xs font-mono-code ${t.railBorder} ${t.surfaceBg}`}>
-                  <span className="text-slate-400">Accountability Policy:</span>
+                  <span className="text-slate-400">Refunds</span>
                   <div className="text-xs font-bold text-amber-500 mt-1">Reviewed by our finance team</div>
                 </div>
               </div>
@@ -122,7 +122,7 @@ export function ExperienceScreen() {
                     Review the final price before work
                   </h2>
                   <p className={`text-sm sm:text-base leading-relaxed ${t.textSecondary}`}>
-                    Catalog prices may be estimates. Confirm the final service scope, amount, and any additional costs before accepting the work.
+                    Listed prices can be estimates. Agree the work, the parts and the final price in chat before you accept.
                   </p>
                 </div>
 
@@ -130,20 +130,20 @@ export function ExperienceScreen() {
                   <div className={`p-5 rounded-2xl border ${t.railBorder} ${t.surfaceBg} space-y-2`}>
                     <div className="flex items-center gap-2 text-teal-500 font-bold text-xs font-mono-code">
                       <CheckCircle2 className="h-4 w-4" />
-                      <span>Payment and booking records</span>
+                      <span>Payment records</span>
                     </div>
                     <p className={`text-xs leading-relaxed ${t.textSecondary}`}>
-                      Review the payment status and any receipt available for the booking.
+                      See the payment status and receipt for each booking in the app.
                     </p>
                   </div>
 
                   <div className={`p-5 rounded-2xl border ${t.railBorder} ${t.surfaceBg} space-y-2`}>
                     <div className="flex items-center gap-2 text-teal-500 font-bold text-xs font-mono-code">
                       <CheckCircle2 className="h-4 w-4" />
-                      <span>Support and dispute review</span>
+                      <span>Support</span>
                     </div>
                     <p className={`text-xs leading-relaxed ${t.textSecondary}`}>
-                      Submit a support ticket in the app or call SKAVIA at 01779976858. Response times depend on operating capacity.
+                      Send a message in the app or call 01779976858. How soon we answer depends on how busy we are.
                     </p>
                   </div>
                 </div>

@@ -33,6 +33,11 @@ abstract class AppRoutes {
   static const String teamDiscovery = '/team-discovery';
   static const String projectShowcase = '/project-showcase';
 
+  static const String myBookings = '/my-bookings';
+  static const String myJobs = '/my-jobs';
+  static const String changePassword = '/change-password';
+  static const String savedWorkers = '/saved-specialists';
+  static const String blockedUsers = '/blocked-people';
   static const String checkout = '/checkout';
   static const String invoice = '/invoice';
   static const String paymentSuccess = '/payment-success';

@@ -5,6 +5,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../data/models/app_release_model.dart';
 import '../../providers/app_update_provider.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 class AppUpdateBanner extends StatelessWidget {
   final AppUpdateProvider? provider;
@@ -59,8 +60,14 @@ class AppUpdateBanner extends StatelessWidget {
                     Expanded(
                       child: Text(
                         isSuspended
-                            ? 'Installed build #${eval.installedBuild} was suspended. Tap for update options.'
-                            : 'SKAVIA v${release?.versionName ?? ''} ready (${release?.formattedSize ?? 'APK'})',
+                            ? context.pick(
+                                'Installed build #${eval.installedBuild} was suspended. Tap for update options.',
+                                'আপনার ইনস্টল করা বিল্ড #${eval.installedBuild} স্থগিত করা হয়েছে। আপডেটের জন্য চাপুন।',
+                              )
+                            : context.pick(
+                                'SKAVIA v${release?.versionName ?? ''} ready (${release?.formattedSize ?? 'APK'})',
+                                'SKAVIA v${release?.versionName ?? ''} প্রস্তুত (${release?.formattedSize ?? 'APK'})',
+                              ),
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
@@ -70,7 +77,7 @@ class AppUpdateBanner extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      'Update',
+                      context.pick('Update', 'আপডেট'),
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w800,

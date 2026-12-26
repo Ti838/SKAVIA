@@ -6,6 +6,8 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 import '../../data/models/review_model.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../../../core/utils/formatters.dart';
 
 /// Reusable card component for rendering a single verified worker review.
 class ReviewItemCard extends StatelessWidget {
@@ -19,7 +21,8 @@ class ReviewItemCard extends StatelessWidget {
     final tokens = context.skavia;
     final colorScheme = context.colorScheme;
     final formatter = dateFormat ?? DateFormat('MMM d, yyyy');
-    final clientName = review.clientName ?? 'Verified Client';
+    final clientName =
+        review.clientName ?? context.pick('Verified Client', 'যাচাইকৃত গ্রাহক');
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -61,7 +64,9 @@ class ReviewItemCard extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            formatter.format(review.createdAt),
+                            Formatters.localizeDate(
+                              formatter.format(review.createdAt),
+                            ),
                             style: TextStyle(
                               fontSize: 11,
                               color: tokens.mutedText,
@@ -139,7 +144,10 @@ class EmptyReviewsState extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            'No Client Reviews Yet',
+            context.pick(
+              'No Client Reviews Yet',
+              'এখনও গ্রাহকের কোনো রিভিউ নেই',
+            ),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: AppTypography.headingFont,
@@ -150,7 +158,10 @@ class EmptyReviewsState extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            'When clients rate completed jobs and emergency dispatches, feedback and ratings will be recorded here.',
+            context.pick(
+              'When clients rate completed jobs and emergency dispatches, feedback and ratings will be recorded here.',
+              'গ্রাহকেরা শেষ হওয়া কাজে রেটিং দিলে মতামত ও রেটিং এখানে দেখা যাবে।',
+            ),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 13,

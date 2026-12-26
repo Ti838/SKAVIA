@@ -8,6 +8,7 @@ import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/utils/uuid_util.dart';
 import '../../../authentication/presentation/controllers/auth_controller.dart';
 import '../../data/models/requirement_model.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Interactive modal sheet to view and post comments on a feed opportunity
 class PostCommentsSheet extends StatefulWidget {
@@ -102,7 +103,7 @@ class _PostCommentsSheetState extends State<PostCommentsSheet> {
     final user = _authController.user;
     if (user == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please sign in to comment.')),
+        SnackBar(content: Text(pickText('Please sign in to comment.', 'মন্তব্য করতে সাইন ইন করুন।'))),
       );
       return;
     }
@@ -110,8 +111,8 @@ class _PostCommentsSheetState extends State<PostCommentsSheet> {
     final client = tryGetSupabaseClient();
     if (client == null || !UuidUtil.isValidUuid(widget.job.id)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Comments require a live server connection.'),
+        SnackBar(
+          content: Text(pickText('Comments require a live server connection.', 'মন্তব্য করতে ইন্টারনেট সংযোগ লাগবে।')),
         ),
       );
       return;
@@ -150,8 +151,8 @@ class _PostCommentsSheetState extends State<PostCommentsSheet> {
       if (mounted) {
         setState(() => _isSending = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Failed to post comment. Please try again.'),
+          SnackBar(
+            content: Text(pickText('Failed to post comment. Please try again.', 'মন্তব্য পোস্ট করা যায়নি। আবার চেষ্টা করুন।')),
           ),
         );
       }
@@ -301,7 +302,7 @@ class _PostCommentsSheetState extends State<PostCommentsSheet> {
                                         ),
                                         const SizedBox(width: 8),
                                         Text(
-                                          c['time']?.toString() ?? 'Recent',
+                                          context.localized(c['time']?.toString() ?? 'Recent'),
                                           style: TextStyle(
                                             fontSize: 10,
                                             color: colorScheme.onSurfaceVariant,

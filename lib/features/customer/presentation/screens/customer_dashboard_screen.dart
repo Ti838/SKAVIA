@@ -17,6 +17,7 @@ import '../../data/models/requirement_model.dart';
 import '../widgets/customer_dashboard_view.dart';
 import '../widgets/job_otp_dialog.dart';
 import '../widgets/quick_booking_sheet.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Full screen wrapper for Customer Dashboard when accessed directly or via deep link.
 class CustomerDashboardScreen extends StatefulWidget {
@@ -179,8 +180,14 @@ class _CustomerDashboardScreenState extends State<CustomerDashboardScreen>
         SnackBar(
           content: Text(
             hasPhone
-                ? 'Helpline: ${AppConstants.supportHelpline}'
-                : 'Support Desk: ${AppConstants.supportEmail}',
+                ? pickText(
+                    'Helpline: ${AppConstants.supportHelpline}',
+                    'হেল্পলাইন: ${AppConstants.supportHelpline}',
+                  )
+                : pickText(
+                    'Support Desk: ${AppConstants.supportEmail}',
+                    'সাপোর্ট ডেস্ক: ${AppConstants.supportEmail}',
+                  ),
           ),
         ),
       );

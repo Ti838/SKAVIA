@@ -14,6 +14,7 @@ import '../widgets/profile_avatar_picker_card.dart';
 import '../widgets/profile_corporate_details_section.dart';
 import '../widgets/profile_personal_details_section.dart';
 import '../widgets/profile_preferences_section.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 class EditDetailedProfileScreen extends StatefulWidget {
   final ProfileController controller;
@@ -138,7 +139,7 @@ class _EditDetailedProfileScreenState extends State<EditDetailedProfileScreen> {
       initialDate: _selectedDob ?? DateTime(1998, 1, 1),
       firstDate: DateTime(1940),
       lastDate: now,
-      helpText: 'Select Date of Birth',
+      helpText: pickText('Select Date of Birth', 'জন্মতারিখ বেছে নিন'),
     );
     if (picked != null) {
       setState(() {
@@ -153,9 +154,12 @@ class _EditDetailedProfileScreenState extends State<EditDetailedProfileScreen> {
 
     final confirmed = await ConfirmationDialog.show(
       context,
-      title: 'Discard Unsaved Changes?',
-      message: 'You have modified your profile details. Discard edits?',
-      confirmText: 'Discard',
+      title: pickText('Discard Unsaved Changes?', 'পরিবর্তন বাদ দেবেন?'),
+      message: pickText(
+        'You have modified your profile details. Discard edits?',
+        'আপনি প্রোফাইলের তথ্য বদলেছেন। পরিবর্তনগুলো বাদ দেবেন?',
+      ),
+      confirmText: pickText('Discard', 'বাদ দিন'),
       isDestructive: true,
     );
 
@@ -171,7 +175,13 @@ class _EditDetailedProfileScreenState extends State<EditDetailedProfileScreen> {
 
     final current = widget.controller.profile;
     if (current == null) {
-      UiFeedbackHelper.showError(context, 'Unable to identify active session.');
+      UiFeedbackHelper.showError(
+        context,
+        pickText(
+          'Unable to identify active session.',
+          'আপনার সাইন ইন পাওয়া যায়নি।',
+        ),
+      );
       return;
     }
 
@@ -216,12 +226,19 @@ class _EditDetailedProfileScreenState extends State<EditDetailedProfileScreen> {
         AppLanguageService.setLanguage(_selectedLanguage);
       }
       if (!mounted) return;
-      UiFeedbackHelper.showSuccess(context, 'Profile details saved.');
+      UiFeedbackHelper.showSuccess(
+        context,
+        pickText('Profile details saved.', 'প্রোফাইলের তথ্য সংরক্ষণ হয়েছে।'),
+      );
       Navigator.of(context).pop();
     } else {
       UiFeedbackHelper.showError(
         context,
-        widget.controller.errorMessage ?? 'Unable to save profile changes.',
+        widget.controller.errorMessage ??
+            pickText(
+              'Unable to save profile changes.',
+              'প্রোফাইলের পরিবর্তন সংরক্ষণ করা যায়নি।',
+            ),
       );
     }
   }

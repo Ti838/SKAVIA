@@ -24,6 +24,7 @@ import '../widgets/post_requirement_stepper.dart';
 import '../widgets/post_requirement_success_dialog.dart';
 import '../widgets/requirement_type_selector.dart';
 import '../../../../core/utils/user_error_text.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 class PostRequirementScreen extends StatefulWidget {
   final String? preselectedCategory;
@@ -160,8 +161,13 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
   Future<void> _pickAttachment() async {
     if (_existingAttachmentUrls.length + _pendingAttachmentFiles.length >= 4) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Maximum 4 photos/files per requirement.'),
+        SnackBar(
+          content: Text(
+            pickText(
+              'Maximum 4 photos/files per requirement.',
+              'একটি অনুরোধে সর্বোচ্চ ৪টি ছবি/ফাইল দেওয়া যায়।',
+            ),
+          ),
         ),
       );
       return;
@@ -179,9 +185,12 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
     final text = _descriptionController.text.trim();
     if (text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Please enter a brief description first, then tap Auto-Diagnose!',
+            pickText(
+              'Please enter a brief description first, then tap Auto-Diagnose!',
+              'আগে সংক্ষেপে সমস্যাটি লিখুন, তারপর এআই দিয়ে যাচাই করুন।',
+            ),
           ),
         ),
       );
@@ -204,7 +213,8 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
                 .toList() ??
             const <String>[];
         final summary =
-            diag['technical_summary'] as String? ?? 'Analysis complete';
+            diag['technical_summary'] as String? ??
+            pickText('Analysis complete', 'বিশ্লেষণ শেষ');
         final providerLabel =
             (diag['provider']?.toString().trim().isNotEmpty == true)
             ? diag['provider'].toString().toUpperCase()
@@ -230,9 +240,12 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
         );
       } else if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'AI diagnosis returned empty result. Please enter details manually.',
+              pickText(
+                'AI diagnosis returned empty result. Please enter details manually.',
+                'এআই কোনো ফলাফল দেয়নি। বিস্তারিত নিজে লিখুন।',
+              ),
             ),
             backgroundColor: AppColors.error,
           ),
@@ -242,7 +255,12 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('AI Diagnosis Error. ${userErrorText(e)}'),
+            content: Text(
+              pickText(
+                'AI Diagnosis Error. ${userErrorText(e)}',
+                'এআই বিশ্লেষণে সমস্যা হয়েছে। ${userErrorText(e)}',
+              ),
+            ),
             backgroundColor: AppColors.error,
           ),
         );
@@ -260,9 +278,12 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
       (category) => category.categoryId == _selectedCategory,
     )) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'No active service category is available. Please try again later.',
+            pickText(
+              'No active service category is available. Please try again later.',
+              'এখন কোনো সার্ভিসের ধরন চালু নেই। পরে আবার চেষ্টা করুন।',
+            ),
           ),
         ),
       );
@@ -272,8 +293,13 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
     final user = _authController.user;
     if (user == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please sign in to post a service requirement.'),
+        SnackBar(
+          content: Text(
+            pickText(
+              'Please sign in to post a service requirement.',
+              'সার্ভিস অনুরোধ পোস্ট করতে সাইন ইন করুন।',
+            ),
+          ),
           backgroundColor: AppColors.error,
         ),
       );
@@ -283,9 +309,12 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
     final client = tryGetSupabaseClient();
     if (client == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Offline mode: service posting requires an active backend connection.',
+            pickText(
+              'Offline mode: service posting requires an active backend connection.',
+              'আপনি অফলাইনে আছেন। অনুরোধ পোস্ট করতে ইন্টারনেট সংযোগ লাগবে।',
+            ),
           ),
           backgroundColor: AppColors.warning,
         ),
@@ -298,7 +327,12 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
     try {
       final budget = double.tryParse(_budgetController.text.trim()) ?? 0;
       if (budget <= 0) {
-        throw StateError('Enter the actual budget for this request.');
+        throw StateError(
+          pickText(
+            'Enter the actual budget for this request.',
+            'এই অনুরোধের আসল বাজেট লিখুন।',
+          ),
+        );
       }
       final normalizedType = CategoryResolver.normalizeRequirementType(
         _requirementType,
@@ -328,7 +362,11 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              _reqController.lastError ?? 'Failed to save requirement.',
+              _reqController.lastError ??
+                  pickText(
+                    'Failed to save requirement.',
+                    'অনুরোধটি সংরক্ষণ করা যায়নি।',
+                  ),
             ),
             backgroundColor: AppColors.error,
           ),
@@ -338,7 +376,14 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
 
       if (_isEditMode) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Requirement updated successfully.')),
+          SnackBar(
+            content: Text(
+              pickText(
+                'Requirement updated successfully.',
+                'অনুরোধটি আপডেট হয়েছে।',
+              ),
+            ),
+          ),
         );
         Navigator.pop(context, true);
         return;
@@ -360,7 +405,12 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
         setState(() => _isSubmitting = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to post requirement. ${userErrorText(e)}'),
+            content: Text(
+              pickText(
+                'Failed to post requirement. ${userErrorText(e)}',
+                'অনুরোধটি পোস্ট করা যায়নি। ${userErrorText(e)}',
+              ),
+            ),
             backgroundColor: AppColors.error,
           ),
         );
@@ -402,7 +452,7 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
                     children: [
                       // Section Header matching Screen 6
                       Text(
-                        'Service Details',
+                        context.pick('Service Details', 'সার্ভিসের বিস্তারিত'),
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
@@ -435,10 +485,19 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
                       // Service Title matching Screen 6
                       AppTextField(
                         controller: _titleController,
-                        label: 'Service Title',
-                        hint: 'e.g. Mobile App Development',
+                        label: context.pick(
+                          'Service Title',
+                          'সার্ভিসের শিরোনাম',
+                        ),
+                        hint: context.pick(
+                          'e.g. Mobile App Development',
+                          'যেমন: মোবাইল অ্যাপ তৈরি',
+                        ),
                         validator: (val) => (val == null || val.trim().isEmpty)
-                            ? 'Please enter a title'
+                            ? context.pick(
+                                'Please enter a title',
+                                'একটি শিরোনাম লিখুন',
+                              )
                             : null,
                       ),
 
@@ -447,11 +506,17 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
                       // Description matching Screen 6
                       AppTextField(
                         controller: _descriptionController,
-                        label: 'Description',
-                        hint: 'Describe your requirements in detail...',
+                        label: context.pick('Description', 'বিবরণ'),
+                        hint: context.pick(
+                          'Describe your requirements in detail...',
+                          'আপনার প্রয়োজন বিস্তারিত লিখুন...',
+                        ),
                         maxLines: 4,
                         validator: (val) => (val == null || val.trim().isEmpty)
-                            ? 'Please provide details'
+                            ? context.pick(
+                                'Please provide details',
+                                'বিস্তারিত লিখুন',
+                              )
                             : null,
                       ),
 
@@ -485,7 +550,7 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
 
                       // Urgency Level Chips
                       Text(
-                        'Urgency',
+                        context.pick('Urgency', 'কতটা জরুরি'),
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
@@ -499,7 +564,7 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
                         children: _urgencyLevels.map((level) {
                           final selected = _selectedUrgency == level;
                           return ChoiceChip(
-                            label: Text(level),
+                            label: Text(context.localized(level)),
                             selected: selected,
                             onSelected: (_) =>
                                 setState(() => _selectedUrgency = level),
@@ -518,7 +583,10 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
                           runSpacing: 4,
                           children: [
                             Text(
-                              'Site Photos / Attachments',
+                              context.pick(
+                                'Site Photos / Attachments',
+                                'কাজের জায়গার ছবি / ফাইল',
+                              ),
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
@@ -531,7 +599,9 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
                                 Icons.attach_file_rounded,
                                 size: 18,
                               ),
-                              label: const Text('Add Photo'),
+                              label: Text(
+                                context.pick('Add Photo', 'ছবি যোগ করুন'),
+                              ),
                             ),
                           ],
                         ),
@@ -547,7 +617,12 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
                               entry,
                             ) {
                               return Chip(
-                                label: Text('Saved Photo ${entry.key + 1}'),
+                                label: Text(
+                                  context.pick(
+                                    'Saved Photo ${entry.key + 1}',
+                                    'সংরক্ষিত ছবি ${entry.key + 1}',
+                                  ),
+                                ),
                                 onDeleted: () => setState(
                                   () => _existingAttachmentUrls.removeAt(
                                     entry.key,
@@ -580,8 +655,16 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
                       // Submit Button matching Screen 6 (Next / Save Changes)
                       AppButton(
                         text: _isSubmitting
-                            ? 'Saving Requirement...'
-                            : (_isEditMode ? 'Save Changes' : 'Next'),
+                            ? context.pick(
+                                'Saving Requirement...',
+                                'সংরক্ষণ হচ্ছে...',
+                              )
+                            : (_isEditMode
+                                  ? context.pick(
+                                      'Save Changes',
+                                      'পরিবর্তন সংরক্ষণ করুন',
+                                    )
+                                  : context.pick('Next', 'পরবর্তী')),
                         isLoading: _isSubmitting,
                         onPressed: _handleSubmitRequirement,
                       ),

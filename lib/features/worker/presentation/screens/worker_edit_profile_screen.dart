@@ -17,6 +17,7 @@ import '../widgets/worker_rate_zone_selector.dart';
 import '../widgets/worker_skills_selector.dart';
 import '../widgets/worker_verification_section.dart';
 import '../../../../core/utils/user_error_text.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 class WorkerEditProfileScreen extends StatefulWidget {
   const WorkerEditProfileScreen({super.key});
@@ -198,8 +199,8 @@ class _WorkerEditProfileScreenState extends State<WorkerEditProfileScreen> {
     final user = _authController.user;
     if (user == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please sign in to upload trade certificates.'),
+        SnackBar(
+          content: Text(pickText('Please sign in to upload trade certificates.', 'কাজের সার্টিফিকেট আপলোড করতে সাইন ইন করুন।')),
           backgroundColor: AppColors.error,
         ),
       );
@@ -236,7 +237,7 @@ class _WorkerEditProfileScreenState extends State<WorkerEditProfileScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Upload Private Trade Certificate',
+                  pickText('Upload Private Trade Certificate', 'কাজের সার্টিফিকেট আপলোড করুন'),
                   style: TextStyle(
                     fontFamily: AppTypography.headingFont,
                     fontSize: 17,
@@ -246,24 +247,24 @@ class _WorkerEditProfileScreenState extends State<WorkerEditProfileScreen> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Stored privately in SKAVIA encrypted certificates vault for Admin verification.',
+                  pickText('Stored privately in SKAVIA encrypted certificates vault for Admin verification.', 'অ্যাডমিন যাচাইয়ের জন্য SKAVIA-তে গোপনে সংরক্ষিত থাকবে।'),
                   style: TextStyle(fontSize: 12, color: tokens.secondaryText),
                 ),
                 const SizedBox(height: 16),
                 TextField(
                   controller: certTitleController,
-                  decoration: const InputDecoration(
-                    labelText: 'Certificate / License Title',
-                    hintText: 'e.g. BTEB Electrical Installation Level-2',
+                  decoration: InputDecoration(
+                    labelText: pickText('Certificate / License Title', 'সার্টিফিকেট / লাইসেন্সের নাম'),
+                    hintText: pickText('e.g. BTEB Electrical Installation Level-2', 'যেমন: BTEB Electrical Installation Level-2'),
                     border: OutlineInputBorder(),
                   ),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: issuerController,
-                  decoration: const InputDecoration(
-                    labelText: 'Issuing Organization',
-                    hintText: 'e.g. Bangladesh Technical Education Board',
+                  decoration: InputDecoration(
+                    labelText: pickText('Issuing Organization', 'প্রদানকারী প্রতিষ্ঠান'),
+                    hintText: pickText('e.g. Bangladesh Technical Education Board', 'যেমন: বাংলাদেশ কারিগরি শিক্ষা বোর্ড'),
                     border: OutlineInputBorder(),
                   ),
                 ),
@@ -284,15 +285,15 @@ class _WorkerEditProfileScreenState extends State<WorkerEditProfileScreen> {
                   ),
                   label: Text(
                     pickedFile != null
-                        ? 'Document Photo Attached'
-                        : 'Select Certificate Photo',
+                        ? pickText('Document Photo Attached', 'সার্টিফিকেটের ছবি যুক্ত হয়েছে')
+                        : pickText('Select Certificate Photo', 'সার্টিফিকেটের ছবি বেছে নিন'),
                   ),
                 ),
                 const SizedBox(height: 18),
                 AppButton(
                   text: isUploading
-                      ? 'Uploading...'
-                      : 'Submit Certificate for Verification',
+                      ? pickText('Uploading...', 'আপলোড হচ্ছে...')
+                      : pickText('Submit Certificate for Verification', 'যাচাইয়ের জন্য সার্টিফিকেট জমা দিন'),
                   isLoading: isUploading,
                   onPressed: isUploading
                       ? null
@@ -300,9 +301,9 @@ class _WorkerEditProfileScreenState extends State<WorkerEditProfileScreen> {
                           if (certTitleController.text.trim().isEmpty ||
                               issuerController.text.trim().isEmpty) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
+                              SnackBar(
                                 content: Text(
-                                  'Enter certificate title and issuing organization.',
+                                  pickText('Enter certificate title and issuing organization.', 'সার্টিফিকেটের নাম ও প্রদানকারী প্রতিষ্ঠান লিখুন।'),
                                 ),
                               ),
                             );
@@ -310,9 +311,9 @@ class _WorkerEditProfileScreenState extends State<WorkerEditProfileScreen> {
                           }
                           if (pickedFile == null) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
+                              SnackBar(
                                 content: Text(
-                                  'Please attach a clear photo of your certificate.',
+                                  pickText('Please attach a clear photo of your certificate.', 'সার্টিফিকেটের পরিষ্কার ছবি যোগ করুন।'),
                                 ),
                                 backgroundColor: AppColors.error,
                               ),
@@ -331,9 +332,9 @@ class _WorkerEditProfileScreenState extends State<WorkerEditProfileScreen> {
                             await _fetchWorkerProfile();
                             if (mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
+                                SnackBar(
                                   content: Text(
-                                    'Certificate uploaded securely and queued for verification.',
+                                    pickText('Certificate uploaded securely and queued for verification.', 'সার্টিফিকেট আপলোড হয়েছে এবং যাচাইয়ের অপেক্ষায় আছে।'),
                                   ),
                                   backgroundColor: AppColors.statusActive,
                                 ),
@@ -344,7 +345,7 @@ class _WorkerEditProfileScreenState extends State<WorkerEditProfileScreen> {
                             if (mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
-                                  content: Text('Upload failed. ${userErrorText(e)}'),
+                                  content: Text(pickText('Upload failed. ${userErrorText(e)}', 'আপলোড করা যায়নি। ${userErrorText(e)}')),
                                   backgroundColor: AppColors.error,
                                 ),
                               );
@@ -393,8 +394,8 @@ class _WorkerEditProfileScreenState extends State<WorkerEditProfileScreen> {
       setState(() => _isLoading = false);
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Worker profile updated successfully!'),
+        SnackBar(
+          content: Text(pickText('Worker profile updated successfully!', 'কর্মী প্রোফাইল আপডেট হয়েছে!')),
           backgroundColor: AppColors.statusActive,
         ),
       );
@@ -403,7 +404,7 @@ class _WorkerEditProfileScreenState extends State<WorkerEditProfileScreen> {
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error saving profile. ${userErrorText(e)}'),
+            content: Text(pickText('Error saving profile. ${userErrorText(e)}', 'প্রোফাইল সংরক্ষণ করা যায়নি। ${userErrorText(e)}')),
             backgroundColor: AppColors.error,
           ),
         );
@@ -433,7 +434,7 @@ class _WorkerEditProfileScreenState extends State<WorkerEditProfileScreen> {
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text(
-                      'Worker Profile',
+                      context.pick('Worker Profile', 'কর্মী প্রোফাইল'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -497,18 +498,18 @@ class _WorkerEditProfileScreenState extends State<WorkerEditProfileScreen> {
 
                         AppTextField(
                           controller: _titleController,
-                          label: 'Trade Specialization / Title',
-                          hint: 'e.g. Master Electrician, Senior Plumber',
+                          label: context.pick('Trade Specialization / Title', 'কাজের ধরন / পদবি'),
+                          hint: context.pick('e.g. Master Electrician, Senior Plumber', 'যেমন: মাস্টার ইলেকট্রিশিয়ান, সিনিয়র প্লাম্বার'),
                           validator: (val) =>
                               (val == null || val.trim().isEmpty)
-                              ? 'Please enter your title'
+                              ? context.pick('Please enter your title', 'আপনার পদবি লিখুন')
                               : null,
                         ),
                         const SizedBox(height: 16),
 
                         if (_categories.isNotEmpty) ...[
                           Text(
-                            'Primary Trade Category',
+                            context.pick('Primary Trade Category', 'কাজের প্রধান বিভাগ'),
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
@@ -534,12 +535,12 @@ class _WorkerEditProfileScreenState extends State<WorkerEditProfileScreen> {
                                 borderSide: BorderSide(color: tokens.border),
                               ),
                             ),
-                            hint: const Text('Select primary category'),
+                            hint: Text(context.pick('Select primary category', 'প্রধান বিভাগ বেছে নিন')),
                             items: _categories.map((cat) {
                               return DropdownMenuItem<String>(
                                 value: cat['category_id']?.toString(),
                                 child: Text(
-                                  cat['name']?.toString() ?? 'Category',
+                                  cat['name']?.toString() ?? context.pick('Category', 'সার্ভিসের ধরন'),
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               );
@@ -571,13 +572,13 @@ class _WorkerEditProfileScreenState extends State<WorkerEditProfileScreen> {
 
                         AppTextField(
                           controller: _experienceController,
-                          label: 'Years of Experience',
+                          label: context.pick('Years of Experience', 'অভিজ্ঞতা (বছর)'),
                           hint: 'e.g. 5',
                           keyboardType: TextInputType.number,
                           validator: (val) {
                             final years = int.tryParse((val ?? '').trim());
                             if (years == null || years < 0 || years > 60) {
-                              return 'Enter valid years (0-60)';
+                              return context.pick('Enter valid years (0-60)', '০ থেকে ৬০-এর মধ্যে সঠিক বছর লিখুন');
                             }
                             return null;
                           },
@@ -602,9 +603,9 @@ class _WorkerEditProfileScreenState extends State<WorkerEditProfileScreen> {
 
                         AppTextField(
                           controller: _bioController,
-                          label: 'Professional Summary & Experience',
+                          label: context.pick('Professional Summary & Experience', 'নিজের কাজ ও অভিজ্ঞতার সারাংশ'),
                           hint:
-                              'Describe your certifications, experience, and past commercial/home repairs...',
+                              context.pick('Describe your certifications, experience, and past commercial/home repairs...', 'আপনার সার্টিফিকেট, অভিজ্ঞতা ও আগের কাজের কথা লিখুন...'),
                           maxLines: 3,
                         ),
                         const SizedBox(height: 24),
@@ -612,10 +613,10 @@ class _WorkerEditProfileScreenState extends State<WorkerEditProfileScreen> {
                         WorkerDocumentUploadSection(
                           nidUploaded: _nidUploaded,
                           nidStatusLabel: _nidStatus == 'verified'
-                              ? 'Verified'
+                              ? context.pick('Verified', 'যাচাইকৃত')
                               : (_nidStatus == 'pending'
-                                    ? 'Under Review'
-                                    : 'Tap to Verify'),
+                                    ? context.pick('Under Review', 'যাচাই চলছে')
+                                    : context.pick('Tap to Verify', 'যাচাই করতে চাপুন')),
                           onToggleNid: () async {
                             await Navigator.pushNamed(
                               context,
@@ -660,7 +661,7 @@ class _WorkerEditProfileScreenState extends State<WorkerEditProfileScreen> {
                                       children: [
                                         Text(
                                           cert['title']?.toString() ??
-                                              'Certificate',
+                                              context.pick('Certificate', 'সার্টিফিকেট'),
                                           style: const TextStyle(
                                             fontSize: 13,
                                             fontWeight: FontWeight.w700,
@@ -679,7 +680,7 @@ class _WorkerEditProfileScreenState extends State<WorkerEditProfileScreen> {
                                     ),
                                   ),
                                   Text(
-                                    isVerifiedCert ? 'Verified' : 'Pending',
+                                    isVerifiedCert ? context.pick('Verified', 'যাচাইকৃত') : context.pick('Pending', 'অপেক্ষমাণ'),
                                     style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w700,
@@ -697,8 +698,8 @@ class _WorkerEditProfileScreenState extends State<WorkerEditProfileScreen> {
 
                         AppButton(
                           text: _isLoading
-                              ? 'Saving...'
-                              : 'Save Profile Changes',
+                              ? context.pick('Saving...', 'সংরক্ষণ হচ্ছে...')
+                              : context.pick('Save Profile Changes', 'প্রোফাইল সংরক্ষণ করুন'),
                           isLoading: _isLoading,
                           onPressed: _handleSaveProfile,
                         ),

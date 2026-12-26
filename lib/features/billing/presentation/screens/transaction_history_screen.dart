@@ -12,6 +12,7 @@ import 'package:flutter/services.dart';
 import '../../../../core/utils/ui_feedback_helper.dart';
 import '../../data/datasources/financial_documents_datasource.dart';
 import '../../data/datasources/transaction_history_datasource.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 class TransactionHistoryScreen extends StatefulWidget {
   const TransactionHistoryScreen({super.key});
@@ -104,12 +105,12 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
 
     return Scaffold(
       appBar: AppAppBar(
-        title: 'Transaction History & Invoices',
+        title: context.pick('Transaction History & Invoices', 'লেনদেনের ইতিহাস ও ইনভয়েস'),
         actions: [
           TextButton.icon(
             onPressed: () => setState(() => _showOfficialDocs = !_showOfficialDocs),
             icon: Icon(_showOfficialDocs ? Icons.receipt_long : Icons.description_outlined, size: 18),
-            label: Text(_showOfficialDocs ? 'Ledger' : 'Docs (${_officialDocs.length})'),
+            label: Text(_showOfficialDocs ? context.pick('Ledger', 'লেনদেন') : context.pick('Docs (${_officialDocs.length})', 'ডকুমেন্ট (${Formatters.toBengaliDigits(_officialDocs.length)})')),
           ),
         ],
       ),
@@ -167,7 +168,7 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                                     const SizedBox(width: 5),
                                   ],
                                   Text(
-                                    status,
+                                    context.localized(status),
                                     style: TextStyle(
                                       fontSize: 12.5,
                                       fontWeight: selected
@@ -192,19 +193,19 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                     : _loadError != null && _entries.isEmpty
                     ? EmptyDataView(
                         icon: Icons.error_outline_rounded,
-                        title: 'Unable to Load History',
-                        message: 'Could not sync transactions right now. Pull down or tap retry.',
-                        actionText: 'Retry',
+                        title: context.pick('Unable to Load History', 'ইতিহাস লোড করা যায়নি'),
+                        message: context.pick('Could not sync transactions right now. Pull down or tap retry.', 'এখন লেনদেন আনা যায়নি। নিচে টানুন অথবা আবার চেষ্টা করুন।'),
+                        actionText: context.pick('Retry', 'আবার চেষ্টা করুন'),
                         onAction: _loadHistory,
                       )
                     : _showOfficialDocs
                   ? (_officialDocs.isEmpty
                         ? EmptyDataView(
                             icon: Icons.description_outlined,
-                            title: 'No Official Documents Yet',
+                            title: context.pick('No Official Documents Yet', 'এখনও কোনো ডকুমেন্ট নেই'),
                             message:
-                                'Server-issued SKAVIA receipts, invoices, credit notes, quotations, and payout vouchers appear here automatically.',
-                            actionText: 'Refresh',
+                                context.pick('Server-issued SKAVIA receipts, invoices, credit notes, quotations, and payout vouchers appear here automatically.', 'SKAVIA থেকে দেওয়া রসিদ, ইনভয়েস, ক্রেডিট নোট, কোটেশন ও পেআউট ভাউচার এখানে দেখা যাবে।'),
+                            actionText: context.pick('Refresh', 'রিফ্রেশ করুন'),
                             onAction: _loadHistory,
                           )
                         : ListView.separated(
@@ -224,7 +225,7 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                                   if (context.mounted) {
                                     UiFeedbackHelper.showSuccess(
                                       context,
-                                      'Copied verification link for ${doc.documentNumber}.',
+                                      context.pick('Copied verification link for ${doc.documentNumber}.', '${doc.documentNumber}-এর যাচাই লিংক কপি হয়েছে।'),
                                     );
                                   }
                                 },
@@ -245,7 +246,7 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                                           ),
                                           const SizedBox(height: 4),
                                           Text(
-                                            '${doc.documentType.replaceAll('_', ' ').toUpperCase()} • ${doc.status} • Tap to copy verify URL',
+                                            context.pick('${doc.documentType.replaceAll('_', ' ').toUpperCase()} • ${doc.status} • Tap to copy verify URL', '${localizedText((doc.documentType.replaceAll('_', ' ').toUpperCase()).toString())} • ${localizedText((doc.status).toString())} • যাচাই লিংক কপি করতে চাপুন'),
                                             style: TextStyle(
                                               fontSize: 11,
                                               color: tokens.mutedText,
@@ -270,9 +271,9 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                   : filtered.isEmpty
                     ? EmptyDataView(
                         icon: Icons.receipt_long_outlined,
-                        title: 'No Transactions Found',
-                        message: 'Your payments and receipts will appear here.',
-                        actionText: 'Refresh',
+                        title: context.pick('No Transactions Found', 'কোনো লেনদেন পাওয়া যায়নি'),
+                        message: context.pick('Your payments and receipts will appear here.', 'আপনার পেমেন্ট ও রসিদ এখানে দেখা যাবে।'),
+                        actionText: context.pick('Refresh', 'রিফ্রেশ করুন'),
                         onAction: _loadHistory,
                       )
                     : ListView.separated(
@@ -358,7 +359,7 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                                         borderRadius: BorderRadius.circular(8),
                                       ),
                                       child: Text(
-                                        item.status.toUpperCase(),
+                                        context.localized(item.status).toUpperCase(),
                                         style: TextStyle(
                                           fontSize: 10,
                                           fontWeight: FontWeight.w800,
@@ -395,7 +396,7 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  '${Formatters.formatDateTime(item.paidAt)} • Tap for itemized invoice',
+                                  context.pick('${Formatters.formatDateTime(item.paidAt)} • Tap for itemized invoice', '${Formatters.formatDateTime(item.paidAt)} • বিস্তারিত ইনভয়েস দেখতে চাপুন'),
                                   style: TextStyle(
                                     fontSize: 11,
                                     color: tokens.mutedText,

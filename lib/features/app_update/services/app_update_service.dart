@@ -17,6 +17,7 @@ import '../../notifications/presentation/controllers/notification_center_control
 import '../data/models/app_release_model.dart';
 import '../data/repositories/app_release_repository.dart';
 import 'android_installer_bridge.dart';
+import '../../../core/localization/bilingual_text.dart';
 
 typedef InstalledPackageReader =
     Future<({String version, int buildNumber})> Function();
@@ -193,11 +194,20 @@ class AppUpdateService {
           userId: uid,
           dedupKey: 'app_update_${release.releaseId}_$uid',
           title: mandatory
-              ? 'Required SKAVIA Update v${release.versionName}'
-              : 'SKAVIA v${release.versionName} Available',
+              ? pickText(
+                  'Required SKAVIA Update v${release.versionName}',
+                  'SKAVIA-র জরুরি আপডেট v${release.versionName}',
+                )
+              : pickText(
+                  'SKAVIA v${release.versionName} Available',
+                  'SKAVIA v${release.versionName} এসেছে',
+                ),
           body: release.releaseNotes.isNotEmpty
               ? release.releaseNotes
-              : 'Tap to download and verify the latest SKAVIA Android update.',
+              : pickText(
+                  'Tap to download and verify the latest SKAVIA Android update.',
+                  'SKAVIA-র নতুন আপডেট ডাউনলোড করতে চাপুন।',
+                ),
           category: mandatory ? 'urgent' : 'app_update',
           actionRoute: AppRoutes.appUpdate,
           metadata: {
@@ -215,11 +225,23 @@ class AppUpdateService {
         NotificationService.instance.showNotification(
           id: release.releaseId.hashCode & 0x7fffffff,
           title: mandatory
-              ? 'Important SKAVIA Update Required'
-              : 'SKAVIA Update v${release.versionName} Ready',
+              ? pickText(
+                  'Important SKAVIA Update Required',
+                  'SKAVIA-র জরুরি আপডেট প্রয়োজন',
+                )
+              : pickText(
+                  'SKAVIA Update v${release.versionName} Ready',
+                  'SKAVIA আপডেট v${release.versionName} প্রস্তুত',
+                ),
           body: mandatory
-              ? 'Please upgrade to v${release.versionName} to continue using SKAVIA safely.'
-              : 'Tap to download v${release.versionName} (${release.formattedSize}).',
+              ? pickText(
+                  'Please upgrade to v${release.versionName} to continue using SKAVIA safely.',
+                  'নিরাপদে SKAVIA ব্যবহার করতে v${release.versionName} সংস্করণে আপডেট করুন।',
+                )
+              : pickText(
+                  'Tap to download v${release.versionName} (${release.formattedSize}).',
+                  'v${release.versionName} ডাউনলোড করতে চাপুন (${release.formattedSize})।',
+                ),
           payload: AppRoutes.appUpdate,
           isUrgent: mandatory,
           triggerInAppChime: false,

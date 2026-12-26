@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme/app_dimensions.dart';
 import '../../core/extensions/context_extensions.dart';
+import '../../core/localization/bilingual_text.dart';
 
 /// Unified controlled search field with reactive clear button and optional debounce.
 /// Fixes stale clear icons and eliminates per-keystroke redundant backend queries.
@@ -107,7 +108,7 @@ class _SkaviaSearchFieldState extends State<SkaviaSearchField> {
             ),
             suffixIcon: hasText
                 ? IconButton(
-                    tooltip: 'Clear search',
+                    tooltip: context.pick('Clear search', 'খোঁজা মুছুন'),
                     icon: Icon(
                       Icons.close_rounded,
                       size: 18,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Interactive task item card for Project Management board
 class ProjectTaskItemCard extends StatelessWidget {
@@ -19,7 +20,7 @@ class ProjectTaskItemCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final title = task['title'] as String? ?? 'Task';
+    final title = task['title'] as String? ?? context.pick('Task', 'টাস্ক');
     final status = task['status'] as String? ?? 'Pending';
     final date = task['date'] as String? ?? 'TBD';
     final submissionNotes = task['submissionNotes']?.toString() ?? '';
@@ -109,7 +110,7 @@ class ProjectTaskItemCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
-                        status,
+                        context.localized(status),
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
@@ -118,7 +119,7 @@ class ProjectTaskItemCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      date,
+                      context.localized(date),
                       style: TextStyle(
                         fontSize: 11.5,
                         color: tokens.mutedText,
@@ -130,7 +131,7 @@ class ProjectTaskItemCard extends StatelessWidget {
                 if (revisionNotes.isNotEmpty) ...[
                   const SizedBox(height: 6),
                   Text(
-                    'Revision requested: $revisionNotes',
+                    context.pick('Revision requested: $revisionNotes', 'সংশোধন চাওয়া হয়েছে: $revisionNotes'),
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
@@ -141,7 +142,7 @@ class ProjectTaskItemCard extends StatelessWidget {
                 if (submissionNotes.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Text(
-                    'Deliverable: $submissionNotes',
+                    context.pick('Deliverable: $submissionNotes', 'জমা দেওয়া কাজ: $submissionNotes'),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -169,8 +170,8 @@ class ProjectTaskItemCard extends StatelessWidget {
                           ),
                           onPressed: onSubmitDeliverable,
                           icon: const Icon(Icons.upload_file_rounded, size: 15),
-                          label: const Text(
-                            'Submit Work',
+                          label: Text(
+                            context.pick('Submit Work', 'কাজ জমা দিন'),
                             style: TextStyle(fontSize: 12),
                           ),
                         ),
@@ -189,8 +190,8 @@ class ProjectTaskItemCard extends StatelessWidget {
                             Icons.rate_review_outlined,
                             size: 15,
                           ),
-                          label: const Text(
-                            'Review / Verify',
+                          label: Text(
+                            context.pick('Review / Verify', 'দেখে যাচাই করুন'),
                             style: TextStyle(fontSize: 12),
                           ),
                         ),

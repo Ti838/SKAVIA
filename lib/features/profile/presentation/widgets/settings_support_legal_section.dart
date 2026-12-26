@@ -8,6 +8,7 @@ import '../../../app_update/data/models/app_release_model.dart';
 import '../../../app_update/providers/app_update_provider.dart';
 import '../../../navigation/presentation/widgets/legal_policies_sheet.dart';
 import '../../../legal/presentation/widgets/policy_consent_history_sheet.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 /// Support, Complaints, Legal Policies, and App Releases section for SettingsScreen.
 class SettingsSupportLegalSection extends StatelessWidget {
@@ -71,7 +72,10 @@ class SettingsSupportLegalSection extends StatelessWidget {
                 title: isBn
                     ? 'সহায়তা ও প্রশ্নোত্তর (FAQ)'
                     : 'Help Center & FAQ',
-                subtitle: 'Escrow rules, OTP guide & quick answers',
+                subtitle: context.pick(
+                  'Escrow rules, OTP guide & quick answers',
+                  'এসক্রোর নিয়ম, কোডের নির্দেশনা ও সহজ উত্তর',
+                ),
                 onTap: () => Navigator.pushNamed(context, AppRoutes.supportFaq),
               ),
               Divider(color: tokens.subtleBorder, height: 1),
@@ -79,7 +83,10 @@ class SettingsSupportLegalSection extends StatelessWidget {
                 context,
                 icon: Icons.report_problem_outlined,
                 title: isBn ? 'অভিযোগ জমা দিন' : 'File a Formal Complaint',
-                subtitle: 'Report quality, delay, billing or conduct issues',
+                subtitle: context.pick(
+                  'Report quality, delay, billing or conduct issues',
+                  'মান, দেরি, বিল বা আচরণ নিয়ে অভিযোগ করুন',
+                ),
                 onTap: () =>
                     Navigator.pushNamed(context, AppRoutes.submitComplaint),
               ),
@@ -88,8 +95,10 @@ class SettingsSupportLegalSection extends StatelessWidget {
                 context,
                 icon: Icons.support_agent_outlined,
                 title: isBn ? 'সহায়তা যোগাযোগ' : 'Support Contact Desk',
-                subtitle:
-                    '${AppConstants.supportEmail} · Dispute & account support',
+                subtitle: context.pick(
+                  '${AppConstants.supportEmail} · Dispute & account support',
+                  '${AppConstants.supportEmail} · বিরোধ ও অ্যাকাউন্ট সহায়তা',
+                ),
                 onTap: onCallHelpline,
               ),
               Divider(color: tokens.subtleBorder, height: 1),
@@ -99,7 +108,10 @@ class SettingsSupportLegalSection extends StatelessWidget {
                 title: isBn
                     ? 'আইনি নীতিমালা ও ১৫% স্বচ্ছ ফি'
                     : 'Legal Policies & 15% Fee Schedule',
-                subtitle: 'Terms, privacy & escrow protection rules',
+                subtitle: context.pick(
+                  'Terms, privacy & escrow protection rules',
+                  'শর্তাবলি, গোপনীয়তা ও এসক্রো সুরক্ষার নিয়ম',
+                ),
                 onTap: () => LegalPoliciesSheet.show(context),
               ),
               Divider(color: tokens.subtleBorder, height: 1),
@@ -109,8 +121,10 @@ class SettingsSupportLegalSection extends StatelessWidget {
                 title: isBn
                     ? 'নীতিমালা সম্মতির ইতিহাস'
                     : 'Policy Consent History',
-                subtitle:
-                    'View and copy your recorded policy versions and hashes',
+                subtitle: context.pick(
+                  'View and copy your recorded policy versions and hashes',
+                  'আপনি সম্মতি দিয়েছেন এমন নীতিমালার সংস্করণ দেখুন ও কপি করুন',
+                ),
                 onTap: () => PolicyConsentHistorySheet.show(context),
               ),
               Divider(color: tokens.subtleBorder, height: 1),
@@ -119,12 +133,24 @@ class SettingsSupportLegalSection extends StatelessWidget {
                 builder: (context, _) {
                   final eval = AppUpdateProvider.instance.evaluation;
                   final subtitle = eval == null
-                      ? 'Check for official SKAVIA Android releases'
+                      ? context.pick(
+                          'Check for official SKAVIA Android releases',
+                          'SKAVIA-র নতুন অ্যান্ড্রয়েড সংস্করণ দেখুন',
+                        )
                       : eval.updateAvailable
-                      ? 'Update ready: v${eval.latestRelease?.versionName} (${eval.latestRelease?.formattedSize ?? 'APK'})'
+                      ? context.pick(
+                          'Update ready: v${eval.latestRelease?.versionName} (${eval.latestRelease?.formattedSize ?? 'APK'})',
+                          'আপডেট প্রস্তুত: v${eval.latestRelease?.versionName} (${eval.latestRelease?.formattedSize ?? 'APK'})',
+                        )
                       : eval.status == AppUpdateAvailability.upToDate
-                      ? 'Up to date · v${eval.installedVersion}+${eval.installedBuild}'
-                      : 'Version check & release verification';
+                      ? context.pick(
+                          'Up to date · v${eval.installedVersion}+${eval.installedBuild}',
+                          'সর্বশেষ সংস্করণ · v${eval.installedVersion}+${eval.installedBuild}',
+                        )
+                      : context.pick(
+                          'Version check & release verification',
+                          'সংস্করণ ও আপডেট যাচাই',
+                        );
                   return _navTile(
                     context,
                     icon: Icons.system_update_rounded,
@@ -153,7 +179,10 @@ class SettingsSupportLegalSection extends StatelessWidget {
                 context,
                 icon: Icons.info_outline_rounded,
                 title: isBn ? 'SKAVIA সম্পর্কে' : 'About SKAVIA',
-                subtitle: 'App version, 8 specialization branches & mission',
+                subtitle: context.pick(
+                  'App version, 8 specialization branches & mission',
+                  'অ্যাপের সংস্করণ, ৮টি বিশেষায়িত শাখা ও লক্ষ্য',
+                ),
                 onTap: () =>
                     Navigator.pushNamed(context, AppRoutes.aboutSkavia),
               ),

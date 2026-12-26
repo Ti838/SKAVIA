@@ -11,6 +11,7 @@ import '../../../../shared/widgets/app_app_bar.dart';
 import '../../data/models/user_address_model.dart';
 import '../controllers/profile_controller.dart';
 import '../widgets/address_editor_sheet.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 class SavedAddressesScreen extends StatefulWidget {
   final ProfileController controller;
@@ -39,16 +40,21 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
   Future<void> _confirmDelete(UserAddressModel addr) async {
     final confirmed = await ConfirmationDialog.show(
       context,
-      title: 'Delete Saved Address?',
-      message:
-          'Remove "${addr.label}" (${addr.addressLine}) from your saved locations?',
-      confirmText: 'Delete',
+      title: pickText('Delete Saved Address?', 'সংরক্ষিত ঠিকানা মুছবেন?'),
+      message: pickText(
+        'Remove "${addr.label}" (${addr.addressLine}) from your saved locations?',
+        'সংরক্ষিত ঠিকানা থেকে "${localizedText(addr.label)}" (${addr.addressLine}) মুছে ফেলবেন?',
+      ),
+      confirmText: pickText('Delete', 'মুছুন'),
       isDestructive: true,
     );
     if (confirmed == true && mounted) {
       await widget.controller.deleteAddress(addr.id);
       if (mounted) {
-        UiFeedbackHelper.showInfo(context, 'Address removed.');
+        UiFeedbackHelper.showInfo(
+          context,
+          pickText('Address removed.', 'ঠিকানা মুছে ফেলা হয়েছে।'),
+        );
       }
     }
   }
@@ -64,7 +70,9 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
         final addresses = widget.controller.profile?.savedAddresses ?? [];
 
         return Scaffold(
-          appBar: const AppAppBar(title: 'Saved Delivery Addresses'),
+          appBar: AppAppBar(
+            title: context.pick('Saved Delivery Addresses', 'সংরক্ষিত ঠিকানা'),
+          ),
           body: SafeArea(
             child:
                 widget.controller.isLoading && widget.controller.profile == null
@@ -72,9 +80,18 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
                 : addresses.isEmpty
                 ? EmptyDataView(
                     icon: Icons.location_off_outlined,
-                    title: 'No Addresses Saved Yet',
-                    message: 'Add your home or office address to enable 1-tap service dispatch across Dhaka.',
-                    actionText: '+ Add First Address',
+                    title: context.pick(
+                      'No Addresses Saved Yet',
+                      'এখনও কোনো ঠিকানা সংরক্ষিত নেই',
+                    ),
+                    message: context.pick(
+                      'Add your home or office address to enable 1-tap service dispatch across Dhaka.',
+                      'ঢাকায় এক চাপেই সার্ভিস পেতে বাসা বা অফিসের ঠিকানা যোগ করুন।',
+                    ),
+                    actionText: context.pick(
+                      '+ Add First Address',
+                      '+ প্রথম ঠিকানা যোগ করুন',
+                    ),
                     onAction: () => _openAddAddressModal(),
                   )
                 : ListView.separated(
@@ -168,7 +185,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
                                             ),
                                           ),
                                           child: Text(
-                                            'DEFAULT',
+                                            context.pick('DEFAULT', 'প্রধান'),
                                             style: TextStyle(
                                               color: tokens.brandAccent,
                                               fontSize: 10,
@@ -231,7 +248,10 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
                                   if (context.mounted) {
                                     UiFeedbackHelper.showSuccess(
                                       context,
-                                      '${addr.label} set as primary address.',
+                                      context.pick(
+                                        '${addr.label} set as primary address.',
+                                        '${localizedText(addr.label)} প্রধান ঠিকানা হিসেবে সেট হয়েছে।',
+                                      ),
                                     );
                                   }
                                 } else if (val == 'edit') {
@@ -242,7 +262,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
                               },
                               itemBuilder: (context) => [
                                 if (!addr.isDefault)
-                                  const PopupMenuItem(
+                                  PopupMenuItem(
                                     value: 'default',
                                     child: Row(
                                       children: [
@@ -251,21 +271,26 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
                                           size: 16,
                                         ),
                                         SizedBox(width: 8),
-                                        Text('Set as Default'),
+                                        Text(
+                                          context.pick(
+                                            'Set as Default',
+                                            'প্রধান করুন',
+                                          ),
+                                        ),
                                       ],
                                     ),
                                   ),
-                                const PopupMenuItem(
+                                PopupMenuItem(
                                   value: 'edit',
                                   child: Row(
                                     children: [
                                       Icon(Icons.edit_outlined, size: 16),
                                       SizedBox(width: 8),
-                                      Text('Edit'),
+                                      Text(context.pick('Edit', 'সম্পাদনা')),
                                     ],
                                   ),
                                 ),
-                                const PopupMenuItem(
+                                PopupMenuItem(
                                   value: 'delete',
                                   child: Row(
                                     children: [
@@ -276,7 +301,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
                                       ),
                                       SizedBox(width: 8),
                                       Text(
-                                        'Delete',
+                                        context.pick('Delete', 'মুছুন'),
                                         style: TextStyle(
                                           color: AppColors.errorRed,
                                         ),
@@ -298,7 +323,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
                   backgroundColor: AppColors.primaryBlue,
                   foregroundColor: Colors.white,
                   icon: const Icon(Icons.add),
-                  label: const Text('Add Address'),
+                  label: Text(context.pick('Add Address', 'ঠিকানা যোগ করুন')),
                 )
               : null,
         );

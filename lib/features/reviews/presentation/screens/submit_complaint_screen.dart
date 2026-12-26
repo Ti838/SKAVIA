@@ -11,6 +11,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../data/datasources/complaint_remote_datasource.dart';
+import '../../../../core/localization/bilingual_text.dart';
 
 class SubmitComplaintScreen extends StatefulWidget {
   final String? serviceRequestId;
@@ -101,7 +102,7 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
     if (userId.isEmpty) {
       UiFeedbackHelper.showError(
         context,
-        'Authentication required. Please sign in to file a complaint.',
+        pickText('Authentication required. Please sign in to file a complaint.', 'অভিযোগ করতে সাইন ইন করুন।'),
       );
       return;
     }
@@ -153,7 +154,7 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
     if (!mounted) return;
     if (result.error != null && ticketRes.error != null) {
       setState(() => _isSubmitting = false);
-      UiFeedbackHelper.showError(context, ticketRes.error ?? result.error!);
+      UiFeedbackHelper.showError(context, localizedText(ticketRes.error ?? result.error!));
       return;
     }
 
@@ -171,10 +172,10 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
     UiFeedbackHelper.showSuccess(
       context,
       ticketNum != null
-          ? 'Support Ticket $ticketNum opened cleanly.'
+          ? pickText('Support Ticket $ticketNum opened cleanly.', 'সাপোর্ট টিকেট $ticketNum খোলা হয়েছে।')
           : result.submittedOnline
-              ? 'Complaint submitted for admin mediation.'
-              : 'Complaint queued offline and will sync when connectivity restores.',
+              ? pickText('Complaint submitted for admin mediation.', 'অভিযোগটি মীমাংসার জন্য জমা হয়েছে।')
+              : pickText('Complaint queued offline and will sync when connectivity restores.', 'অভিযোগটি অফলাইনে রাখা হয়েছে। ইন্টারনেট ফিরলে পাঠানো হবে।'),
     );
   }
 
@@ -184,7 +185,7 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
     final tokens = context.skavia;
 
     return Scaffold(
-      appBar: const AppAppBar(title: 'Submit a Complaint'),
+      appBar: AppAppBar(title: context.pick('Submit a Complaint', 'অভিযোগ জমা দিন')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(AppDimensions.paddingLarge),
@@ -201,7 +202,7 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
                       runSpacing: 6,
                       children: [
                         ChoiceChip(
-                          label: const Text('Customer Support'),
+                          label: Text(context.pick('Customer Support', 'গ্রাহক সহায়তা')),
                           selected: _selectedRole == 'customer',
                           onSelected: (_) => setState(() {
                             _selectedRole = 'customer';
@@ -209,7 +210,7 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
                           }),
                         ),
                         ChoiceChip(
-                          label: const Text('Worker Support'),
+                          label: Text(context.pick('Worker Support', 'কর্মী সহায়তা')),
                           selected: _selectedRole == 'worker',
                           onSelected: (_) => setState(() {
                             _selectedRole = 'worker';
@@ -220,7 +221,7 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      'Issue Category',
+                      context.pick('Issue Category', 'সমস্যার ধরন'),
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
@@ -266,7 +267,7 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
                                 ],
                                 Flexible(
                                   child: Text(
-                                    cat,
+                                    context.localized(cat),
                                     style: TextStyle(
                                       fontSize: 12.5,
                                       fontWeight: selected
@@ -287,23 +288,23 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
                     const SizedBox(height: 14),
                     AppTextField(
                       controller: _referenceController,
-                      label: 'Booking / Project Reference (Optional)',
-                      hint: 'Service request ID or description',
+                      label: context.pick('Booking / Project Reference (Optional)', 'বুকিং / প্রজেক্ট রেফারেন্স (ঐচ্ছিক)'),
+                      hint: context.pick('Service request ID or description', 'সার্ভিস অনুরোধের আইডি বা বিবরণ'),
                       prefixIcon: const Icon(Icons.tag_rounded),
                     ),
                     const SizedBox(height: 14),
                     AppTextField(
                       controller: _descriptionController,
-                      label: 'Describe What Happened',
-                      hint: 'Provide timeline, specialist details & expected resolution',
+                      label: context.pick('Describe What Happened', 'কী হয়েছে তা লিখুন'),
+                      hint: context.pick('Provide timeline, specialist details & expected resolution', 'কখন কী হয়েছে, বিশেষজ্ঞের তথ্য ও আপনি কী সমাধান চান তা লিখুন'),
                       maxLines: 4,
                       validator: (val) => val == null || val.trim().length < 15
-                          ? 'Please describe the issue in at least 15 characters'
+                          ? context.pick('Please describe the issue in at least 15 characters', 'অন্তত ১৫ অক্ষরে সমস্যাটি লিখুন')
                           : null,
                     ),
                     const SizedBox(height: 16),
                     AppButton(
-                      text: 'Submit Formal Complaint',
+                      text: context.pick('Submit Formal Complaint', 'অভিযোগ জমা দিন'),
                       isLoading: _isSubmitting,
                       onPressed: _submitComplaint,
                     ),
@@ -315,7 +316,7 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
             if (_tickets.isNotEmpty) ...[
               const SizedBox(height: 22),
               Text(
-                'Tracked Support Tickets',
+                context.pick('Tracked Support Tickets', 'আপনার সাপোর্ট টিকেট'),
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
@@ -338,7 +339,7 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              '$tNum · ${t['category'] ?? ''}',
+                              '$tNum · ${context.localized((t['category'] ?? '').toString())}',
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w800,
@@ -346,7 +347,7 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
                               ),
                             ),
                             Text(
-                              tStatus,
+                              context.localized(tStatus),
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w800,
@@ -374,11 +375,11 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
                               if (err != null) {
                                 UiFeedbackHelper.showError(context, err);
                               } else {
-                                UiFeedbackHelper.showSuccess(context, 'Ticket $tNum reopened.');
+                                UiFeedbackHelper.showSuccess(context, context.pick('Ticket $tNum reopened.', 'টিকেট $tNum আবার খোলা হয়েছে।'));
                                 _loadComplaints();
                               }
                             },
-                            child: const Text('Reopen Ticket'),
+                            child: Text(context.pick('Reopen Ticket', 'টিকেট আবার খুলুন')),
                           ),
                         ],
                       ],
@@ -390,7 +391,7 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
             if (_complaints.isNotEmpty) ...[
               const SizedBox(height: 22),
               Text(
-                'Your Recent Complaints',
+                context.pick('Your Recent Complaints', 'আপনার সাম্প্রতিক অভিযোগ'),
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
@@ -420,7 +421,7 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
                           children: [
                             Expanded(
                               child: Text(
-                                c['category']?.toString() ?? 'General',
+                                context.localized(c['category']?.toString() ?? 'General'),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -441,7 +442,7 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
-                                status.toUpperCase(),
+                                context.localized(status).toUpperCase(),
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w800,

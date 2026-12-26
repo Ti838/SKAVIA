@@ -209,7 +209,14 @@ class CustomerDashboardView extends StatelessWidget {
                 color: colorScheme.secondaryContainer.withValues(alpha: 0.65),
                 borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
                 child: InkWell(
-                  onTap: () => Navigator.pushNamed(context, AppRoutes.skaviaAi, arguments: {'appContext': 'customer', 'workflowHint': 'customer_discovery'}),
+                  onTap: () => Navigator.pushNamed(
+                    context,
+                    AppRoutes.skaviaAi,
+                    arguments: {
+                      'appContext': 'customer',
+                      'workflowHint': 'customer_discovery',
+                    },
+                  ),
                   borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
@@ -249,18 +256,23 @@ class CustomerDashboardView extends StatelessWidget {
               ),
               if (userId != null && userId!.isNotEmpty) ...[
                 const SizedBox(height: 6),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    onPressed: () => MyRequirementsSheet.show(
-                      context,
-                      clientId: userId!,
+                Wrap(
+                  children: [
+                    TextButton.icon(
+                      onPressed: () =>
+                          Navigator.pushNamed(context, AppRoutes.myBookings),
+                      icon: const Icon(Icons.event_note_outlined, size: 17),
+                      label: Text(isBn ? 'আমার বুকিং' : 'My bookings'),
                     ),
-                    icon: const Icon(Icons.assignment_outlined, size: 17),
-                    label: Text(
-                      isBn ? 'আমার রিকোয়েস্টগুলো' : 'My Requirements',
+                    TextButton.icon(
+                      onPressed: () =>
+                          MyRequirementsSheet.show(context, clientId: userId!),
+                      icon: const Icon(Icons.assignment_outlined, size: 17),
+                      label: Text(
+                        isBn ? 'আমার রিকোয়েস্টগুলো' : 'My Requirements',
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ],
             ],

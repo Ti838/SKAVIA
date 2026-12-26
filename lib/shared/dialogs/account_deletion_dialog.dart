@@ -6,6 +6,7 @@ import '../../core/extensions/context_extensions.dart';
 import '../../core/services/app_language_service.dart';
 import '../../features/authentication/presentation/controllers/auth_controller.dart';
 import '../../features/profile/data/datasources/profile_remote_datasource.dart';
+import '../../core/localization/bilingual_text.dart';
 
 /// Shared account deletion request dialog.
 class AccountDeletionDialog extends StatefulWidget {
@@ -100,9 +101,16 @@ class _AccountDeletionDialogState extends State<AccountDeletionDialog> {
     } catch (e) {
       if (mounted) {
         setState(() => _isDeleting = false);
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Failed to delete account: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              pickText(
+                'Failed to delete account: $e',
+                'অ্যাকাউন্ট মোছা যায়নি: $e',
+              ),
+            ),
+          ),
+        );
       }
     }
   }
@@ -196,8 +204,14 @@ class _AccountDeletionDialogState extends State<AccountDeletionDialog> {
               TextField(
                 controller: _reasonController,
                 decoration: InputDecoration(
-                  labelText: 'Reason for leaving (Optional)',
-                  hintText: 'e.g. Relocating, No longer need services',
+                  labelText: context.pick(
+                    'Reason for leaving (Optional)',
+                    'চলে যাওয়ার কারণ (ঐচ্ছিক)',
+                  ),
+                  hintText: context.pick(
+                    'e.g. Relocating, No longer need services',
+                    'যেমন: অন্য জায়গায় যাচ্ছি, আর সার্ভিস লাগবে না',
+                  ),
                   isDense: true,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),

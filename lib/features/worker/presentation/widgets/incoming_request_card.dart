@@ -5,6 +5,8 @@ import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../shared/widgets/app_button.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../../../core/utils/formatters.dart';
 
 class IncomingRequestCard extends StatelessWidget {
   final Map<String, dynamic> request;
@@ -54,7 +56,7 @@ class IncomingRequestCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  request['category']?.toString() ?? 'Service',
+                  request['category']?.toString() ?? context.pick('Service', 'সার্ভিস'),
                   style: AppTypography.caption.copyWith(
                     color: tokens.brandAccent,
                     fontWeight: FontWeight.w700,
@@ -63,8 +65,8 @@ class IncomingRequestCard extends StatelessWidget {
               ),
               Text(
                 price == null || price <= 0
-                    ? 'Quote pending'
-                    : '৳ ${price.toStringAsFixed(0)}',
+                    ? context.pick('Quote pending', 'দাম ঠিক হয়নি')
+                    : '৳ ${Formatters.localizeDigits(price.toStringAsFixed(0))}',
                 style: AppTypography.titleLarge.copyWith(
                   fontWeight: FontWeight.w900,
                   color: tokens.brandAccent,
@@ -75,7 +77,7 @@ class IncomingRequestCard extends StatelessWidget {
           const SizedBox(height: AppDimensions.paddingMedium),
 
           Text(
-            request['job_title']?.toString() ?? 'Service request',
+            request['job_title']?.toString() ?? context.pick('Service request', 'সার্ভিস অনুরোধ'),
             style: AppTypography.titleMedium.copyWith(
               fontWeight: FontWeight.w800,
               color: colorScheme.onSurface,
@@ -83,7 +85,7 @@ class IncomingRequestCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Client: ${request['client_name'] ?? "Customer"}',
+            context.pick('Client: ${request['client_name'] ?? "Customer"}', 'গ্রাহক: ${request['client_name'] ?? "Customer"}'),
             style: AppTypography.bodySmall.copyWith(
               color: tokens.secondaryText,
               fontWeight: FontWeight.w600,
@@ -101,7 +103,7 @@ class IncomingRequestCard extends StatelessWidget {
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
-                  request['location']?.toString() ?? 'Location not provided',
+                  request['location']?.toString() ?? context.pick('Location not provided', 'ঠিকানা দেওয়া হয়নি'),
                   style: AppTypography.caption.copyWith(
                     color: colorScheme.onSurface,
                   ),
@@ -118,7 +120,7 @@ class IncomingRequestCard extends StatelessWidget {
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
-                  request['scheduled_at']?.toString() ?? 'Schedule not set',
+                  request['scheduled_at']?.toString() ?? context.pick('Schedule not set', 'সময় ঠিক হয়নি'),
                   style: AppTypography.caption.copyWith(
                     color: colorScheme.onSurface,
                   ),
@@ -139,7 +141,7 @@ class IncomingRequestCard extends StatelessWidget {
                 border: Border.all(color: tokens.subtleBorder),
               ),
               child: Text(
-                'Note: ${request['service_notes']}',
+                context.pick('Note: ${request['service_notes']}', 'নোট: ${request['service_notes']}'),
                 style: AppTypography.bodySmall.copyWith(
                   fontStyle: FontStyle.italic,
                   color: tokens.secondaryText,
@@ -155,8 +157,8 @@ class IncomingRequestCard extends StatelessWidget {
               child: OutlinedButton.icon(
                 onPressed: onChat,
                 icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
-                label: const Text(
-                  'Chat & Propose Quote',
+                label: Text(
+                  context.pick('Chat & Propose Quote', 'চ্যাট করে দামের প্রস্তাব দিন'),
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
                 style: OutlinedButton.styleFrom(
@@ -191,14 +193,14 @@ class IncomingRequestCard extends StatelessWidget {
                   ),
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
-                child: const Text(
-                  'Decline',
+                child: Text(
+                  context.pick('Decline', 'ফিরিয়ে দিন'),
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
               );
 
               final acceptBtn = AppButton(
-                text: 'Accept Job',
+                text: context.pick('Accept Job', 'কাজ গ্রহণ করুন'),
                 onPressed: onAccept,
               );
 
