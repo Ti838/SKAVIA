@@ -91,11 +91,7 @@ class BrandSurface extends StatelessWidget {
             if (padding == null)
               child
             else
-              Container(
-                width: double.infinity,
-                padding: padding,
-                child: child,
-              ),
+              Container(width: double.infinity, padding: padding, child: child),
           ],
         ),
       ),

@@ -10,7 +10,7 @@ import { SideDrawer } from '@/components/ui/SideDrawer';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ErrorPanel, LoadingPanel } from '@/components/ui/StatePanels';
 
-export default function BookingsPage() {
+export default function BookingsScreen() {
   const { session, selectedBranchId } = useAdminSession();
   const [bookings, setBookings] = useState<BookingListDto[]>([]);
   const [workers, setWorkers] = useState<WorkerDirectoryDto[]>([]);

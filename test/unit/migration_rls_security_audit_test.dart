@@ -23,69 +23,72 @@ void main() {
   });
 
   group('Phase 5 — Offline Sync Queue, Fail-Closed Guards & Security Audit', () {
+    test('OfflineSyncQueueManager queues, processes, and enforces max-retry backoff cleanly', () async {
+      final queue = OfflineSyncQueueManager.instance;
+      expect(queue.pendingCount, 0);
+
+      final queued = queue.enqueue(
+        operationType: 'post_requirement',
+        payload: {'title': 'Fix AC unit'},
+        customIdempotencyKey: 'idem-req-001',
+        autoSync: false,
+      );
+      expect(queued.idempotencyKey, 'idem-req-001');
+      expect(queue.pendingCount, 1);
+
+      expect(queue.calculateBackoffDelayMs(0), 1000);
+      expect(queue.calculateBackoffDelayMs(2), 4000);
+      expect(queue.calculateBackoffDelayMs(10), 60000);
+
+      final processed = await queue.processQueue(
+        customHandler: (item) async => item.operationType == 'post_requirement',
+      );
+      expect(processed, 1);
+      expect(queue.pendingCount, 0);
+      expect(queue.allItems, isEmpty);
+
+      queue.enqueue(
+        operationType: 'submit_complaint',
+        payload: {'description': 'Test failure'},
+        autoSync: false,
+      );
+      for (int attempt = 1; attempt <= 5; attempt++) {
+        await queue.processQueue(customHandler: (_) async => false);
+      }
+      expect(queue.allItems.single.status, SyncItemStatus.failed);
+      expect(queue.allItems.single.retryCount, 5);
+      expect(
+        NetworkConnectivityService.instance.currentState,
+        NetworkQualityState.syncFailed,
+      );
+    });
+
     test(
-      'OfflineSyncQueueManager queues, processes, and enforces max-retry backoff cleanly',
+      'OfflineSyncReplayHandler fails closed when backend is uninitialized',
       () async {
-        final queue = OfflineSyncQueueManager.instance;
-        expect(queue.pendingCount, 0);
-
-        final queued = queue.enqueue(
+        final item = SyncQueueItem(
+          id: 'sync-1',
+          idempotencyKey: 'idem-1',
           operationType: 'post_requirement',
-          payload: {'title': 'Fix AC unit'},
-          customIdempotencyKey: 'idem-req-001',
-          autoSync: false,
+          payload: {'title': 'Offline post'},
+          createdAt: DateTime.now(),
         );
-        expect(queued.idempotencyKey, 'idem-req-001');
-        expect(queue.pendingCount, 1);
-
-        expect(queue.calculateBackoffDelayMs(0), 1000);
-        expect(queue.calculateBackoffDelayMs(2), 4000);
-        expect(queue.calculateBackoffDelayMs(10), 60000);
-
-        final processed = await queue.processQueue(
-          customHandler: (item) async => item.operationType == 'post_requirement',
-        );
-        expect(processed, 1);
-        expect(queue.pendingCount, 0);
-        expect(queue.allItems, isEmpty);
-
-        queue.enqueue(
-          operationType: 'submit_complaint',
-          payload: {'description': 'Test failure'},
-          autoSync: false,
-        );
-        for (int attempt = 1; attempt <= 5; attempt++) {
-          await queue.processQueue(customHandler: (_) async => false);
-        }
-        expect(queue.allItems.single.status, SyncItemStatus.failed);
-        expect(queue.allItems.single.retryCount, 5);
-        expect(
-          NetworkConnectivityService.instance.currentState,
-          NetworkQualityState.syncFailed,
-        );
+        final replayed = await OfflineSyncReplayHandler.replay(item);
+        expect(replayed, isFalse);
       },
     );
 
-    test('OfflineSyncReplayHandler fails closed when backend is uninitialized', () async {
-      final item = SyncQueueItem(
-        id: 'sync-1',
-        idempotencyKey: 'idem-1',
-        operationType: 'post_requirement',
-        payload: {'title': 'Offline post'},
-        createdAt: DateTime.now(),
-      );
-      final replayed = await OfflineSyncReplayHandler.replay(item);
-      expect(replayed, isFalse);
-    });
+    test(
+      'RouteGuards and NotificationCenterController fail closed cleanly',
+      () async {
+        expect(await RouteGuards.hasAnyAdminRole(), isFalse);
 
-    test('RouteGuards and NotificationCenterController fail closed cleanly', () async {
-      expect(await RouteGuards.hasAnyAdminRole(), isFalse);
-
-      NotificationCenterController.instance.clearSession();
-      expect(NotificationCenterController.instance.activeUserId, isNull);
-      expect(NotificationCenterController.instance.notifications, isEmpty);
-      expect(NotificationCenterController.instance.unreadCount, 0);
-    });
+        NotificationCenterController.instance.clearSession();
+        expect(NotificationCenterController.instance.activeUserId, isNull);
+        expect(NotificationCenterController.instance.notifications, isEmpty);
+        expect(NotificationCenterController.instance.unreadCount, 0);
+      },
+    );
 
     test('Repository hygiene: zero raw auth.uid() in SQL schemas and zero service_role keys in lib/', () {
       final migrationsDir = Directory('supabase/migrations');
@@ -96,13 +99,15 @@ void main() {
         expect(
           RegExp(r'auth\.uid\(\)').hasMatch(text),
           isFalse,
-          reason: '${entity.path} must use public.skavia_uid() instead of auth.uid()',
+          reason:
+              '${entity.path} must use public.skavia_uid() instead of auth.uid()',
         );
       }
 
       final libDir = Directory('lib');
       if (libDir.existsSync()) {
-        for (final entity in libDir.listSync(recursive: true).whereType<File>()) {
+        for (final entity
+            in libDir.listSync(recursive: true).whereType<File>()) {
           if (!entity.path.endsWith('.dart')) continue;
           final nonCommentText = entity
               .readAsLinesSync()
@@ -111,12 +116,14 @@ void main() {
           expect(
             nonCommentText.contains('SUPABASE_SERVICE_ROLE_KEY'),
             isFalse,
-            reason: '${entity.path} must never reference SUPABASE_SERVICE_ROLE_KEY',
+            reason:
+                '${entity.path} must never reference SUPABASE_SERVICE_ROLE_KEY',
           );
           expect(
             nonCommentText.contains('SSLCOMMERZ_STORE_PASSWD'),
             isFalse,
-            reason: '${entity.path} must never reference SSLCOMMERZ_STORE_PASSWD',
+            reason:
+                '${entity.path} must never reference SSLCOMMERZ_STORE_PASSWD',
           );
         }
       }

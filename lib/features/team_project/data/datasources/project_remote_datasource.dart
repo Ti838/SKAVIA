@@ -48,7 +48,9 @@ class ProjectRemoteDataSource {
           final team = row['teams'] as Map?;
           final proj = team?['projects'] as Map?;
           if (proj != null) {
-            final model = ProjectModel.fromJson(Map<String, dynamic>.from(proj));
+            final model = ProjectModel.fromJson(
+              Map<String, dynamic>.from(proj),
+            );
             if (model.projectId.isNotEmpty) {
               byId.putIfAbsent(model.projectId, () => model);
             }
@@ -315,8 +317,9 @@ class ProjectRemoteDataSource {
       return false;
     }
 
-    final cleanRole =
-        roleInTeam.trim().isEmpty ? 'Specialist' : roleInTeam.trim();
+    final cleanRole = roleInTeam.trim().isEmpty
+        ? 'Specialist'
+        : roleInTeam.trim();
     final res = await client.rpc(
       'add_project_team_member',
       params: {
@@ -394,7 +397,9 @@ class ProjectRemoteDataSource {
   }) async {
     final client = _client;
     if (client == null) {
-      throw StateError('Active connection required to create project milestone.');
+      throw StateError(
+        'Active connection required to create project milestone.',
+      );
     }
     final split = computeMilestoneSplit(grossAmount);
     // skavia_fee_bdt and worker_pool_bdt are GENERATED ALWAYS AS STORED columns in Part 10 SQL.
@@ -404,7 +409,8 @@ class ProjectRemoteDataSource {
           'project_id': projectId,
           'sequence_no': sequenceNo,
           'title': title.trim(),
-          if (deliverableSummary != null && deliverableSummary.trim().isNotEmpty)
+          if (deliverableSummary != null &&
+              deliverableSummary.trim().isNotEmpty)
             'description': deliverableSummary.trim(),
           'amount_bdt': split['amount_bdt'],
           'status': 'Pending',
@@ -415,7 +421,9 @@ class ProjectRemoteDataSource {
   }
 
   /// Team Leader submits an EscrowHeld milestone for client review & release.
-  Future<Map<String, dynamic>> submitProjectMilestone(String milestoneId) async {
+  Future<Map<String, dynamic>> submitProjectMilestone(
+    String milestoneId,
+  ) async {
     final client = _client;
     if (client == null || !UuidUtil.isValidUuid(milestoneId)) {
       return const {
@@ -474,7 +482,10 @@ class ProjectRemoteDataSource {
       if (raw is Map) {
         return Map<String, dynamic>.from(raw);
       }
-      return const {'success': false, 'error': 'Unexpected milestone response.'};
+      return const {
+        'success': false,
+        'error': 'Unexpected milestone response.',
+      };
     } catch (e) {
       return {'success': false, 'error': e.toString()};
     }

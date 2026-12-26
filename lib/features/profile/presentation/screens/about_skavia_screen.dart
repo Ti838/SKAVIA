@@ -25,8 +25,7 @@ class AboutSkaviaScreen extends StatefulWidget {
 }
 
 class _AboutSkaviaScreenState extends State<AboutSkaviaScreen> {
-  String _versionLabel =
-      '${AppConfig.appVersion}+${AppConfig.appBuildNumber}';
+  String _versionLabel = '${AppConfig.appVersion}+${AppConfig.appBuildNumber}';
 
   AppUpdateProvider get _updateProvider =>
       widget.updateProvider ?? AppUpdateProvider.instance;
@@ -121,7 +120,10 @@ class _AboutSkaviaScreenState extends State<AboutSkaviaScreen> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
-                      context.pick('Version $_versionLabel', 'সংস্করণ $_versionLabel'),
+                      context.pick(
+                        'Version $_versionLabel',
+                        'সংস্করণ $_versionLabel',
+                      ),
                       style: TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
@@ -138,16 +140,34 @@ class _AboutSkaviaScreenState extends State<AboutSkaviaScreen> {
                           _updateProvider.phase == AppUpdatePhase.checking;
                       final hasUpdate = eval?.updateAvailable ?? false;
                       final statusText = isChecking
-                          ? context.pick('Checking SKAVIA release channel...', 'SKAVIA-র নতুন সংস্করণ দেখা হচ্ছে...')
+                          ? context.pick(
+                              'Checking SKAVIA release channel...',
+                              'SKAVIA-র নতুন সংস্করণ দেখা হচ্ছে...',
+                            )
                           : eval == null
-                          ? context.pick('Tap below to verify latest official release', 'সর্বশেষ সংস্করণ দেখতে নিচে চাপুন')
+                          ? context.pick(
+                              'Tap below to verify latest official release',
+                              'সর্বশেষ সংস্করণ দেখতে নিচে চাপুন',
+                            )
                           : eval.updateAvailable
-                          ? context.pick('Update Available: v${eval.latestRelease?.versionName} (Build #${eval.latestRelease?.buildNumber})', 'আপডেট আছে: v${eval.latestRelease?.versionName} (বিল্ড #${eval.latestRelease?.buildNumber})')
+                          ? context.pick(
+                              'Update Available: v${eval.latestRelease?.versionName} (Build #${eval.latestRelease?.buildNumber})',
+                              'আপডেট আছে: v${eval.latestRelease?.versionName} (বিল্ড #${eval.latestRelease?.buildNumber})',
+                            )
                           : eval.status == AppUpdateAvailability.upToDate
-                          ? context.pick('You are on the latest verified build', 'আপনি সর্বশেষ যাচাইকৃত সংস্করণে আছেন')
+                          ? context.pick(
+                              'You are on the latest verified build',
+                              'আপনি সর্বশেষ যাচাইকৃত সংস্করণে আছেন',
+                            )
                           : eval.status == AppUpdateAvailability.unconfigured
-                          ? context.pick('Manual distribution mode', 'ওয়েবসাইট থেকে আপডেট নিতে হবে')
-                          : context.pick('Check update status & release notes', 'আপডেট ও নতুন কী আছে দেখুন');
+                          ? context.pick(
+                              'Manual distribution mode',
+                              'ওয়েবসাইট থেকে আপডেট নিতে হবে',
+                            )
+                          : context.pick(
+                              'Check update status & release notes',
+                              'আপডেট ও নতুন কী আছে দেখুন',
+                            );
 
                       return Column(
                         children: [
@@ -186,8 +206,14 @@ class _AboutSkaviaScreenState extends State<AboutSkaviaScreen> {
                                     : const Icon(Icons.sync_rounded, size: 16),
                                 label: Text(
                                   isChecking
-                                      ? context.pick('Checking...', 'দেখা হচ্ছে...')
-                                      : context.pick('Check for Updates', 'আপডেট আছে কি না দেখুন'),
+                                      ? context.pick(
+                                          'Checking...',
+                                          'দেখা হচ্ছে...',
+                                        )
+                                      : context.pick(
+                                          'Check for Updates',
+                                          'আপডেট আছে কি না দেখুন',
+                                        ),
                                 ),
                               ),
                               if (hasUpdate)
@@ -203,7 +229,12 @@ class _AboutSkaviaScreenState extends State<AboutSkaviaScreen> {
                                     Icons.system_update_rounded,
                                     size: 16,
                                   ),
-                                  label: Text(context.pick('Update Now', 'এখনই আপডেট করুন')),
+                                  label: Text(
+                                    context.pick(
+                                      'Update Now',
+                                      'এখনই আপডেট করুন',
+                                    ),
+                                  ),
                                 ),
                             ],
                           ),
@@ -226,7 +257,10 @@ class _AboutSkaviaScreenState extends State<AboutSkaviaScreen> {
             ),
             const SizedBox(height: 6),
             Text(
-              context.pick('SKAVIA helps homes and businesses in Bangladesh find skilled people. You agree the price first, we hold the payment, and the specialist is paid after you check the work.', 'বাংলাদেশের ঘর ও ব্যবসার জন্য দক্ষ মানুষ খুঁজে দেয় SKAVIA। আগে দাম ঠিক হয়, টাকা আমাদের কাছে জমা থাকে, আর আপনি কাজ দেখে নেওয়ার পর কর্মী টাকা পান।'),
+              context.pick(
+                'SKAVIA helps homes and businesses in Bangladesh find skilled people. You agree the price first, we hold the payment, and the specialist is paid after you check the work.',
+                'বাংলাদেশের ঘর ও ব্যবসার জন্য দক্ষ মানুষ খুঁজে দেয় SKAVIA। আগে দাম ঠিক হয়, টাকা আমাদের কাছে জমা থাকে, আর আপনি কাজ দেখে নেওয়ার পর কর্মী টাকা পান।',
+              ),
               style: TextStyle(
                 fontSize: 13,
                 color: colorScheme.onSurfaceVariant,
@@ -325,7 +359,10 @@ class _AboutSkaviaScreenState extends State<AboutSkaviaScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              context.pick('A Product of BITA STUDIO', 'BITA STUDIO-র একটি পণ্য'),
+                              context.pick(
+                                'A Product of BITA STUDIO',
+                                'BITA STUDIO-র একটি পণ্য',
+                              ),
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w800,
@@ -389,7 +426,14 @@ class _AboutSkaviaScreenState extends State<AboutSkaviaScreen> {
                 children: [
                   Icon(Icons.gavel_rounded, size: 18),
                   SizedBox(width: 8),
-                  Flexible(child: Text(context.pick('Terms, Privacy & 15% Fee Schedule', 'শর্তাবলি, গোপনীয়তা ও ১৫% ফি'))),
+                  Flexible(
+                    child: Text(
+                      context.pick(
+                        'Terms, Privacy & 15% Fee Schedule',
+                        'শর্তাবলি, গোপনীয়তা ও ১৫% ফি',
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),

@@ -295,8 +295,11 @@ abstract class AppRouter {
         final args = settings.arguments as Map<String, dynamic>?;
         return _page(
           settings,
-          (_) =>
-              SkaviaAiScreen(initialPrompt: args?['initialPrompt'] as String?, appContext: (args?['appContext'] as String?) ?? 'customer', workflowHint: args?['workflowHint'] as String?),
+          (_) => SkaviaAiScreen(
+            initialPrompt: args?['initialPrompt'] as String?,
+            appContext: (args?['appContext'] as String?) ?? 'customer',
+            workflowHint: args?['workflowHint'] as String?,
+          ),
         );
 
       case AppRoutes.liveJobFeed:

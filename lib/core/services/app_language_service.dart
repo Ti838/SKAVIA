@@ -216,8 +216,7 @@ class AppLanguageService {
       'carpentry_title': 'সিভিল ও কার্পেন্ট্রি',
       'carpentry_desc': 'ফার্নিচার, দরজার লক ও কাঠের কাজ',
       'turnkey_title': 'অফিস বা দোকান সাজাবেন?',
-      'turnkey_desc':
-          'পুরো কাজের জন্য একজন লিডারসহ একটি টিম নিন।',
+      'turnkey_desc': 'পুরো কাজের জন্য একজন লিডারসহ একটি টিম নিন।',
       'nid_verified': 'এনআইডি যাচাই',
       'escrow_protected': 'টাকা জমা থাকে',
       'helpline': 'সাহায্য',

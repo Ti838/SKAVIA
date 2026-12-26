@@ -59,25 +59,31 @@ void main() {
   }
 
   group('Phase 4 — Milestone 15%/85% Split & Offline Safety', () {
-    test('computeMilestoneSplit enforces 15% SKAVIA commission and 85% pool', () {
-      final split = ProjectRemoteDataSource.computeMilestoneSplit(20000);
-      expect(split['gross_amount'], 20000.0);
-      expect(split['skavia_commission'], 3000.0);
-      expect(split['worker_pool_amount'], 17000.0);
-      expect(
-        split['skavia_commission']! + split['worker_pool_amount']!,
-        20000.0,
-      );
-    });
+    test(
+      'computeMilestoneSplit enforces 15% SKAVIA commission and 85% pool',
+      () {
+        final split = ProjectRemoteDataSource.computeMilestoneSplit(20000);
+        expect(split['gross_amount'], 20000.0);
+        expect(split['skavia_commission'], 3000.0);
+        expect(split['worker_pool_amount'], 17000.0);
+        expect(
+          split['skavia_commission']! + split['worker_pool_amount']!,
+          20000.0,
+        );
+      },
+    );
 
-    test('approveAndReleaseMilestone fails closed when Supabase is offline', () async {
-      final ds = ProjectRemoteDataSource();
-      final res = await ds.approveAndReleaseMilestone(
-        '00000000-0000-4000-8000-000000000001',
-      );
-      expect(res['success'], isFalse);
-      expect(res['error'], isNotNull);
-    });
+    test(
+      'approveAndReleaseMilestone fails closed when Supabase is offline',
+      () async {
+        final ds = ProjectRemoteDataSource();
+        final res = await ds.approveAndReleaseMilestone(
+          '00000000-0000-4000-8000-000000000001',
+        );
+        expect(res['success'], isFalse);
+        expect(res['error'], isNotNull);
+      },
+    );
   });
 
   group('Phase 4 — 320dp + 2.0x TextScale Light & Dark Audits', () {

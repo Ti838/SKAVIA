@@ -22,11 +22,8 @@ By submitting a Pull Request, issue, or patch to this repository:
 All code submissions must comply with the established **Modular Clean Architecture**:
 
 ### A. Flutter Mobile Guidelines (`lib/`)
-- **No Monolithic Files:** Keep files strictly single-responsibility.
-  - Page widgets: 100–250 lines.
-  - Component widgets: 30–150 lines.
-  - Controllers/Services: 100–250 lines.
-- **Strict Architecture Boundaries:** Business logic must reside in domain repositories or controllers (`ChangeNotifier` / `StateNotifier`), completely decoupled from UI widgets.
+- **One job per file:** Split a file when it covers several concerns.
+- **Strict Architecture Boundaries:** Business logic must reside in domain repositories or controllers, completely decoupled from UI widgets.
 - **Zero Analyzer Errors:** Every PR must cleanly pass:
   ```powershell
   flutter analyze --no-pub lib test
@@ -61,8 +58,8 @@ All code submissions must comply with the established **Modular Clean Architectu
 
 ## 4. Repository Naming Conventions
 
-Refer to [docs/maintenance/CODEBASE_STRUCTURE.md](docs/maintenance/CODEBASE_STRUCTURE.md) before creating new directories or files:
+Refer to [Repository structure](docs/getting-started/repository-structure.md) and [coding standards](docs/development-guidelines/coding-standards.md) before creating new directories or files:
 - **Flutter / Dart (`lib/`, `test/`):** `snake_case.dart` filenames & `snake_case` subfolders; `PascalCase` classes; domain-descriptive test names (never `phaseN_` or `stage_X_` prefixes).
 - **Next.js (`admin-web/`):** `PascalCase.tsx` UI components, reserved Next.js App Router filenames (`page.tsx`, `layout.tsx`, `route.ts`), and `lowercase-kebab-case` hooks/utilities/tests/public images.
-- **Documentation (`docs/`):** Strictly `lowercase` folder names (`docs/api/`, `docs/database/`, `docs/testing/`) for Linux/Windows path parity.
+- **Documentation (`docs/`):** lowercase folders and `kebab-case.md` files. Update the document when the behaviour changes.
 - **Supabase (`supabase/`):** Preserve sequential timestamped SQL migrations (`YYYYMMDDHHMMSS_*.sql`); `kebab-case` Edge Function directories.

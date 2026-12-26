@@ -148,7 +148,10 @@ class DashboardRepository {
         LocalCacheService.instance.put(AppConstants.userModeStorageKey, mode);
         try {
           final prefs = await SharedPreferences.getInstance();
-          await prefs.setString('${AppConstants.userModeStorageKey}_$userId', mode);
+          await prefs.setString(
+            '${AppConstants.userModeStorageKey}_$userId',
+            mode,
+          );
           await prefs.setString(AppConstants.userModeStorageKey, mode);
         } catch (_) {}
       }
@@ -186,7 +189,9 @@ class DashboardRepository {
         if (name == 'Individual Customer') hasCustomer = true;
       }
     } catch (e) {
-      debugPrint('[DashboardRepository] getAuthorizedRoles user_roles error: $e');
+      debugPrint(
+        '[DashboardRepository] getAuthorizedRoles user_roles error: $e',
+      );
     }
 
     try {
@@ -205,7 +210,9 @@ class DashboardRepository {
         }
       }
     } catch (e) {
-      debugPrint('[DashboardRepository] getAuthorizedRoles customer_profiles error: $e');
+      debugPrint(
+        '[DashboardRepository] getAuthorizedRoles customer_profiles error: $e',
+      );
     }
 
     try {
@@ -224,7 +231,9 @@ class DashboardRepository {
         }
       }
     } catch (e) {
-      debugPrint('[DashboardRepository] getAuthorizedRoles worker_profiles error: $e');
+      debugPrint(
+        '[DashboardRepository] getAuthorizedRoles worker_profiles error: $e',
+      );
     }
 
     return AuthorizedRoleSummary(

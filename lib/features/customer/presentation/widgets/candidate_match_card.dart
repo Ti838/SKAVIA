@@ -83,8 +83,14 @@ class CandidateMatchCard extends StatelessWidget {
                     Flexible(
                       child: Text(
                         isTopMatch
-                            ? context.pick('Top Match #${candidate.rankPosition}', 'সেরা মিল #${Formatters.toBengaliDigits(candidate.rankPosition)}')
-                            : context.pick('Rank #${candidate.rankPosition}', 'অবস্থান #${Formatters.toBengaliDigits(candidate.rankPosition)}'),
+                            ? context.pick(
+                                'Top Match #${candidate.rankPosition}',
+                                'সেরা মিল #${Formatters.toBengaliDigits(candidate.rankPosition)}',
+                              )
+                            : context.pick(
+                                'Rank #${candidate.rankPosition}',
+                                'অবস্থান #${Formatters.toBengaliDigits(candidate.rankPosition)}',
+                              ),
                         style: AppTypography.caption.copyWith(
                           color: isTopMatch
                               ? AppColors.textDark
@@ -118,7 +124,10 @@ class CandidateMatchCard extends StatelessWidget {
                     const SizedBox(width: 2),
                     Flexible(
                       child: Text(
-                        context.pick('${candidate.matchScore.toStringAsFixed(0)}% Match', '${Formatters.toBengaliDigits(candidate.matchScore.toStringAsFixed(0))}% মিল'),
+                        context.pick(
+                          '${candidate.matchScore.toStringAsFixed(0)}% Match',
+                          '${Formatters.toBengaliDigits(candidate.matchScore.toStringAsFixed(0))}% মিল',
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTypography.caption.copyWith(
@@ -204,7 +213,10 @@ class CandidateMatchCard extends StatelessWidget {
                             const SizedBox(width: 2),
                             Flexible(
                               child: Text(
-                                context.pick('${candidate.rating.toStringAsFixed(1)} (${candidate.completedJobs} jobs)', '${Formatters.toBengaliDigits(candidate.rating.toStringAsFixed(1))} (${Formatters.toBengaliDigits(candidate.completedJobs)}টি কাজ)'),
+                                context.pick(
+                                  '${candidate.rating.toStringAsFixed(1)} (${candidate.completedJobs} jobs)',
+                                  '${Formatters.toBengaliDigits(candidate.rating.toStringAsFixed(1))} (${Formatters.toBengaliDigits(candidate.completedJobs)}টি কাজ)',
+                                ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: AppTypography.caption.copyWith(
@@ -247,7 +259,10 @@ class CandidateMatchCard extends StatelessWidget {
               _buildMetricChip(
                 context,
                 context.pick('Hourly Rate', 'ঘণ্টাপ্রতি রেট'),
-                context.pick('৳ ${candidate.hourlyRate.toStringAsFixed(0)}/hr', '৳ ${Formatters.toBengaliDigits(candidate.hourlyRate.toStringAsFixed(0))}/ঘণ্টা'),
+                context.pick(
+                  '৳ ${candidate.hourlyRate.toStringAsFixed(0)}/hr',
+                  '৳ ${Formatters.toBengaliDigits(candidate.hourlyRate.toStringAsFixed(0))}/ঘণ্টা',
+                ),
               ),
             ],
           ),
@@ -277,9 +292,7 @@ class CandidateMatchCard extends StatelessWidget {
                   ),
                   side: BorderSide(color: tokens.brandAccent),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(
-                      AppDimensions.radiusMd,
-                    ),
+                    borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
                   ),
                 ),
                 child: Text(

@@ -13,7 +13,6 @@ import 'package:skavia/core/storage/secure_storage_service.dart';
 import 'package:skavia/core/utils/category_resolver.dart';
 import 'package:skavia/shared/widgets/skavia_map_tiles.dart';
 import 'package:skavia/shared/dialogs/confirmation_dialog.dart';
-import 'package:skavia/shared/dialogs/error_dialog.dart';
 import 'package:skavia/shared/empty_states/empty_data_view.dart';
 import 'package:skavia/shared/error_states/error_view.dart';
 import 'package:skavia/shared/loaders/list_shimmer_skeleton.dart';
@@ -142,11 +141,6 @@ void main() {
                   confirmText: 'Confirm Delete',
                   isDestructive: true,
                   onConfirm: () {},
-                ),
-                ErrorDialog(
-                  title: 'Upload Blocked',
-                  message: 'Please check network connection.',
-                  onDismiss: () {},
                 ),
                 const AppCard(child: Text('Adaptive Card Content')),
                 EmptyDataView(

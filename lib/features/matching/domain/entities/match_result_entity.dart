@@ -10,9 +10,11 @@ class MatchResultEntity {
   final String workerProfileId;
   final double matchScore; // Overall score (0.00 - 100.00)
   final int rankPosition; // 1, 2, 3...
-  final double skillScore; // 0 - 100 (Weight: 35% with experience, 40% baseline)
+  final double
+  skillScore; // 0 - 100 (Weight: 35% with experience, 40% baseline)
   final double distanceScore; // 0 - 100 (Weight: 25%)
-  final double ratingScore; // 0 - 100 (Weight: 15% with experience, 20% baseline)
+  final double
+  ratingScore; // 0 - 100 (Weight: 15% with experience, 20% baseline)
   final double rateScore; // 0 - 100 (Weight: 15%)
   final double experienceScore; // 0 - 100 (Weight: 10%)
 

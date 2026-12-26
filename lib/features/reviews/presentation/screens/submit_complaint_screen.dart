@@ -102,7 +102,10 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
     if (userId.isEmpty) {
       UiFeedbackHelper.showError(
         context,
-        pickText('Authentication required. Please sign in to file a complaint.', 'অভিযোগ করতে সাইন ইন করুন।'),
+        pickText(
+          'Authentication required. Please sign in to file a complaint.',
+          'অভিযোগ করতে সাইন ইন করুন।',
+        ),
       );
       return;
     }
@@ -142,11 +145,13 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
       priority: 'Medium',
       subject: '$_selectedCategory Support Request',
       description: fullDesc,
-      serviceRequestId: widget.serviceRequestId != null &&
+      serviceRequestId:
+          widget.serviceRequestId != null &&
               UuidUtil.isValidUuid(widget.serviceRequestId!)
           ? widget.serviceRequestId
           : (isUuid && widget.projectId == null ? refInput : null),
-      projectId: widget.projectId != null && UuidUtil.isValidUuid(widget.projectId!)
+      projectId:
+          widget.projectId != null && UuidUtil.isValidUuid(widget.projectId!)
           ? widget.projectId
           : null,
     );
@@ -154,7 +159,10 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
     if (!mounted) return;
     if (result.error != null && ticketRes.error != null) {
       setState(() => _isSubmitting = false);
-      UiFeedbackHelper.showError(context, localizedText(ticketRes.error ?? result.error!));
+      UiFeedbackHelper.showError(
+        context,
+        localizedText(ticketRes.error ?? result.error!),
+      );
       return;
     }
 
@@ -172,10 +180,19 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
     UiFeedbackHelper.showSuccess(
       context,
       ticketNum != null
-          ? pickText('Support Ticket $ticketNum opened cleanly.', 'সাপোর্ট টিকেট $ticketNum খোলা হয়েছে।')
+          ? pickText(
+              'Support Ticket $ticketNum opened cleanly.',
+              'সাপোর্ট টিকেট $ticketNum খোলা হয়েছে।',
+            )
           : result.submittedOnline
-              ? pickText('Complaint submitted for admin mediation.', 'অভিযোগটি মীমাংসার জন্য জমা হয়েছে।')
-              : pickText('Complaint queued offline and will sync when connectivity restores.', 'অভিযোগটি অফলাইনে রাখা হয়েছে। ইন্টারনেট ফিরলে পাঠানো হবে।'),
+          ? pickText(
+              'Complaint submitted for admin mediation.',
+              'অভিযোগটি মীমাংসার জন্য জমা হয়েছে।',
+            )
+          : pickText(
+              'Complaint queued offline and will sync when connectivity restores.',
+              'অভিযোগটি অফলাইনে রাখা হয়েছে। ইন্টারনেট ফিরলে পাঠানো হবে।',
+            ),
     );
   }
 
@@ -185,7 +202,9 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
     final tokens = context.skavia;
 
     return Scaffold(
-      appBar: AppAppBar(title: context.pick('Submit a Complaint', 'অভিযোগ জমা দিন')),
+      appBar: AppAppBar(
+        title: context.pick('Submit a Complaint', 'অভিযোগ জমা দিন'),
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(AppDimensions.paddingLarge),
@@ -202,7 +221,9 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
                       runSpacing: 6,
                       children: [
                         ChoiceChip(
-                          label: Text(context.pick('Customer Support', 'গ্রাহক সহায়তা')),
+                          label: Text(
+                            context.pick('Customer Support', 'গ্রাহক সহায়তা'),
+                          ),
                           selected: _selectedRole == 'customer',
                           onSelected: (_) => setState(() {
                             _selectedRole = 'customer';
@@ -210,7 +231,9 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
                           }),
                         ),
                         ChoiceChip(
-                          label: Text(context.pick('Worker Support', 'কর্মী সহায়তা')),
+                          label: Text(
+                            context.pick('Worker Support', 'কর্মী সহায়তা'),
+                          ),
                           selected: _selectedRole == 'worker',
                           onSelected: (_) => setState(() {
                             _selectedRole = 'worker';
@@ -288,18 +311,33 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
                     const SizedBox(height: 14),
                     AppTextField(
                       controller: _referenceController,
-                      label: context.pick('Booking / Project Reference (Optional)', 'বুকিং / প্রজেক্ট রেফারেন্স (ঐচ্ছিক)'),
-                      hint: context.pick('Service request ID or description', 'সার্ভিস অনুরোধের আইডি বা বিবরণ'),
+                      label: context.pick(
+                        'Booking / Project Reference (Optional)',
+                        'বুকিং / প্রজেক্ট রেফারেন্স (ঐচ্ছিক)',
+                      ),
+                      hint: context.pick(
+                        'Service request ID or description',
+                        'সার্ভিস অনুরোধের আইডি বা বিবরণ',
+                      ),
                       prefixIcon: const Icon(Icons.tag_rounded),
                     ),
                     const SizedBox(height: 14),
                     AppTextField(
                       controller: _descriptionController,
-                      label: context.pick('Describe What Happened', 'কী হয়েছে তা লিখুন'),
-                      hint: context.pick('Provide timeline, specialist details & expected resolution', 'কখন কী হয়েছে, বিশেষজ্ঞের তথ্য ও আপনি কী সমাধান চান তা লিখুন'),
+                      label: context.pick(
+                        'Describe What Happened',
+                        'কী হয়েছে তা লিখুন',
+                      ),
+                      hint: context.pick(
+                        'Provide timeline, specialist details & expected resolution',
+                        'কখন কী হয়েছে, বিশেষজ্ঞের তথ্য ও আপনি কী সমাধান চান তা লিখুন',
+                      ),
                       maxLines: 4,
                       validator: (val) => val == null || val.trim().length < 15
-                          ? context.pick('Please describe the issue in at least 15 characters', 'অন্তত ১৫ অক্ষরে সমস্যাটি লিখুন')
+                          ? context.pick(
+                              'Please describe the issue in at least 15 characters',
+                              'অন্তত ১৫ অক্ষরে সমস্যাটি লিখুন',
+                            )
                           : null,
                     ),
                     const SizedBox(height: 16),
@@ -351,7 +389,9 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w800,
-                                color: canReopen ? AppColors.success : AppColors.warning,
+                                color: canReopen
+                                    ? AppColors.success
+                                    : AppColors.warning,
                               ),
                             ),
                           ],
@@ -359,7 +399,10 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
                         const SizedBox(height: 6),
                         Text(
                           t['description']?.toString() ?? '',
-                          style: TextStyle(fontSize: 12.5, color: colorScheme.onSurfaceVariant),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
                         ),
                         if (canReopen) ...[
                           const SizedBox(height: 8),
@@ -369,17 +412,26 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
                                 userId: _dataSource.resolveUserId(),
                                 ticketId: t['ticket_id'].toString(),
                                 requesterRole: _selectedRole,
-                                reason: 'Reopened by user from SKAVIA mobile app',
+                                reason:
+                                    'Reopened by user from SKAVIA mobile app',
                               );
                               if (!context.mounted) return;
                               if (err != null) {
                                 UiFeedbackHelper.showError(context, err);
                               } else {
-                                UiFeedbackHelper.showSuccess(context, context.pick('Ticket $tNum reopened.', 'টিকেট $tNum আবার খোলা হয়েছে।'));
+                                UiFeedbackHelper.showSuccess(
+                                  context,
+                                  context.pick(
+                                    'Ticket $tNum reopened.',
+                                    'টিকেট $tNum আবার খোলা হয়েছে।',
+                                  ),
+                                );
                                 _loadComplaints();
                               }
                             },
-                            child: Text(context.pick('Reopen Ticket', 'টিকেট আবার খুলুন')),
+                            child: Text(
+                              context.pick('Reopen Ticket', 'টিকেট আবার খুলুন'),
+                            ),
                           ),
                         ],
                       ],
@@ -391,7 +443,10 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
             if (_complaints.isNotEmpty) ...[
               const SizedBox(height: 22),
               Text(
-                context.pick('Your Recent Complaints', 'আপনার সাম্প্রতিক অভিযোগ'),
+                context.pick(
+                  'Your Recent Complaints',
+                  'আপনার সাম্প্রতিক অভিযোগ',
+                ),
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
@@ -421,7 +476,9 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
                           children: [
                             Expanded(
                               child: Text(
-                                context.localized(c['category']?.toString() ?? 'General'),
+                                context.localized(
+                                  c['category']?.toString() ?? 'General',
+                                ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(

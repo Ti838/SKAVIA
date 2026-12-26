@@ -1,5 +1,0 @@
-﻿# iOS, iPadOS & macOS Support (`ios/`, `macos/`)
-
-- **iOS & iPadOS (`ios/Runner/Info.plist`):** Configured with `UISupportedInterfaceOrientations~ipad` (all 4 orientations), `NSLocationWhenInUseUsageDescription`, `NSLocationAlwaysAndWhenInUseUsageDescription`, `NSCameraUsageDescription`, `NSPhotoLibraryUsageDescription`, `NSMicrophoneUsageDescription`, `NSFaceIDUsageDescription`, `UIScene` manifest, and adaptive `DashboardNavigationRail` for iPad (`>= 760dp`). Firebase iOS/macOS keys are present in `lib/firebase_options.dart`.
-- **macOS (`macos/Runner/`):** Configured App Sandbox entitlements with outbound `com.apple.security.network.client` and `com.apple.security.files.user-selected.read-write` in both `Release.entitlements` and `DebugProfile.entitlements`, plus `PRODUCT_NAME = SKAVIA` in `AppInfo.xcconfig`.
-- **Verified Hardware Constraint:** Apple builds (`.ipa`, `.app`, `.dmg`, TestFlight, physical iPhone/iPad/Mac verification) **cannot run on this Windows host** because macOS hardware, Xcode, and Apple Developer signing certificates/provisioning profiles are required. Do not claim compiled Apple binaries until built and tested on macOS/Xcode.

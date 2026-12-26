@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useCallback, useEffect, useState } from 'react';
 import { Download } from 'lucide-react';
@@ -22,7 +22,7 @@ interface ReportAccountingSummary {
   };
 }
 
-export default function ReportsPage() {
+export default function ReportsScreen() {
   const { session, selectedBranchId } = useAdminSession();
   const [metrics, setMetrics] = useState<DashboardMetricsDto | null>(null);
   const [accounting, setAccounting] = useState<ReportAccountingSummary | null>(null);

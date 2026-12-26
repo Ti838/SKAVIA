@@ -93,7 +93,7 @@ const StaffActionSchema = z.discriminatedUnion('action', [
   }),
   z.object({
     action: z.literal('update_task'),
-    taskId: z.string().uuid(),
+    taskId: z.guid(),
     status: z.enum(['Pending', 'InProgress', 'Completed']),
   }),
 ]);

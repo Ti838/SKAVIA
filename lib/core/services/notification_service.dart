@@ -85,9 +85,7 @@ class NotificationService {
 
     try {
       // 1. Android & Darwin (iOS/macOS) Initialization Settings
-      const androidSettings = AndroidInitializationSettings(
-        'ic_stat_skavia',
-      );
+      const androidSettings = AndroidInitializationSettings('ic_stat_skavia');
       const darwinSettings = DarwinInitializationSettings(
         requestAlertPermission: false,
         requestBadgePermission: false,

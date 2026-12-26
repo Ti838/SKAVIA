@@ -11,7 +11,8 @@ class BookingQuoteModel {
   final double amountBdt;
   final String? breakdown;
   final String? terms;
-  final String status; // 'Pending' | 'Accepted' | 'Rejected' | 'Countered' | 'Expired'
+  final String
+  status; // 'Pending' | 'Accepted' | 'Rejected' | 'Countered' | 'Expired'
   final String? respondedByUserId;
   final DateTime? respondedAt;
   final String? rejectionReason;

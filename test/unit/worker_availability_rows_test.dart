@@ -15,9 +15,8 @@ void main() {
     expect(rows.map((r) => r['day_of_week']), [6, 0]);
     expect(rows.first['start_time'], '08:00:00');
     expect(
-      WorkerProfileRemoteDataSource.slotsWithDayNames(
-        rows,
-      ).map((r) => r['day_of_week']),
+      WorkerProfileRemoteDataSource.slotsWithDayNames(rows)
+          .map((r) => r['day_of_week']),
       ['Saturday', 'Sunday'],
     );
   });

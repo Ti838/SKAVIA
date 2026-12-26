@@ -2,7 +2,8 @@ import type { DashboardMetrics, SecurityIncidentItem } from '../repository';
 import type { StoreDbClient } from './base';
 import type { SupabaseIdentityStore } from './identity-store';
 import type { SupabaseOperationsDirectoryStore } from './operations-directory-store';
-import type { SupabaseOperationsDispatchStore } from './operations-dispatch-store';
+import type { BookingsStore } from './bookings-store';
+import type { DisputesStore } from './disputes-store';
 
 const SECURITY_INCIDENT_COLUMNS =
   'incident_id, title, severity, status, source, affected_user_id, branch_id, summary, created_at, resolved_at';
@@ -12,7 +13,8 @@ export class SupabaseGovernanceStore {
     private readonly db: StoreDbClient,
     private readonly identity: SupabaseIdentityStore,
     private readonly directory: SupabaseOperationsDirectoryStore,
-    private readonly dispatch: SupabaseOperationsDispatchStore
+    private readonly bookings: BookingsStore,
+    private readonly disputes: DisputesStore
   ) {}
 
   async getDashboardMetrics(branchFilter: string[] | null): Promise<DashboardMetrics> {
@@ -89,9 +91,9 @@ export class SupabaseGovernanceStore {
       await Promise.all([
         this.directory.listBranches(branchFilter),
         this.directory.listWorkers({ branchFilter }),
-        this.dispatch.listBookings({ branchFilter }),
+        this.bookings.listBookings({ branchFilter }),
         this.directory.listVerifications({ branchFilter, status: 'Pending' }),
-        this.dispatch.listDisputes({ branchFilter, status: 'Investigating' }),
+        this.disputes.listDisputes({ branchFilter, status: 'Investigating' }),
         branchFilter && branchFilter.length === 0 ? Promise.resolve({ data: [] }) : paymentsQuery,
         branchFilter && branchFilter.length === 0 ? Promise.resolve({ data: [] }) : approvalsQuery,
         this.db.from('security_incidents').select('incident_id').in('status', ['Open', 'Investigating']),

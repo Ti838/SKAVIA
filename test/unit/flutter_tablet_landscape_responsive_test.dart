@@ -15,7 +15,10 @@ Widget _wrapViewport(Widget child, Size size, ThemeMode mode) {
     darkTheme: AppTheme.darkTheme,
     themeMode: mode,
     home: MediaQuery(
-      data: MediaQueryData(size: size, textScaler: const TextScaler.linear(1.2)),
+      data: MediaQueryData(
+        size: size,
+        textScaler: const TextScaler.linear(1.2),
+      ),
       child: child,
     ),
   );
@@ -63,7 +66,11 @@ void main() {
           for (final w in widgets) {
             await tester.pumpWidget(_wrapViewport(w, entry.value, mode));
             await tester.pump(const Duration(milliseconds: 150));
-            expect(tester.takeException(), isNull, reason: "Overflow on ${w.runtimeType}");
+            expect(
+              tester.takeException(),
+              isNull,
+              reason: "Overflow on ${w.runtimeType}",
+            );
           }
         },
       );

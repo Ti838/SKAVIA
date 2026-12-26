@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../core/utils/ui_feedback_helper.dart';
-import '../../../../shared/dialogs/account_deletion_dialog.dart';
+import '../widgets/account_deletion_dialog.dart';
 import '../../../../shared/dialogs/confirmation_dialog.dart';
 import '../../../../shared/widgets/app_app_bar.dart';
 import '../../../authentication/presentation/controllers/auth_controller.dart';

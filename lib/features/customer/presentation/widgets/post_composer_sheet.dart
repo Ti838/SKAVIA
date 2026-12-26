@@ -104,16 +104,26 @@ class _PostComposerSheetState extends State<PostComposerSheet> {
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                leading: const Icon(Icons.camera_alt_rounded, color: AppColors.primarySky),
-                title: Text(isBn ? 'ক্যামেরা দিয়ে ছবি তুলুন' : 'Take Photo with Camera'),
+                leading: const Icon(
+                  Icons.camera_alt_rounded,
+                  color: AppColors.primarySky,
+                ),
+                title: Text(
+                  isBn ? 'ক্যামেরা দিয়ে ছবি তুলুন' : 'Take Photo with Camera',
+                ),
                 onTap: () {
                   Navigator.pop(ctx);
                   _pickMedia(fromCamera: true);
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.photo_library_rounded, color: AppColors.primarySky),
-                title: Text(isBn ? 'গ্যালারি থেকে ছবি বেছে নিন' : 'Choose from Gallery'),
+                leading: const Icon(
+                  Icons.photo_library_rounded,
+                  color: AppColors.primarySky,
+                ),
+                title: Text(
+                  isBn ? 'গ্যালারি থেকে ছবি বেছে নিন' : 'Choose from Gallery',
+                ),
                 onTap: () {
                   Navigator.pop(ctx);
                   _pickMedia(fromCamera: false);
@@ -139,7 +149,13 @@ class _PostComposerSheetState extends State<PostComposerSheet> {
 
     final user = _authController.user;
     if (user == null) {
-      UiFeedbackHelper.showError(context, pickText('Please sign in to publish a post.', 'পোস্ট করতে সাইন ইন করুন।'));
+      UiFeedbackHelper.showError(
+        context,
+        pickText(
+          'Please sign in to publish a post.',
+          'পোস্ট করতে সাইন ইন করুন।',
+        ),
+      );
       return;
     }
 
@@ -147,7 +163,10 @@ class _PostComposerSheetState extends State<PostComposerSheet> {
     if (client == null) {
       UiFeedbackHelper.showError(
         context,
-        pickText('An active backend connection is required to publish posts.', 'পোস্ট করতে ইন্টারনেট সংযোগ লাগবে।'),
+        pickText(
+          'An active backend connection is required to publish posts.',
+          'পোস্ট করতে ইন্টারনেট সংযোগ লাগবে।',
+        ),
       );
       return;
     }

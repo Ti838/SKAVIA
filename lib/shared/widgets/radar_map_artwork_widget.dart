@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
-import '../../../app/theme/app_colors.dart';
-import '../../../core/services/app_language_service.dart';
-import '../../../core/services/location_service.dart';
+import '../../app/theme/app_colors.dart';
+import '../../core/services/app_language_service.dart';
+import '../../core/services/location_service.dart';
 import 'skavia_map_tiles.dart';
 
 /// Map preview card.
@@ -156,10 +156,10 @@ class _RadarMapArtworkWidgetState extends State<RadarMapArtworkWidget>
                   ),
                   children: [
                     SkaviaMapTiles.buildRasterTileLayer(
-                        style: mapStyle,
-                        revision: _fallbackTileRevision,
-                        onTileError: (_, _, _) => _recordFallbackTileError(),
-                      ),
+                      style: mapStyle,
+                      revision: _fallbackTileRevision,
+                      onTileError: (_, _, _) => _recordFallbackTileError(),
+                    ),
                     MarkerLayer(
                       markers: [
                         Marker(

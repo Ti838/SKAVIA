@@ -264,24 +264,19 @@ const Map<String, String> _source = {
       'নিরাপত্তা ও কাজের জায়গায় সহায়তার জন্য দরকার',
 
   // Messages raised by our own checks
-  'Authentication required.':
-      'আগে সাইন ইন করুন।',
-  'Booking request not found.':
-      'বুকিংটি পাওয়া যায়নি।',
+  'Authentication required.': 'আগে সাইন ইন করুন।',
+  'Booking request not found.': 'বুকিংটি পাওয়া যায়নি।',
   'The time can only be changed before the work starts.':
       'কাজ শুরুর আগেই শুধু সময় বদলানো যায়।',
   'Choose a time within the next 90 days.':
       'আগামী ৯০ দিনের মধ্যে একটি সময় বেছে নিন।',
-  'The booking is already at this time.':
-      'বুকিংটি আগে থেকেই এই সময়ে আছে।',
-  'Answer the time already proposed first.':
-      'আগে চাওয়া সময়টির উত্তর দিন।',
+  'The booking is already at this time.': 'বুকিংটি আগে থেকেই এই সময়ে আছে।',
+  'Answer the time already proposed first.': 'আগে চাওয়া সময়টির উত্তর দিন।',
   'This proposal was already answered.':
       'এই প্রস্তাবের উত্তর আগেই দেওয়া হয়েছে।',
   'Only the other person can answer this proposal.':
       'এই প্রস্তাবের উত্তর শুধু অন্যজন দিতে পারবেন।',
-  'The proposed time has passed.':
-      'চাওয়া সময়টি পার হয়ে গেছে।',
+  'The proposed time has passed.': 'চাওয়া সময়টি পার হয়ে গেছে।',
   'Check your connection and try again.':
       'ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।',
   'The server did not complete role onboarding.':

@@ -13,7 +13,7 @@ import { getAdminRepository } from '@/server/db/store-factory';
 import { jsonErrorResponse } from '@/server/http/guard';
 
 const AuthVerifySchema = z.object({
-  challengeId: z.string().uuid(),
+  challengeId: z.guid(),
   mode: z.enum(['login', 'step_up']).default('login'),
   surface: z.enum(['superadmin', 'admin']).optional(),
   deviceLabel: z.string().max(120).optional(),

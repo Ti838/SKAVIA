@@ -10,7 +10,7 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ListSearch, NoSearchMatch, matchesSearch } from '@/components/ui/ListSearch';
 import { EmptyPanel, ErrorPanel, LoadingPanel } from '@/components/ui/StatePanels';
 
-export default function VerificationsPage() {
+export default function VerificationsScreen() {
   const { selectedBranchId } = useAdminSession();
   const [items, setItems] = useState<VerificationQueueDto[]>([]);
   const [statusFilter, setStatusFilter] = useState('Pending');

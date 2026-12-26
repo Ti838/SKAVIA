@@ -112,13 +112,13 @@ class SslCommerzGatewayService {
     } on TimeoutException {
       return SslCommerzInitResult(
         isSuccess: false,
-        errorMessage:
-            'Payment gateway took too long to respond. Please check your connection and try again.',
+        errorMessage: 'Payment gateway took too long to respond. Please check your connection and try again.',
       );
     } catch (e) {
       return SslCommerzInitResult(
         isSuccess: false,
-        errorMessage: 'Network exception during payment initialization. ${userErrorText(e)}',
+        errorMessage:
+            'Network exception during payment initialization. ${userErrorText(e)}',
       );
     }
   }

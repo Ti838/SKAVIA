@@ -7,11 +7,11 @@ import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../../../app/config/app_config.dart';
-import '../../../../app/router/app_routes.dart';
-import '../../../../core/services/notification_service.dart';
-import '../../../../core/storage/local_cache_service.dart';
-import '../../../../core/utils/uuid_util.dart';
+import '../../../app/config/app_config.dart';
+import '../../../app/router/app_routes.dart';
+import '../../../core/services/notification_service.dart';
+import '../../../core/storage/local_cache_service.dart';
+import '../../../core/utils/uuid_util.dart';
 import '../../notifications/data/models/app_notification_model.dart';
 import '../../notifications/presentation/controllers/notification_center_controller.dart';
 import '../data/models/app_release_model.dart';

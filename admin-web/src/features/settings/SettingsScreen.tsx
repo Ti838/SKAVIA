@@ -17,7 +17,7 @@ import { useAdminSession } from '@/components/shell/SessionProvider';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ErrorPanel, LoadingPanel } from '@/components/ui/StatePanels';
 
-export default function SettingsPage() {
+export default function SettingsScreen() {
   const { session, openStepUp } = useAdminSession();
   const [sessions, setSessions] = useState<AdminSessionDto[]>([]);
   const [passkeys, setPasskeys] = useState<AdminPasskeyDto[]>([]);

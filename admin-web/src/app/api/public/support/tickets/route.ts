@@ -23,8 +23,8 @@ const CreateTicketSchema = z.object({
   priority: z.enum(['Low', 'Medium', 'High', 'Urgent']).default('Medium'),
   subject: z.string().trim().min(4).max(180),
   description: z.string().trim().min(10).max(4000),
-  serviceRequestId: z.string().uuid().optional().nullable(),
-  projectId: z.string().uuid().optional().nullable(),
+  serviceRequestId: z.guid().optional().nullable(),
+  projectId: z.guid().optional().nullable(),
   attachmentUrls: z.array(z.string().url().max(500)).max(5).default([]),
 });
 

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
-import '../../../app/theme/app_colors.dart';
-import '../../../core/extensions/context_extensions.dart';
+import '../../app/theme/app_colors.dart';
+import '../../core/extensions/context_extensions.dart';
 import '../models/radar_technician.dart';
 import 'radar_map_controls.dart';
 import 'skavia_map_tiles.dart';
@@ -121,10 +121,10 @@ class _RadarMapCanvasState extends State<RadarMapCanvas> {
           ),
           children: [
             SkaviaMapTiles.buildRasterTileLayer(
-                style: activeStyle,
-                revision: _fallbackTileRevision,
-                onTileError: (_, _, _) => _recordFallbackTileError(),
-              ),
+              style: activeStyle,
+              revision: _fallbackTileRevision,
+              onTileError: (_, _, _) => _recordFallbackTileError(),
+            ),
 
             // User GPS and approximate public service-area markers.
             MarkerLayer(

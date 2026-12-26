@@ -107,10 +107,19 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
 
               Text(
                 isCash
-                    ? context.pick('Booking Confirmed — Cash on Completion', 'বুকিং নিশ্চিত — কাজ শেষে নগদ পরিশোধ')
+                    ? context.pick(
+                        'Booking Confirmed — Cash on Completion',
+                        'বুকিং নিশ্চিত — কাজ শেষে নগদ পরিশোধ',
+                      )
                     : (AppConfig.sslCommerzIsSandbox
-                          ? context.pick('Sandbox Payment Verified', 'স্যান্ডবক্স পেমেন্ট যাচাই হয়েছে')
-                          : context.pick('Payment Verified & Escrow Locked', 'পেমেন্ট যাচাই হয়েছে ও এসক্রোতে জমা আছে')),
+                          ? context.pick(
+                              'Sandbox Payment Verified',
+                              'স্যান্ডবক্স পেমেন্ট যাচাই হয়েছে',
+                            )
+                          : context.pick(
+                              'Payment Verified & Escrow Locked',
+                              'পেমেন্ট যাচাই হয়েছে ও এসক্রোতে জমা আছে',
+                            )),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontFamily: AppTypography.headingFont,
@@ -123,10 +132,19 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
 
               Text(
                 isCash
-                    ? context.pick('Your booking is confirmed with ${widget.specialistName}. Pay ${Formatters.formatCurrency(widget.amount)} directly in cash upon inspection.', '${widget.specialistName}-এর সঙ্গে আপনার বুকিং নিশ্চিত হয়েছে। কাজ দেখে নেওয়ার পর সরাসরি ${Formatters.formatCurrency(widget.amount)} নগদ দিন।')
+                    ? context.pick(
+                        'Your booking is confirmed with ${widget.specialistName}. Pay ${Formatters.formatCurrency(widget.amount)} directly in cash upon inspection.',
+                        '${widget.specialistName}-এর সঙ্গে আপনার বুকিং নিশ্চিত হয়েছে। কাজ দেখে নেওয়ার পর সরাসরি ${Formatters.formatCurrency(widget.amount)} নগদ দিন।',
+                      )
                     : (AppConfig.sslCommerzIsSandbox
-                          ? context.pick('Your SSLCommerz sandbox transaction of ${Formatters.formatCurrency(widget.amount)} via ${widget.paymentMethod} has been verified by the backend.', '${widget.paymentMethod} দিয়ে আপনার ${Formatters.formatCurrency(widget.amount)} SSLCommerz স্যান্ডবক্স লেনদেন সার্ভারে যাচাই হয়েছে।')
-                          : context.pick('Your payment of ${Formatters.formatCurrency(widget.amount)} via ${widget.paymentMethod} is verified and protected in SKAVIA Escrow until Job OTP delivery.', '${widget.paymentMethod} দিয়ে আপনার ${Formatters.formatCurrency(widget.amount)} পেমেন্ট যাচাই হয়েছে। আপনি কাজ শেষের কোড না দেওয়া পর্যন্ত টাকা SKAVIA এসক্রোতে সুরক্ষিত থাকবে।')),
+                          ? context.pick(
+                              'Your SSLCommerz sandbox transaction of ${Formatters.formatCurrency(widget.amount)} via ${widget.paymentMethod} has been verified by the backend.',
+                              '${widget.paymentMethod} দিয়ে আপনার ${Formatters.formatCurrency(widget.amount)} SSLCommerz স্যান্ডবক্স লেনদেন সার্ভারে যাচাই হয়েছে।',
+                            )
+                          : context.pick(
+                              'Your payment of ${Formatters.formatCurrency(widget.amount)} via ${widget.paymentMethod} is verified and protected in SKAVIA Escrow until Job OTP delivery.',
+                              '${widget.paymentMethod} দিয়ে আপনার ${Formatters.formatCurrency(widget.amount)} পেমেন্ট যাচাই হয়েছে। আপনি কাজ শেষের কোড না দেওয়া পর্যন্ত টাকা SKAVIA এসক্রোতে সুরক্ষিত থাকবে।',
+                            )),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 14,
@@ -149,12 +167,18 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                 child: Column(
                   children: [
                     _buildRow(
-                      isCash ? context.pick('Booking Reference', 'বুকিং রেফারেন্স') : context.pick('Transaction Ref', 'লেনদেন রেফারেন্স'),
+                      isCash
+                          ? context.pick('Booking Reference', 'বুকিং রেফারেন্স')
+                          : context.pick('Transaction Ref', 'লেনদেন রেফারেন্স'),
                       widget.transactionId,
                       context,
                     ),
                     Divider(height: 20, color: tokens.border),
-                    _buildRow(context.pick('Service / Work', 'সার্ভিস / কাজ'), widget.jobTitle, context),
+                    _buildRow(
+                      context.pick('Service / Work', 'সার্ভিস / কাজ'),
+                      widget.jobTitle,
+                      context,
+                    ),
                     Divider(height: 20, color: tokens.border),
                     _buildRow(
                       context.pick('Assigned Specialist', 'নির্ধারিত বিশেষজ্ঞ'),
@@ -165,9 +189,15 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                     _buildRow(
                       context.pick('Paid with', 'পেমেন্টের মাধ্যম'),
                       isCash
-                          ? context.pick('Cash on Completion', 'কাজ শেষে নগদ পরিশোধ')
+                          ? context.pick(
+                              'Cash on Completion',
+                              'কাজ শেষে নগদ পরিশোধ',
+                            )
                           : (AppConfig.sslCommerzIsSandbox
-                                ? context.pick('${widget.paymentMethod} (Sandbox Verified)', '${widget.paymentMethod} (স্যান্ডবক্সে যাচাইকৃত)')
+                                ? context.pick(
+                                    '${widget.paymentMethod} (Sandbox Verified)',
+                                    '${widget.paymentMethod} (স্যান্ডবক্সে যাচাইকৃত)',
+                                  )
                                 : widget.paymentMethod),
                       context,
                       isHighlight: true,
@@ -197,10 +227,19 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                     Expanded(
                       child: Text(
                         isCash
-                            ? context.pick('Consumer Protection: Inspect the completed work carefully before handing over cash to the technician.', 'গ্রাহক সুরক্ষা: কাজ ভালো করে দেখে নেওয়ার পরই টেকনিশিয়ানকে নগদ টাকা দিন।')
+                            ? context.pick(
+                                'Consumer Protection: Inspect the completed work carefully before handing over cash to the technician.',
+                                'গ্রাহক সুরক্ষা: কাজ ভালো করে দেখে নেওয়ার পরই টেকনিশিয়ানকে নগদ টাকা দিন।',
+                              )
                             : (AppConfig.sslCommerzIsSandbox
-                                  ? context.pick('Developer Sandbox Notice: Backend verification succeeded without deducting real funds.', 'স্যান্ডবক্স নোটিশ: আসল টাকা না কেটেই সার্ভারে যাচাই সম্পন্ন হয়েছে।')
-                                  : context.pick('Escrow Protection Active: Share your Job OTP only after verifying the completed work.', 'এসক্রো সুরক্ষা সক্রিয়: কাজ শেষ হয়েছে কি না দেখে নেওয়ার পরই কাজ শেষের কোড দিন।')),
+                                  ? context.pick(
+                                      'Developer Sandbox Notice: Backend verification succeeded without deducting real funds.',
+                                      'স্যান্ডবক্স নোটিশ: আসল টাকা না কেটেই সার্ভারে যাচাই সম্পন্ন হয়েছে।',
+                                    )
+                                  : context.pick(
+                                      'Escrow Protection Active: Share your Job OTP only after verifying the completed work.',
+                                      'এসক্রো সুরক্ষা সক্রিয়: কাজ শেষ হয়েছে কি না দেখে নেওয়ার পরই কাজ শেষের কোড দিন।',
+                                    )),
                         style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
@@ -221,9 +260,7 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   minimumSize: const Size(double.infinity, 48),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(
-                      AppDimensions.radiusMd,
-                    ),
+                    borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
                   ),
                 ),
                 child: Text(

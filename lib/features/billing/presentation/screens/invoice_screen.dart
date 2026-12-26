@@ -1,4 +1,4 @@
-﻿import 'dart:io';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -115,7 +115,10 @@ class InvoiceScreen extends StatelessWidget {
       if (context.mounted) {
         UiFeedbackHelper.showError(
           context,
-          pickText('Official PDF receipts can only be generated after verified payment settlement.', 'পেমেন্ট যাচাই হওয়ার পরই PDF রসিদ তৈরি করা যায়।'),
+          pickText(
+            'Official PDF receipts can only be generated after verified payment settlement.',
+            'পেমেন্ট যাচাই হওয়ার পরই PDF রসিদ তৈরি করা যায়।',
+          ),
         );
       }
       return;
@@ -124,7 +127,10 @@ class InvoiceScreen extends StatelessWidget {
       if (context.mounted) {
         UiFeedbackHelper.showInfo(
           context,
-          pickText('Use your browser print dialog or Copy Summary on Web.', 'ওয়েবে ব্রাউজারের প্রিন্ট অপশন অথবা সারাংশ কপি ব্যবহার করুন।'),
+          pickText(
+            'Use your browser print dialog or Copy Summary on Web.',
+            'ওয়েবে ব্রাউজারের প্রিন্ট অপশন অথবা সারাংশ কপি ব্যবহার করুন।',
+          ),
         );
       }
       return;
@@ -170,7 +176,13 @@ class InvoiceScreen extends StatelessWidget {
       );
     } catch (e) {
       if (context.mounted) {
-        UiFeedbackHelper.showError(context, pickText('Failed exporting PDF. ${userErrorText(e)}', 'PDF তৈরি করা যায়নি। ${userErrorText(e)}'));
+        UiFeedbackHelper.showError(
+          context,
+          pickText(
+            'Failed exporting PDF. ${userErrorText(e)}',
+            'PDF তৈরি করা যায়নি। ${userErrorText(e)}',
+          ),
+        );
       }
     }
   }
@@ -185,7 +197,9 @@ class InvoiceScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppAppBar(
-        title: _isDocumentExportable ? l10n.invoiceTitle : context.pick('Payment summary', 'পেমেন্টের সারাংশ'),
+        title: _isDocumentExportable
+            ? l10n.invoiceTitle
+            : context.pick('Payment summary', 'পেমেন্টের সারাংশ'),
         actions: [
           IconButton(
             icon: Icon(
@@ -193,7 +207,10 @@ class InvoiceScreen extends StatelessWidget {
               size: 20,
               color: colorScheme.onSurface,
             ),
-            tooltip: context.pick('Save or share PDF', 'PDF সেভ বা শেয়ার করুন'),
+            tooltip: context.pick(
+              'Save or share PDF',
+              'PDF সেভ বা শেয়ার করুন',
+            ),
             onPressed: _isDocumentExportable ? () => _exportPdf(context) : null,
           ),
           if (_isDocumentExportable)
@@ -203,7 +220,10 @@ class InvoiceScreen extends StatelessWidget {
                 size: 20,
                 color: colorScheme.onSurface,
               ),
-              tooltip: context.pick('Copy Verification Link', 'যাচাই লিংক কপি করুন'),
+              tooltip: context.pick(
+                'Copy Verification Link',
+                'যাচাই লিংক কপি করুন',
+              ),
               onPressed: () async {
                 final url =
                     '${AppConfig.releaseApiBaseUrl}/verify/${Uri.encodeComponent(invoiceNumber)}';
@@ -211,7 +231,10 @@ class InvoiceScreen extends StatelessWidget {
                 if (context.mounted) {
                   UiFeedbackHelper.showSuccess(
                     context,
-                    context.pick('Public verification link copied to clipboard.', 'যাচাই লিংক কপি হয়েছে।'),
+                    context.pick(
+                      'Public verification link copied to clipboard.',
+                      'যাচাই লিংক কপি হয়েছে।',
+                    ),
                   );
                 }
               },
@@ -312,7 +335,10 @@ class InvoiceScreen extends StatelessWidget {
                   runSpacing: 4,
                   children: [
                     Text(
-                      context.pick('Transaction Reference:', 'লেনদেন রেফারেন্স:'),
+                      context.pick(
+                        'Transaction Reference:',
+                        'লেনদেন রেফারেন্স:',
+                      ),
                       style: TextStyle(fontSize: 11.5, color: tokens.mutedText),
                     ),
                     Text(
@@ -344,6 +370,3 @@ class InvoiceScreen extends StatelessWidget {
     );
   }
 }
-
-
-

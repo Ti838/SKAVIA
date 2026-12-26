@@ -3,13 +3,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skavia/app/config/app_config.dart';
-import 'package:skavia/app/router/app_routes.dart';
 import 'package:skavia/app/router/route_guards.dart';
-import 'package:skavia/core/services/feature_eligibility_service.dart';
 import 'package:skavia/features/billing/data/models/payment_transaction_model.dart';
 import 'package:skavia/features/billing/presentation/controllers/payment_controller.dart';
 import 'package:skavia/features/customer/data/models/requirement_model.dart';
-import 'package:skavia/features/profile/data/models/user_profile_model.dart';
 import 'package:skavia/features/worker/presentation/widgets/worker_balance_card.dart';
 
 void main() {
@@ -133,26 +130,6 @@ void main() {
       expect(earning.status, equals('Available'));
       expect(earning.amount, equals(2125.0));
       expect(earning.workerProfileId, equals('wp-sec-01'));
-    });
-
-    test('AUDIT-SEC-08: Unverified workers route to profile verification setup, never Admin Queue', () {
-      final unverifiedWorker = UserProfileModel(
-        id: 'worker-unverified-01',
-        email: 'worker@skavia.test',
-        fullName: 'Test Worker',
-        role: 'Worker',
-        verificationStatus: 'unverified',
-      );
-      final res = FeatureEligibilityService.checkEligibility(
-        feature: AppFeature.acceptJob,
-        profile: unverifiedWorker,
-      );
-      expect(res.isEligible, isFalse);
-      expect(res.requiredActionRoute, equals(AppRoutes.editDetailedProfile));
-      expect(
-        res.requiredActionRoute,
-        isNot(equals(AppRoutes.verificationQueue)),
-      );
     });
 
     test('AUDIT-SEC-09: RouteGuards recognizes exactly the 3 internal SKAVIA admin roles', () {

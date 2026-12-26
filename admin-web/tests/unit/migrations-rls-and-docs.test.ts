@@ -295,7 +295,7 @@ describe('SKAVIA Phase 10 Stage 2 - Migrations, Seed, RLS & Backend Docs Verific
     expect(seedSql).not.toMatch(/INSERT INTO public\.admin_profiles/i);
   });
 
-  it('fixes reset_test_data.sql dependency handling and delivers all 7 backend docs', () => {
+  it('fixes reset_test_data.sql dependency handling and keeps the backend guides', () => {
     const resetSql = fs.readFileSync(
       path.join(REPO_ROOT, 'supabase', 'scripts', 'reset_test_data.sql'),
       'utf8'
@@ -306,12 +306,12 @@ describe('SKAVIA Phase 10 Stage 2 - Migrations, Seed, RLS & Backend Docs Verific
 
     const requiredDocs = [
       path.join(REPO_ROOT, 'supabase', 'README.md'),
-      path.join(REPO_ROOT, 'docs', 'backend', 'DATABASE.md'),
-      path.join(REPO_ROOT, 'docs', 'backend', 'MIGRATIONS.md'),
-      path.join(REPO_ROOT, 'docs', 'backend', 'STORAGE.md'),
-      path.join(REPO_ROOT, 'docs', 'backend', 'API.md'),
-      path.join(REPO_ROOT, 'docs', 'backend', 'SECURITY.md'),
-      path.join(REPO_ROOT, 'docs', 'backend', 'WORKFLOWS.md'),
+      path.join(REPO_ROOT, 'docs', 'database', 'schema.md'),
+      path.join(REPO_ROOT, 'docs', 'database', 'migrations.md'),
+      path.join(REPO_ROOT, 'docs', 'backend', 'storage.md'),
+      path.join(REPO_ROOT, 'docs', 'api', 'api-reference.md'),
+      path.join(REPO_ROOT, 'docs', 'security', 'security.md'),
+      path.join(REPO_ROOT, 'docs', 'architecture', 'business-workflows.md'),
     ];
 
     for (const docPath of requiredDocs) {

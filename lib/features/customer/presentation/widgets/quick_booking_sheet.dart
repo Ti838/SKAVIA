@@ -62,7 +62,14 @@ class QuickBookingSheet extends StatelessWidget {
   ) async {
     if (currentUserId == null || currentUserId!.trim().isEmpty) {
       messenger.showSnackBar(
-        SnackBar(content: Text(pickText('Please log in to book a service', 'সার্ভিস বুক করতে সাইন ইন করুন'))),
+        SnackBar(
+          content: Text(
+            pickText(
+              'Please log in to book a service',
+              'সার্ভিস বুক করতে সাইন ইন করুন',
+            ),
+          ),
+        ),
       );
       return;
     }
@@ -72,7 +79,10 @@ class QuickBookingSheet extends StatelessWidget {
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            pickText('Booking queued offline — reconnect to confirm dispatch.', 'বুকিংটি অফলাইনে রাখা হয়েছে — নিশ্চিত করতে ইন্টারনেটে যুক্ত হোন।'),
+            pickText(
+              'Booking queued offline — reconnect to confirm dispatch.',
+              'বুকিংটি অফলাইনে রাখা হয়েছে — নিশ্চিত করতে ইন্টারনেটে যুক্ত হোন।',
+            ),
           ),
         ),
       );
@@ -107,7 +117,10 @@ class QuickBookingSheet extends StatelessWidget {
         messenger.showSnackBar(
           SnackBar(
             content: Text(
-              pickText('No instant specialist available right now. Please select from Services.', 'এই মুহূর্তে কোনো বিশেষজ্ঞ পাওয়া যাচ্ছে না। সার্ভিস তালিকা থেকে বেছে নিন।'),
+              pickText(
+                'No instant specialist available right now. Please select from Services.',
+                'এই মুহূর্তে কোনো বিশেষজ্ঞ পাওয়া যাচ্ছে না। সার্ভিস তালিকা থেকে বেছে নিন।',
+              ),
             ),
           ),
         );
@@ -144,7 +157,14 @@ class QuickBookingSheet extends StatelessWidget {
       );
     } catch (e) {
       messenger.showSnackBar(
-        SnackBar(content: Text(pickText('Unable to complete quick booking. ${userErrorText(e)}', 'দ্রুত বুকিং সম্পন্ন করা যায়নি। ${userErrorText(e)}'))),
+        SnackBar(
+          content: Text(
+            pickText(
+              'Unable to complete quick booking. ${userErrorText(e)}',
+              'দ্রুত বুকিং সম্পন্ন করা যায়নি। ${userErrorText(e)}',
+            ),
+          ),
+        ),
       );
     }
   }
@@ -200,8 +220,14 @@ class QuickBookingSheet extends StatelessWidget {
                         ),
                         Text(
                           startingRate > 0
-                              ? context.pick('Starting Rate: ৳ ${startingRate.toStringAsFixed(0)} • $currentLocationZone', 'শুরুর রেট: ৳ ${Formatters.toBengaliDigits(startingRate.toStringAsFixed(0))} • $currentLocationZone')
-                              : context.pick('Custom Quote • $currentLocationZone', 'দাম আলোচনা করে ঠিক হবে • $currentLocationZone'),
+                              ? context.pick(
+                                  'Starting Rate: ৳ ${startingRate.toStringAsFixed(0)} • $currentLocationZone',
+                                  'শুরুর রেট: ৳ ${Formatters.toBengaliDigits(startingRate.toStringAsFixed(0))} • $currentLocationZone',
+                                )
+                              : context.pick(
+                                  'Custom Quote • $currentLocationZone',
+                                  'দাম আলোচনা করে ঠিক হবে • $currentLocationZone',
+                                ),
                           style: const TextStyle(
                             fontSize: 12,
                             color: AppColors.primarySky,
@@ -253,7 +279,10 @@ class QuickBookingSheet extends StatelessWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        context.pick('Dispatching to: $currentFormattedLocation', 'যেখানে পাঠানো হবে: $currentFormattedLocation'),
+                        context.pick(
+                          'Dispatching to: $currentFormattedLocation',
+                          'যেখানে পাঠানো হবে: $currentFormattedLocation',
+                        ),
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -290,14 +319,20 @@ class QuickBookingSheet extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            context.pick('Dispatch Availability', 'কখন পাওয়া যাবে'),
+                            context.pick(
+                              'Dispatch Availability',
+                              'কখন পাওয়া যাবে',
+                            ),
                             style: TextStyle(
                               fontSize: 11,
                               color: colorScheme.onSurfaceVariant,
                             ),
                           ),
                           Text(
-                            context.pick('Scheduled or nearest verified specialist in $currentLocationZone', '$currentLocationZone এলাকায় নির্ধারিত বা সবচেয়ে কাছের যাচাইকৃত বিশেষজ্ঞ'),
+                            context.pick(
+                              'Scheduled or nearest verified specialist in $currentLocationZone',
+                              '$currentLocationZone এলাকায় নির্ধারিত বা সবচেয়ে কাছের যাচাইকৃত বিশেষজ্ঞ',
+                            ),
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w800,

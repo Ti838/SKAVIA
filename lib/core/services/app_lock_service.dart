@@ -36,14 +36,18 @@ class AppLockService extends ChangeNotifier {
       final preferences = await SharedPreferences.getInstance();
       _enabled = preferences.getBool(_enabledKey) ?? false;
       final savedTimeout = preferences.getInt(_timeoutKey) ?? 0;
-      _timeoutMinutes = allowedTimeouts.contains(savedTimeout) ? savedTimeout : 0;
+      _timeoutMinutes = allowedTimeouts.contains(savedTimeout)
+          ? savedTimeout
+          : 0;
       _locked = _enabled;
     } catch (error) {
       // Keep the app usable if the preferences plugin is unavailable. The
       // feature is device-local and remains opt-in until the setting is saved.
       _enabled = false;
       _locked = false;
-      debugPrint('[AppLockService] Could not load app-lock preferences: $error');
+      debugPrint(
+        '[AppLockService] Could not load app-lock preferences: $error',
+      );
     } finally {
       _initialized = true;
       notifyListeners();
@@ -63,7 +67,10 @@ class AppLockService extends ChangeNotifier {
 
     try {
       final preferences = await SharedPreferences.getInstance();
-      final timeoutSaved = await preferences.setInt(_timeoutKey, _timeoutMinutes);
+      final timeoutSaved = await preferences.setInt(
+        _timeoutKey,
+        _timeoutMinutes,
+      );
       if (!timeoutSaved) return false;
       final enabledSaved = await preferences.setBool(_enabledKey, true);
       if (!enabledSaved) return false;
@@ -151,7 +158,9 @@ class AppLockService extends ChangeNotifier {
         persistAcrossBackgrounding: true,
       );
     } catch (error) {
-      debugPrint('[AppLockService] Device authentication was unavailable: $error');
+      debugPrint(
+        '[AppLockService] Device authentication was unavailable: $error',
+      );
       return false;
     } finally {
       _authenticating = false;

@@ -4,10 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
-import '../../../app/theme/app_colors.dart';
-import '../../../core/services/app_language_service.dart';
-import '../../../core/services/location_service.dart';
-import '../../../core/utils/supabase_guard.dart';
+import '../../app/theme/app_colors.dart';
+import '../../core/services/app_language_service.dart';
+import '../../core/services/location_service.dart';
+import '../../core/utils/supabase_guard.dart';
 import '../models/radar_technician.dart';
 import 'radar_location_banner.dart';
 import 'radar_map_canvas.dart';
@@ -234,7 +234,9 @@ class _RadarMapSheetState extends State<RadarMapSheet> {
     } catch (_) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        try { _mapController.move(target, zoom); } catch (_) {}
+        try {
+          _mapController.move(target, zoom);
+        } catch (_) {}
       });
     }
   }

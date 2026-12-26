@@ -14,7 +14,7 @@ import { ErrorPanel, LoadingPanel } from '@/components/ui/StatePanels';
 
 const CUSTOMER_TYPES = ['All', 'Individual', 'Business Client', 'Organization'] as const;
 
-export default function CustomersPage() {
+export default function CustomersScreen() {
   const { session, selectedBranchId } = useAdminSession();
   const [customers, setCustomers] = useState<CustomerDirectoryDto[]>([]);
   const [customerType, setCustomerType] = useState<string>('All');

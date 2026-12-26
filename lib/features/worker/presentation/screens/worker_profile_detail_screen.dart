@@ -17,6 +17,8 @@ import '../../data/datasources/worker_profile_remote_datasource.dart';
 import '../../../../core/localization/bilingual_text.dart';
 import '../../../../core/utils/formatters.dart';
 
+part 'worker_profile_detail_screen_data.dart';
+
 /// Worker Profile Detail Screen displaying specialist credentials, stats, skills, and Message/Hire CTAs.
 class WorkerProfileDetailScreen extends StatefulWidget {
   final String? workerProfileId;
@@ -51,105 +53,105 @@ class WorkerProfileDetailScreen extends StatefulWidget {
       _WorkerProfileDetailScreenState();
 }
 
-class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
+/// What the parts of this screen share.
+abstract class _WorkerProfileDetailScreenStateBase
+    extends State<WorkerProfileDetailScreen> {
   final _profileRemote = WorkerProfileRemoteDataSource();
+
   late List<String> _displaySkills;
+
   List<Map<String, dynamic>> _portfolio = const [];
+
   List<Map<String, dynamic>> _certificates = const [];
+
   List<Map<String, dynamic>> _availabilitySlots = const [];
+
   String? _workerUserId;
+
   bool _loadingDetails = false;
+
   final _saved = const SavedWorkersDataSource();
+
   bool _isSaved = false;
+
   Stream<UserPresenceSnapshot?>? _presenceStream;
+
   String? _watchedUid;
 
+  Widget _buildSectionHeader(BuildContext context, String title) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Text(
+        title,
+        style: TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w700,
+          color: context.colorScheme.onSurface,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInfoRow(
+    BuildContext context, {
+    required IconData icon,
+    required String label,
+    required String value,
+  }) {
+    final tokens = context.skavia;
+    final colorScheme = context.colorScheme;
+
+    return Row(
+      children: [
+        Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            color: tokens.subtleCardBg,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: tokens.border),
+          ),
+          child: Icon(icon, color: tokens.brandAccent, size: 20),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: tokens.mutedText,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                value,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: colorScheme.onSurface,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _WorkerProfileDetailScreenState
+    extends _WorkerProfileDetailScreenStateBase
+    with _WorkerProfileDetailScreenStateData {
   @override
   void initState() {
     super.initState();
     _displaySkills = List<String>.from(widget.skills);
     _loadPublicDetails();
     _loadSaved();
-  }
-
-  Future<void> _loadSaved() async {
-    try {
-      final saved = await _saved.isSaved(widget.workerProfileId ?? '');
-      if (mounted) setState(() => _isSaved = saved);
-    } catch (_) {}
-  }
-
-  Future<void> _toggleSaved() async {
-    final next = !_isSaved;
-    setState(() => _isSaved = next);
-    try {
-      await _saved.setSaved(widget.workerProfileId!, next);
-      if (!mounted) return;
-      UiFeedbackHelper.showSuccess(
-        context,
-        next
-            ? pickText('Saved.', 'সেভ হয়েছে।')
-            : pickText('Removed from saved.', 'সেভ করা তালিকা থেকে সরানো হয়েছে।'),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _isSaved = !next);
-      UiFeedbackHelper.showError(context, userErrorText(e));
-    }
-  }
-
-  Future<void> _loadPublicDetails() async {
-    final wpId = widget.workerProfileId;
-    if (wpId == null || wpId.isEmpty || wpId.startsWith('wp_')) return;
-
-    setState(() => _loadingDetails = true);
-    try {
-      final details = await _profileRemote.fetchPublicProfileDetails(wpId);
-      if (!mounted || details.isEmpty) return;
-
-      final liveSkills = List<String>.from(details['skills'] as List? ?? []);
-      setState(() {
-        final fetchedUserId = details['workerUserId']?.toString().trim() ?? '';
-        if (fetchedUserId.isNotEmpty) {
-          _workerUserId = fetchedUserId;
-          if (_watchedUid != fetchedUserId) {
-            if (_watchedUid != null) PresenceService.instance.unwatchUserPresence(_watchedUid!);
-            _watchedUid = fetchedUserId;
-            _presenceStream = PresenceService.instance.watchUserPresence(fetchedUserId);
-          }
-        }
-        if (liveSkills.isNotEmpty) {
-          _displaySkills = liveSkills;
-        }
-        _portfolio = List<Map<String, dynamic>>.from(
-          details['portfolio'] as List? ?? const [],
-        );
-        _certificates = List<Map<String, dynamic>>.from(
-          details['certificates'] as List? ?? const [],
-        );
-        _availabilitySlots = List<Map<String, dynamic>>.from(
-          details['slots'] as List? ?? const [],
-        );
-      });
-    } finally {
-      if (mounted) {
-        setState(() => _loadingDetails = false);
-      }
-    }
-  }
-
-  double _parseHourlyRate() {
-    final numeric = widget.hourlyRate.replaceAll(RegExp(r'[^0-9.]'), '');
-    final parsed = double.tryParse(numeric);
-    return (parsed != null && parsed > 0) ? parsed : 0.0;
-  }
-
-  String _safeCurrentUid() {
-    try {
-      return FirebaseAuth.instance.currentUser?.uid ?? '';
-    } catch (_) {
-      return '';
-    }
   }
 
   @override
@@ -241,7 +243,11 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 6),
                   child: StreamBuilder<UserPresenceSnapshot?>(
-                    initialData: _watchedUid != null ? PresenceService.instance.getCachedPresence(_watchedUid!) : null,
+                    initialData: _watchedUid != null
+                        ? PresenceService.instance.getCachedPresence(
+                            _watchedUid!,
+                          )
+                        : null,
                     stream: _presenceStream,
                     builder: (context, snap) => PresenceStatusBadge(
                       snapshot: snap.data,
@@ -272,7 +278,10 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
                     const SizedBox(width: 4),
                     Flexible(
                       child: Text(
-                        context.pick('${widget.rating} (${widget.reviewsCount} reviews)', '${widget.rating} (${Formatters.toBengaliDigits(widget.reviewsCount)}টি রিভিউ)'),
+                        context.pick(
+                          '${widget.rating} (${widget.reviewsCount} reviews)',
+                          '${widget.rating} (${Formatters.toBengaliDigits(widget.reviewsCount)}টি রিভিউ)',
+                        ),
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
@@ -284,7 +293,10 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
                 )
               else
                 Text(
-                  context.pick('New Specialist • No reviews yet', 'নতুন বিশেষজ্ঞ • এখনও রিভিউ নেই'),
+                  context.pick(
+                    'New Specialist • No reviews yet',
+                    'নতুন বিশেষজ্ঞ • এখনও রিভিউ নেই',
+                  ),
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w500,
@@ -305,7 +317,10 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
                       if (currentUid.isEmpty) {
                         UiFeedbackHelper.showError(
                           context,
-                          context.pick('Please sign in to message this specialist.', 'এই বিশেষজ্ঞকে বার্তা পাঠাতে সাইন ইন করুন।'),
+                          context.pick(
+                            'Please sign in to message this specialist.',
+                            'এই বিশেষজ্ঞকে বার্তা পাঠাতে সাইন ইন করুন।',
+                          ),
                         );
                         return;
                       }
@@ -313,14 +328,18 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
                       if ((targetUserId == null || targetUserId.isEmpty) &&
                           widget.workerProfileId != null &&
                           widget.workerProfileId!.isNotEmpty) {
-                        targetUserId = await _profileRemote
-                            .resolveWorkerUserId(widget.workerProfileId!);
+                        targetUserId = await _profileRemote.resolveWorkerUserId(
+                          widget.workerProfileId!,
+                        );
                       }
                       if (targetUserId == null || targetUserId.isEmpty) {
                         if (context.mounted) {
                           UiFeedbackHelper.showError(
                             context,
-                            context.pick('Unable to resolve specialist messaging account.', 'বিশেষজ্ঞের বার্তার অ্যাকাউন্ট পাওয়া যায়নি।'),
+                            context.pick(
+                              'Unable to resolve specialist messaging account.',
+                              'বিশেষজ্ঞের বার্তার অ্যাকাউন্ট পাওয়া যায়নি।',
+                            ),
                           );
                         }
                         return;
@@ -347,7 +366,10 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
                         if (context.mounted) {
                           UiFeedbackHelper.showError(
                             context,
-                            context.pick('Unable to open chat with this specialist right now.', 'এখন এই বিশেষজ্ঞের সঙ্গে চ্যাট খোলা যাচ্ছে না।'),
+                            context.pick(
+                              'Unable to open chat with this specialist right now.',
+                              'এখন এই বিশেষজ্ঞের সঙ্গে চ্যাট খোলা যাচ্ছে না।',
+                            ),
                           );
                         }
                       }
@@ -501,7 +523,10 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
               ],
               if (_availabilitySlots.isNotEmpty) ...[
                 const SizedBox(height: 24),
-                _buildSectionHeader(context, context.pick('Availability', 'কখন পাওয়া যাবে')),
+                _buildSectionHeader(
+                  context,
+                  context.pick('Availability', 'কখন পাওয়া যাবে'),
+                ),
                 const SizedBox(height: 10),
                 Align(
                   alignment: Alignment.centerLeft,
@@ -543,7 +568,10 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
               ],
               if (_certificates.isNotEmpty) ...[
                 const SizedBox(height: 24),
-                _buildSectionHeader(context, context.pick('Trade Certificates', 'কাজের সার্টিফিকেট')),
+                _buildSectionHeader(
+                  context,
+                  context.pick('Trade Certificates', 'কাজের সার্টিফিকেট'),
+                ),
                 const SizedBox(height: 10),
                 ..._certificates.map((cert) {
                   final verified =
@@ -563,9 +591,7 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
                               ? Icons.verified_rounded
                               : Icons.workspace_premium_outlined,
                           size: 18,
-                          color: verified
-                              ? tokens.success
-                              : tokens.brandAccent,
+                          color: verified ? tokens.success : tokens.brandAccent,
                         ),
                         const SizedBox(width: 10),
                         Expanded(
@@ -573,7 +599,8 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                cert['title']?.toString() ?? context.pick('Certificate', 'সার্টিফিকেট'),
+                                cert['title']?.toString() ??
+                                    context.pick('Certificate', 'সার্টিফিকেট'),
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -602,7 +629,10 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
               ],
               if (_portfolio.isNotEmpty) ...[
                 const SizedBox(height: 24),
-                _buildSectionHeader(context, context.pick('Portfolio Samples', 'কাজের নমুনা')),
+                _buildSectionHeader(
+                  context,
+                  context.pick('Portfolio Samples', 'কাজের নমুনা'),
+                ),
                 const SizedBox(height: 10),
                 ..._portfolio.map((item) {
                   return Container(
@@ -618,7 +648,8 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          item['title']?.toString() ?? context.pick('Work Sample', 'কাজের নমুনা'),
+                          item['title']?.toString() ??
+                              context.pick('Work Sample', 'কাজের নমুনা'),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -649,70 +680,6 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildSectionHeader(BuildContext context, String title) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Text(
-        title,
-        style: TextStyle(
-          fontSize: 15,
-          fontWeight: FontWeight.w700,
-          color: context.colorScheme.onSurface,
-        ),
-      ),
-    );
-  }
-
-  Widget _buildInfoRow(
-    BuildContext context, {
-    required IconData icon,
-    required String label,
-    required String value,
-  }) {
-    final tokens = context.skavia;
-    final colorScheme = context.colorScheme;
-
-    return Row(
-      children: [
-        Container(
-          width: 38,
-          height: 38,
-          decoration: BoxDecoration(
-            color: tokens.subtleCardBg,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: tokens.border),
-          ),
-          child: Icon(icon, color: tokens.brandAccent, size: 20),
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: tokens.mutedText,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                value,
-                style: TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
-                  color: colorScheme.onSurface,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }

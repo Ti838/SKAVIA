@@ -192,7 +192,10 @@ class MatchingController extends ChangeNotifier {
         _matches = [];
       }
     } catch (e) {
-      _errorMessage = pickText('Error retrieving matching specialists. ${userErrorText(e)}', 'উপযুক্ত বিশেষজ্ঞ খুঁজতে সমস্যা হয়েছে। ${userErrorText(e)}');
+      _errorMessage = pickText(
+        'Error retrieving matching specialists. ${userErrorText(e)}',
+        'উপযুক্ত বিশেষজ্ঞ খুঁজতে সমস্যা হয়েছে। ${userErrorText(e)}',
+      );
     } finally {
       _isLoading = false;
       notifyListeners();

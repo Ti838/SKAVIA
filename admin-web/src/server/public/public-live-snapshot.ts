@@ -9,6 +9,7 @@ import {
   type DbServiceRow,
   type PublicServiceDetail,
 } from '@/features/public-website/data/services-catalog-data';
+import { DEFAULT_PLATFORM_FEE } from '@/lib/commission';
 
 export interface PublicLiveSnapshot {
   branches: DbBranchRow[];
@@ -133,7 +134,7 @@ async function loadPublicLiveSnapshot(): Promise<PublicLiveSnapshot> {
     const serviceRows = (servicesRes.data ?? []) as DbServiceRow[];
     const mappedServices = mapDbCatalogToPublicServices(branches, categories, serviceRows);
 
-    const rawFee = Number(commissionRes.data?.fee_percent ?? 0.15);
+    const rawFee = Number(commissionRes.data?.fee_percent ?? DEFAULT_PLATFORM_FEE);
     const normalizedFee =
       Number.isFinite(rawFee) && rawFee >= 0 && rawFee <= 0.5
         ? Math.round(rawFee * 100)

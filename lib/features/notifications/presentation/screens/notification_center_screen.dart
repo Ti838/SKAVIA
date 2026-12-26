@@ -186,7 +186,10 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                                             Text(
                                               _selectedFilter == 'All'
                                                   ? l10n.notificationsEmptyTitle
-                                                  : context.pick('No $_selectedFilter Notifications', 'এই ধরনের কোনো নোটিফিকেশন নেই'),
+                                                  : context.pick(
+                                                      'No $_selectedFilter Notifications',
+                                                      'এই ধরনের কোনো নোটিফিকেশন নেই',
+                                                    ),
                                               textAlign: TextAlign.center,
                                               style: TextStyle(
                                                 fontSize: 16,
@@ -392,7 +395,9 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      Formatters.localizeDate(DateFormat('dd MMM, hh:mm a').format(notif.createdAt)),
+                      Formatters.localizeDate(
+                        DateFormat('dd MMM, hh:mm a').format(notif.createdAt),
+                      ),
                       style: TextStyle(fontSize: 10, color: tokens.mutedText),
                     ),
                   ],
@@ -410,7 +415,9 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(isBn ? 'সব নোটিফিকেশন মুছবেন?' : 'Clear All Notifications?'),
+        title: Text(
+          isBn ? 'সব নোটিফিকেশন মুছবেন?' : 'Clear All Notifications?',
+        ),
         content: Text(
           isBn
               ? 'আপনার সমস্ত সংরক্ষিত নোটিফিকেশন স্থায়ীভাবে মুছে ফেলা হবে।'

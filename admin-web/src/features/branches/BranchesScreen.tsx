@@ -9,7 +9,7 @@ import { useAdminSession } from '@/components/shell/SessionProvider';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ErrorPanel, LoadingPanel } from '@/components/ui/StatePanels';
 
-export default function BranchesPage() {
+export default function BranchesScreen() {
   const { session, openStepUp } = useAdminSession();
   const [branches, setBranches] = useState<BranchSummary[]>([]);
   const [loading, setLoading] = useState(true);

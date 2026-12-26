@@ -7,7 +7,7 @@ import { createFinancialEcosystemServiceFromEnv } from '@/server/finance/financi
 import { withAdminRoute } from '@/server/http/guard';
 
 const CreateExpenseSchema = z.object({
-  branchId: z.string().uuid().nullable().optional(),
+  branchId: z.guid().nullable().optional(),
   category: z.enum(['Operations', 'Support', 'GatewayFee', 'Marketing', 'Infrastructure', 'StaffPayroll', 'RefundAbsorption', 'OfficeSupplies', 'Other']),
   vendorName: z.string().trim().min(2).max(150),
   description: z.string().trim().min(4).max(1000),

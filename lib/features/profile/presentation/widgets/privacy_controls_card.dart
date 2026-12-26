@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/services/presence_service.dart';
@@ -26,8 +26,12 @@ class PrivacyControlsCard extends StatelessWidget {
         privacy['share_phone_with_assigned_specialist'] as bool? ?? true;
     final dataConsent = privacy['data_sharing_consent'] as bool? ?? true;
     final visibility = privacy['profile_visibility']?.toString() ?? 'public';
-    final showOnlineStatus = privacy['show_online_status'] as bool? ?? PresenceService.instance.showOnlineStatus;
-    final showLastSeen = privacy['show_last_seen'] as bool? ?? PresenceService.instance.showLastSeen;
+    final showOnlineStatus =
+        privacy['show_online_status'] as bool? ??
+        PresenceService.instance.showOnlineStatus;
+    final showLastSeen =
+        privacy['show_last_seen'] as bool? ??
+        PresenceService.instance.showLastSeen;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -47,7 +51,10 @@ class PrivacyControlsCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                context.pick('Profile Directory Visibility', 'প্রোফাইল কারা দেখতে পারবে'),
+                context.pick(
+                  'Profile Directory Visibility',
+                  'প্রোফাইল কারা দেখতে পারবে',
+                ),
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
@@ -61,7 +68,10 @@ class PrivacyControlsCard extends StatelessWidget {
                 children:
                     [
                       ('public', context.pick('Public', 'সবাই')),
-                      ('verified_only', context.pick('Verified Users', 'যাচাইকৃত ব্যবহারকারী')),
+                      (
+                        'verified_only',
+                        context.pick('Verified Users', 'যাচাইকৃত ব্যবহারকারী'),
+                      ),
                       ('private', context.pick('Private', 'শুধু আমি')),
                     ].map((entry) {
                       final active = visibility == entry.$1;
@@ -124,7 +134,10 @@ class PrivacyControlsCard extends StatelessWidget {
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(
-                  context.pick('Share Phone with Assigned Specialist', 'নির্ধারিত বিশেষজ্ঞকে ফোন নম্বর দেখান'),
+                  context.pick(
+                    'Share Phone with Assigned Specialist',
+                    'নির্ধারিত বিশেষজ্ঞকে ফোন নম্বর দেখান',
+                  ),
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
@@ -132,7 +145,10 @@ class PrivacyControlsCard extends StatelessWidget {
                   ),
                 ),
                 subtitle: Text(
-                  context.pick('Allows your technician to call upon dispatch confirmation', 'কাজ নিশ্চিত হলে টেকনিশিয়ান আপনাকে কল করতে পারবেন'),
+                  context.pick(
+                    'Allows your technician to call upon dispatch confirmation',
+                    'কাজ নিশ্চিত হলে টেকনিশিয়ান আপনাকে কল করতে পারবেন',
+                  ),
                   style: TextStyle(
                     fontSize: 12,
                     color: colorScheme.onSurfaceVariant,
@@ -150,7 +166,10 @@ class PrivacyControlsCard extends StatelessWidget {
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(
-                  context.pick('Service Quality & Analytics Consent', 'সার্ভিসের মান ও বিশ্লেষণে সম্মতি'),
+                  context.pick(
+                    'Service Quality & Analytics Consent',
+                    'সার্ভিসের মান ও বিশ্লেষণে সম্মতি',
+                  ),
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
@@ -158,7 +177,10 @@ class PrivacyControlsCard extends StatelessWidget {
                   ),
                 ),
                 subtitle: Text(
-                  context.pick('Helps SKAVIA improve branch dispatch matching accuracy', 'আরও ভালো বিশেষজ্ঞ মেলাতে SKAVIA-কে সাহায্য করে'),
+                  context.pick(
+                    'Helps SKAVIA improve branch dispatch matching accuracy',
+                    'আরও ভালো বিশেষজ্ঞ মেলাতে SKAVIA-কে সাহায্য করে',
+                  ),
                   style: TextStyle(
                     fontSize: 12,
                     color: colorScheme.onSurfaceVariant,
@@ -184,7 +206,10 @@ class PrivacyControlsCard extends StatelessWidget {
                   ),
                 ),
                 subtitle: Text(
-                  context.pick('Allow clients and team members to see when you are active', 'আপনি কখন সক্রিয় তা গ্রাহক ও টিমের সদস্যরা দেখতে পারবেন'),
+                  context.pick(
+                    'Allow clients and team members to see when you are active',
+                    'আপনি কখন সক্রিয় তা গ্রাহক ও টিমের সদস্যরা দেখতে পারবেন',
+                  ),
                   style: TextStyle(
                     fontSize: 11.5,
                     color: colorScheme.onSurfaceVariant,
@@ -196,14 +221,19 @@ class PrivacyControlsCard extends StatelessWidget {
                   final next = Map<String, dynamic>.from(privacy);
                   next['show_online_status'] = val;
                   controller.updatePrivacySettings(next);
-                  PresenceService.instance.setPrivacyPreferences(showOnlineStatus: val);
+                  PresenceService.instance.setPrivacyPreferences(
+                    showOnlineStatus: val,
+                  );
                 },
               ),
               Divider(color: tokens.subtleBorder, height: 12),
               SwitchListTile.adaptive(
                 contentPadding: EdgeInsets.zero,
                 title: Text(
-                  context.pick('Show Last Seen Timestamp', 'শেষ কখন ছিলাম তা দেখান'),
+                  context.pick(
+                    'Show Last Seen Timestamp',
+                    'শেষ কখন ছিলাম তা দেখান',
+                  ),
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
@@ -211,7 +241,10 @@ class PrivacyControlsCard extends StatelessWidget {
                   ),
                 ),
                 subtitle: Text(
-                  context.pick('Display your last active time when offline', 'অফলাইনে থাকলে শেষ সক্রিয় থাকার সময় দেখাবে'),
+                  context.pick(
+                    'Display your last active time when offline',
+                    'অফলাইনে থাকলে শেষ সক্রিয় থাকার সময় দেখাবে',
+                  ),
                   style: TextStyle(
                     fontSize: 11.5,
                     color: colorScheme.onSurfaceVariant,
@@ -223,7 +256,9 @@ class PrivacyControlsCard extends StatelessWidget {
                   final next = Map<String, dynamic>.from(privacy);
                   next['show_last_seen'] = val;
                   controller.updatePrivacySettings(next);
-                  PresenceService.instance.setPrivacyPreferences(showLastSeen: val);
+                  PresenceService.instance.setPrivacyPreferences(
+                    showLastSeen: val,
+                  );
                 },
               ),
               Divider(color: tokens.subtleBorder, height: 12),
@@ -235,7 +270,10 @@ class PrivacyControlsCard extends StatelessWidget {
                   color: tokens.brandAccent,
                 ),
                 title: Text(
-                  context.pick('Privacy Policy & Terms of Service', 'গোপনীয়তা নীতি ও সেবার শর্তাবলি'),
+                  context.pick(
+                    'Privacy Policy & Terms of Service',
+                    'গোপনীয়তা নীতি ও সেবার শর্তাবলি',
+                  ),
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
@@ -243,7 +281,10 @@ class PrivacyControlsCard extends StatelessWidget {
                   ),
                 ),
                 subtitle: Text(
-                  context.pick('Review NID data rights, 15% fee schedule & escrow rules', 'এনআইডি তথ্যের অধিকার, ১৫% ফি ও এসক্রোর নিয়ম দেখুন'),
+                  context.pick(
+                    'Review NID data rights, 15% fee schedule & escrow rules',
+                    'এনআইডি তথ্যের অধিকার, ১৫% ফি ও এসক্রোর নিয়ম দেখুন',
+                  ),
                   style: TextStyle(
                     fontSize: 11.5,
                     color: colorScheme.onSurfaceVariant,

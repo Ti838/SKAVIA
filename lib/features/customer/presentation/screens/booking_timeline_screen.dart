@@ -14,7 +14,9 @@ import '../widgets/booking_timeline_step.dart';
 import '../widgets/booking_schedule_card.dart';
 import '../widgets/cancel_booking_sheet.dart';
 import '../widgets/job_otp_banner_card.dart';
+
 import 'package:firebase_auth/firebase_auth.dart';
+
 import '../../../../core/utils/formatters.dart';
 import '../../../billing/presentation/screens/checkout_escrow_screen.dart';
 import '../../../chat/data/datasources/booking_quote_remote_datasource.dart';
@@ -23,6 +25,8 @@ import '../../../chat/data/models/booking_quote_model.dart';
 import '../../../chat/presentation/screens/chat_room_screen.dart';
 import '../widgets/timeline_worker_card.dart';
 import '../../../../core/localization/bilingual_text.dart';
+
+part 'booking_timeline_screen_actions.dart';
 
 /// Live booking timeline screen showing real-time service lifecycle and anti-fraud Job OTP.
 /// Aligned with SRS Section 3.1.E (FR-H03 - FR-H05) and Section 3.1.Q.
@@ -56,195 +60,47 @@ class BookingTimelineScreen extends StatefulWidget {
   State<BookingTimelineScreen> createState() => _BookingTimelineScreenState();
 }
 
-class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
+/// What the parts of this screen share.
+abstract class _BookingTimelineScreenStateBase
+    extends State<BookingTimelineScreen> {
   // Current active step in lifecycle: 0 = Requested, 1 = Accepted, 2 = In Progress, 3 = Completed
   // A real booking starts at 0 until its status loads, so it is never shown as
   // accepted before the specialist accepts it.
   late int _currentStep = UuidUtil.isValidUuid(widget.requestId) ? 0 : 1;
-  String? _resolvedWorkerProfileId;
-  String? _workerUserId;
-  String? _conversationId;
-  BookingNegotiationSummary? _negotiationSummary;
-  late String _displayOtp;
-  bool _isUpdating = false;
-  bool _isCancelled = false;
-  bool _isRejected = false;
-  String? _cancellationReason;
-  Map<String, dynamic>? _refundInfo;
-  final _customerRemote = CustomerRemoteDataSource();
-  late String _slot = widget.scheduledSlot;
 
+  String? _resolvedWorkerProfileId;
+
+  String? _workerUserId;
+
+  String? _conversationId;
+
+  BookingNegotiationSummary? _negotiationSummary;
+
+  late String _displayOtp;
+
+  bool _isUpdating = false;
+
+  bool _isCancelled = false;
+
+  bool _isRejected = false;
+
+  String? _cancellationReason;
+
+  Map<String, dynamic>? _refundInfo;
+
+  final _customerRemote = CustomerRemoteDataSource();
+
+  late String _slot = widget.scheduledSlot;
+}
+
+class _BookingTimelineScreenState extends _BookingTimelineScreenStateBase
+    with _BookingTimelineScreenStateActions {
   @override
   void initState() {
     super.initState();
     _resolvedWorkerProfileId = widget.workerProfileId;
     _displayOtp = widget.jobOtp;
     _loadInitialRequestState();
-  }
-
-  Future<void> _loadInitialRequestState() async {
-    if (!UuidUtil.isValidUuid(widget.requestId)) return;
-    final client = tryGetSupabaseClient();
-    if (client == null) return;
-    try {
-      final row = await client
-          .from(DatabaseTables.serviceRequests)
-          .select('status, worker_profile_id, cancellation_reason')
-          .eq('service_request_id', widget.requestId)
-          .maybeSingle();
-      String? fetchedOtp;
-      if (_displayOtp.trim().isEmpty || _displayOtp.trim() == '----') {
-        try {
-          final otpRes = await client.rpc(
-            'get_client_job_otp',
-            params: {'p_service_request_id': widget.requestId},
-          );
-          if (otpRes is Map && otpRes['success'] == true && otpRes['otp'] != null) {
-            fetchedOtp = otpRes['otp'].toString();
-          }
-        } catch (_) {}
-      }
-      final refund = await _customerRemote.getRefundStatusForBooking(
-        widget.requestId,
-      );
-      if (row != null && mounted) {
-        final statusStr = (row['status']?.toString() ?? '').toLowerCase();
-        final wpId = row['worker_profile_id']?.toString();
-      final summary = await BookingQuoteRemoteDataSource().getBookingSummary(widget.requestId);
-      String? resolvedWorkerUid = summary?.workerUserId;
-      if ((resolvedWorkerUid == null || resolvedWorkerUid.isEmpty) &&
-          UuidUtil.isValidUuid(wpId)) {
-        final wp = await client
-            .from('worker_profiles')
-            .select('user_id')
-            .eq('worker_profile_id', wpId!)
-            .maybeSingle();
-        resolvedWorkerUid = wp?['user_id']?.toString();
-      }
-      final convRow = await client
-          .from('conversations')
-          .select('conversation_id')
-          .eq('service_request_id', widget.requestId)
-          .order('created_at', ascending: false)
-          .limit(1)
-          .maybeSingle();
-      final resolvedConvId = convRow?['conversation_id']?.toString();
-      if (mounted) {
-        setState(() {
-          _negotiationSummary = summary;
-          _workerUserId = resolvedWorkerUid;
-          _conversationId = resolvedConvId;
-        });
-      }
-        setState(() {
-          if (fetchedOtp != null && fetchedOtp.isNotEmpty) {
-            _displayOtp = fetchedOtp;
-          }
-          if (wpId != null && wpId.isNotEmpty) {
-            _resolvedWorkerProfileId = wpId;
-          }
-          _refundInfo = refund;
-          _cancellationReason = row['cancellation_reason']?.toString();
-          _isCancelled = statusStr == 'cancelled' || statusStr == 'canceled';
-          _isRejected = statusStr == 'rejected';
-          if (statusStr == 'completed') {
-            _currentStep = 3;
-          } else if (statusStr == 'in progress') {
-            _currentStep = 2;
-          } else if (statusStr == 'accepted') {
-            _currentStep = 1;
-          } else if (statusStr == 'requested') {
-            _currentStep = 0;
-          }
-        });
-      }
-    } catch (_) {}
-  }
-
-  Future<void> _openCancellationSheet() async {
-    final result = await CancelBookingSheet.show(
-      context,
-      serviceRequestId: widget.requestId,
-    );
-    if (!mounted || result == null) return;
-
-    setState(() {
-      _isCancelled = true;
-      _cancellationReason = result['reason']?.toString();
-      if (result['refund_id'] != null) {
-        _refundInfo = {
-          'refund_id': result['refund_id'],
-          'status': 'Requested',
-          'refund_amount': widget.totalPrice,
-        };
-      }
-    });
-    await _loadInitialRequestState();
-    if (!mounted) return;
-    final hasRefund = result['refund_id'] != null || _refundInfo?['refund_id'] != null;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          hasRefund
-              ? pickText('Booking cancelled & refund request queued for review.', 'বুকিং বাতিল হয়েছে এবং রিফান্ডের অনুরোধ পর্যালোচনায় আছে।')
-              : pickText('Booking cancelled successfully.', 'বুকিং বাতিল হয়েছে।'),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _submitRefundRequest() async {
-    setState(() => _isUpdating = true);
-    final res = await _customerRemote.requestBookingRefund(
-      serviceRequestId: widget.requestId,
-      reason: _cancellationReason ?? 'Customer requested refund after cancellation',
-    );
-    if (!mounted) return;
-    setState(() => _isUpdating = false);
-    if (res['success'] == true) {
-      await _loadInitialRequestState();
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(pickText('Refund request submitted successfully.', 'রিফান্ডের অনুরোধ জমা হয়েছে।'))),
-      );
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            localizedOrNull(res['error']) ?? pickText('Could not submit refund request.', 'রিফান্ডের অনুরোধ জমা দেওয়া যায়নি।'),
-          ),
-        ),
-      );
-    }
-  }
-
-  Future<void> _advanceStep() async {
-    if (_currentStep >= 3 || _isUpdating) return;
-
-    // For live Supabase requests, lifecycle transitions (Accepted, In Progress,
-    // Completed with 4-digit OTP) are controlled by the assigned specialist and
-    // server state. Customers refresh live status rather than mutating worker states.
-    if (UuidUtil.isValidUuid(widget.requestId)) {
-      setState(() => _isUpdating = true);
-      await _loadInitialRequestState();
-      if (mounted) {
-        setState(() => _isUpdating = false);
-        final message = _currentStep >= 2
-            ? pickText('Share the 4-digit OTP with your specialist when the work is finished.', 'কাজ শেষ হয়েছে কি না দেখে নেওয়ার পরই ৪-সংখ্যার কোডটি বিশেষজ্ঞকে দিন।')
-            : pickText('Live status synced. Your specialist will update progress upon arrival.', 'সর্বশেষ অবস্থা আনা হয়েছে। বিশেষজ্ঞ পৌঁছালে অগ্রগতি আপডেট করবেন।');
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(message)));
-      }
-      return;
-    }
-
-    final nextStep = _currentStep + 1;
-    if (mounted) {
-      setState(() {
-        _currentStep = nextStep;
-        _isUpdating = false;
-      });
-    }
   }
 
   @override
@@ -308,13 +164,17 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
                       ),
                       const SizedBox(height: 12),
                     ],
-                    if (!_isCancelled && !_isRejected && UuidUtil.isValidUuid(widget.requestId)) ...[
+                    if (!_isCancelled &&
+                        !_isRejected &&
+                        UuidUtil.isValidUuid(widget.requestId)) ...[
                       Row(
                         children: [
                           Expanded(
                             child: OutlinedButton.icon(
                               onPressed: () async {
-                                final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+                                final uid =
+                                    FirebaseAuth.instance.currentUser?.uid ??
+                                    '';
                                 final wUid = _workerUserId ?? '';
                                 var convId = _conversationId ?? '';
                                 if (!UuidUtil.isValidUuid(convId) &&
@@ -323,10 +183,10 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
                                   try {
                                     final conv = await ChatRemoteDataSource()
                                         .getOrCreateConversation(
-                                      currentUserId: uid,
-                                      otherUserId: wUid,
-                                      serviceRequestId: widget.requestId,
-                                    );
+                                          currentUserId: uid,
+                                          otherUserId: wUid,
+                                          serviceRequestId: widget.requestId,
+                                        );
                                     convId = conv.conversationId;
                                   } catch (_) {}
                                 }
@@ -342,23 +202,31 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
                                   ),
                                 );
                               },
-                              icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
-                              label: Text(isBn ? 'চ্যাট খুলুন' : 'Open Booking Chat'),
+                              icon: const Icon(
+                                Icons.chat_bubble_outline_rounded,
+                                size: 18,
+                              ),
+                              label: Text(
+                                isBn ? 'চ্যাট খুলুন' : 'Open Booking Chat',
+                              ),
                             ),
                           ),
-                          if (_negotiationSummary?.canActivatePayment == true) ...[
+                          if (_negotiationSummary?.canActivatePayment ==
+                              true) ...[
                             const SizedBox(width: 10),
                             Expanded(
                               child: ElevatedButton.icon(
                                 onPressed: () {
-                                  final agreed = _negotiationSummary!.agreedPrice;
+                                  final agreed =
+                                      _negotiationSummary!.agreedPrice;
                                   Navigator.of(context).push(
                                     MaterialPageRoute(
                                       builder: (_) => CheckoutEscrowScreen(
                                         title: widget.tradeTitle,
                                         amount: agreed,
                                         serviceRequestId: widget.requestId,
-                                        workerProfileId: _resolvedWorkerProfileId,
+                                        workerProfileId:
+                                            _resolvedWorkerProfileId,
                                         specialistName: widget.workerName,
                                         location: widget.address,
                                       ),
@@ -369,9 +237,15 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
                                   backgroundColor: AppColors.success,
                                   foregroundColor: Colors.white,
                                 ),
-                                icon: const Icon(Icons.lock_outline_rounded, size: 18),
+                                icon: const Icon(
+                                  Icons.lock_outline_rounded,
+                                  size: 18,
+                                ),
                                 label: Text(
-                                  context.pick('Pay ${Formatters.formatCurrency(_negotiationSummary!.agreedPrice)}', '${Formatters.formatCurrency(_negotiationSummary!.agreedPrice)} পরিশোধ করুন'),
+                                  context.pick(
+                                    'Pay ${Formatters.formatCurrency(_negotiationSummary!.agreedPrice)}',
+                                    '${Formatters.formatCurrency(_negotiationSummary!.agreedPrice)} পরিশোধ করুন',
+                                  ),
                                 ),
                               ),
                             ),
@@ -396,10 +270,10 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
                       currentStep: _currentStep,
                       title: isBn ? 'অনুরোধ পাঠানো হয়েছে' : 'Request sent',
                       subtitle: _slot.isEmpty
-                          ? (isBn ? 'সময় চ্যাটে ঠিক করুন' : 'Agree a time in chat')
-                          : (isBn
-                                ? 'সময়: $_slot'
-                                : 'Scheduled for $_slot'),
+                          ? (isBn
+                                ? 'সময় চ্যাটে ঠিক করুন'
+                                : 'Agree a time in chat')
+                          : (isBn ? 'সময়: $_slot' : 'Scheduled for $_slot'),
                       icon: Icons.send_rounded,
                     ),
                     BookingTimelineStep(
@@ -426,7 +300,9 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
                       stepIndex: 3,
                       currentStep: _currentStep,
                       title: isBn ? 'কাজ শেষ' : 'Completed',
-                      subtitle: isBn ? 'কোড নিশ্চিত, পেমেন্ট ছাড় হয়েছে' : 'Code confirmed and payment released',
+                      subtitle: isBn
+                          ? 'কোড নিশ্চিত, পেমেন্ট ছাড় হয়েছে'
+                          : 'Code confirmed and payment released',
                       icon: Icons.task_alt_rounded,
                       isLast: true,
                     ),
@@ -458,7 +334,9 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              isBn ? 'কাজ দেখে নেওয়ার পরই কোডটি দিন। কোড দিলে পেমেন্ট ছাড় হয়।' : 'Share your code only after you have checked the finished work. Sharing it releases the payment.',
+                              isBn
+                                  ? 'কাজ দেখে নেওয়ার পরই কোডটি দিন। কোড দিলে পেমেন্ট ছাড় হয়।'
+                                  : 'Share your code only after you have checked the finished work. Sharing it releases the payment.',
                               style: AppTypography.caption.copyWith(
                                 color: colorScheme.onSurface,
                                 fontWeight: FontWeight.w600,
@@ -471,12 +349,16 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
                     const SizedBox(height: AppDimensions.paddingLarge),
 
                     // Cancellation / Refund Status Banner
-                    if (_isCancelled || _isRejected || _refundInfo?['refund_id'] != null) ...[
+                    if (_isCancelled ||
+                        _isRejected ||
+                        _refundInfo?['refund_id'] != null) ...[
                       Container(
                         width: double.infinity,
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: colorScheme.errorContainer.withValues(alpha: 0.4),
+                          color: colorScheme.errorContainer.withValues(
+                            alpha: 0.4,
+                          ),
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
                             color: colorScheme.error.withValues(alpha: 0.4),
@@ -487,8 +369,12 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
                           children: [
                             Text(
                               _isRejected
-                                  ? isBn ? 'বিশেষজ্ঞ বুকিং নেননি' : 'Booking Declined by Specialist'
-                                  : isBn ? 'বুকিং বাতিল হয়েছে' : 'Booking Cancelled',
+                                  ? isBn
+                                        ? 'বিশেষজ্ঞ বুকিং নেননি'
+                                        : 'Booking Declined by Specialist'
+                                  : isBn
+                                  ? 'বুকিং বাতিল হয়েছে'
+                                  : 'Booking Cancelled',
                               style: AppTypography.titleSmall.copyWith(
                                 color: colorScheme.error,
                                 fontWeight: FontWeight.w800,
@@ -497,7 +383,10 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
                             if ((_cancellationReason ?? '').isNotEmpty) ...[
                               const SizedBox(height: 4),
                               Text(
-                                context.pick('Reason: $_cancellationReason', 'কারণ: $_cancellationReason'),
+                                context.pick(
+                                  'Reason: $_cancellationReason',
+                                  'কারণ: $_cancellationReason',
+                                ),
                                 style: AppTypography.caption.copyWith(
                                   color: colorScheme.onSurface,
                                 ),
@@ -506,21 +395,31 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
                             if (_refundInfo?['refund_id'] != null) ...[
                               const SizedBox(height: 6),
                               Text(
-                                context.pick('Refund Status: ${_refundInfo!['status']} · ৳${((_refundInfo!['refund_amount'] as num?)?.toDouble() ?? widget.totalPrice).toStringAsFixed(0)}', 'রিফান্ডের অবস্থা: ${localizedText((_refundInfo!['status']).toString())} · ৳${Formatters.toBengaliDigits(((_refundInfo!['refund_amount'] as num?)?.toDouble() ?? widget.totalPrice).toStringAsFixed(0))}'),
+                                context.pick(
+                                  'Refund Status: ${_refundInfo!['status']} · ৳${((_refundInfo!['refund_amount'] as num?)?.toDouble() ?? widget.totalPrice).toStringAsFixed(0)}',
+                                  'রিফান্ডের অবস্থা: ${localizedText((_refundInfo!['status']).toString())} · ৳${Formatters.toBengaliDigits(((_refundInfo!['refund_amount'] as num?)?.toDouble() ?? widget.totalPrice).toStringAsFixed(0))}',
+                                ),
                                 style: AppTypography.caption.copyWith(
                                   color: tokens.success,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
-                            ] else if ((_refundInfo?['payment_status'] == 'EscrowHeld' ||
-                                    _refundInfo?['payment_status'] == 'Completed') &&
-                                _refundInfo?['gateway_name'] != 'Cash on Completion') ...[
+                            ] else if ((_refundInfo?['payment_status'] ==
+                                        'EscrowHeld' ||
+                                    _refundInfo?['payment_status'] ==
+                                        'Completed') &&
+                                _refundInfo?['gateway_name'] !=
+                                    'Cash on Completion') ...[
                               const SizedBox(height: 8),
                               OutlinedButton(
                                 onPressed: _isUpdating
                                     ? null
                                     : _submitRefundRequest,
-                                child: Text(isBn ? 'রিফান্ডের অনুরোধ করুন' : 'Submit Refund Request'),
+                                child: Text(
+                                  isBn
+                                      ? 'রিফান্ডের অনুরোধ করুন'
+                                      : 'Submit Refund Request',
+                                ),
                               ),
                             ],
                           ],
@@ -591,7 +490,9 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
                       SizedBox(
                         width: double.infinity,
                         child: AppButton(
-                          text: isBn ? 'রেটিং ও রিভিউ দিন' : 'Rate & Review Specialist',
+                          text: isBn
+                              ? 'রেটিং ও রিভিউ দিন'
+                              : 'Rate & Review Specialist',
                           onPressed: () {
                             Navigator.pushNamed(
                               context,
@@ -626,7 +527,9 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
                           Icons.report_problem_outlined,
                           size: 18,
                         ),
-                        label: Text(isBn ? 'সমস্যা জানান' : 'Report Issue / File Dispute'),
+                        label: Text(
+                          isBn ? 'সমস্যা জানান' : 'Report Issue / File Dispute',
+                        ),
                       ),
                     ),
 

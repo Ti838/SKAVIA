@@ -162,7 +162,10 @@ class ComplaintRemoteDataSource {
     String? projectId,
   }) async {
     if (userId.isEmpty) {
-      return (ticket: null, error: 'Please sign in before opening a support ticket.');
+      return (
+        ticket: null,
+        error: 'Please sign in before opening a support ticket.',
+      );
     }
     final client = _supabase;
     if (client == null) {
@@ -181,7 +184,9 @@ class ComplaintRemoteDataSource {
             'service_request_id': ?serviceRequestId,
             'project_id': ?projectId,
           })
-          .select('ticket_id, ticket_number, category, priority, subject, description, status, created_at')
+          .select(
+            'ticket_id, ticket_number, category, priority, subject, description, status, created_at',
+          )
           .single();
       final map = Map<String, dynamic>.from(inserted as Map);
       await client.from(DatabaseTables.ticketMessages).insert({
@@ -193,7 +198,10 @@ class ComplaintRemoteDataSource {
       });
       return (ticket: map, error: null);
     } catch (e) {
-      return (ticket: null, error: 'Could not create support ticket. ${userErrorText(e)}');
+      return (
+        ticket: null,
+        error: 'Could not create support ticket. ${userErrorText(e)}',
+      );
     }
   }
 

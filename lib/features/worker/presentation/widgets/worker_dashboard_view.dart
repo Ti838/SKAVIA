@@ -96,246 +96,249 @@ class _WorkerDashboardViewState extends State<WorkerDashboardView> {
             children: [?widget.topBar, _buildEarnings(context)],
           ),
         ),
-        ReadableWidth(child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // 1. Online / Offline Availability Card
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  color: widget.isWorkerAvailable
-                      ? tokens.softMintBg
-                      : tokens.cardBg,
-                  borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
-                  border: Border.all(
-                    color: widget.isWorkerAvailable
-                        ? tokens.tealAccent.withValues(alpha: 0.45)
-                        : tokens.border,
+        ReadableWidth(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // 1. Online / Offline Availability Card
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
                   ),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 10,
-                      height: 10,
-                      decoration: BoxDecoration(
-                        color: widget.isWorkerAvailable
-                            ? tokens.tealAccent
-                            : tokens.mutedText,
-                        shape: BoxShape.circle,
-                      ),
+                  decoration: BoxDecoration(
+                    color: widget.isWorkerAvailable
+                        ? tokens.softMintBg
+                        : tokens.cardBg,
+                    borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
+                    border: Border.all(
+                      color: widget.isWorkerAvailable
+                          ? tokens.tealAccent.withValues(alpha: 0.45)
+                          : tokens.border,
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            widget.isWorkerAvailable
-                                ? l10n.workerAvailableIn(widget.locationZone)
-                                : l10n.workerCurrentlyOffline,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              color: colorScheme.onSurface,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          InkWell(
-                            onTap: () => Navigator.pushNamed(
-                              context,
-                              AppRoutes.availabilityCalendar,
-                            ),
-                            child: Text(
-                              '${l10n.workerManageSchedule} →',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: colorScheme.primary,
-                                fontWeight: FontWeight.w600,
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: widget.isWorkerAvailable
+                              ? tokens.tealAccent
+                              : tokens.mutedText,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              widget.isWorkerAvailable
+                                  ? l10n.workerAvailableIn(widget.locationZone)
+                                  : l10n.workerCurrentlyOffline,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                color: colorScheme.onSurface,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
+                            const SizedBox(height: 2),
+                            InkWell(
+                              onTap: () => Navigator.pushNamed(
+                                context,
+                                AppRoutes.availabilityCalendar,
+                              ),
+                              child: Text(
+                                '${l10n.workerManageSchedule} →',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: colorScheme.primary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      SakugaToggle(
+                        value: widget.isWorkerAvailable,
+                        activeColor: tokens.tealAccent,
+                        semanticLabel: context.pick(
+                          'Worker availability status',
+                          'কর্মী কাজে আছেন কি না',
+                        ),
+                        onChanged: widget.onToggleAvailability,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // 2. Active Assigned Job Card (lets worker resume accepted/in-progress jobs anytime)
+                if (widget.activeJob != null) ...[
+                  _buildActiveJobCard(context, widget.activeJob!, isBn),
+                  const SizedBox(height: 16),
+                ],
+
+                HomeActionGrid(
+                  actions: [
+                    HomeAction(
+                      Icons.work_rounded,
+                      context.pick('My jobs', 'আমার কাজ'),
+                      () => Navigator.pushNamed(context, AppRoutes.myJobs),
+                    ),
+                    HomeAction(
+                      Icons.travel_explore_rounded,
+                      context.pick('Find jobs', 'কাজ খুঁজুন'),
+                      () => Navigator.pushNamed(context, AppRoutes.liveJobFeed),
+                    ),
+                    HomeAction(
+                      Icons.calendar_month_rounded,
+                      context.pick('My hours', 'কাজের সময়'),
+                      () => Navigator.pushNamed(
+                        context,
+                        AppRoutes.availabilityCalendar,
+                      ),
+                    ),
+                    HomeAction(
+                      Icons.photo_library_rounded,
+                      context.pick('Work samples', 'কাজের নমুনা'),
+                      () => Navigator.pushNamed(
+                        context,
+                        AppRoutes.portfolioManagement,
+                      ),
+                    ),
+                    HomeAction(
+                      Icons.star_rounded,
+                      context.pick('My ratings', 'আমার রেটিং'),
+                      () => Navigator.pushNamed(
+                        context,
+                        AppRoutes.workerReputation,
+                      ),
+                    ),
+                    HomeAction(
+                      Icons.receipt_long_rounded,
+                      context.pick('Payments', 'পেমেন্ট'),
+                      () => Navigator.pushNamed(
+                        context,
+                        AppRoutes.transactionHistory,
+                      ),
+                    ),
+                    HomeAction(
+                      Icons.auto_awesome_rounded,
+                      context.pick('Ask AI', 'AI-কে বলুন'),
+                      () => Navigator.pushNamed(
+                        context,
+                        AppRoutes.skaviaAi,
+                        arguments: {
+                          'appContext': 'worker',
+                          'workflowHint': 'worker_job_matching',
+                        },
+                      ),
+                    ),
+                    HomeAction(
+                      Icons.support_agent_rounded,
+                      context.pick('Get help', 'সাহায্য'),
+                      () => Navigator.pushNamed(context, AppRoutes.supportFaq),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                // 4. Honest KYC & Worker Profile Card
+                Material(
+                  color: tokens.cardBg,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
+                    side: BorderSide(color: tokens.border),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => Navigator.pushNamed(
+                      context,
+                      AppRoutes.workerProfile,
+                      arguments: {'isEdit': true},
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: colorScheme.tertiaryContainer,
+                              borderRadius: BorderRadius.circular(
+                                AppDimensions.radiusMd,
+                              ),
+                            ),
+                            child: Icon(
+                              Icons.verified_user_outlined,
+                              color: colorScheme.onTertiaryContainer,
+                              size: 20,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 4,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    Text(
+                                      verifTitle,
+                                      style: theme.textTheme.titleSmall
+                                          ?.copyWith(
+                                            color: colorScheme.onSurface,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
+                                    SkaviaBadge(
+                                      label: context.localized(
+                                        widget.verificationStatus,
+                                      ),
+                                      tone: verifTone,
+                                      compact: true,
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  verifSubtitle,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: tokens.secondaryText,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            color: tokens.mutedText,
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    SakugaToggle(
-                      value: widget.isWorkerAvailable,
-                      activeColor: tokens.tealAccent,
-                      semanticLabel: context.pick(
-                        'Worker availability status',
-                        'কর্মী কাজে আছেন কি না',
-                      ),
-                      onChanged: widget.onToggleAvailability,
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
+                const SizedBox(height: 20),
 
-              // 2. Active Assigned Job Card (lets worker resume accepted/in-progress jobs anytime)
-              if (widget.activeJob != null) ...[
-                _buildActiveJobCard(context, widget.activeJob!, isBn),
-                const SizedBox(height: 16),
+                // 5. Incoming Job Requests
+                WorkerIncomingRequestsList(
+                  liveJobRequests: widget.liveJobRequests,
+                ),
               ],
-
-              HomeActionGrid(
-                actions: [
-                  HomeAction(
-                    Icons.work_rounded,
-                    context.pick('My jobs', 'আমার কাজ'),
-                    () => Navigator.pushNamed(context, AppRoutes.myJobs),
-                  ),
-                  HomeAction(
-                    Icons.travel_explore_rounded,
-                    context.pick('Find jobs', 'কাজ খুঁজুন'),
-                    () => Navigator.pushNamed(context, AppRoutes.liveJobFeed),
-                  ),
-                  HomeAction(
-                    Icons.calendar_month_rounded,
-                    context.pick('My hours', 'কাজের সময়'),
-                    () => Navigator.pushNamed(
-                      context,
-                      AppRoutes.availabilityCalendar,
-                    ),
-                  ),
-                  HomeAction(
-                    Icons.photo_library_rounded,
-                    context.pick('Work samples', 'কাজের নমুনা'),
-                    () => Navigator.pushNamed(
-                      context,
-                      AppRoutes.portfolioManagement,
-                    ),
-                  ),
-                  HomeAction(
-                    Icons.star_rounded,
-                    context.pick('My ratings', 'আমার রেটিং'),
-                    () => Navigator.pushNamed(
-                      context,
-                      AppRoutes.workerReputation,
-                    ),
-                  ),
-                  HomeAction(
-                    Icons.receipt_long_rounded,
-                    context.pick('Payments', 'পেমেন্ট'),
-                    () => Navigator.pushNamed(
-                      context,
-                      AppRoutes.transactionHistory,
-                    ),
-                  ),
-                  HomeAction(
-                    Icons.auto_awesome_rounded,
-                    context.pick('Ask AI', 'AI-কে বলুন'),
-                    () => Navigator.pushNamed(
-                      context,
-                      AppRoutes.skaviaAi,
-                      arguments: {
-                        'appContext': 'worker',
-                        'workflowHint': 'worker_job_matching',
-                      },
-                    ),
-                  ),
-                  HomeAction(
-                    Icons.support_agent_rounded,
-                    context.pick('Get help', 'সাহায্য'),
-                    () => Navigator.pushNamed(context, AppRoutes.supportFaq),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-
-              // 4. Honest KYC & Worker Profile Card
-              Material(
-                color: tokens.cardBg,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
-                  side: BorderSide(color: tokens.border),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: () => Navigator.pushNamed(
-                    context,
-                    AppRoutes.workerProfile,
-                    arguments: {'isEdit': true},
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: colorScheme.tertiaryContainer,
-                            borderRadius: BorderRadius.circular(
-                              AppDimensions.radiusMd,
-                            ),
-                          ),
-                          child: Icon(
-                            Icons.verified_user_outlined,
-                            color: colorScheme.onTertiaryContainer,
-                            size: 20,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Wrap(
-                                spacing: 6,
-                                runSpacing: 4,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  Text(
-                                    verifTitle,
-                                    style: theme.textTheme.titleSmall?.copyWith(
-                                      color: colorScheme.onSurface,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  SkaviaBadge(
-                                    label: context.localized(
-                                      widget.verificationStatus,
-                                    ),
-                                    tone: verifTone,
-                                    compact: true,
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                verifSubtitle,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: tokens.secondaryText,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Icon(
-                          Icons.chevron_right_rounded,
-                          color: tokens.mutedText,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-
-              // 5. Incoming Job Requests
-              WorkerIncomingRequestsList(
-                liveJobRequests: widget.liveJobRequests,
-              ),
-            ],
+            ),
           ),
-        )),
+        ),
       ],
     );
   }

@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
@@ -47,7 +47,8 @@ class SessionLifecycleService {
               stateNotifier.value = SessionLifecycleState.unauthenticated;
             }
           } else {
-            if ((NetworkConnectivityService.instance.currentState == NetworkQualityState.offline)) {
+            if ((NetworkConnectivityService.instance.currentState ==
+                NetworkQualityState.offline)) {
               stateNotifier.value = SessionLifecycleState.temporarilyOffline;
             } else {
               stateNotifier.value = SessionLifecycleState.authenticated;
@@ -62,23 +63,23 @@ class SessionLifecycleService {
       debugPrint('[SessionLifecycleService] Firebase listener notice: $e');
     }
 
-    _connectivitySub = NetworkConnectivityService.instance.stateStream.listen(
-      (netState) {
-        final isOffline = netState == NetworkQualityState.offline;
-        User? current;
-        try {
-          current = FirebaseAuth.instance.currentUser;
-        } catch (_) {
-          current = null;
-        }
-        if (current == null) return;
-        if (isOffline) {
-          stateNotifier.value = SessionLifecycleState.temporarilyOffline;
-        } else {
-          stateNotifier.value = SessionLifecycleState.authenticated;
-        }
-      },
-    );
+    _connectivitySub = NetworkConnectivityService.instance.stateStream.listen((
+      netState,
+    ) {
+      final isOffline = netState == NetworkQualityState.offline;
+      User? current;
+      try {
+        current = FirebaseAuth.instance.currentUser;
+      } catch (_) {
+        current = null;
+      }
+      if (current == null) return;
+      if (isOffline) {
+        stateNotifier.value = SessionLifecycleState.temporarilyOffline;
+      } else {
+        stateNotifier.value = SessionLifecycleState.authenticated;
+      }
+    });
   }
 
   /// Single-flight ID token provider for Supabase & edge function requests.
@@ -100,13 +101,16 @@ class SessionLifecycleService {
       try {
         final token = await user.getIdToken(false);
         if (token != null && token.isNotEmpty) {
-          stateNotifier.value = (NetworkConnectivityService.instance.currentState == NetworkQualityState.offline)
+          stateNotifier.value =
+              (NetworkConnectivityService.instance.currentState ==
+                  NetworkQualityState.offline)
               ? SessionLifecycleState.temporarilyOffline
               : SessionLifecycleState.authenticated;
           return token;
         }
       } catch (e) {
-        if ((NetworkConnectivityService.instance.currentState == NetworkQualityState.offline)) {
+        if ((NetworkConnectivityService.instance.currentState ==
+            NetworkQualityState.offline)) {
           stateNotifier.value = SessionLifecycleState.temporarilyOffline;
           return null;
         }
@@ -137,7 +141,8 @@ class SessionLifecycleService {
           e.code == 'user-token-expired' ||
           e.code == 'invalid-user-token') {
         stateNotifier.value = SessionLifecycleState.sessionRevoked;
-      } else if ((NetworkConnectivityService.instance.currentState == NetworkQualityState.offline) ||
+      } else if ((NetworkConnectivityService.instance.currentState ==
+              NetworkQualityState.offline) ||
           e.code == 'network-request-failed') {
         stateNotifier.value = SessionLifecycleState.temporarilyOffline;
       } else {
@@ -145,7 +150,9 @@ class SessionLifecycleService {
       }
       completer.complete(null);
     } catch (_) {
-      stateNotifier.value = (NetworkConnectivityService.instance.currentState == NetworkQualityState.offline)
+      stateNotifier.value =
+          (NetworkConnectivityService.instance.currentState ==
+              NetworkQualityState.offline)
           ? SessionLifecycleState.temporarilyOffline
           : SessionLifecycleState.sessionExpired;
       completer.complete(null);

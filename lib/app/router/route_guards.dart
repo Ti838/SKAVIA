@@ -92,16 +92,14 @@ class _ProtectedAdminRouteState extends State<ProtectedAdminRoute> {
     if (!RouteGuards.isAuthenticated()) {
       return const _UnauthorizedAdminView(
         title: 'Authentication Required',
-        message:
-            'Please sign in with an authorized SKAVIA administrator account on the SKAVIA Admin Web Portal.',
+        message: 'Please sign in with an authorized SKAVIA administrator account on the SKAVIA Admin Web Portal.',
       );
     }
 
     if (widget.enforceWebOnlyAdminLock || _accessFuture == null) {
       return const _UnauthorizedAdminView(
         title: 'Admin Web Portal Required',
-        message:
-            'Sensitive administrative operations are disabled on mobile. Sign in at SKAVIA Admin Web with Passkey/MFA to manage governance, verification, and finance.',
+        message: 'Sensitive administrative operations are disabled on mobile. Sign in at SKAVIA Admin Web with Passkey/MFA to manage governance, verification, and finance.',
       );
     }
 

@@ -106,7 +106,9 @@ class _QuoteProposalSheetState extends State<QuoteProposalSheet> {
             children: [
               Text(
                 widget.isCounterOffer
-                    ? (isBn ? 'পাল্টা মূল্য প্রস্তাব পাঠান' : 'Send Counter-Offer')
+                    ? (isBn
+                          ? 'পাল্টা মূল্য প্রস্তাব পাঠান'
+                          : 'Send Counter-Offer')
                     : (isBn ? 'মূল্য প্রস্তাব পাঠান' : 'Submit Price Proposal'),
                 style: TextStyle(
                   fontSize: 18,
@@ -117,9 +119,13 @@ class _QuoteProposalSheetState extends State<QuoteProposalSheet> {
               const SizedBox(height: 14),
               TextFormField(
                 controller: _amountCtrl,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 decoration: InputDecoration(
-                  labelText: isBn ? 'মোট মূল্য (৳ টাকা)' : 'Proposed Amount (BDT ৳)',
+                  labelText: isBn
+                      ? 'মোট মূল্য (৳ টাকা)'
+                      : 'Proposed Amount (BDT ৳)',
                   prefixText: '৳ ',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -128,7 +134,9 @@ class _QuoteProposalSheetState extends State<QuoteProposalSheet> {
                 validator: (val) {
                   final n = double.tryParse((val ?? '').trim());
                   if (n == null || n <= 0) {
-                    return isBn ? '০ টাকার বেশি সঠিক মূল্য দিন' : 'Enter a valid amount > 0';
+                    return isBn
+                        ? '০ টাকার বেশি সঠিক মূল্য দিন'
+                        : 'Enter a valid amount > 0';
                   }
                   return null;
                 },
@@ -150,7 +158,9 @@ class _QuoteProposalSheetState extends State<QuoteProposalSheet> {
               TextFormField(
                 controller: _termsCtrl,
                 decoration: InputDecoration(
-                  labelText: isBn ? 'শর্তাবলী (ঐচ্ছিক)' : 'Terms / Warranty (Optional)',
+                  labelText: isBn
+                      ? 'শর্তাবলী (ঐচ্ছিক)'
+                      : 'Terms / Warranty (Optional)',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -171,7 +181,9 @@ class _QuoteProposalSheetState extends State<QuoteProposalSheet> {
                   ),
                   child: Text(
                     widget.isCounterOffer
-                        ? (isBn ? 'পাল্টা প্রস্তাব পাঠান' : 'Send Counter-Offer')
+                        ? (isBn
+                              ? 'পাল্টা প্রস্তাব পাঠান'
+                              : 'Send Counter-Offer')
                         : (isBn ? 'প্রস্তাব পাঠান' : 'Send Quote Proposal'),
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),

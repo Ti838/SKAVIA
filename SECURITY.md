@@ -40,6 +40,6 @@ Security is a fundamental priority for the SKAVIA ecosystem. If you discover a p
 
 The SKAVIA codebase adheres strictly to the following security architectures:
 - **Zero-Trust Client Boundary:** The client mobile app is considered untrusted. All authorizations and state transitions are enforced strictly in PostgreSQL via Row-Level Security (RLS) and stored procedures.
-- **No Unsafe Cryptographic Storage:** Sensitive tokens and credentials must reside in `flutter_secure_storage` (Android EncryptedSharedPreferences / KeyStore) rather than unencrypted shared preferences.
-- **Strict Network Pinning:** Edge communications require HTTPS TLS 1.3 with SHA-256 binary validation on updates.
+- **No secrets in the app:** Passwords and identity numbers are not stored on the device. Firebase manages its own sign-in tokens.
+- **Verified updates:** All traffic uses HTTPS, and the app compares the SHA-256 checksum of an update before installing it.
 - **Privacy Telemetry Isolation:** Zero IMEI, zero phone serial numbers, and zero exact GPS coordinates are collected during device diagnostics.

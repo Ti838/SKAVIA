@@ -36,8 +36,14 @@ class PaymentDisclaimerCard extends StatelessWidget {
             Expanded(
               child: Text(
                 isSandbox
-                    ? context.pick('SSLCommerz Sandbox Checkout: Verified via backend IPN webhook. No real funds are charged during sandbox testing.', 'SSLCommerz স্যান্ডবক্স পেমেন্ট: সার্ভারের মাধ্যমে যাচাই হয়। পরীক্ষার সময় আসল টাকা কাটা হয় না।')
-                    : context.pick('SSLCommerz Verified Payment: Gateway transactions are verified server-side and job completion is confirmed by your 4-digit Job OTP.', 'SSLCommerz যাচাইকৃত পেমেন্ট: লেনদেন সার্ভারে যাচাই হয় এবং আপনার ৪-সংখ্যার কাজ শেষের কোড দিয়ে কাজ শেষ হওয়া নিশ্চিত হয়।'),
+                    ? context.pick(
+                        'SSLCommerz Sandbox Checkout: Verified via backend IPN webhook. No real funds are charged during sandbox testing.',
+                        'SSLCommerz স্যান্ডবক্স পেমেন্ট: সার্ভারের মাধ্যমে যাচাই হয়। পরীক্ষার সময় আসল টাকা কাটা হয় না।',
+                      )
+                    : context.pick(
+                        'SSLCommerz Verified Payment: Gateway transactions are verified server-side and job completion is confirmed by your 4-digit Job OTP.',
+                        'SSLCommerz যাচাইকৃত পেমেন্ট: লেনদেন সার্ভারে যাচাই হয় এবং আপনার ৪-সংখ্যার কাজ শেষের কোড দিয়ে কাজ শেষ হওয়া নিশ্চিত হয়।',
+                      ),
                 style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w600,
@@ -56,21 +62,18 @@ class PaymentDisclaimerCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: tokens.softMintBg,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: tokens.success.withValues(alpha: 0.35),
-        ),
+        border: Border.all(color: tokens.success.withValues(alpha: 0.35)),
       ),
       child: Row(
         children: [
-          Icon(
-            Icons.handshake_rounded,
-            color: tokens.success,
-            size: 20,
-          ),
+          Icon(Icons.handshake_rounded, color: tokens.success, size: 20),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              context.pick('Cash on Service Delivery: Pay the verified technician directly in cash only after physical inspection and full satisfaction.', 'কাজ শেষে নগদ পরিশোধ: কাজ নিজে দেখে সন্তুষ্ট হওয়ার পরই যাচাইকৃত টেকনিশিয়ানকে সরাসরি নগদ টাকা দিন।'),
+              context.pick(
+                'Cash on Service Delivery: Pay the verified technician directly in cash only after physical inspection and full satisfaction.',
+                'কাজ শেষে নগদ পরিশোধ: কাজ নিজে দেখে সন্তুষ্ট হওয়ার পরই যাচাইকৃত টেকনিশিয়ানকে সরাসরি নগদ টাকা দিন।',
+              ),
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,

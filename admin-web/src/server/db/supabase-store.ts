@@ -38,12 +38,18 @@ import type {
   WebAuthnChallengeRecord,
   WorkerDirectoryItem,
 } from './repository';
-import { SupabaseFinanceStore } from './stores/finance-store';
+import { FinanceApprovalsStore } from './stores/finance-approvals-store';
+import { FinanceLedgerStore } from './stores/finance-ledger-store';
+import { FinancePayoutsStore } from './stores/finance-payouts-store';
+import { FinanceRefundsStore } from './stores/finance-refunds-store';
 import { SupabaseGovernanceStore } from './stores/governance-store';
 import { SupabaseIdentityStore } from './stores/identity-store';
 import { SupabaseInvitationsStore } from './stores/invitations-store';
 import { SupabaseOperationsDirectoryStore } from './stores/operations-directory-store';
-import { SupabaseOperationsDispatchStore } from './stores/operations-dispatch-store';
+import { BookingsStore } from './stores/bookings-store';
+import { DisputesStore } from './stores/disputes-store';
+import { ProjectsStore } from './stores/projects-store';
+import { ServiceCatalogStore } from './stores/service-catalog-store';
 import { SupabasePasskeysStore } from './stores/passkeys-store';
 import { SupabaseReleasesStore } from './stores/releases-store';
 import { SupabaseReleasesTelemetryStore } from './stores/releases-telemetry-store';
@@ -54,8 +60,8 @@ import { SupabaseLegalPolicyStore } from './stores/legal-policy-store';
 /**
  * Facade implementing [AdminRepository] by composing cohesive domain stores
  * ([SupabaseIdentityStore], [SupabaseInvitationsStore], [SupabasePasskeysStore],
- *  [SupabaseOperationsDirectoryStore], [SupabaseOperationsDispatchStore],
- *  [SupabaseFinanceStore], [SupabaseGovernanceStore], [SupabaseReleasesStore],
+ *  [SupabaseOperationsDirectoryStore], [BookingsStore], [ProjectsStore], [DisputesStore], [ServiceCatalogStore],
+ *  the finance stores, [SupabaseGovernanceStore], [SupabaseReleasesStore],
  *  [SupabaseReleasesTelemetryStore]).
  */
 export class SupabaseAdminRepository implements AdminRepository {
@@ -64,8 +70,14 @@ export class SupabaseAdminRepository implements AdminRepository {
   private readonly invitations: SupabaseInvitationsStore;
   private readonly passkeys: SupabasePasskeysStore;
   private readonly directory: SupabaseOperationsDirectoryStore;
-  private readonly dispatch: SupabaseOperationsDispatchStore;
-  private readonly finance: SupabaseFinanceStore;
+  private readonly bookings: BookingsStore;
+  private readonly projects: ProjectsStore;
+  private readonly disputes: DisputesStore;
+  private readonly serviceCatalog: ServiceCatalogStore;
+  private readonly financeLedger: FinanceLedgerStore;
+  private readonly financeApprovals: FinanceApprovalsStore;
+  private readonly financeRefunds: FinanceRefundsStore;
+  private readonly financePayouts: FinancePayoutsStore;
   private readonly governance: SupabaseGovernanceStore;
   private readonly releases: SupabaseReleasesStore;
   private readonly releaseTelemetry: SupabaseReleasesTelemetryStore;
@@ -81,9 +93,15 @@ export class SupabaseAdminRepository implements AdminRepository {
     this.invitations = new SupabaseInvitationsStore(this.db);
     this.passkeys = new SupabasePasskeysStore(this.db);
     this.directory = new SupabaseOperationsDirectoryStore(this.db);
-    this.dispatch = new SupabaseOperationsDispatchStore(this.db);
-    this.finance = new SupabaseFinanceStore(this.db);
-    this.governance = new SupabaseGovernanceStore(this.db, this.identity, this.directory, this.dispatch);
+    this.bookings = new BookingsStore(this.db);
+    this.projects = new ProjectsStore(this.db);
+    this.disputes = new DisputesStore(this.db);
+    this.serviceCatalog = new ServiceCatalogStore(this.db);
+    this.financeLedger = new FinanceLedgerStore(this.db);
+    this.financeRefunds = new FinanceRefundsStore(this.db);
+    this.financeApprovals = new FinanceApprovalsStore(this.db, this.financeRefunds);
+    this.financePayouts = new FinancePayoutsStore(this.db);
+    this.governance = new SupabaseGovernanceStore(this.db, this.identity, this.directory, this.bookings, this.disputes);
     this.releases = new SupabaseReleasesStore(this.db);
     this.releaseTelemetry = new SupabaseReleasesTelemetryStore(this.db);
     this.support = new SupabaseSupportStore(this.db);
@@ -344,13 +362,13 @@ export class SupabaseAdminRepository implements AdminRepository {
     return this.directory.createVerificationSignedUrl(fileUrlOrPath);
   }
   listBookings(filters: { branchFilter: string[] | null; status?: string; bookingId?: string }): Promise<BookingListItem[]> {
-    return this.dispatch.listBookings(filters);
+    return this.bookings.listBookings(filters);
   }
   updateBooking(bookingId: string, patch: { action: 'assign_worker' | 'reschedule' | 'cancel' | 'complete'; workerProfileId?: string; scheduledAt?: string; reason: string; actorUserId: string }): Promise<BookingListItem> {
-    return this.dispatch.updateBooking(bookingId, patch);
+    return this.bookings.updateBooking(bookingId, patch);
   }
   listProjects(branchFilter: string[] | null): Promise<ProjectSummaryItem[]> {
-    return this.dispatch.listProjects(branchFilter);
+    return this.projects.listProjects(branchFilter);
   }
   async updateProjectTaskStatus(input: { taskId: string; status: string; revisionNotes?: string }): Promise<void> {
     const { error } = await this.db
@@ -450,10 +468,10 @@ export class SupabaseAdminRepository implements AdminRepository {
     }>;
     initialTasks: Array<{ title: string; description?: string; priority: 'Low' | 'Medium' | 'High'; deadline?: string; assignedWorkerProfileId?: string }>;
   }): Promise<ProjectSummaryItem> {
-    return this.dispatch.assembleProjectTeam(input);
+    return this.projects.assembleProjectTeam(input);
   }
   listDisputes(filters: { branchFilter: string[] | null; status?: string }): Promise<DisputeItem[]> {
-    return this.dispatch.listDisputes(filters);
+    return this.disputes.listDisputes(filters);
   }
   resolveDispute(input: {
     disputeId: string;
@@ -463,13 +481,13 @@ export class SupabaseAdminRepository implements AdminRepository {
     noteType: 'Internal' | 'Decision' | 'RefundRecommendation';
     recommendedRefundAmount?: number;
   }): Promise<DisputeItem> {
-    return this.dispatch.resolveDispute(input);
+    return this.disputes.resolveDispute(input);
   }
   getServiceTaxonomy(): Promise<ServiceTaxonomyItem> {
-    return this.dispatch.getServiceTaxonomy();
+    return this.serviceCatalog.getServiceTaxonomy();
   }
   mutateServiceTaxonomy(input: Record<string, unknown>): Promise<void> {
-    return this.dispatch.mutateServiceTaxonomy(input);
+    return this.serviceCatalog.mutateServiceTaxonomy(input);
   }
 
   // Finance & Reconciliation
@@ -477,25 +495,25 @@ export class SupabaseAdminRepository implements AdminRepository {
     branchFilter: string[] | null,
     archiveFilter?: FinanceRequestArchiveFilter
   ): Promise<FinanceLedgerSnapshot> {
-    return this.finance.getFinanceSnapshot(branchFilter, archiveFilter);
+    return this.financeLedger.getFinanceSnapshot(branchFilter, archiveFilter);
   }
   getFinanceRequestArchiveTarget(
     requestType: FinanceRequestArchiveType,
     entityId: string
   ): Promise<FinanceRequestArchiveTarget | null> {
-    return this.finance.getFinanceRequestArchiveTarget(requestType, entityId);
+    return this.financeLedger.getFinanceRequestArchiveTarget(requestType, entityId);
   }
   archiveFinanceRequest(input: Parameters<AdminRepository['archiveFinanceRequest']>[0]) {
-    return this.finance.archiveFinanceRequest(input);
+    return this.financeLedger.archiveFinanceRequest(input);
   }
   getRefundAuthorizationTarget(refundId: string) {
-    return this.finance.getRefundAuthorizationTarget(refundId);
+    return this.financeLedger.getRefundAuthorizationTarget(refundId);
   }
   getPaymentAuthorizationTarget(paymentId: string) {
-    return this.finance.getPaymentAuthorizationTarget(paymentId);
+    return this.financeLedger.getPaymentAuthorizationTarget(paymentId);
   }
   getApprovalRequestById(approvalId: string) {
-    return this.finance.getApprovalRequestById(approvalId);
+    return this.financeApprovals.getApprovalRequestById(approvalId);
   }
   createApprovalRequest(input: {
     actionType: 'PAYOUT_APPROVAL' | 'REFUND_APPROVAL' | 'COMMISSION_CHANGE' | 'SYSTEM_CONFIG';
@@ -507,22 +525,22 @@ export class SupabaseAdminRepository implements AdminRepository {
     makerUserId: string;
     makerReason: string;
   }) {
-    return this.finance.createApprovalRequest(input);
+    return this.financeApprovals.createApprovalRequest(input);
   }
   decideApprovalRequest(input: { approvalId: string; checkerUserId: string; decision: 'Approved' | 'Rejected'; checkerNotes: string }) {
-    return this.finance.decideApprovalRequest(input);
+    return this.financeApprovals.decideApprovalRequest(input);
   }
   reconcileApprovedRefund(refundId: string) {
-    return this.finance.reconcileApprovedRefund(refundId);
+    return this.financeRefunds.reconcileApprovedRefund(refundId);
   }
   settlePayoutRequest(input: { payoutId: string; actorUserId: string; gatewayPayoutRef: string; notes?: string }) {
-    return this.finance.settlePayoutRequest(input);
+    return this.financePayouts.settlePayoutRequest(input);
   }
   runReconciliation(
     actorUserId: string,
     options?: { periodStart?: string; periodEnd?: string; branchFilter?: string[] | null }
   ) {
-    return this.finance.runReconciliation(actorUserId, options);
+    return this.financeLedger.runReconciliation(actorUserId, options);
   }
 
   // App Release Management & APK Distribution
