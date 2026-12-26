@@ -52,7 +52,21 @@ class DashboardRepository {
     }
   }
 
-  /// Loads the most recent active service request for the client (Requested, Accepted, In Progress).
+  /// The other person's phone number, if the booking allows sharing it.
+  Future<String?> getBookingContactPhone(
+    String requestId, {
+    String? otherPartyId,
+  }) async {
+    final client = _client;
+    if (client == null) return null;
+    return _getServiceRequestContactPhone(
+      client,
+      requestId,
+      legacyContactUserId: otherPartyId,
+    );
+  }
+
+  /// Loads the client's most recent booking that is not finished.
   Future<Map<String, dynamic>?> getActiveClientBooking(String userId) async {
     final client = _client;
     if (client == null) return null;
@@ -64,7 +78,12 @@ class DashboardRepository {
             'worker_profiles ( user_id, title, rating_average, total_reviews, users ( full_name, avatar_url ) )',
           )
           .eq('client_id', userId)
-          .inFilter('status', ['Requested', 'Accepted', 'In Progress'])
+          .inFilter('status', [
+            'Requested',
+            'AwaitingPayment',
+            'Accepted',
+            'In Progress',
+          ])
           .order('scheduled_at', ascending: false)
           .limit(1)
           .maybeSingle();

@@ -1,4 +1,14 @@
+import 'package:firebase_auth/firebase_auth.dart' as fb;
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// The signed-in person's id, or null when nobody is signed in.
+String? currentAppUserId() {
+  try {
+    final uid = fb.FirebaseAuth.instance.currentUser?.uid;
+    if (uid != null && uid.isNotEmpty) return uid;
+  } catch (_) {}
+  return tryGetSupabaseClient()?.auth.currentUser?.id;
+}
 
 /// Safely returns [Supabase.instance.client] when initialized, or `null` in
 /// offline/headless unit tests where `Supabase.initialize` has not been called.

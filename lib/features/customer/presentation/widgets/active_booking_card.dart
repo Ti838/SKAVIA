@@ -75,7 +75,7 @@ class ActiveBookingCard extends StatelessWidget {
                           const SizedBox(width: 6),
                           Flexible(
                             child: Text(
-                              status,
+                              context.statusLabel(status),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(

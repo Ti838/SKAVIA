@@ -342,6 +342,7 @@ export default function AdminsPage() {
     {
       key: 'actions',
       header: 'Actions',
+      sortable: false,
       align: 'right',
       render: (r) => (
         <div className="flex justify-end gap-1.5">
@@ -517,6 +518,7 @@ export default function AdminsPage() {
         <DataTable
           columns={adminColumns}
           rows={admins}
+          searchLabel="Search admins"
           rowKey={(r) => r.user_id}
           onRowClick={isPrimarySuperAdmin ? (r) => {
             setSelected(r);
@@ -529,6 +531,7 @@ export default function AdminsPage() {
         <DataTable
           columns={inviteColumns}
           rows={invitations}
+          searchLabel="Search invitations"
           rowKey={(r) => r.invitation_id}
           emptyTitle="No invitations issued yet"
           emptyDescription={

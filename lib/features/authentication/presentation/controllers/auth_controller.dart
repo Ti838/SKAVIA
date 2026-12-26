@@ -77,6 +77,65 @@ class AuthController extends ChangeNotifier {
     }
   }
 
+  /// Replaces the password after checking the current one.
+  Future<bool> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    _setLoading(true);
+    _setError(null);
+    try {
+      final account = user;
+      final email = account?.email;
+      if (account == null || email == null) {
+        _setError(pickText('Sign in again first.', 'আগে আবার সাইন ইন করুন।'));
+        return false;
+      }
+      await account.reauthenticateWithCredential(
+        fb.EmailAuthProvider.credential(
+          email: email,
+          password: currentPassword,
+        ),
+      );
+      await account.updatePassword(newPassword);
+      return true;
+    } on fb.FirebaseAuthException catch (e) {
+      _setError(switch (e.code) {
+        'wrong-password' || 'invalid-credential' => pickText(
+          'The current password is not correct.',
+          'বর্তমান পাসওয়ার্ড সঠিক নয়।',
+        ),
+        'weak-password' => pickText(
+          'Choose a stronger password.',
+          'আরও শক্ত পাসওয়ার্ড দিন।',
+        ),
+        'too-many-requests' => pickText(
+          'Too many attempts. Try again in a few minutes.',
+          'অনেকবার চেষ্টা হয়েছে। কয়েক মিনিট পরে আবার চেষ্টা করুন।',
+        ),
+        _ => pickText(
+          'Could not change your password. Check your connection and try again.',
+          'পাসওয়ার্ড বদলানো যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।',
+        ),
+      });
+      return false;
+    } catch (_) {
+      _setError(
+        pickText(
+          'Could not change your password. Check your connection and try again.',
+          'পাসওয়ার্ড বদলানো যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।',
+        ),
+      );
+      return false;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  /// Whether this account signs in with a password (not only Google or phone).
+  bool get hasPassword =>
+      user?.providerData.any((p) => p.providerId == 'password') ?? false;
+
   Future<bool> loginWithEmail({
     required String email,
     required String password,

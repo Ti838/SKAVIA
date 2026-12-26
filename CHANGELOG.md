@@ -9,12 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- My bookings and My jobs screens with active, completed and cancelled lists, search, book again and rating.
+- Change password screen.
+- Sorting and pages in the admin portal tables, search on the dispute, admin and audit lists, and CSV download for bookings, disputes, releases and the audit log.
+
 ### Fixed
 - Customers are told to share the completion code only after checking the work. The app, website and video had said to share it on arrival, but it releases the payment.
 - The booking status screen can be opened from home and chat. Customers could not reach it, so they could not cancel, report a problem or leave a review.
 - Worker schedules, certificates, portfolio items, price quotes and the AI service lookup used database columns that do not exist.
 - Corrupted Bengali text in chat, quotes and payments.
 - The home booking updates while the app is open.
+- A booking stayed off the home screen while payment was due.
+- Booking notifications did nothing when tapped and were missing from the Bookings filter.
+- Two Bengali cards on the specialist and business home screens showed question marks.
+- The profile menu opened the service list instead of bookings, and the feed instead of projects.
 - Screens that stayed in English when Bengali was chosen, including payment, worker, project, support and error text. Bengali text no longer mentions VAT or tax invoices.
 - Text that was cut off or overflowed at large font sizes on the code, booking and restricted-access screens.
 

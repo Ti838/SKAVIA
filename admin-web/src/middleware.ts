@@ -11,6 +11,7 @@ const ADMIN_ROUTES_PREFIXES = [
   '/customers',
   '/disputes',
   '/finance',
+  '/legal-policies',
   '/notifications',
   '/releases',
   '/reports',

@@ -8,11 +8,13 @@ import '../../../../core/localization/bilingual_text.dart';
 class SecurityAuthRecoveryCard extends StatelessWidget {
   final bool isSendingReset;
   final VoidCallback onSendPasswordReset;
+  final VoidCallback? onChangePassword;
 
   const SecurityAuthRecoveryCard({
     super.key,
     required this.isSendingReset,
     required this.onSendPasswordReset,
+    this.onChangePassword,
   });
 
   @override
@@ -40,6 +42,32 @@ class SecurityAuthRecoveryCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (onChangePassword != null) ...[
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: tokens.softBlueBg,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.password_rounded,
+                      color: tokens.brandAccent,
+                    ),
+                  ),
+                  title: Text(
+                    context.pick('Change password', 'পাসওয়ার্ড বদলান'),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: colorScheme.onSurface,
+                    ),
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: onChangePassword,
+                ),
+                Divider(color: tokens.subtleBorder, height: 12),
+              ],
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: Container(
@@ -65,7 +93,7 @@ class SecurityAuthRecoveryCard extends StatelessWidget {
                 ),
                 subtitle: Text(
                   context.pick(
-                    'Send a password reset email via Firebase Auth',
+                    'Get a reset link by email if you forgot it',
                     'ইমেইলে পাসওয়ার্ড রিসেট লিংক পাঠান',
                   ),
                   style: TextStyle(

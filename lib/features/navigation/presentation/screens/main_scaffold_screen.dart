@@ -827,8 +827,9 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
                 onAvatarPick: _showAvatarPickerModal,
                 onCoverPick: _showCoverPickerModal,
                 onOpenSettings: _openSettings,
-                onOpenServices: () => _selectTab(1),
-                onOpenProjects: () => _selectTab(3),
+                onOpenProjects: () => isCustomer
+                    ? Navigator.pushNamed(context, AppRoutes.projectDashboard)
+                    : _selectTab(3),
                 onCallHelpline: _callHelpline,
                 onSwitchRole: () {
                   RoleSwitchBottomSheet.show(

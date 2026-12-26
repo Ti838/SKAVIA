@@ -168,6 +168,12 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                 SecurityAuthRecoveryCard(
                   isSendingReset: _isSendingReset,
                   onSendPasswordReset: _sendPasswordReset,
+                  onChangePassword: _authController.hasPassword
+                      ? () => Navigator.pushNamed(
+                          context,
+                          AppRoutes.changePassword,
+                        )
+                      : null,
                 ),
                 const SizedBox(height: 22),
                 SecuritySessionsSection(

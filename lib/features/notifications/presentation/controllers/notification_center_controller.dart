@@ -11,6 +11,7 @@ import '../../../profile/data/models/user_profile_model.dart';
 import '../../../profile/domain/services/profile_completion_engine.dart';
 import '../../data/models/app_notification_model.dart';
 import '../../../../core/localization/bilingual_text.dart';
+import '../../data/notification_link.dart';
 import '../../../../core/utils/formatters.dart';
 
 class NotificationCenterController extends ChangeNotifier {
@@ -107,6 +108,9 @@ class NotificationCenterController extends ChangeNotifier {
               .limit(30);
           return (legacyRows as List).map((row) {
             final map = Map<String, dynamic>.from(row);
+            final link = NotificationLink.forType(
+              map['type']?.toString() ?? 'general',
+            );
             return AppNotificationModel(
               id:
                   map['notification_id']?.toString() ??
@@ -117,7 +121,12 @@ class NotificationCenterController extends ChangeNotifier {
                   : null,
               title: map['title']?.toString() ?? 'Notification',
               body: map['body']?.toString() ?? '',
-              category: map['type']?.toString() ?? 'general',
+              category: link.category,
+              actionRoute: link.route,
+              metadata: {
+                if (map['reference_id'] != null)
+                  'referenceId': map['reference_id'].toString(),
+              },
               isRead: map['is_read'] as bool? ?? false,
               createdAt: map['created_at'] != null
                   ? DateTime.tryParse(map['created_at'].toString()) ??

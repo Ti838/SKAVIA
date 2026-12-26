@@ -6,8 +6,7 @@ import '../services/app_language_service.dart';
 /// Picks the text for the language the person has chosen. Use this where there
 /// is no [BuildContext]; inside a widget prefer [BilingualContext.pick], which
 /// also rebuilds the widget when the language changes.
-String pickText(String en, String bn) =>
-    AppLanguageService.isBengali ? bn : en;
+String pickText(String en, String bn) => AppLanguageService.isBengali ? bn : en;
 
 /// Shows a stored English value (a status, a filter key, a known message) in
 /// the chosen language. Only what is displayed changes: the value itself is
@@ -29,6 +28,15 @@ extension BilingualContext on BuildContext {
   String pick(String en, String bn) => isBengali ? bn : en;
 
   String localized(String raw) => isBengali ? bengaliFor(raw) ?? raw : raw;
+
+  /// A stored status as people read it: "AwaitingPayment" is shown as
+  /// "Awaiting payment".
+  String statusLabel(String raw) => isBengali
+      ? localized(raw)
+      : raw.replaceAllMapped(
+          RegExp('([a-z])([A-Z])'),
+          (m) => '${m[1]} ${m[2]!.toLowerCase()}',
+        );
 }
 
 final Map<String, String> _terms = {
@@ -44,6 +52,7 @@ const Map<String, String> _source = {
   'In Progress': 'চলছে',
   'Completed': 'সম্পন্ন',
   'Cancelled': 'বাতিল',
+  'Canceled': 'বাতিল',
   'Pending': 'অপেক্ষমাণ',
   'Pending Approval': 'অনুমোদনের অপেক্ষায়',
   'Approved': 'অনুমোদিত',
@@ -337,8 +346,7 @@ const Map<String, String> _source = {
       'সার্টিফিকেট আপলোড করতে ইন্টারনেট সংযোগ লাগবে।',
   'Attach a photo or PDF of the certificate.':
       'সার্টিফিকেটের ছবি বা PDF যোগ করুন।',
-  'Worker profile could not be initialized.':
-      'কর্মী প্রোফাইল চালু করা যায়নি।',
+  'Worker profile could not be initialized.': 'কর্মী প্রোফাইল চালু করা যায়নি।',
   'Certificate upload failed.': 'সার্টিফিকেট আপলোড করা যায়নি।',
   'Active connection required to publish work samples.':
       'কাজের নমুনা প্রকাশ করতে ইন্টারনেট সংযোগ লাগবে।',
@@ -346,8 +354,7 @@ const Map<String, String> _source = {
   'Portfolio image upload failed.': 'কাজের ছবি আপলোড করা যায়নি।',
   'Worker status service is unavailable.':
       'কর্মীর অবস্থা এখন আপডেট করা যাচ্ছে না।',
-  'Invalid booking transition response.':
-      'বুকিং আপডেটের সঠিক উত্তর আসেনি।',
+  'Invalid booking transition response.': 'বুকিং আপডেটের সঠিক উত্তর আসেনি।',
   'Booking transition failed.': 'বুকিংয়ের অবস্থা বদলানো যায়নি।',
   'Invalid wallet response': 'ওয়ালেটের সঠিক তথ্য আসেনি',
   'Invalid payout response': 'টাকা তোলার সঠিক উত্তর আসেনি',

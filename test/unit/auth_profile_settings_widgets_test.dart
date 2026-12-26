@@ -580,7 +580,6 @@ void main() {
                   currentMode: AppRoleMode.customer,
                   onAvatarPick: () {},
                   onOpenSettings: () {},
-                  onOpenServices: () {},
                   onOpenProjects: () {},
                   onCallHelpline: () {},
                   onSwitchRole: () {},
