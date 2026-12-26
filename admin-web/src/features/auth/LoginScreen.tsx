@@ -549,7 +549,7 @@ function LoginPortalContent({
                     height={15}
                     className="object-contain"
                   />
-                  <span>{isBengali ? 'গুগল ওয়ার্কস্পেস' : 'Google'}</span>
+                  <span>{isBengali ? 'গুগল' : 'Google'}</span>
                 </button>
               </div>
 

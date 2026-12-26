@@ -36,6 +36,8 @@ export async function issueVerifiedAdminSessionResponse(params: {
   ipAddress: string;
   userAgent: string | null;
   requireMfaConfig: boolean;
+  /** The address Google itself confirmed, when they signed in with Google. */
+  googleEmail?: string | null;
 }): Promise<NextResponse> {
   const {
     req,
@@ -51,6 +53,7 @@ export async function issueVerifiedAdminSessionResponse(params: {
     ipAddress,
     userAgent,
     requireMfaConfig,
+    googleEmail = null,
   } = params;
 
   const surface = resolvePortalSurfaceFromRequest(req, explicitSurface);
@@ -68,7 +71,9 @@ export async function issueVerifiedAdminSessionResponse(params: {
     });
     throw new AuthorizationError(
       'ADMIN_ROLE_REQUIRED',
-      'This account does not have an internal SKAVIA admin role.',
+      googleEmail
+        ? `${googleEmail} is not registered for this portal. Use the Google account your invitation was sent to, and open the invitation link first if you have not yet.`
+        : 'This account does not have an internal SKAVIA admin role.',
       403
     );
   }
@@ -148,7 +153,16 @@ export async function issueVerifiedAdminSessionResponse(params: {
     throw err;
   }
 
-  const requireMfa = requireMfaConfig && identity.mfaEnforced;
+  // Assigned admins may enter with the Google account of their registered
+  // address. It opens the portal only: no step-up window is granted, so money
+  // and account actions still ask for a passkey or code. The owner always needs
+  // the second factor.
+  const enteredWithOwnGoogle =
+    googleEmail !== null &&
+    !identity.roles.includes('Super Admin') &&
+    identity.user.email?.trim().toLowerCase() === googleEmail.trim().toLowerCase();
+  const requireMfa =
+    requireMfaConfig && identity.mfaEnforced && !enteredWithOwnGoogle;
   if (requireMfa && !mfaVerified) {
     await repo.recordLoginEvent({
       userId: identity.user.user_id,
@@ -222,7 +236,7 @@ export async function issueVerifiedAdminSessionResponse(params: {
     email: identity.user.email,
     surface,
     outcome: mfaMethod === 'webauthn' ? 'Passkey_Success' : 'Success',
-    mfaMethod: mfaMethod || 'password',
+    mfaMethod: mfaMethod || (enteredWithOwnGoogle ? 'google' : 'password'),
     ipAddress,
     userAgent,
   });

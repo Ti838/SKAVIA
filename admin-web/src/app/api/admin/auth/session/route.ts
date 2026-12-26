@@ -52,6 +52,10 @@ export async function POST(req: Request) {
       ipAddress,
       userAgent,
       requireMfaConfig: getServerEnvConfig().requireMfa,
+      googleEmail:
+        verified.signInProvider === 'google.com' && verified.emailVerified
+          ? verified.email
+          : null,
     });
   } catch (error) {
     const res = jsonErrorResponse(error, correlationId);

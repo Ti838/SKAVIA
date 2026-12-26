@@ -14,6 +14,8 @@ export interface VerifiedFirebaseToken {
   mfaVerified: boolean;
   mfaMethod: string | null;
   authTime: number | null;
+  /** How they signed in, such as 'password' or 'google.com'. */
+  signInProvider: string | null;
 }
 
 const MAX_RECENT_AUTH_AGE_MS = 5 * 60 * 1000;
@@ -61,6 +63,8 @@ export async function verifyFirebaseIdToken(
         Number.isSafeInteger(payload.auth_time)
           ? payload.auth_time
           : null,
+      signInProvider:
+        typeof payload.sign_in_provider === 'string' ? payload.sign_in_provider : null,
     };
   }
 
@@ -94,6 +98,8 @@ export async function verifyFirebaseIdToken(
       Number.isSafeInteger(payload.auth_time)
         ? payload.auth_time
         : null,
+    signInProvider:
+      typeof fbClaim?.sign_in_provider === 'string' ? fbClaim.sign_in_provider : null,
   };
 }
 

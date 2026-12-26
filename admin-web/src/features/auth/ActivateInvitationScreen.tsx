@@ -17,6 +17,7 @@ import {
   createInvitedAdminFirebaseAccount,
   isFirebaseWebConfigured,
   signInAdminWithEmail,
+  sendConfirmationIfUnverified,
   signInAdminWithGoogle,
 } from '@/lib/firebase-client';
 import { AdminApiError, apiFetch } from '@/lib/api-client';
@@ -43,7 +44,7 @@ function ActivateInvitationContent() {
   const [previewError, setPreviewError] = useState<string | null>(null);
 
   const [authMode, setAuthMode] = useState<'new_password' | 'existing_password' | 'google'>(
-    'new_password'
+    'google'
   );
   const [fullName, setFullName] = useState('');
   const [password, setPassword] = useState('');
@@ -158,6 +159,16 @@ function ActivateInvitationContent() {
         idToken = loginRes.idToken;
       }
 
+      if (await sendConfirmationIfUnverified()) {
+        setAuthMode('existing_password');
+        setSubmitError(
+          isBengali
+            ? `${preview.email} ঠিকানায় একটি মেইল পাঠিয়েছি। মেইলের লিংকে চাপুন, তারপর এখানে ফিরে পাসওয়ার্ড দিয়ে আবার চেষ্টা করুন। গুগল একাউন্ট ব্যবহার করলে এই ধাপ লাগে না।`
+            : `We sent a mail to ${preview.email}. Open the link in it, then come back and try again with your password. With a Google account you can skip this step.`
+        );
+        return;
+      }
+
       const res = await apiFetch<{
         status: string;
         message: string;
@@ -192,7 +203,7 @@ function ActivateInvitationContent() {
   }
 
   return (
-    <div className="min-h-screen relative flex flex-col justify-between p-4 sm:p-6 bg-[#05080F] text-slate-100 skavia-subtle-mesh-dark">
+    <div className="min-h-screen relative flex flex-col justify-between p-4 sm:p-6 bg-[#04133F] text-slate-100">
       {/* Seamless Ambient Atmosphere */}
       <div 
         className="absolute inset-0 pointer-events-none select-none overflow-hidden" 
@@ -331,9 +342,9 @@ function ActivateInvitationContent() {
 
               <div className="flex gap-1.5 text-xs">
                 {[
+                  { id: 'google', label: isBengali ? 'গুগল একাউন্ট' : 'Google account' },
                   { id: 'new_password', label: isBengali ? 'নতুন পাসওয়ার্ড' : 'Create Password' },
                   { id: 'existing_password', label: isBengali ? 'বিদ্যমান পাসওয়ার্ড' : 'Existing Password' },
-                  { id: 'google', label: isBengali ? 'গুগল একাউন্ট' : 'Google Account' },
                 ].map((m) => (
                   <button
                     key={m.id}

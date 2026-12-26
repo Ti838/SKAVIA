@@ -7,6 +7,7 @@ import { CheckCircle2, ShieldCheck } from 'lucide-react';
 import {
   createInvitedAdminFirebaseAccount,
   isFirebaseWebConfigured,
+  sendConfirmationIfUnverified,
   signInAdminWithEmail,
   signInAdminWithGoogle,
 } from '@/lib/firebase-client';
@@ -116,6 +117,12 @@ function StaffActivateContent() {
         idToken = signRes.idToken;
       }
       if (!idToken) throw new Error('Unable to obtain verified credential.');
+      if (await sendConfirmationIfUnverified()) {
+        setError(
+          `We sent a mail to ${invite.maskedEmail}. Open the link in it, then come back and use the same password. With Google you can skip this step.`
+        );
+        return;
+      }
       await finalizeActivation(idToken);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Activation failed.');
@@ -140,8 +147,8 @@ function StaffActivateContent() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-6 bg-slate-950 text-slate-100">
-      <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-7 space-y-5">
+    <div className="min-h-screen flex items-center justify-center p-6 bg-[#04133F] text-slate-100">
+      <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#071538] p-7 space-y-5">
         <div className="flex items-center gap-3">
           <div className="h-10 w-10 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center">
             <SkaviaBrandMark variant="emblem" size={26} />
@@ -188,6 +195,16 @@ function StaffActivateContent() {
                 <p><strong>Assigned Role:</strong> {invite.staff_role}</p>
               </div>
 
+              <button
+                type="button"
+                disabled={busy || !isFirebaseWebConfigured()}
+                onClick={() => void handleGoogleActivate()}
+                className="w-full rounded-xl bg-white py-2.5 text-sm font-semibold text-[#071433] disabled:opacity-50"
+              >
+                Continue with Google ({invite.maskedEmail})
+              </button>
+              <p className="text-center text-xs text-slate-400">or use a password</p>
+
               <form onSubmit={handlePasswordActivate} className="space-y-3">
                 <input
                   required
@@ -214,14 +231,6 @@ function StaffActivateContent() {
                 </button>
               </form>
 
-              <button
-                type="button"
-                disabled={busy || !isFirebaseWebConfigured()}
-                onClick={() => void handleGoogleActivate()}
-                className="w-full rounded-xl border border-slate-700 hover:bg-slate-800 py-2 text-xs font-semibold text-slate-200"
-              >
-                Activate with Google ({invite.maskedEmail})
-              </button>
             </>
           )
         )}

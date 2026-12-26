@@ -3,10 +3,12 @@ import {
   createPasskeyRegistrationOptions,
   resolveWebAuthnRp,
 } from '@/server/auth/webauthn';
+import { assertCanAddPasskey } from '@/server/auth/passkey-setup';
 import { withAdminRoute } from '@/server/http/guard';
 
 export async function POST(req: Request) {
-  return withAdminRoute(req, { requireStepUp: true }, async ({ session, repo }) => {
+  return withAdminRoute(req, {}, async ({ session, repo }) => {
+    await assertCanAddPasskey(session, repo);
     const { rpID } = resolveWebAuthnRp(req);
     const existing = await repo.listPasskeysForUser(session.userId);
     const options = await createPasskeyRegistrationOptions({

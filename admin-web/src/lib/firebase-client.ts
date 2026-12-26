@@ -11,6 +11,7 @@ import {
   signInWithPopup,
   signInWithRedirect,
   getRedirectResult,
+  sendEmailVerification,
   signOut,
   updateProfile,
   type MultiFactorResolver,
@@ -131,6 +132,15 @@ export async function createInvitedAdminFirebaseAccount(params: {
     }).catch(() => undefined);
   }
   return credential.user.getIdToken(true);
+}
+
+/** Invitations need a confirmed address. A new password account has none yet,
+ * so this sends the confirmation mail; Google accounts are confirmed already. */
+export async function sendConfirmationIfUnverified(): Promise<boolean> {
+  const user = getAuth(getFirebaseApp()).currentUser;
+  if (!user || user.emailVerified) return false;
+  await sendEmailVerification(user);
+  return true;
 }
 
 export async function getCurrentFirebaseIdToken(): Promise<string | null> {
