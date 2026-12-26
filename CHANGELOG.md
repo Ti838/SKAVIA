@@ -9,18 +9,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
-- The website, the app and the portal sign-in pages share one look taken from the logo: its colours, its ribbon and larger type.
-- The website shows the app's screens on the home, How it works and download pages.
-- The app's home screens open with a branded header, a grid of shortcuts and a progress line for the current booking.
-- The admin portals have the brand's sidebar and dashboard, and plainer names for their pages and buttons.
-- Plainer wording on many app screens and on the download page.
-
-### Fixed
-- The app's typefaces ship with it, so text looks right on the first launch without internet.
-- Tab names, initials and headers stay readable at large text sizes.
-- Suspending a customer, specialist or admin, and offboarding staff, now takes effect. A change the database refuses shows an error instead of looking saved.
-
 ## [1.0.4] - 2026-12-26
 
 ### Added
@@ -30,6 +18,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Saved specialists, and blocking someone in a chat.
 - Search on the review, service, project and HR pages, and a draft or published filter for services.
 - Sorting and pages in the admin portal tables, search on the dispute, admin and audit lists, and CSV download for bookings, disputes, releases and the audit log.
+
+### Changed
+- New home page, page headers and product video. Plain wording across the website, app and portals.
+- The website, the app and the portal sign-in pages share one look taken from the logo: its colours, its ribbon and larger type.
+- The website shows the app's screens on the home, How it works and download pages.
+- The app's home screens open with a branded header, a grid of shortcuts and a progress line for the current booking.
+- The admin portals have the brand's sidebar and dashboard, and plainer names for their pages and buttons.
+- Plainer wording on many app screens and on the download page.
 
 ### Fixed
 - Customers are told to share the completion code only after checking the work. The app, website and video had said to share it on arrival, but it releases the payment.
@@ -48,17 +44,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The profile menu opened the service list instead of bookings, and the feed instead of projects.
 - Screens that stayed in English when Bengali was chosen, including payment, worker, project, support and error text. Bengali text no longer mentions VAT or tax invoices.
 - Text that was cut off or overflowed at large font sizes on the code, booking and restricted-access screens.
+- The app's typefaces ship with it, so text looks right on the first launch without internet.
+- Tab names, initials and headers stay readable at large text sizes.
+- Suspending a customer, specialist or admin, and offboarding staff, now takes effect. A change the database refuses shows an error instead of looking saved.
+- Signing out another device now signs it out. Before, the other device never checked.
 
 ### Security
 - Migration `20261226000001` stops workers from marking their own certificates as verified. Applied on 2026-12-26.
 - Migration `20261227000002` makes two field guards work that never ran: chat participants and organization verification. Applied on 2026-12-26.
 - Migration `20261227000003` makes every new organization start as pending review. Applied on 2026-12-26.
-
-### Changed
-- New home page, page headers and product video. Plain wording across the website, app and portals.
-
-### Added
-- `scripts/check-query-columns.cjs` checks every query against the migrations.
 
 ## [1.0.3] - 2026-12-24
 

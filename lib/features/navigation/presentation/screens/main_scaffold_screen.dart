@@ -139,6 +139,7 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
     _loadDashboardData();
     _subscribeToBookings();
     _scheduleNotificationPermissionCheck();
+    unawaited(_checkRemoteSignOut());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _evaluateAndPresentAppUpdate();
       unawaited(
@@ -153,6 +154,25 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
         ),
       );
     });
+  }
+
+  /// Signs out here when the member signed this device out from another one.
+  Future<void> _checkRemoteSignOut() async {
+    final userId = _safeCurrentUserId();
+    if (userId == null || userId.isEmpty) return;
+    if (!await ProfileController.shared.isSignedOutRemotely(userId)) return;
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          context.pick(
+            'You were signed out from another device.',
+            'অন্য ডিভাইস থেকে আপনাকে সাইন আউট করা হয়েছে।',
+          ),
+        ),
+      ),
+    );
+    await _handleLogout(fromAnyScreen: true);
   }
 
   void _onProfileChanged() {
@@ -186,6 +206,7 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
       unawaited(PresenceService.instance.updateOwnPresence(UserPresenceStatus.online));
       PresenceService.instance.startHeartbeat();
       unawaited(_loadDashboardData(respectLocalMode: true));
+      unawaited(_checkRemoteSignOut());
       unawaited(
         AppUpdateProvider.instance
             .checkForUpdates(trigger: 'foreground_resume')
@@ -492,7 +513,7 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
     }
   }
 
-  Future<void> _handleLogout() async {
+  Future<void> _handleLogout({bool fromAnyScreen = false}) async {
     unawaited(_bookingChannel?.unsubscribe());
     _bookingChannel = null;
     unawaited(PresenceService.instance.clearOnLogout());
@@ -514,7 +535,7 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
     await _authController.logout();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      if (ModalRoute.of(context)?.isCurrent == true) {
+      if (fromAnyScreen || ModalRoute.of(context)?.isCurrent == true) {
         Navigator.of(context).pushNamedAndRemoveUntil(
           AppRoutes.login,
           (_) => false,
