@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-12-26
+
 ### Added
 - My bookings and My jobs screens with active, completed and cancelled lists, search, book again and rating.
 - Change password screen.
