@@ -47,7 +47,8 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
       'id': 'business',
       'titleEn': 'I Represent a Business / Organization',
       'titleBn': 'ব্যবসা বা প্রতিষ্ঠান (টার্নকি প্রজেক্ট)',
-      'subtitleEn': 'Plan maintenance, fit-outs and larger projects with a team.',
+      'subtitleEn':
+          'Plan maintenance, fit-outs and larger projects with a team.',
       'subtitleBn': 'টিম নিয়ে রক্ষণাবেক্ষণ, অফিস সাজানো ও বড় প্রজেক্টের পরিকল্পনা করুন।',
       'icon': Icons.business_center_rounded,
       'color': AppColors.successGreen,
@@ -58,7 +59,8 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
       'id': 'worker',
       'titleEn': 'I am a Skilled Specialist / Technician',
       'titleBn': 'দক্ষ কারিগর / টেকনিশিয়ান (কাজ ও আয়)',
-      'subtitleEn': 'Get jobs near you, build your rating and withdraw what you earn.',
+      'subtitleEn':
+          'Get jobs near you, build your rating and withdraw what you earn.',
       'subtitleBn': 'আশেপাশের কাজের রিকোয়েস্ট গ্রহণ, কাজ শেষের কোডে পেমেন্ট এবং বিকাশ/ব্যাংকে টাকা উত্তোলন।',
       'icon': Icons.handyman_rounded,
       'color': AppColors.accentCoral,
@@ -142,7 +144,12 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
         setState(() => _isSaving = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(pickText('Could not save role profile. ${userErrorText(e)}', 'অ্যাকাউন্টের ধরন সংরক্ষণ করা যায়নি। ${userErrorText(e)}')),
+            content: Text(
+              pickText(
+                'Could not save role profile. ${userErrorText(e)}',
+                'অ্যাকাউন্টের ধরন সংরক্ষণ করা যায়নি। ${userErrorText(e)}',
+              ),
+            ),
             backgroundColor: AppColors.error,
           ),
         );

@@ -36,7 +36,9 @@ class _NotificationPreferencesScreenState
     final soundPrefs = SoundHapticPreferences.instance;
 
     return Scaffold(
-      appBar: AppAppBar(title: context.pick('Notification Preferences', 'নোটিফিকেশন সেটিংস')),
+      appBar: AppAppBar(
+        title: context.pick('Notification Preferences', 'নোটিফিকেশন সেটিংস'),
+      ),
       body: SafeArea(
         child: ListenableBuilder(
           listenable: Listenable.merge([widget.controller, soundPrefs]),
@@ -65,8 +67,14 @@ class _NotificationPreferencesScreenState
                     children: [
                       _buildToggleTile(
                         context: context,
-                        title: context.pick('Push Notifications', 'পুশ নোটিফিকেশন'),
-                        subtitle: context.pick('Heads-up alerts on your device screen', 'ফোনের স্ক্রিনে সরাসরি জানানো হবে'),
+                        title: context.pick(
+                          'Push Notifications',
+                          'পুশ নোটিফিকেশন',
+                        ),
+                        subtitle: context.pick(
+                          'Heads-up alerts on your device screen',
+                          'ফোনের স্ক্রিনে সরাসরি জানানো হবে',
+                        ),
                         keyName: 'push_enabled',
                         prefs: prefs,
                       ),
@@ -74,17 +82,24 @@ class _NotificationPreferencesScreenState
                       _buildToggleTile(
                         context: context,
                         title: context.pick('SMS Text Alerts', 'এসএমএস'),
-                        subtitle:
-                            context.pick('Verification codes and critical arrival updates', 'যাচাইকরণ কোড ও পৌঁছানোর জরুরি খবর'),
+                        subtitle: context.pick(
+                          'Verification codes and critical arrival updates',
+                          'যাচাইকরণ কোড ও পৌঁছানোর জরুরি খবর',
+                        ),
                         keyName: 'sms_enabled',
                         prefs: prefs,
                       ),
                       Divider(color: tokens.subtleBorder, height: 1),
                       _buildToggleTile(
                         context: context,
-                        title: context.pick('Email Invoices & Statements', 'ইমেইলে ইনভয়েস ও হিসাব'),
-                        subtitle:
-                            context.pick('Payment receipts by email', 'পেমেন্টের রসিদ ইমেইলে পাবেন'),
+                        title: context.pick(
+                          'Email Invoices & Statements',
+                          'ইমেইলে ইনভয়েস ও হিসাব',
+                        ),
+                        subtitle: context.pick(
+                          'Payment receipts by email',
+                          'পেমেন্টের রসিদ ইমেইলে পাবেন',
+                        ),
                         keyName: 'email_enabled',
                         prefs: prefs,
                       ),
@@ -111,25 +126,42 @@ class _NotificationPreferencesScreenState
                     children: [
                       _buildToggleTile(
                         context: context,
-                        title: context.pick('Urgent Dispatch & OTP Alerts', 'জরুরি কাজ ও কোডের নোটিফিকেশন'),
-                        subtitle:
-                            context.pick('Audio chimes and real-time arrival countdowns', 'শব্দসহ জানানো এবং পৌঁছানোর সময় দেখানো'),
+                        title: context.pick(
+                          'Urgent Dispatch & OTP Alerts',
+                          'জরুরি কাজ ও কোডের নোটিফিকেশন',
+                        ),
+                        subtitle: context.pick(
+                          'Audio chimes and real-time arrival countdowns',
+                          'শব্দসহ জানানো এবং পৌঁছানোর সময় দেখানো',
+                        ),
                         keyName: 'urgent_alerts',
                         prefs: prefs,
                       ),
                       Divider(color: tokens.subtleBorder, height: 1),
                       _buildToggleTile(
                         context: context,
-                        title: context.pick('Birthday Greetings & Milestones', 'জন্মদিনের শুভেচ্ছা'),
-                        subtitle: context.pick('Receive a celebratory wish on your birthday', 'জন্মদিনে শুভেচ্ছা বার্তা পাবেন'),
+                        title: context.pick(
+                          'Birthday Greetings & Milestones',
+                          'জন্মদিনের শুভেচ্ছা',
+                        ),
+                        subtitle: context.pick(
+                          'Receive a celebratory wish on your birthday',
+                          'জন্মদিনে শুভেচ্ছা বার্তা পাবেন',
+                        ),
                         keyName: 'birthday_reminders',
                         prefs: prefs,
                       ),
                       Divider(color: tokens.subtleBorder, height: 1),
                       _buildToggleTile(
                         context: context,
-                        title: context.pick('Platform Announcements & Tips', 'ঘোষণা ও পরামর্শ'),
-                        subtitle: context.pick('Occasional seasonal maintenance & feature updates', 'মাঝে মাঝে রক্ষণাবেক্ষণ ও নতুন সুবিধার খবর'),
+                        title: context.pick(
+                          'Platform Announcements & Tips',
+                          'ঘোষণা ও পরামর্শ',
+                        ),
+                        subtitle: context.pick(
+                          'Occasional seasonal maintenance & feature updates',
+                          'মাঝে মাঝে রক্ষণাবেক্ষণ ও নতুন সুবিধার খবর',
+                        ),
                         keyName: 'promotional',
                         prefs: prefs,
                       ),
@@ -139,7 +171,10 @@ class _NotificationPreferencesScreenState
                 const SizedBox(height: 20),
 
                 Text(
-                  context.pick('Sound, Chime & Haptic Controls', 'শব্দ ও ভাইব্রেশন'),
+                  context.pick(
+                    'Sound, Chime & Haptic Controls',
+                    'শব্দ ও ভাইব্রেশন',
+                  ),
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
@@ -157,7 +192,10 @@ class _NotificationPreferencesScreenState
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
                         title: Text(
-                          context.pick('Dispatch Bell Chime', 'কাজের ঘণ্টার শব্দ'),
+                          context.pick(
+                            'Dispatch Bell Chime',
+                            'কাজের ঘণ্টার শব্দ',
+                          ),
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
@@ -165,7 +203,10 @@ class _NotificationPreferencesScreenState
                           ),
                         ),
                         subtitle: Text(
-                          context.pick('Play custom SKAVIA sound on urgent alerts', 'জরুরি নোটিফিকেশনে SKAVIA-র নিজস্ব শব্দ বাজবে'),
+                          context.pick(
+                            'Play custom SKAVIA sound on urgent alerts',
+                            'জরুরি নোটিফিকেশনে SKAVIA-র নিজস্ব শব্দ বাজবে',
+                          ),
                           style: TextStyle(
                             fontSize: 12,
                             color: colorScheme.onSurfaceVariant,
@@ -179,7 +220,10 @@ class _NotificationPreferencesScreenState
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
                         title: Text(
-                          context.pick('In-App Message Tone', 'অ্যাপের ভেতরে বার্তার শব্দ'),
+                          context.pick(
+                            'In-App Message Tone',
+                            'অ্যাপের ভেতরে বার্তার শব্দ',
+                          ),
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
@@ -187,7 +231,10 @@ class _NotificationPreferencesScreenState
                           ),
                         ),
                         subtitle: Text(
-                          context.pick('Audio cue when receiving live chat replies', 'চ্যাটে উত্তর এলে শব্দ হবে'),
+                          context.pick(
+                            'Audio cue when receiving live chat replies',
+                            'চ্যাটে উত্তর এলে শব্দ হবে',
+                          ),
                           style: TextStyle(
                             fontSize: 12,
                             color: colorScheme.onSurfaceVariant,
@@ -209,7 +256,10 @@ class _NotificationPreferencesScreenState
                           ),
                         ),
                         subtitle: Text(
-                          context.pick('Vibrate pattern for incoming bookings & OTPs', 'নতুন বুকিং ও কোড এলে ভাইব্রেশন হবে'),
+                          context.pick(
+                            'Vibrate pattern for incoming bookings & OTPs',
+                            'নতুন বুকিং ও কোড এলে ভাইব্রেশন হবে',
+                          ),
                           style: TextStyle(
                             fontSize: 12,
                             color: colorScheme.onSurfaceVariant,
@@ -231,7 +281,10 @@ class _NotificationPreferencesScreenState
                           ),
                         ),
                         subtitle: Text(
-                          context.pick('Subtle haptic tap feedback for interactions', 'বোতাম চাপলে হালকা কম্পন হবে'),
+                          context.pick(
+                            'Subtle haptic tap feedback for interactions',
+                            'বোতাম চাপলে হালকা কম্পন হবে',
+                          ),
                           style: TextStyle(
                             fontSize: 12,
                             color: colorScheme.onSurfaceVariant,
@@ -259,7 +312,10 @@ class _NotificationPreferencesScreenState
                         if (context.mounted) {
                           UiFeedbackHelper.showInfo(
                             context,
-                            context.pick('Urgent dispatch chime played.', 'জরুরি কাজের শব্দ বাজানো হয়েছে।'),
+                            context.pick(
+                              'Urgent dispatch chime played.',
+                              'জরুরি কাজের শব্দ বাজানো হয়েছে।',
+                            ),
                           );
                         }
                       },
@@ -275,7 +331,10 @@ class _NotificationPreferencesScreenState
                         if (context.mounted) {
                           UiFeedbackHelper.showInfo(
                             context,
-                            context.pick('In-app message tone played.', 'বার্তার শব্দ বাজানো হয়েছে।'),
+                            context.pick(
+                              'In-app message tone played.',
+                              'বার্তার শব্দ বাজানো হয়েছে।',
+                            ),
                           );
                         }
                       },
@@ -294,12 +353,17 @@ class _NotificationPreferencesScreenState
                         if (context.mounted) {
                           UiFeedbackHelper.showInfo(
                             context,
-                            context.pick('Job completed chime played.', 'কাজ শেষের শব্দ বাজানো হয়েছে।'),
+                            context.pick(
+                              'Job completed chime played.',
+                              'কাজ শেষের শব্দ বাজানো হয়েছে।',
+                            ),
                           );
                         }
                       },
                       icon: const Icon(Icons.task_alt_rounded, size: 16),
-                      label: Text(context.pick('Success Chime', 'কাজ শেষের শব্দ')),
+                      label: Text(
+                        context.pick('Success Chime', 'কাজ শেষের শব্দ'),
+                      ),
                     ),
                     OutlinedButton.icon(
                       onPressed: () async {
@@ -310,7 +374,10 @@ class _NotificationPreferencesScreenState
                         if (context.mounted) {
                           UiFeedbackHelper.showInfo(
                             context,
-                            context.pick('General notification chime played.', 'সাধারণ নোটিফিকেশনের শব্দ বাজানো হয়েছে।'),
+                            context.pick(
+                              'General notification chime played.',
+                              'সাধারণ নোটিফিকেশনের শব্দ বাজানো হয়েছে।',
+                            ),
                           );
                         }
                       },
@@ -327,12 +394,17 @@ class _NotificationPreferencesScreenState
                         if (!opened && context.mounted) {
                           UiFeedbackHelper.showInfo(
                             context,
-                            context.pick('Open OS Settings -> Apps -> SKAVIA -> Notifications.', 'ফোনের সেটিংস -> অ্যাপস -> SKAVIA -> নোটিফিকেশন খুলুন।'),
+                            context.pick(
+                              'Open OS Settings -> Apps -> SKAVIA -> Notifications.',
+                              'ফোনের সেটিংস -> অ্যাপস -> SKAVIA -> নোটিফিকেশন খুলুন।',
+                            ),
                           );
                         }
                       },
                       icon: const Icon(Icons.tune_rounded, size: 16),
-                      label: Text(context.pick('Device Settings', 'ফোনের সেটিংস')),
+                      label: Text(
+                        context.pick('Device Settings', 'ফোনের সেটিংস'),
+                      ),
                     ),
                   ],
                 ),

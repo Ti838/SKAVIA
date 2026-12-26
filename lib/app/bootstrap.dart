@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -109,9 +109,9 @@ abstract class AppBootstrap {
         onTimeout: () => firebaseAuth.currentUser,
       );
       if (firebaseAuth.currentUser == null) {
-        await AuthRemoteDataSource()
-            .restoreDesktopSessionIfAvailable()
-            .timeout(const Duration(seconds: 8));
+        await AuthRemoteDataSource().restoreDesktopSessionIfAvailable().timeout(
+          const Duration(seconds: 8),
+        );
       }
     } catch (e) {
       debugPrint('[Firebase Session Restore] Notice: $e');
@@ -125,7 +125,8 @@ abstract class AppBootstrap {
         accessToken: AppConfig.enableFirebaseSupabaseJwtBridge
             ? () async {
                 try {
-                  return await SessionLifecycleService.instance.getValidAccessToken();
+                  return await SessionLifecycleService.instance
+                      .getValidAccessToken();
                 } catch (_) {
                   return null;
                 }
@@ -188,20 +189,22 @@ abstract class AppBootstrap {
                 .then<void>((_) {}, onError: (_, _) {}),
           );
         } else {
-          unawaited(Future<void>.delayed(const Duration(milliseconds: 350), () {
-            if (FirebaseAuth.instance.currentUser != null) return;
-            unawaited(FcmPushService.instance.deactivateCurrentSession());
-            RemoteStorageDataSource.clearSignedUrlCache();
-            NotificationCenterController.instance.clearSession();
-            LocalCacheService.instance.remove(AppConstants.userModeStorageKey);
-            if (hadAuthenticatedUser) {
-              hadAuthenticatedUser = false;
-              SkaviaApp.rootNavigatorKey.currentState?.pushNamedAndRemoveUntil(
-                AppRoutes.login,
-                (_) => false,
+          unawaited(
+            Future<void>.delayed(const Duration(milliseconds: 350), () {
+              if (FirebaseAuth.instance.currentUser != null) return;
+              unawaited(FcmPushService.instance.deactivateCurrentSession());
+              RemoteStorageDataSource.clearSignedUrlCache();
+              NotificationCenterController.instance.clearSession();
+              LocalCacheService.instance.remove(
+                AppConstants.userModeStorageKey,
               );
-            }
-          }));
+              if (hadAuthenticatedUser) {
+                hadAuthenticatedUser = false;
+                SkaviaApp.rootNavigatorKey.currentState
+                    ?.pushNamedAndRemoveUntil(AppRoutes.login, (_) => false);
+              }
+            }),
+          );
         }
       });
     });

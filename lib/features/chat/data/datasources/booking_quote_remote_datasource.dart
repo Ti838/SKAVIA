@@ -65,7 +65,9 @@ class BookingQuoteRemoteDataSource {
         .order('created_at', ascending: true)
         .map(
           (rows) => rows
-              .map((r) => BookingQuoteModel.fromJson(Map<String, dynamic>.from(r)))
+              .map(
+                (r) => BookingQuoteModel.fromJson(Map<String, dynamic>.from(r)),
+              )
               .toList(),
         );
   }
@@ -121,7 +123,8 @@ class BookingQuoteRemoteDataSource {
       params: {
         'p_quote_id': quoteId,
         'p_decision': decision,
-        if (reason != null && reason.trim().isNotEmpty) 'p_reason': reason.trim(),
+        if (reason != null && reason.trim().isNotEmpty)
+          'p_reason': reason.trim(),
       },
     );
     final res = raw is Map

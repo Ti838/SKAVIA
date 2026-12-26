@@ -54,7 +54,9 @@ class FcmPushService {
       _onMessageSub = FirebaseMessaging.onMessage.listen((message) {
         final notif = message.notification;
         final title =
-            notif?.title ?? message.data['title']?.toString() ?? 'SKAVIA Update';
+            notif?.title ??
+            message.data['title']?.toString() ??
+            'SKAVIA Update';
         final body = notif?.body ?? message.data['body']?.toString() ?? '';
         if (body.isEmpty && title.isEmpty) return;
         final typeStr = (message.data['type'] ?? message.data['category'] ?? '')

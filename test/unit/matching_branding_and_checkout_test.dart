@@ -9,65 +9,59 @@ import 'package:skavia/features/matching/domain/services/matching_scoring_engine
 
 void main() {
   group('Stage F — Matching Scoring, Branding & Checkout Parity Tests', () {
-    test(
-      'MatchingScoringEngine ranks specialists with real required_skills overlap higher',
-      () {
-        final rawWorkers = <Map<String, dynamic>>[
-          {
-            'worker_profile_id': 'wp-mismatch',
-            'user_id': 'u-mismatch',
-            'full_name': 'Painter Worker',
-            'location': 'Gulshan, Dhaka',
-            'expected_rate': 1000.0,
-            'rating_average': 4.8,
-            'total_reviews': 12,
-            'completed_jobs': 20,
-            'years_experience': 6,
-            'verification_status': 'Verified',
-            'skills': ['Interior Wall Painting', 'Putty Polishing'],
-          },
-          {
-            'worker_profile_id': 'wp-match',
-            'user_id': 'u-match',
-            'full_name': 'Electrical Specialist',
-            'location': 'Gulshan, Dhaka',
-            'expected_rate': 1000.0,
-            'rating_average': 4.8,
-            'total_reviews': 12,
-            'completed_jobs': 20,
-            'years_experience': 6,
-            'verification_status': 'Verified',
-            'skills': ['Circuit Breaker Installation', '3-Phase Wiring'],
-          },
-        ];
+    test('MatchingScoringEngine ranks specialists with real required_skills overlap higher', () {
+      final rawWorkers = <Map<String, dynamic>>[
+        {
+          'worker_profile_id': 'wp-mismatch',
+          'user_id': 'u-mismatch',
+          'full_name': 'Painter Worker',
+          'location': 'Gulshan, Dhaka',
+          'expected_rate': 1000.0,
+          'rating_average': 4.8,
+          'total_reviews': 12,
+          'completed_jobs': 20,
+          'years_experience': 6,
+          'verification_status': 'Verified',
+          'skills': ['Interior Wall Painting', 'Putty Polishing'],
+        },
+        {
+          'worker_profile_id': 'wp-match',
+          'user_id': 'u-match',
+          'full_name': 'Electrical Specialist',
+          'location': 'Gulshan, Dhaka',
+          'expected_rate': 1000.0,
+          'rating_average': 4.8,
+          'total_reviews': 12,
+          'completed_jobs': 20,
+          'years_experience': 6,
+          'verification_status': 'Verified',
+          'skills': ['Circuit Breaker Installation', '3-Phase Wiring'],
+        },
+      ];
 
-        final ranked = MatchingScoringEngine.rankCandidates(
-          requirementId: 'req-123',
-          requirementZone: 'Gulshan, Dhaka',
-          clientBudget: 1500.0,
-          rawWorkers: rawWorkers,
-          requiredSkills: const ['Circuit Breaker Installation'],
-        );
+      final ranked = MatchingScoringEngine.rankCandidates(
+        requirementId: 'req-123',
+        requirementZone: 'Gulshan, Dhaka',
+        clientBudget: 1500.0,
+        rawWorkers: rawWorkers,
+        requiredSkills: const ['Circuit Breaker Installation'],
+      );
 
-        expect(ranked, hasLength(2));
-        expect(ranked.first.workerProfileId, 'wp-match');
-        expect(ranked.first.skillScore, greaterThan(ranked.last.skillScore));
-        expect(ranked.first.matchScore, greaterThan(ranked.last.matchScore));
-      },
-    );
+      expect(ranked, hasLength(2));
+      expect(ranked.first.workerProfileId, 'wp-match');
+      expect(ranked.first.skillScore, greaterThan(ranked.last.skillScore));
+      expect(ranked.first.matchScore, greaterThan(ranked.last.matchScore));
+    });
 
-    test(
-      'AppConstants & AppUpdateSupportInfo honor 15% commission & honest defaults',
-      () {
-        expect(AppConstants.defaultPlatformFeePercent, 0.15);
-        expect(AppConstants.supportHelpline, isEmpty);
-        expect(AppConstants.supportEmail, 'support@skaviabd.com');
+    test('AppConstants & AppUpdateSupportInfo honor 15% commission & honest defaults', () {
+      expect(AppConstants.defaultPlatformFeePercent, 0.15);
+      expect(AppConstants.supportHelpline, isEmpty);
+      expect(AppConstants.supportEmail, 'support@skaviabd.com');
 
-        const supportDefaults = AppUpdateSupportInfo();
-        expect(supportDefaults.helpline, isEmpty);
-        expect(supportDefaults.supportEmail, 'support@skaviabd.com');
-      },
-    );
+      const supportDefaults = AppUpdateSupportInfo();
+      expect(supportDefaults.helpline, isEmpty);
+      expect(supportDefaults.supportEmail, 'support@skaviabd.com');
+    });
 
     test('DatabaseTables includes Stage C-F completeness tables', () {
       expect(DatabaseTables.requirementAnalyses, 'requirement_analyses');

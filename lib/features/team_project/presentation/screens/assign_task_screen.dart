@@ -92,8 +92,7 @@ class _AssignTaskScreenState extends State<AssignTaskScreen> {
           created?.copyWith(
             priority: _priority,
             assignedWorkerName: _assignedWorkerName,
-            budgetWeight:
-                double.tryParse(_budgetController.text.trim()) ?? 0.0,
+            budgetWeight: double.tryParse(_budgetController.text.trim()) ?? 0.0,
           ) ??
           TaskItemModel(
             taskId: 'task_${DateTime.now().millisecondsSinceEpoch}',
@@ -104,19 +103,27 @@ class _AssignTaskScreenState extends State<AssignTaskScreen> {
             status: 'To Do',
             assignedWorkerId: _assignedWorkerId,
             assignedWorkerName: _assignedWorkerName,
-            budgetWeight:
-                double.tryParse(_budgetController.text.trim()) ?? 0.0,
+            budgetWeight: double.tryParse(_budgetController.text.trim()) ?? 0.0,
             deadline: DateTime.now().add(const Duration(days: 7)),
           );
       UiFeedbackHelper.showSuccess(
         context,
-        pickText('Task assigned to $_assignedWorkerName', '${localizedText(_assignedWorkerName)}: টাস্ক সংরক্ষণ হয়েছে'),
+        pickText(
+          'Task assigned to $_assignedWorkerName',
+          '${localizedText(_assignedWorkerName)}: টাস্ক সংরক্ষণ হয়েছে',
+        ),
       );
       Navigator.of(context).pop(task);
     } catch (e) {
       if (mounted) {
         setState(() => _isSaving = false);
-        UiFeedbackHelper.showError(context, pickText('Could not assign task. ${userErrorText(e)}', 'টাস্ক দেওয়া যায়নি। ${userErrorText(e)}'));
+        UiFeedbackHelper.showError(
+          context,
+          pickText(
+            'Could not assign task. ${userErrorText(e)}',
+            'টাস্ক দেওয়া যায়নি। ${userErrorText(e)}',
+          ),
+        );
       }
     }
   }
@@ -149,11 +156,19 @@ class _AssignTaskScreenState extends State<AssignTaskScreen> {
               TextFormField(
                 controller: _titleController,
                 style: TextStyle(color: colorScheme.onSurface),
-                validator: (val) =>
-                    Validators.requiredField(val, context.pick('Task title is required', 'টাস্কের শিরোনাম লিখুন')),
+                validator: (val) => Validators.requiredField(
+                  val,
+                  context.pick(
+                    'Task title is required',
+                    'টাস্কের শিরোনাম লিখুন',
+                  ),
+                ),
                 decoration: InputDecoration(
                   labelText: context.pick('Task Title', 'টাস্কের শিরোনাম'),
-                  hintText: context.pick('e.g. Sub-panel Conduit & Circuit Testing', 'যেমন: সাব-প্যানেল কন্ডুইট ও সার্কিট পরীক্ষা'),
+                  hintText: context.pick(
+                    'e.g. Sub-panel Conduit & Circuit Testing',
+                    'যেমন: সাব-প্যানেল কন্ডুইট ও সার্কিট পরীক্ষা',
+                  ),
                   filled: true,
                   fillColor: tokens.inputBg,
                   border: const OutlineInputBorder(),
@@ -165,9 +180,14 @@ class _AssignTaskScreenState extends State<AssignTaskScreen> {
                 maxLines: 3,
                 style: TextStyle(color: colorScheme.onSurface),
                 decoration: InputDecoration(
-                  labelText: context.pick('Detailed Scope & Acceptance Criteria', 'কাজের পরিধি ও গ্রহণের শর্ত'),
-                  hintText:
-                      context.pick('Mention required equipment, safety protocols, and SLA', 'প্রয়োজনীয় যন্ত্রপাতি, নিরাপত্তা নিয়ম ও সময়সীমা লিখুন'),
+                  labelText: context.pick(
+                    'Detailed Scope & Acceptance Criteria',
+                    'কাজের পরিধি ও গ্রহণের শর্ত',
+                  ),
+                  hintText: context.pick(
+                    'Mention required equipment, safety protocols, and SLA',
+                    'প্রয়োজনীয় যন্ত্রপাতি, নিরাপত্তা নিয়ম ও সময়সীমা লিখুন',
+                  ),
                   filled: true,
                   fillColor: tokens.inputBg,
                   border: const OutlineInputBorder(),
@@ -179,7 +199,10 @@ class _AssignTaskScreenState extends State<AssignTaskScreen> {
                 keyboardType: TextInputType.number,
                 style: TextStyle(color: colorScheme.onSurface),
                 decoration: InputDecoration(
-                  labelText: context.pick('Milestone Payout (৳ BDT)', 'মাইলস্টোনের পাওনা (৳ টাকা)'),
+                  labelText: context.pick(
+                    'Milestone Payout (৳ BDT)',
+                    'মাইলস্টোনের পাওনা (৳ টাকা)',
+                  ),
                   hintText: 'e.g. 8500',
                   filled: true,
                   fillColor: tokens.inputBg,
@@ -229,7 +252,10 @@ class _AssignTaskScreenState extends State<AssignTaskScreen> {
 
               // Specialist Assignee
               Text(
-                context.pick('Assign to Team Specialist', 'টিমের বিশেষজ্ঞকে দিন'),
+                context.pick(
+                  'Assign to Team Specialist',
+                  'টিমের বিশেষজ্ঞকে দিন',
+                ),
                 style: TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 14,
@@ -270,7 +296,10 @@ class _AssignTaskScreenState extends State<AssignTaskScreen> {
               ),
               const SizedBox(height: 32),
 
-              AppButton(text: context.pick('Assign task', 'নিশ্চিত করে টাস্ক পাঠান'), onPressed: _saveTask),
+              AppButton(
+                text: context.pick('Assign task', 'নিশ্চিত করে টাস্ক পাঠান'),
+                onPressed: _saveTask,
+              ),
             ],
           ),
         ),

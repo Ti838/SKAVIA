@@ -15,8 +15,7 @@ class AppLockGate extends StatefulWidget {
   State<AppLockGate> createState() => _AppLockGateState();
 }
 
-class _AppLockGateState extends State<AppLockGate>
-    with WidgetsBindingObserver {
+class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
   final AppLockService _service = AppLockService.instance;
   bool _ready = false;
   DateTime? _backgroundedAt;
@@ -165,7 +164,9 @@ class _AppLockSurface extends StatelessWidget {
                     ),
                     const SizedBox(height: 28),
                     Icon(
-                      showProgress ? Icons.shield_outlined : Icons.lock_outline_rounded,
+                      showProgress
+                          ? Icons.shield_outlined
+                          : Icons.lock_outline_rounded,
                       size: 42,
                       color: colors.primary,
                     ),
@@ -173,18 +174,17 @@ class _AppLockSurface extends StatelessWidget {
                     Text(
                       title,
                       textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(height: 10),
                     Text(
                       message,
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: colors.onSurfaceVariant,
-                            height: 1.5,
-                          ),
+                        color: colors.onSurfaceVariant,
+                        height: 1.5,
+                      ),
                     ),
                     if (showProgress) ...[
                       const SizedBox(height: 22),

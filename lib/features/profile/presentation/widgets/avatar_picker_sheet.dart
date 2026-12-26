@@ -124,13 +124,20 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
         setState(() => _isUploading = false);
         UiFeedbackHelper.showError(
           context,
-          result.errorMessage ?? pickText('Failed to upload image.', 'ছবি আপলোড করা যায়নি।'),
+          result.errorMessage ??
+              pickText('Failed to upload image.', 'ছবি আপলোড করা যায়নি।'),
         );
       }
     } catch (e) {
       if (mounted) {
         setState(() => _isUploading = false);
-        UiFeedbackHelper.showError(context, pickText('Upload failed. ${userErrorText(e)}', 'আপলোড করা যায়নি। ${userErrorText(e)}'));
+        UiFeedbackHelper.showError(
+          context,
+          pickText(
+            'Upload failed. ${userErrorText(e)}',
+            'আপলোড করা যায়নি। ${userErrorText(e)}',
+          ),
+        );
       }
     } finally {
       if (croppedFile != null) {
@@ -486,7 +493,10 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
                               if (uri == null || !uri.isScheme('https')) {
                                 UiFeedbackHelper.showError(
                                   context,
-                                  context.pick('Enter a valid https:// image URL.', 'সঠিক https:// ছবির লিংক দিন।'),
+                                  context.pick(
+                                    'Enter a valid https:// image URL.',
+                                    'সঠিক https:// ছবির লিংক দিন।',
+                                  ),
                                 );
                                 return;
                               }

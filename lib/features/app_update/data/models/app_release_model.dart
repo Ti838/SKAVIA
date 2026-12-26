@@ -69,9 +69,7 @@ class AppReleaseInfo {
 
     final uri = Uri.tryParse(downloadUrl);
     final validScheme =
-        uri != null &&
-        uri.scheme == 'https' &&
-        uri.host.isNotEmpty;
+        uri != null && uri.scheme == 'https' && uri.host.isNotEmpty;
 
     if (releaseId.isEmpty ||
         packageName.isEmpty ||

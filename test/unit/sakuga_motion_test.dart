@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skavia/features/navigation/presentation/screens/main_scaffold_screen.dart';
 import 'package:skavia/features/navigation/presentation/widgets/dashboard_bottom_nav_bar.dart';
@@ -40,9 +40,7 @@ void main() {
       },
     );
 
-    testWidgets('SakugaToggle and SakugaCheckbox update state', (
-      tester,
-    ) async {
+    testWidgets('SakugaToggle and SakugaCheckbox update state', (tester) async {
       bool toggled = false;
       bool checked = false;
 
@@ -78,47 +76,44 @@ void main() {
       expect(checked, isTrue);
     });
 
-    testWidgets(
-      'SakugaProgress and SakugaRating work',
-      (tester) async {
-        int rating = 3;
+    testWidgets('SakugaProgress and SakugaRating work', (tester) async {
+      int rating = 3;
 
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: StatefulBuilder(
-                builder: (context, setState) => Column(
-                  children: [
-                    const SakugaProgress(
-                      value: 0.75,
-                      label: 'Profile Completion',
-                    ),
-                    SakugaRating(
-                      rating: rating,
-                      onChanged: (r) => setState(() => rating = r),
-                    ),
-                    const AppTextField(
-                      label: 'Full Name',
-                      hint: 'Enter your name',
-                    ),
-                  ],
-                ),
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) => Column(
+                children: [
+                  const SakugaProgress(
+                    value: 0.75,
+                    label: 'Profile Completion',
+                  ),
+                  SakugaRating(
+                    rating: rating,
+                    onChanged: (r) => setState(() => rating = r),
+                  ),
+                  const AppTextField(
+                    label: 'Full Name',
+                    hint: 'Enter your name',
+                  ),
+                ],
               ),
             ),
           ),
-        );
+        ),
+      );
 
-        expect(find.text('75%'), findsOneWidget);
+      expect(find.text('75%'), findsOneWidget);
 
-        await tester.tap(find.byIcon(Icons.star_outline_rounded).last);
-        await tester.pumpAndSettle();
-        expect(rating, 5);
+      await tester.tap(find.byIcon(Icons.star_outline_rounded).last);
+      await tester.pumpAndSettle();
+      expect(rating, 5);
 
-        await tester.enterText(find.byType(TextFormField), 'Rahim');
-        await tester.pumpAndSettle();
-        expect(find.text('Rahim'), findsOneWidget);
-      },
-    );
+      await tester.enterText(find.byType(TextFormField), 'Rahim');
+      await tester.pumpAndSettle();
+      expect(find.text('Rahim'), findsOneWidget);
+    });
 
     testWidgets(
       'SakugaMotion respects MediaQuery disableAnimations (reduced motion)',

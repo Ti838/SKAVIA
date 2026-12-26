@@ -156,10 +156,10 @@ class _RadarMapArtworkWidgetState extends State<RadarMapArtworkWidget>
                   ),
                   children: [
                     SkaviaMapTiles.buildRasterTileLayer(
-                        style: mapStyle,
-                        revision: _fallbackTileRevision,
-                        onTileError: (_, _, _) => _recordFallbackTileError(),
-                      ),
+                      style: mapStyle,
+                      revision: _fallbackTileRevision,
+                      onTileError: (_, _, _) => _recordFallbackTileError(),
+                    ),
                     MarkerLayer(
                       markers: [
                         Marker(

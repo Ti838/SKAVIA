@@ -51,7 +51,10 @@ class _TeamAssemblyScreenState extends State<TeamAssemblyScreen> {
       return;
     }
     if (_selectedTrades.isEmpty) {
-      UiFeedbackHelper.showError(context, 'Select at least one required trade.');
+      UiFeedbackHelper.showError(
+        context,
+        'Select at least one required trade.',
+      );
       return;
     }
     UiFeedbackHelper.showError(

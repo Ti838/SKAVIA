@@ -47,7 +47,9 @@ class AiConversation {
     if (rawMsgs is List) {
       for (final m in rawMsgs) {
         if (m is Map) {
-          parsedMsgs.add(m.map((k, v) => MapEntry(k.toString(), v?.toString() ?? '')));
+          parsedMsgs.add(
+            m.map((k, v) => MapEntry(k.toString(), v?.toString() ?? '')),
+          );
         }
       }
     }
@@ -59,8 +61,12 @@ class AiConversation {
       appContext: json['app_context']?.toString() ?? 'customer',
       roleSnapshot: json['role_snapshot']?.toString() ?? 'customer',
       isDeleted: json['is_deleted'] == true,
-      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '') ?? DateTime.now(),
-      updatedAt: DateTime.tryParse(json['updated_at']?.toString() ?? '') ?? DateTime.now(),
+      createdAt:
+          DateTime.tryParse(json['created_at']?.toString() ?? '') ??
+          DateTime.now(),
+      updatedAt:
+          DateTime.tryParse(json['updated_at']?.toString() ?? '') ??
+          DateTime.now(),
       messages: parsedMsgs,
     );
   }
@@ -91,11 +97,14 @@ class AiConversationStore {
         byId[rc.id] = rc;
       }
     }
-    final merged = byId.values.toList()..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    final merged = byId.values.toList()
+      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
     return merged;
   }
 
-  static Future<List<AiConversation>> loadConversations({String? userId}) async {
+  static Future<List<AiConversation>> loadConversations({
+    String? userId,
+  }) async {
     final uid = userId ?? resolveCurrentUserId();
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_prefsKey(uid));
@@ -120,20 +129,28 @@ class AiConversationStore {
         final decodedLegacy = jsonDecode(legacyRaw) as List<dynamic>;
         final migratedMsgs = decodedLegacy
             .whereType<Map>()
-            .map((m) => m.map((k, v) => MapEntry(k.toString(), v?.toString() ?? '')))
+            .map(
+              (m) =>
+                  m.map((k, v) => MapEntry(k.toString(), v?.toString() ?? '')),
+            )
             .toList();
         if (migratedMsgs.isNotEmpty) {
           final firstUser = migratedMsgs.firstWhere(
-            (m) => m['role'] == 'user' && (m['content']?.trim().isNotEmpty ?? false),
+            (m) =>
+                m['role'] == 'user' &&
+                (m['content']?.trim().isNotEmpty ?? false),
             orElse: () => {'content': 'Migrated SKAVIA AI Chat'},
           );
-          final titleText = (firstUser['content'] ?? 'Migrated SKAVIA AI Chat').trim();
+          final titleText = (firstUser['content'] ?? 'Migrated SKAVIA AI Chat')
+              .trim();
           final now = DateTime.now();
           list.add(
             AiConversation(
               id: UuidUtil.generateUuidV4(),
               userId: uid,
-              title: titleText.length > 42 ? '${titleText.substring(0, 42)}...' : titleText,
+              title: titleText.length > 42
+                  ? '${titleText.substring(0, 42)}...'
+                  : titleText,
               appContext: 'customer',
               roleSnapshot: 'customer',
               createdAt: now,
@@ -226,7 +243,9 @@ class AiConversationStore {
     try {
       final rows = await sb
           .from('ai_conversations')
-          .select('conversation_id, user_id, title, app_context, role_snapshot, is_deleted, created_at, updated_at')
+          .select(
+            'conversation_id, user_id, title, app_context, role_snapshot, is_deleted, created_at, updated_at',
+          )
           .eq('user_id', uid)
           .order('updated_at', ascending: false)
           .limit(30);
@@ -236,13 +255,17 @@ class AiConversationStore {
         if (cid.isEmpty) continue;
         final msgRows = await sb
             .from('ai_messages')
-            .select('message_id, role, content, model_used, tool_timeline, is_error, created_at')
+            .select(
+              'message_id, role, content, model_used, tool_timeline, is_error, created_at',
+            )
             .eq('conversation_id', cid)
             .order('created_at', ascending: true);
         final msgs = <Map<String, String>>[];
         for (final m in msgRows) {
           final rawTl = m['tool_timeline'];
-          final encodedTl = (rawTl is List && rawTl.isNotEmpty) ? jsonEncode(rawTl) : null;
+          final encodedTl = (rawTl is List && rawTl.isNotEmpty)
+              ? jsonEncode(rawTl)
+              : null;
           msgs.add({
             if (m['message_id'] != null) 'id': m['message_id'].toString(),
             'role': m['role']?.toString() ?? 'assistant',
@@ -260,8 +283,12 @@ class AiConversationStore {
             appContext: row['app_context']?.toString() ?? 'customer',
             roleSnapshot: row['role_snapshot']?.toString() ?? 'customer',
             isDeleted: row['is_deleted'] == true,
-            createdAt: DateTime.tryParse(row['created_at']?.toString() ?? '') ?? DateTime.now(),
-            updatedAt: DateTime.tryParse(row['updated_at']?.toString() ?? '') ?? DateTime.now(),
+            createdAt:
+                DateTime.tryParse(row['created_at']?.toString() ?? '') ??
+                DateTime.now(),
+            updatedAt:
+                DateTime.tryParse(row['updated_at']?.toString() ?? '') ??
+                DateTime.now(),
             messages: msgs,
           ),
         );

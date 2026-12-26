@@ -32,7 +32,9 @@ class ProjectTaskItemCard extends StatelessWidget {
 
     final tokens = context.skavia;
     final colorScheme = context.colorScheme;
-    final completedMarkColor = context.isDarkMode ? tokens.canvasBg : Colors.white;
+    final completedMarkColor = context.isDarkMode
+        ? tokens.canvasBg
+        : Colors.white;
 
     Color statusColor;
     Color statusBg;
@@ -69,9 +71,7 @@ class ProjectTaskItemCard extends StatelessWidget {
                   color: isCompleted ? tokens.success : tokens.border,
                   width: 2,
                 ),
-                color: isCompleted
-                    ? tokens.success
-                    : Colors.transparent,
+                color: isCompleted ? tokens.success : Colors.transparent,
               ),
               child: isCompleted
                   ? Icon(Icons.check, size: 14, color: completedMarkColor)
@@ -131,7 +131,10 @@ class ProjectTaskItemCard extends StatelessWidget {
                 if (revisionNotes.isNotEmpty) ...[
                   const SizedBox(height: 6),
                   Text(
-                    context.pick('Revision requested: $revisionNotes', 'সংশোধন চাওয়া হয়েছে: $revisionNotes'),
+                    context.pick(
+                      'Revision requested: $revisionNotes',
+                      'সংশোধন চাওয়া হয়েছে: $revisionNotes',
+                    ),
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
@@ -142,7 +145,10 @@ class ProjectTaskItemCard extends StatelessWidget {
                 if (submissionNotes.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Text(
-                    context.pick('Deliverable: $submissionNotes', 'জমা দেওয়া কাজ: $submissionNotes'),
+                    context.pick(
+                      'Deliverable: $submissionNotes',
+                      'জমা দেওয়া কাজ: $submissionNotes',
+                    ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(

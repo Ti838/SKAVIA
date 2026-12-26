@@ -196,7 +196,9 @@ class UserProfileModel {
       coverUrl: coverUrl ?? this.coverUrl,
       role: role ?? this.role,
       customerType: customerType ?? this.customerType,
-      companyName: clearCorporateFields ? null : (companyName ?? this.companyName),
+      companyName: clearCorporateFields
+          ? null
+          : (companyName ?? this.companyName),
       tradeLicense: clearCorporateFields
           ? null
           : (tradeLicense ?? this.tradeLicense),

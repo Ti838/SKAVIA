@@ -92,7 +92,11 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                localizedOrNull(res['error']) ?? pickText('Could not transition booking state.', 'বুকিংয়ের অবস্থা বদলানো যায়নি।'),
+                localizedOrNull(res['error']) ??
+                    pickText(
+                      'Could not transition booking state.',
+                      'বুকিংয়ের অবস্থা বদলানো যায়নি।',
+                    ),
               ),
               backgroundColor: AppColors.error,
             ),
@@ -116,7 +120,12 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
       setState(() => _jobPhase = 1);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(pickText('Status updated: Heading to customer location', 'অবস্থা আপডেট: গ্রাহকের ঠিকানায় যাচ্ছেন')),
+          content: Text(
+            pickText(
+              'Status updated: Heading to customer location',
+              'অবস্থা আপডেট: গ্রাহকের ঠিকানায় যাচ্ছেন',
+            ),
+          ),
         ),
       );
     } else if (_jobPhase == 1) {
@@ -125,7 +134,12 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
       setState(() => _jobPhase = 2);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(pickText('Status updated: Arrived at site & Work in progress', 'অবস্থা আপডেট: পৌঁছেছেন ও কাজ চলছে')),
+          content: Text(
+            pickText(
+              'Status updated: Arrived at site & Work in progress',
+              'অবস্থা আপডেট: পৌঁছেছেন ও কাজ চলছে',
+            ),
+          ),
         ),
       );
     } else if (_jobPhase == 2) {
@@ -156,7 +170,9 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
   void _showSuccessCelebration() {
     final tokens = context.skavia;
     final colorScheme = context.colorScheme;
-    final successMarkColor = context.isDarkMode ? tokens.canvasBg : Colors.white;
+    final successMarkColor = context.isDarkMode
+        ? tokens.canvasBg
+        : Colors.white;
 
     showDialog(
       context: context,
@@ -192,7 +208,10 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              pickText('৳ ${widget.agreedPrice.toStringAsFixed(0)} completion verified for escrow settlement.', 'এসক্রো থেকে ৳ ${Formatters.toBengaliDigits(widget.agreedPrice.toStringAsFixed(0))} পাওয়ার জন্য কাজ শেষ হওয়া যাচাই হয়েছে।'),
+              pickText(
+                '৳ ${widget.agreedPrice.toStringAsFixed(0)} completion verified for escrow settlement.',
+                'এসক্রো থেকে ৳ ${Formatters.toBengaliDigits(widget.agreedPrice.toStringAsFixed(0))} পাওয়ার জন্য কাজ শেষ হওয়া যাচাই হয়েছে।',
+              ),
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 14, color: tokens.secondaryText),
             ),
@@ -297,8 +316,14 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
                             SnackBar(
                               content: Text(
                                 widget.clientPhone?.isNotEmpty == true
-                                    ? context.pick('Dialer unavailable. Dial $phone directly.', 'ফোন অ্যাপ খোলা যায়নি। সরাসরি $phone নম্বরে কল করুন।')
-                                    : context.pick('Client phone not provided. Dialing SKAVIA Support: $phone', 'গ্রাহকের ফোন নম্বর দেওয়া নেই। SKAVIA সাপোর্টে কল করা হচ্ছে: $phone'),
+                                    ? context.pick(
+                                        'Dialer unavailable. Dial $phone directly.',
+                                        'ফোন অ্যাপ খোলা যায়নি। সরাসরি $phone নম্বরে কল করুন।',
+                                      )
+                                    : context.pick(
+                                        'Client phone not provided. Dialing SKAVIA Support: $phone',
+                                        'গ্রাহকের ফোন নম্বর দেওয়া নেই। SKAVIA সাপোর্টে কল করা হচ্ছে: $phone',
+                                      ),
                               ),
                             ),
                           );
@@ -310,7 +335,8 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
                           currentUid = FirebaseAuth.instance.currentUser?.uid;
                         } catch (_) {}
                         var resolvedClientId = widget.clientId?.trim();
-                        if ((resolvedClientId == null || resolvedClientId.isEmpty) &&
+                        if ((resolvedClientId == null ||
+                                resolvedClientId.isEmpty) &&
                             UuidUtil.isValidUuid(widget.requestId)) {
                           final client = tryGetSupabaseClient();
                           if (client != null) {
@@ -334,7 +360,8 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
                               .getOrCreateConversation(
                                 currentUserId: currentUid,
                                 otherUserId: resolvedClientId,
-                                serviceRequestId: UuidUtil.isValidUuid(widget.requestId)
+                                serviceRequestId:
+                                    UuidUtil.isValidUuid(widget.requestId)
                                     ? widget.requestId
                                     : null,
                               );
@@ -353,7 +380,12 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
 
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text(context.pick('Client chat requires a verified signed-in session.', 'গ্রাহকের সঙ্গে চ্যাট করতে সাইন ইন থাকতে হবে।')),
+                            content: Text(
+                              context.pick(
+                                'Client chat requires a verified signed-in session.',
+                                'গ্রাহকের সঙ্গে চ্যাট করতে সাইন ইন থাকতে হবে।',
+                              ),
+                            ),
                           ),
                         );
                       },

@@ -29,6 +29,7 @@ class _AvailabilityCalendarScreenState
         ? 'worker_availability_prefs_v1'
         : 'worker_availability_prefs_${uid}_v1';
   }
+
   final WorkerProfileRemoteDataSource _dataSource =
       WorkerProfileRemoteDataSource();
 
@@ -69,7 +70,9 @@ class _AvailabilityCalendarScreenState
 
   Future<void> _loadPreferences() async {
     final uid = _safeCurrentUid();
-    final cached = uid.isEmpty ? null : LocalCacheService.instance.get(_cacheKey);
+    final cached = uid.isEmpty
+        ? null
+        : LocalCacheService.instance.get(_cacheKey);
     if (cached is Map) {
       if (cached['available'] is bool) {
         _isAvailableForDispatches = cached['available'] as bool;
@@ -138,14 +141,20 @@ class _AvailabilityCalendarScreenState
       if (!mounted) return;
       UiFeedbackHelper.showSuccess(
         context,
-        pickText('Working schedule saved! Dispatch availability synced.', 'কাজের সময়সূচি সংরক্ষণ হয়েছে।'),
+        pickText(
+          'Working schedule saved! Dispatch availability synced.',
+          'কাজের সময়সূচি সংরক্ষণ হয়েছে।',
+        ),
       );
     } catch (e) {
       debugPrint('[AvailabilityCalendar] Sync notice: $e');
       if (mounted) {
         UiFeedbackHelper.showError(
           context,
-          pickText('Could not sync availability slots. ${userErrorText(e)}', 'কাজের সময় সংরক্ষণ করা যায়নি। ${userErrorText(e)}'),
+          pickText(
+            'Could not sync availability slots. ${userErrorText(e)}',
+            'কাজের সময় সংরক্ষণ করা যায়নি। ${userErrorText(e)}',
+          ),
         );
       }
     } finally {
@@ -215,7 +224,10 @@ class _AvailabilityCalendarScreenState
                         Text(
                           _isAvailableForDispatches
                               ? context.pick('On-Duty (Available)', 'কাজে আছি')
-                              : context.pick('Off-Duty (Paused)', 'কাজে নেই (বিরতি)'),
+                              : context.pick(
+                                  'Off-Duty (Paused)',
+                                  'কাজে নেই (বিরতি)',
+                                ),
                           style: TextStyle(
                             fontFamily: AppTypography.headingFont,
                             fontWeight: FontWeight.w800,
@@ -226,8 +238,14 @@ class _AvailabilityCalendarScreenState
                         const SizedBox(height: 2),
                         Text(
                           _isAvailableForDispatches
-                              ? context.pick('Receiving nearby customer requests', 'কাছের গ্রাহকদের অনুরোধ পাচ্ছেন')
-                              : context.pick('Hidden from new search dispatches', 'নতুন কাজের খোঁজে আপনাকে দেখানো হবে না'),
+                              ? context.pick(
+                                  'Receiving nearby customer requests',
+                                  'কাছের গ্রাহকদের অনুরোধ পাচ্ছেন',
+                                )
+                              : context.pick(
+                                  'Hidden from new search dispatches',
+                                  'নতুন কাজের খোঁজে আপনাকে দেখানো হবে না',
+                                ),
                           style: TextStyle(
                             fontSize: 12,
                             color: tokens.secondaryText,
@@ -257,11 +275,7 @@ class _AvailabilityCalendarScreenState
               ),
               child: Row(
                 children: [
-                  Icon(
-                    Icons.bolt_rounded,
-                    color: tokens.brandAccent,
-                    size: 24,
-                  ),
+                  Icon(Icons.bolt_rounded, color: tokens.brandAccent, size: 24),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -276,7 +290,10 @@ class _AvailabilityCalendarScreenState
                           ),
                         ),
                         Text(
-                          context.pick('Show that you can take urgent jobs', 'আপনি জরুরি কাজ নিতে পারবেন তা দেখান'),
+                          context.pick(
+                            'Show that you can take urgent jobs',
+                            'আপনি জরুরি কাজ নিতে পারবেন তা দেখান',
+                          ),
                           style: TextStyle(
                             fontSize: 11.5,
                             color: tokens.secondaryText,
@@ -297,7 +314,10 @@ class _AvailabilityCalendarScreenState
             const SizedBox(height: AppDimensions.paddingXLarge),
 
             Text(
-              context.pick('Weekly Working Schedule', 'সাপ্তাহিক কাজের সময়সূচি'),
+              context.pick(
+                'Weekly Working Schedule',
+                'সাপ্তাহিক কাজের সময়সূচি',
+              ),
               style: TextStyle(
                 fontFamily: AppTypography.headingFont,
                 fontWeight: FontWeight.w800,
@@ -368,7 +388,12 @@ class _AvailabilityCalendarScreenState
             const SizedBox(height: AppDimensions.paddingXLarge),
 
             AppButton(
-              text: _isSaving ? context.pick('Saving...', 'সংরক্ষণ হচ্ছে...') : context.pick('Save Availability Preferences', 'কাজের সময় সংরক্ষণ করুন'),
+              text: _isSaving
+                  ? context.pick('Saving...', 'সংরক্ষণ হচ্ছে...')
+                  : context.pick(
+                      'Save Availability Preferences',
+                      'কাজের সময় সংরক্ষণ করুন',
+                    ),
               isLoading: _isSaving,
               onPressed: _isSaving ? null : _saveAvailability,
             ),

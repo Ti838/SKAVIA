@@ -1,10 +1,5 @@
 /// Status representation for citizen National ID (NID) compliance
-enum NidStatus {
-  unverified,
-  pending,
-  verified,
-  rejected,
-}
+enum NidStatus { unverified, pending, verified, rejected }
 
 class NidVerificationStatusModel {
   final NidStatus status;
@@ -35,7 +30,8 @@ class NidVerificationStatusModel {
   }
 
   factory NidVerificationStatusModel.fromJson(Map<String, dynamic> json) {
-    final rawStatus = (json['status']?.toString() ?? 'unverified').toLowerCase();
+    final rawStatus = (json['status']?.toString() ?? 'unverified')
+        .toLowerCase();
     final status = switch (rawStatus) {
       'verified' => NidStatus.verified,
       'pending' => NidStatus.pending,

@@ -38,7 +38,9 @@ class OtpPinInputRow extends StatelessWidget {
                 focusNode: focusNodes[index],
                 keyboardType: TextInputType.number,
                 textAlign: TextAlign.center,
-                autofillHints: index == 0 ? const [AutofillHints.oneTimeCode] : null,
+                autofillHints: index == 0
+                    ? const [AutofillHints.oneTimeCode]
+                    : null,
                 inputFormatters: [
                   FilteringTextInputFormatter.digitsOnly,
                   LengthLimitingTextInputFormatter(index == 0 ? pinLength : 1),

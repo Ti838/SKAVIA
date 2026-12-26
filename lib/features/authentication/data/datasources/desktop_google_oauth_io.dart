@@ -7,7 +7,8 @@ import 'package:url_launcher/url_launcher.dart';
 import 'desktop_google_oauth.dart';
 
 String _generateNonce() {
-  const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-';
+  const chars =
+      'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-';
   final rng = Random.secure();
   return List.generate(32, (_) => chars[rng.nextInt(chars.length)]).join();
 }
@@ -34,11 +35,15 @@ Future<DesktopGoogleOAuthTokens?> performDesktopGoogleOAuth({
         final idToken = request.uri.queryParameters['id_token'];
         final accessToken = request.uri.queryParameters['access_token'];
 
-        if (reqState != state || ((idToken == null || idToken.isEmpty) && (accessToken == null || accessToken.isEmpty))) {
+        if (reqState != state ||
+            ((idToken == null || idToken.isEmpty) &&
+                (accessToken == null || accessToken.isEmpty))) {
           request.response
             ..statusCode = HttpStatus.badRequest
             ..headers.contentType = ContentType.html
-            ..write('<!doctype html><html><body style="font-family:system-ui;padding:40px;text-align:center"><h2>Authentication Invalid or Cancelled</h2><p>Please return to SKAVIA Desktop and try again.</p></body></html>');
+            ..write(
+              '<!doctype html><html><body style="font-family:system-ui;padding:40px;text-align:center"><h2>Authentication Invalid or Cancelled</h2><p>Please return to SKAVIA Desktop and try again.</p></body></html>',
+            );
           await request.response.close();
           if (!completer.isCompleted) completer.complete(null);
           return;
@@ -47,14 +52,18 @@ Future<DesktopGoogleOAuthTokens?> performDesktopGoogleOAuth({
         request.response
           ..statusCode = HttpStatus.ok
           ..headers.contentType = ContentType.html
-          ..write('<!doctype html><html><body style="font-family:system-ui;padding:48px;text-align:center;background:#f8fafc;color:#0f172a"><h2>SKAVIA Sign-In Complete</h2><p>Your Google account is connected. You can close this tab and return to the SKAVIA Desktop app.</p></body></html>');
+          ..write(
+            '<!doctype html><html><body style="font-family:system-ui;padding:48px;text-align:center;background:#f8fafc;color:#0f172a"><h2>SKAVIA Sign-In Complete</h2><p>Your Google account is connected. You can close this tab and return to the SKAVIA Desktop app.</p></body></html>',
+          );
         await request.response.close();
 
         if (!completer.isCompleted) {
-          completer.complete(DesktopGoogleOAuthTokens(
-            idToken: idToken,
-            accessToken: accessToken,
-          ));
+          completer.complete(
+            DesktopGoogleOAuthTokens(
+              idToken: idToken,
+              accessToken: accessToken,
+            ),
+          );
         }
       } catch (_) {
         if (!completer.isCompleted) completer.complete(null);
@@ -65,7 +74,10 @@ Future<DesktopGoogleOAuthTokens?> performDesktopGoogleOAuth({
     final authUrl = Uri.parse(
       '$cleanOrigin/desktop-auth?port=${server.port}&state=${Uri.encodeQueryComponent(state)}',
     );
-    final launched = await launchUrl(authUrl, mode: LaunchMode.externalApplication);
+    final launched = await launchUrl(
+      authUrl,
+      mode: LaunchMode.externalApplication,
+    );
     if (!launched) {
       throw StateError('Could not launch browser for Google Sign-In.');
     }

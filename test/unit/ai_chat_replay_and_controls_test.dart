@@ -23,7 +23,7 @@ void main() {
               'tool': 'lookup_branches_and_services',
               'status': 'completed',
               'summary': 'Loaded active branches and services.',
-            }
+            },
           ]),
         },
       ];
@@ -42,7 +42,10 @@ void main() {
 
       expect(find.text('Find AC repair service'), findsOneWidget);
       expect(find.text('SKAVIA TECH handles AC Servicing.'), findsOneWidget);
-      expect(find.text('lookup_branches_and_services: completed'), findsOneWidget);
+      expect(
+        find.text('lookup_branches_and_services: completed'),
+        findsOneWidget,
+      );
       expect(find.text('Copy'), findsOneWidget);
     },
   );
@@ -63,7 +66,11 @@ void main() {
               quickSuggestions: const [],
               messages: const [
                 {'role': 'user', 'content': 'Check wallet'},
-                {'role': 'assistant', 'content': 'Network timeout', 'isError': 'true'},
+                {
+                  'role': 'assistant',
+                  'content': 'Network timeout',
+                  'isError': 'true',
+                },
               ],
               isGenerating: true,
               scrollController: scrollCtrl,

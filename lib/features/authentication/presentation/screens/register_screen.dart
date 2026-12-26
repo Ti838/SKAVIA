@@ -249,193 +249,197 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     return Scaffold(
       backgroundColor: colorScheme.surface,
-      body: AuthSplitLayout(child: SafeArea(
-        child: Align(
-          alignment: AuthSplitLayout.isWide(context)
-              ? Alignment.center
-              : Alignment.topCenter,
-          child: SingleChildScrollView(
-            padding: EdgeInsets.symmetric(
-              horizontal: 24,
-              vertical: isSmallScreen ? 16 : 28,
-            ),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    AuthHeaderWidget(
-                      title: l10n.authSignUp,
-                      subtitle: isBn
-                          ? 'SKAVIA-তে যোগ দিন এবং সহজে শুরু করুন'
-                          : 'Join SKAVIA and get started',
-                    ),
-                    const SizedBox(height: 24),
+      body: AuthSplitLayout(
+        child: SafeArea(
+          child: Align(
+            alignment: AuthSplitLayout.isWide(context)
+                ? Alignment.center
+                : Alignment.topCenter,
+            child: SingleChildScrollView(
+              padding: EdgeInsets.symmetric(
+                horizontal: 24,
+                vertical: isSmallScreen ? 16 : 28,
+              ),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 440),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      AuthHeaderWidget(
+                        title: l10n.authSignUp,
+                        subtitle: isBn
+                            ? 'SKAVIA-তে যোগ দিন এবং সহজে শুরু করুন'
+                            : 'Join SKAVIA and get started',
+                      ),
+                      const SizedBox(height: 24),
 
-                    // Error Banner if exists
-                    ListenableBuilder(
-                      listenable: _authController,
-                      builder: (context, _) {
-                        if (_authController.errorMessage != null) {
-                          return Container(
-                            padding: const EdgeInsets.all(12),
-                            margin: const EdgeInsets.only(bottom: 16),
-                            decoration: BoxDecoration(
-                              color: colorScheme.error.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
+                      // Error Banner if exists
+                      ListenableBuilder(
+                        listenable: _authController,
+                        builder: (context, _) {
+                          if (_authController.errorMessage != null) {
+                            return Container(
+                              padding: const EdgeInsets.all(12),
+                              margin: const EdgeInsets.only(bottom: 16),
+                              decoration: BoxDecoration(
                                 color: colorScheme.error.withValues(
-                                  alpha: 0.35,
+                                  alpha: 0.12,
                                 ),
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.error_outline,
-                                  color: colorScheme.error,
-                                  size: 20,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    _authController.errorMessage!,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: colorScheme.error,
-                                    ),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: colorScheme.error.withValues(
+                                    alpha: 0.35,
                                   ),
                                 ),
-                              ],
-                            ),
-                          );
-                        }
-                        return const SizedBox.shrink();
-                      },
-                    ),
-
-                    RegistrationFormFields(
-                      fullNameController: _fullNameController,
-                      emailController: _emailController,
-                      phoneController: _phoneController,
-                      passwordController: _passwordController,
-                      confirmPasswordController: _confirmPasswordController,
-                    ),
-
-                    const SizedBox(height: 18),
-
-                    AuthTermsCheckbox(
-                      value: _agreeToTerms,
-                      errorText: _termsError,
-                      onChanged: (val) {
-                        setState(() {
-                          _agreeToTerms = val;
-                          if (_agreeToTerms) _termsError = null;
-                        });
-                      },
-                    ),
-
-                    const SizedBox(height: 20),
-
-                    // Submit Button: Create Account
-                    ListenableBuilder(
-                      listenable: _authController,
-                      builder: (context, _) {
-                        return ConstrainedBox(
-                          constraints: const BoxConstraints(minHeight: 52),
-                          child: SizedBox(
-                            width: double.infinity,
-                            child: ElevatedButton(
-                              onPressed: _authController.isLoading
-                                  ? null
-                                  : _handleRegister,
-                              style: ElevatedButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 14,
-                                  horizontal: 16,
-                                ),
-                                backgroundColor: AppColors.primaryBlue,
-                                foregroundColor: Colors.white,
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
                               ),
-                              child: _authController.isLoading
-                                  ? const SizedBox(
-                                      height: 22,
-                                      width: 22,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2.5,
-                                        valueColor:
-                                            AlwaysStoppedAnimation<Color>(
-                                              Colors.white,
-                                            ),
-                                      ),
-                                    )
-                                  : Text(
-                                      l10n.authSignUp,
-                                      textAlign: TextAlign.center,
-                                      style: const TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w700,
-                                        letterSpacing: 0.2,
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.error_outline,
+                                    color: colorScheme.error,
+                                    size: 20,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      _authController.errorMessage!,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: colorScheme.error,
                                       ),
                                     ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }
+                          return const SizedBox.shrink();
+                        },
+                      ),
+
+                      RegistrationFormFields(
+                        fullNameController: _fullNameController,
+                        emailController: _emailController,
+                        phoneController: _phoneController,
+                        passwordController: _passwordController,
+                        confirmPasswordController: _confirmPasswordController,
+                      ),
+
+                      const SizedBox(height: 18),
+
+                      AuthTermsCheckbox(
+                        value: _agreeToTerms,
+                        errorText: _termsError,
+                        onChanged: (val) {
+                          setState(() {
+                            _agreeToTerms = val;
+                            if (_agreeToTerms) _termsError = null;
+                          });
+                        },
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      // Submit Button: Create Account
+                      ListenableBuilder(
+                        listenable: _authController,
+                        builder: (context, _) {
+                          return ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 52),
+                            child: SizedBox(
+                              width: double.infinity,
+                              child: ElevatedButton(
+                                onPressed: _authController.isLoading
+                                    ? null
+                                    : _handleRegister,
+                                style: ElevatedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 14,
+                                    horizontal: 16,
+                                  ),
+                                  backgroundColor: AppColors.primaryBlue,
+                                  foregroundColor: Colors.white,
+                                  elevation: 0,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                ),
+                                child: _authController.isLoading
+                                    ? const SizedBox(
+                                        height: 22,
+                                        width: 22,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2.5,
+                                          valueColor:
+                                              AlwaysStoppedAnimation<Color>(
+                                                Colors.white,
+                                              ),
+                                        ),
+                                      )
+                                    : Text(
+                                        l10n.authSignUp,
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w700,
+                                          letterSpacing: 0.2,
+                                        ),
+                                      ),
+                              ),
                             ),
-                          ),
-                        );
-                      },
-                    ),
+                          );
+                        },
+                      ),
 
-                    const SizedBox(height: 20),
+                      const SizedBox(height: 20),
 
-                    SocialAuthButtonsRow(onGoogleSignIn: _handleGoogleSignUp),
+                      SocialAuthButtonsRow(onGoogleSignIn: _handleGoogleSignUp),
 
-                    const SizedBox(height: 28),
+                      const SizedBox(height: 28),
 
-                    // Already have an account? Sign In footer
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 4,
-                      runSpacing: 4,
-                      children: [
-                        Text(
-                          l10n.authHaveAccount,
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: colorScheme.onSurfaceVariant,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        GestureDetector(
-                          onTap: () {
-                            Navigator.of(context)
-                                .pushReplacementNamed(AppRoutes.login);
-                          },
-                          child: Text(
-                            l10n.authSignIn,
+                      // Already have an account? Sign In footer
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 4,
+                        runSpacing: 4,
+                        children: [
+                          Text(
+                            l10n.authHaveAccount,
                             style: TextStyle(
                               fontSize: 13,
-                              color: skavia.brandAccent,
-                              fontWeight: FontWeight.w700,
+                              color: colorScheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                  ],
+                          GestureDetector(
+                            onTap: () {
+                              Navigator.of(context)
+                                  .pushReplacementNamed(AppRoutes.login);
+                            },
+                            child: Text(
+                              l10n.authSignIn,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: skavia.brandAccent,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
         ),
-      )),
+      ),
     );
   }
 }

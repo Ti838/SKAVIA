@@ -21,19 +21,22 @@ void main() {
     expect(SkaviaMapTiles.attribution, contains('OpenStreetMap'));
   });
 
-  testWidgets('RadarMapSheet renders safely in Light and Dark themes without crashing', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.darkTheme,
-        home: const Scaffold(
-          body: SizedBox(
-            height: 600,
-            child: RadarMapSheet(locationZone: 'Gulshan, Dhaka'),
+  testWidgets(
+    'RadarMapSheet renders safely in Light and Dark themes without crashing',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme,
+          home: const Scaffold(
+            body: SizedBox(
+              height: 600,
+              child: RadarMapSheet(locationZone: 'Gulshan, Dhaka'),
+            ),
           ),
         ),
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 200));
-    expect(tester.takeException(), isNull);
-  });
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

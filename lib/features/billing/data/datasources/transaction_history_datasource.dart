@@ -49,23 +49,23 @@ class TransactionHistoryEntry {
     'paidAt': paidAt.toIso8601String(),
   };
 
-  factory TransactionHistoryEntry.fromJson(Map<String, dynamic> json) =>
-      TransactionHistoryEntry(
-        paymentId: json['paymentId']?.toString() ?? '',
-        invoiceNumber: json['invoiceNumber']?.toString() ?? 'AWAITING-SETTLEMENT',
-        receiptNumber: json['receiptNumber']?.toString(),
-        clientName: json['clientName']?.toString() ?? 'SKAVIA Client',
-        serviceTitle: json['serviceTitle']?.toString() ?? 'Service',
-        paymentMethod: json['paymentMethod']?.toString() ?? 'Escrow',
-        transactionId: json['transactionId']?.toString() ?? '',
-        status: json['status']?.toString() ?? 'Pending',
-        baseAmount: (json['baseAmount'] as num?)?.toDouble() ?? 0.0,
-        platformFee: (json['platformFee'] as num?)?.toDouble() ?? 0.0,
-        totalAmount: (json['totalAmount'] as num?)?.toDouble() ?? 0.0,
-        paidAt:
-            DateTime.tryParse(json['paidAt']?.toString() ?? '') ??
-            DateTime.now(),
-      );
+  factory TransactionHistoryEntry.fromJson(
+    Map<String, dynamic> json,
+  ) => TransactionHistoryEntry(
+    paymentId: json['paymentId']?.toString() ?? '',
+    invoiceNumber: json['invoiceNumber']?.toString() ?? 'AWAITING-SETTLEMENT',
+    receiptNumber: json['receiptNumber']?.toString(),
+    clientName: json['clientName']?.toString() ?? 'SKAVIA Client',
+    serviceTitle: json['serviceTitle']?.toString() ?? 'Service',
+    paymentMethod: json['paymentMethod']?.toString() ?? 'Escrow',
+    transactionId: json['transactionId']?.toString() ?? '',
+    status: json['status']?.toString() ?? 'Pending',
+    baseAmount: (json['baseAmount'] as num?)?.toDouble() ?? 0.0,
+    platformFee: (json['platformFee'] as num?)?.toDouble() ?? 0.0,
+    totalAmount: (json['totalAmount'] as num?)?.toDouble() ?? 0.0,
+    paidAt:
+        DateTime.tryParse(json['paidAt']?.toString() ?? '') ?? DateTime.now(),
+  );
 }
 
 class TransactionHistoryRemoteDataSource {
@@ -249,7 +249,9 @@ class TransactionHistoryRemoteDataSource {
         try {
           final payoutRows = await client
               .from('payout_requests')
-              .select('payout_id, amount, channel, destination_masked, status, gateway_payout_ref, created_at, processed_at')
+              .select(
+                'payout_id, amount, channel, destination_masked, status, gateway_payout_ref, created_at, processed_at',
+              )
               .eq('worker_profile_id', wpId)
               .order('created_at', ascending: false)
               .limit(20);
@@ -260,9 +262,11 @@ class TransactionHistoryRemoteDataSource {
             loaded.add(
               TransactionHistoryEntry(
                 paymentId: pid,
-                invoiceNumber: 'PAYOUT-${pid.substring(0, pid.length >= 6 ? 6 : pid.length).toUpperCase()}',
+                invoiceNumber:
+                    'PAYOUT-${pid.substring(0, pid.length >= 6 ? 6 : pid.length).toUpperCase()}',
                 clientName: 'Worker Disbursement',
-                serviceTitle: 'Worker Payout (${pr['channel'] ?? 'bKash'} · ${pr['destination_masked'] ?? ''})',
+                serviceTitle:
+                    'Worker Payout (${pr['channel'] ?? 'bKash'} · ${pr['destination_masked'] ?? ''})',
                 paymentMethod: pr['channel']?.toString() ?? 'bKash',
                 transactionId: pr['gateway_payout_ref']?.toString() ?? pid,
                 status: pr['status']?.toString() ?? 'Requested',
@@ -271,7 +275,9 @@ class TransactionHistoryRemoteDataSource {
                 totalAmount: amt,
                 paidAt:
                     DateTime.tryParse(
-                      pr['processed_at']?.toString() ?? pr['created_at']?.toString() ?? '',
+                      pr['processed_at']?.toString() ??
+                          pr['created_at']?.toString() ??
+                          '',
                     ) ??
                     DateTime.now(),
               ),

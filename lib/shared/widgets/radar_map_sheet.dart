@@ -234,7 +234,9 @@ class _RadarMapSheetState extends State<RadarMapSheet> {
     } catch (_) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        try { _mapController.move(target, zoom); } catch (_) {}
+        try {
+          _mapController.move(target, zoom);
+        } catch (_) {}
       });
     }
   }

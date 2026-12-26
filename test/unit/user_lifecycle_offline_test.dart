@@ -75,8 +75,7 @@ void main() {
     );
   });
 
-  group('SKAVIA Progressive Feature Eligibility Tests', () {
-  });
+  group('SKAVIA Progressive Feature Eligibility Tests', () {});
 
   group('SKAVIA Offline Architecture, Local Cache & Sync Queue Tests', () {
     test('OFF-01: LocalCacheService handles put, get, TTL and remove', () {

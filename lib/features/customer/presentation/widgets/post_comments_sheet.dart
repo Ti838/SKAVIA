@@ -66,9 +66,7 @@ class _PostCommentsSheetState extends State<PostCommentsSheet> {
       try {
         final res = await client
             .from('post_comments')
-            .select(
-              'comment_id, author_id, body, created_at, users(full_name)',
-            )
+            .select('comment_id, author_id, body, created_at, users(full_name)')
             .eq('requirement_id', widget.job.id)
             .order('created_at', ascending: true)
             .limit(50);
@@ -103,7 +101,14 @@ class _PostCommentsSheetState extends State<PostCommentsSheet> {
     final user = _authController.user;
     if (user == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(pickText('Please sign in to comment.', 'মন্তব্য করতে সাইন ইন করুন।'))),
+        SnackBar(
+          content: Text(
+            pickText(
+              'Please sign in to comment.',
+              'মন্তব্য করতে সাইন ইন করুন।',
+            ),
+          ),
+        ),
       );
       return;
     }
@@ -112,7 +117,12 @@ class _PostCommentsSheetState extends State<PostCommentsSheet> {
     if (client == null || !UuidUtil.isValidUuid(widget.job.id)) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(pickText('Comments require a live server connection.', 'মন্তব্য করতে ইন্টারনেট সংযোগ লাগবে।')),
+          content: Text(
+            pickText(
+              'Comments require a live server connection.',
+              'মন্তব্য করতে ইন্টারনেট সংযোগ লাগবে।',
+            ),
+          ),
         ),
       );
       return;
@@ -152,7 +162,12 @@ class _PostCommentsSheetState extends State<PostCommentsSheet> {
         setState(() => _isSending = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(pickText('Failed to post comment. Please try again.', 'মন্তব্য পোস্ট করা যায়নি। আবার চেষ্টা করুন।')),
+            content: Text(
+              pickText(
+                'Failed to post comment. Please try again.',
+                'মন্তব্য পোস্ট করা যায়নি। আবার চেষ্টা করুন।',
+              ),
+            ),
           ),
         );
       }
@@ -302,7 +317,9 @@ class _PostCommentsSheetState extends State<PostCommentsSheet> {
                                         ),
                                         const SizedBox(width: 8),
                                         Text(
-                                          context.localized(c['time']?.toString() ?? 'Recent'),
+                                          context.localized(
+                                            c['time']?.toString() ?? 'Recent',
+                                          ),
                                           style: TextStyle(
                                             fontSize: 10,
                                             color: colorScheme.onSurfaceVariant,

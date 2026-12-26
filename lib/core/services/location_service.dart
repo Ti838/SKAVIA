@@ -137,7 +137,8 @@ class LocationService {
           .get(
             url,
             headers: {
-              'User-Agent': 'SKAVIA_Mobile_App/1.0 (https://skavia-bd.vercel.app)',
+              'User-Agent':
+                  'SKAVIA_Mobile_App/1.0 (https://skavia-bd.vercel.app)',
             },
           )
           .timeout(const Duration(seconds: 4));
@@ -179,7 +180,8 @@ class LocationService {
           .get(
             url,
             headers: {
-              'User-Agent': 'SKAVIA_Mobile_App/1.0 (https://skavia-bd.vercel.app)',
+              'User-Agent':
+                  'SKAVIA_Mobile_App/1.0 (https://skavia-bd.vercel.app)',
               'Accept-Language': 'en',
             },
           )

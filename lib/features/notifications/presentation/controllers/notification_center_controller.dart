@@ -208,7 +208,8 @@ class NotificationCenterController extends ChangeNotifier {
         for (final item in fetched) {
           final existing = byId[item.id];
           if (existing != null) {
-            if (existing.isRead != item.isRead || existing.title != item.title) {
+            if (existing.isRead != item.isRead ||
+                existing.title != item.title) {
               final idx = _notifications.indexWhere((n) => n.id == item.id);
               if (idx >= 0) {
                 _notifications[idx] = existing.copyWith(
@@ -426,9 +427,14 @@ class NotificationCenterController extends ChangeNotifier {
           id: UuidUtil.generateUuidV4(),
           userId: profile.id,
           dedupKey: dedupKey,
-          title: pickText('🎂 Happy Birthday from SKAVIA!', '🎂 SKAVIA-র পক্ষ থেকে শুভ জন্মদিন!'),
-          body:
-              pickText('Wishing you a wonderful birthday, ${profile.fullName.trim().isEmpty ? 'SKAVIA Member' : profile.fullName.trim()}! Thank you for being a valued member of the SKAVIA community.', 'শুভ জন্মদিন, ${profile.fullName.trim().isEmpty ? 'SKAVIA Member' : profile.fullName.trim()}! SKAVIA-র সঙ্গে থাকার জন্য ধন্যবাদ।'),
+          title: pickText(
+            '🎂 Happy Birthday from SKAVIA!',
+            '🎂 SKAVIA-র পক্ষ থেকে শুভ জন্মদিন!',
+          ),
+          body: pickText(
+            'Wishing you a wonderful birthday, ${profile.fullName.trim().isEmpty ? 'SKAVIA Member' : profile.fullName.trim()}! Thank you for being a valued member of the SKAVIA community.',
+            'শুভ জন্মদিন, ${profile.fullName.trim().isEmpty ? 'SKAVIA Member' : profile.fullName.trim()}! SKAVIA-র সঙ্গে থাকার জন্য ধন্যবাদ।',
+          ),
           category: 'birthday',
           createdAt: now,
         ),
@@ -456,9 +462,14 @@ class NotificationCenterController extends ChangeNotifier {
         id: UuidUtil.generateUuidV4(),
         userId: profile.id,
         dedupKey: dedupKey,
-        title: pickText('Complete Profile: Add ${action.label}', 'প্রোফাইল সম্পূর্ণ করুন: ${localizedText((action.label).toString())} যোগ করুন'),
-        body:
-            pickText('Your profile is ${result.percentage}% complete. ${action.reason}.', 'আপনার প্রোফাইল ${Formatters.toBengaliDigits(result.percentage)}% সম্পূর্ণ। ${localizedText((action.reason).toString())}।'),
+        title: pickText(
+          'Complete Profile: Add ${action.label}',
+          'প্রোফাইল সম্পূর্ণ করুন: ${localizedText((action.label).toString())} যোগ করুন',
+        ),
+        body: pickText(
+          'Your profile is ${result.percentage}% complete. ${action.reason}.',
+          'আপনার প্রোফাইল ${Formatters.toBengaliDigits(result.percentage)}% সম্পূর্ণ। ${localizedText((action.reason).toString())}।',
+        ),
         category: 'profile',
         actionRoute: action.actionRoute,
         createdAt: DateTime.now(),

@@ -121,10 +121,10 @@ class _RadarMapCanvasState extends State<RadarMapCanvas> {
           ),
           children: [
             SkaviaMapTiles.buildRasterTileLayer(
-                style: activeStyle,
-                revision: _fallbackTileRevision,
-                onTileError: (_, _, _) => _recordFallbackTileError(),
-              ),
+              style: activeStyle,
+              revision: _fallbackTileRevision,
+              onTileError: (_, _, _) => _recordFallbackTileError(),
+            ),
 
             // User GPS and approximate public service-area markers.
             MarkerLayer(

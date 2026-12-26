@@ -63,49 +63,50 @@ class _TeamDiscoveryScreenState extends State<TeamDiscoveryScreen> {
           .limit(20);
       if (mounted) {
         final loadedTeams = (res as List).map((t) {
-            final id = t['team_id']?.toString() ?? '';
-            final memberRows = (t['team_members'] as List?)?.whereType<Map>().toList() ?? [];
-            double ratingSum = 0.0;
-            int ratedCount = 0;
-            int totalJobs = 0;
-            final skills = <String>{};
-            String loc = 'Dhaka';
+          final id = t['team_id']?.toString() ?? '';
+          final memberRows =
+              (t['team_members'] as List?)?.whereType<Map>().toList() ?? [];
+          double ratingSum = 0.0;
+          int ratedCount = 0;
+          int totalJobs = 0;
+          final skills = <String>{};
+          String loc = 'Dhaka';
 
-            for (final mr in memberRows) {
-              final role = mr['role_in_team']?.toString().trim() ?? '';
-              if (role.isNotEmpty) skills.add(role);
-              final wp = mr['worker_profiles'] as Map<String, dynamic>?;
-              if (wp != null) {
-                final title = wp['title']?.toString().trim() ?? '';
-                if (title.isNotEmpty) skills.add(title);
-                final area = wp['working_area']?.toString().trim() ?? '';
-                if (area.isNotEmpty) loc = area;
-                final r = (wp['rating_average'] as num?)?.toDouble() ?? 0.0;
-                if (r > 0) {
-                  ratingSum += r;
-                  ratedCount++;
-                }
-                totalJobs += (wp['completed_jobs'] as num?)?.toInt() ?? 0;
+          for (final mr in memberRows) {
+            final role = mr['role_in_team']?.toString().trim() ?? '';
+            if (role.isNotEmpty) skills.add(role);
+            final wp = mr['worker_profiles'] as Map<String, dynamic>?;
+            if (wp != null) {
+              final title = wp['title']?.toString().trim() ?? '';
+              if (title.isNotEmpty) skills.add(title);
+              final area = wp['working_area']?.toString().trim() ?? '';
+              if (area.isNotEmpty) loc = area;
+              final r = (wp['rating_average'] as num?)?.toDouble() ?? 0.0;
+              if (r > 0) {
+                ratingSum += r;
+                ratedCount++;
               }
+              totalJobs += (wp['completed_jobs'] as num?)?.toInt() ?? 0;
             }
+          }
 
-            final proj = t['projects'] as Map<String, dynamic>?;
-            final teamStatus = t['status']?.toString() ?? 'Active';
-            return {
-              'id': id,
-              'projectId': t['project_id']?.toString() ?? '',
-              'name': t['name']?.toString() ?? 'Project Crew',
-              'membersCount': memberRows.length,
-              'projectsCount': proj != null ? 1 : (totalJobs > 0 ? totalJobs : 0),
-              'rating': ratedCount > 0 ? ratingSum / ratedCount : 0.0,
-              'reviews': ratedCount,
-              'avatar': '',
-              'skills': skills.take(4).toList(),
-              'location': loc,
-              'availability': teamStatus == 'Active' ? 'Immediate' : teamStatus,
-              'isSaved': _savedIds.contains(id),
-            };
-          }).toList();
+          final proj = t['projects'] as Map<String, dynamic>?;
+          final teamStatus = t['status']?.toString() ?? 'Active';
+          return {
+            'id': id,
+            'projectId': t['project_id']?.toString() ?? '',
+            'name': t['name']?.toString() ?? 'Project Crew',
+            'membersCount': memberRows.length,
+            'projectsCount': proj != null ? 1 : (totalJobs > 0 ? totalJobs : 0),
+            'rating': ratedCount > 0 ? ratingSum / ratedCount : 0.0,
+            'reviews': ratedCount,
+            'avatar': '',
+            'skills': skills.take(4).toList(),
+            'location': loc,
+            'availability': teamStatus == 'Active' ? 'Immediate' : teamStatus,
+            'isSaved': _savedIds.contains(id),
+          };
+        }).toList();
         final dynamicSkills = <String>{'All Skills'};
         final dynamicLocations = <String>{'All Locations'};
         for (final tm in loadedTeams) {
@@ -188,8 +189,14 @@ class _TeamDiscoveryScreenState extends State<TeamDiscoveryScreen> {
     UiFeedbackHelper.showInfo(
       context,
       nextSaved
-          ? pickText('${team['name']} saved to your shortlist', '${team['name']} আপনার পছন্দের তালিকায় যোগ হয়েছে')
-          : pickText('${team['name']} removed from shortlist', '${team['name']} পছন্দের তালিকা থেকে সরানো হয়েছে'),
+          ? pickText(
+              '${team['name']} saved to your shortlist',
+              '${team['name']} আপনার পছন্দের তালিকায় যোগ হয়েছে',
+            )
+          : pickText(
+              '${team['name']} removed from shortlist',
+              '${team['name']} পছন্দের তালিকা থেকে সরানো হয়েছে',
+            ),
     );
   }
 
@@ -285,7 +292,10 @@ class _TeamDiscoveryScreenState extends State<TeamDiscoveryScreen> {
                             ),
                             const SizedBox(height: 12),
                             Text(
-                              context.pick('Unable to load teams', 'টিম লোড করা যায়নি'),
+                              context.pick(
+                                'Unable to load teams',
+                                'টিম লোড করা যায়নি',
+                              ),
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w700,
@@ -295,7 +305,9 @@ class _TeamDiscoveryScreenState extends State<TeamDiscoveryScreen> {
                             ElevatedButton.icon(
                               onPressed: _loadTeams,
                               icon: const Icon(Icons.refresh_rounded, size: 18),
-                              label: Text(context.pick('Retry', 'আবার চেষ্টা করুন')),
+                              label: Text(
+                                context.pick('Retry', 'আবার চেষ্টা করুন'),
+                              ),
                             ),
                           ],
                         ),
@@ -318,8 +330,14 @@ class _TeamDiscoveryScreenState extends State<TeamDiscoveryScreen> {
                               (_selectedSkill != 'All Skills' ||
                                       _selectedLocation != 'All Locations' ||
                                       _selectedAvailability != 'Any')
-                                  ? context.pick('No teams match these filters', 'এই ফিল্টারে কোনো টিম পাওয়া যায়নি')
-                                  : context.pick('No teams registered yet', 'এখনও কোনো টিম নিবন্ধিত হয়নি'),
+                                  ? context.pick(
+                                      'No teams match these filters',
+                                      'এই ফিল্টারে কোনো টিম পাওয়া যায়নি',
+                                    )
+                                  : context.pick(
+                                      'No teams registered yet',
+                                      'এখনও কোনো টিম নিবন্ধিত হয়নি',
+                                    ),
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontSize: 15,
@@ -332,8 +350,14 @@ class _TeamDiscoveryScreenState extends State<TeamDiscoveryScreen> {
                               (_selectedSkill != 'All Skills' ||
                                       _selectedLocation != 'All Locations' ||
                                       _selectedAvailability != 'Any')
-                                  ? context.pick('Try adjusting skills, location, or availability.', 'দক্ষতা, এলাকা বা সময় বদলে দেখুন।')
-                                  : context.pick('Project teams will show here once they are formed.', 'বিভিন্ন কাজের প্রজেক্ট টিম তৈরি হলে এখানে দেখা যাবে।'),
+                                  ? context.pick(
+                                      'Try adjusting skills, location, or availability.',
+                                      'দক্ষতা, এলাকা বা সময় বদলে দেখুন।',
+                                    )
+                                  : context.pick(
+                                      'Project teams will show here once they are formed.',
+                                      'বিভিন্ন কাজের প্রজেক্ট টিম তৈরি হলে এখানে দেখা যাবে।',
+                                    ),
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontSize: 13,
@@ -352,7 +376,10 @@ class _TeamDiscoveryScreenState extends State<TeamDiscoveryScreen> {
                                   color: tokens.brandAccent,
                                 ),
                                 label: Text(
-                                  context.pick('Reset Filters', 'ফিল্টার মুছুন'),
+                                  context.pick(
+                                    'Reset Filters',
+                                    'ফিল্টার মুছুন',
+                                  ),
                                   style: TextStyle(
                                     color: tokens.brandAccent,
                                     fontWeight: FontWeight.w700,

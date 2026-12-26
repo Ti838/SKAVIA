@@ -40,11 +40,7 @@ class DiagnosticConsentDialog extends StatelessWidget {
     return AlertDialog(
       title: Row(
         children: [
-          Icon(
-            Icons.shield_outlined,
-            color: tokens.brandAccent,
-            size: 22,
-          ),
+          Icon(Icons.shield_outlined, color: tokens.brandAccent, size: 22),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -136,10 +132,7 @@ class DiagnosticConsentDialog extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 2),
-              Text(
-                desc,
-                style: TextStyle(fontSize: 11, color: descColor),
-              ),
+              Text(desc, style: TextStyle(fontSize: 11, color: descColor)),
             ],
           ),
         ),

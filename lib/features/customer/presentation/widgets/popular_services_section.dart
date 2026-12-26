@@ -84,9 +84,7 @@ class _PopularServicesSectionState extends State<PopularServicesSection> {
           children: [
             Expanded(
               child: Text(
-                isBn
-                    ? 'সার্ভিসসমূহ'
-                    : 'Services',
+                isBn ? 'সার্ভিসসমূহ' : 'Services',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -124,9 +122,7 @@ class _PopularServicesSectionState extends State<PopularServicesSection> {
               borderRadius: BorderRadius.circular(16),
             ),
             child: Text(
-              isBn
-                  ? 'এখনো কোনো সার্ভিস প্রকাশিত হয়নি।'
-                  : 'Our service list is being prepared. You can still request a service above.',
+              isBn ? 'এখনো কোনো সার্ভিস প্রকাশিত হয়নি।' : 'Our service list is being prepared. You can still request a service above.',
               style: TextStyle(color: colorScheme.onSurfaceVariant),
             ),
           )

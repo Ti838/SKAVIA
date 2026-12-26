@@ -119,7 +119,13 @@ class _TaskBoardScreenState extends State<TaskBoardScreen>
       );
       _saveTasksLocally();
       if (mounted) {
-        UiFeedbackHelper.showSuccess(context, pickText('Task moved to $nextBoardStatus', 'টাস্কের নতুন অবস্থা: ${localizedText((nextBoardStatus).toString())}'));
+        UiFeedbackHelper.showSuccess(
+          context,
+          pickText(
+            'Task moved to $nextBoardStatus',
+            'টাস্কের নতুন অবস্থা: ${localizedText((nextBoardStatus).toString())}',
+          ),
+        );
       }
     } catch (_) {
       if (mounted) {
@@ -130,7 +136,10 @@ class _TaskBoardScreenState extends State<TaskBoardScreen>
         });
         UiFeedbackHelper.showError(
           context,
-          pickText('Could not save task status to backend. Reverted.', 'টাস্কের অবস্থা সার্ভারে সংরক্ষণ করা যায়নি। আগের অবস্থায় ফেরানো হয়েছে।'),
+          pickText(
+            'Could not save task status to backend. Reverted.',
+            'টাস্কের অবস্থা সার্ভারে সংরক্ষণ করা যায়নি। আগের অবস্থায় ফেরানো হয়েছে।',
+          ),
         );
       }
     }
@@ -145,7 +154,10 @@ class _TaskBoardScreenState extends State<TaskBoardScreen>
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text(
-          context.pick('Task Board — ${widget.projectTitle}', 'টাস্ক বোর্ড — ${localizedText(widget.projectTitle)}'),
+          context.pick(
+            'Task Board — ${widget.projectTitle}',
+            'টাস্ক বোর্ড — ${localizedText(widget.projectTitle)}',
+          ),
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontFamily: AppTypography.headingFont,
@@ -196,12 +208,30 @@ class _TaskBoardScreenState extends State<TaskBoardScreen>
             fontSize: 13,
           ),
           tabs: [
-            Tab(text: context.pick('To Do (${_getTasksForStatus('To Do').length})', 'করতে হবে (${Formatters.toBengaliDigits(_getTasksForStatus('To Do').length)})')),
             Tab(
-              text: context.pick('In Progress (${_getTasksForStatus('In Progress').length})', 'চলছে (${Formatters.toBengaliDigits(_getTasksForStatus('In Progress').length)})'),
+              text: context.pick(
+                'To Do (${_getTasksForStatus('To Do').length})',
+                'করতে হবে (${Formatters.toBengaliDigits(_getTasksForStatus('To Do').length)})',
+              ),
             ),
-            Tab(text: context.pick('In Review (${_getTasksForStatus('In Review').length})', 'যাচাইয়ে (${Formatters.toBengaliDigits(_getTasksForStatus('In Review').length)})')),
-            Tab(text: context.pick('Done (${_getTasksForStatus('Done').length})', 'শেষ (${Formatters.toBengaliDigits(_getTasksForStatus('Done').length)})')),
+            Tab(
+              text: context.pick(
+                'In Progress (${_getTasksForStatus('In Progress').length})',
+                'চলছে (${Formatters.toBengaliDigits(_getTasksForStatus('In Progress').length)})',
+              ),
+            ),
+            Tab(
+              text: context.pick(
+                'In Review (${_getTasksForStatus('In Review').length})',
+                'যাচাইয়ে (${Formatters.toBengaliDigits(_getTasksForStatus('In Review').length)})',
+              ),
+            ),
+            Tab(
+              text: context.pick(
+                'Done (${_getTasksForStatus('Done').length})',
+                'শেষ (${Formatters.toBengaliDigits(_getTasksForStatus('Done').length)})',
+              ),
+            ),
           ],
         ),
       ),
@@ -237,7 +267,10 @@ class _TaskBoardScreenState extends State<TaskBoardScreen>
               ),
               const SizedBox(height: 12),
               Text(
-                context.pick('No tasks in "$status"', '"${localizedText((status).toString())}" অবস্থায় কোনো টাস্ক নেই'),
+                context.pick(
+                  'No tasks in "$status"',
+                  '"${localizedText((status).toString())}" অবস্থায় কোনো টাস্ক নেই',
+                ),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: tokens.mutedText, fontSize: 14),
               ),
@@ -296,13 +329,14 @@ class _TaskBoardScreenState extends State<TaskBoardScreen>
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
-                        context.pick('${task.priority} Priority', 'গুরুত্ব: ${localizedText((task.priority).toString())}'),
+                        context.pick(
+                          '${task.priority} Priority',
+                          'গুরুত্ব: ${localizedText((task.priority).toString())}',
+                        ),
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
-                          color: isUrgent
-                              ? tokens.error
-                              : tokens.brandAccent,
+                          color: isUrgent ? tokens.error : tokens.brandAccent,
                         ),
                       ),
                     ),
@@ -359,7 +393,11 @@ class _TaskBoardScreenState extends State<TaskBoardScreen>
                         const SizedBox(width: 4),
                         Flexible(
                           child: Text(
-                            task.assignedWorkerName ?? context.pick('Unassigned', 'কাউকে দেওয়া হয়নি'),
+                            task.assignedWorkerName ??
+                                context.pick(
+                                  'Unassigned',
+                                  'কাউকে দেওয়া হয়নি',
+                                ),
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 12,

@@ -284,204 +284,208 @@ class _LoginScreenState extends State<LoginScreen> {
 
     return Scaffold(
       backgroundColor: colorScheme.surface,
-      body: AuthSplitLayout(child: SafeArea(
-        child: Align(
-          alignment: AuthSplitLayout.isWide(context)
-              ? Alignment.center
-              : Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: SingleChildScrollView(
-              physics: const ClampingScrollPhysics(),
-              padding: EdgeInsets.fromLTRB(
-                24,
-                isSmallScreen ? 16 : 28,
-                24,
-                MediaQuery.of(context).viewInsets.bottom + 24,
-              ),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    // Header Logo & Greeting
-                    AuthHeaderWidget(
-                      title: l10n.authWelcomeBack,
-                      subtitle: l10n.authSignInSubtitle,
-                    ),
-                    const SizedBox(height: 24),
+      body: AuthSplitLayout(
+        child: SafeArea(
+          child: Align(
+            alignment: AuthSplitLayout.isWide(context)
+                ? Alignment.center
+                : Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: SingleChildScrollView(
+                physics: const ClampingScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(
+                  24,
+                  isSmallScreen ? 16 : 28,
+                  24,
+                  MediaQuery.of(context).viewInsets.bottom + 24,
+                ),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      // Header Logo & Greeting
+                      AuthHeaderWidget(
+                        title: l10n.authWelcomeBack,
+                        subtitle: l10n.authSignInSubtitle,
+                      ),
+                      const SizedBox(height: 24),
 
-                    // Login Mode Toggle (Email / Phone)
-                    LoginMethodToggle(
-                      selectedIndex: _selectedMethodIndex,
-                      onMethodSelected: (idx) => setState(() {
-                        _selectedMethodIndex = idx;
-                        _authController.clearError();
-                      }),
-                    ),
-                    const SizedBox(height: 18),
+                      // Login Mode Toggle (Email / Phone)
+                      LoginMethodToggle(
+                        selectedIndex: _selectedMethodIndex,
+                        onMethodSelected: (idx) => setState(() {
+                          _selectedMethodIndex = idx;
+                          _authController.clearError();
+                        }),
+                      ),
+                      const SizedBox(height: 18),
 
-                    // Error Banner if exists
-                    ListenableBuilder(
-                      listenable: _authController,
-                      builder: (context, _) {
-                        if (_authController.errorMessage != null) {
-                          return Container(
-                            padding: const EdgeInsets.all(12),
-                            margin: const EdgeInsets.only(bottom: 16),
-                            decoration: BoxDecoration(
-                              color: colorScheme.error.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
+                      // Error Banner if exists
+                      ListenableBuilder(
+                        listenable: _authController,
+                        builder: (context, _) {
+                          if (_authController.errorMessage != null) {
+                            return Container(
+                              padding: const EdgeInsets.all(12),
+                              margin: const EdgeInsets.only(bottom: 16),
+                              decoration: BoxDecoration(
                                 color: colorScheme.error.withValues(
-                                  alpha: 0.35,
+                                  alpha: 0.12,
                                 ),
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.error_outline,
-                                  color: colorScheme.error,
-                                  size: 20,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    _authController.errorMessage!,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: colorScheme.error,
-                                    ),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: colorScheme.error.withValues(
+                                    alpha: 0.35,
                                   ),
                                 ),
-                              ],
-                            ),
-                          );
-                        }
-                        return const SizedBox.shrink();
-                      },
-                    ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.error_outline,
+                                    color: colorScheme.error,
+                                    size: 20,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      _authController.errorMessage!,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: colorScheme.error,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }
+                          return const SizedBox.shrink();
+                        },
+                      ),
 
-                    // Smooth animated form height container (prevents jarring jumps)
-                    AnimatedSize(
-                      duration: const Duration(milliseconds: 240),
-                      curve: Curves.easeInOutCubic,
-                      alignment: Alignment.topCenter,
-                      child: _selectedMethodIndex == 0
-                          ? EmailLoginForm(
-                              emailController: _emailController,
-                              passwordController: _passwordController,
-                              rememberMe: _rememberMe,
-                              onRememberMeChanged: (v) async {
-                                setState(() => _rememberMe = v);
-                                await _persistRememberMe(
-                                  _emailController.text.trim(),
-                                );
-                              },
-                              onForgotPassword: _showForgotPasswordModal,
-                              authController: _authController,
-                              onLogin: _handleLogin,
-                            )
-                          : _selectedMethodIndex == 1
-                          ? EmailOtpLoginForm(
-                              emailController: _emailController,
-                              authController: _authController,
-                              onSendOtp: _handleEmailOtpSend,
-                            )
-                          : PhoneLoginForm(
-                              phoneController: _phoneController,
-                              emailController: _otpEmailController,
-                              authController: _authController,
-                              onSendOtp: _handlePhoneOtpSend,
-                            ),
-                    ),
+                      // Smooth animated form height container (prevents jarring jumps)
+                      AnimatedSize(
+                        duration: const Duration(milliseconds: 240),
+                        curve: Curves.easeInOutCubic,
+                        alignment: Alignment.topCenter,
+                        child: _selectedMethodIndex == 0
+                            ? EmailLoginForm(
+                                emailController: _emailController,
+                                passwordController: _passwordController,
+                                rememberMe: _rememberMe,
+                                onRememberMeChanged: (v) async {
+                                  setState(() => _rememberMe = v);
+                                  await _persistRememberMe(
+                                    _emailController.text.trim(),
+                                  );
+                                },
+                                onForgotPassword: _showForgotPasswordModal,
+                                authController: _authController,
+                                onLogin: _handleLogin,
+                              )
+                            : _selectedMethodIndex == 1
+                            ? EmailOtpLoginForm(
+                                emailController: _emailController,
+                                authController: _authController,
+                                onSendOtp: _handleEmailOtpSend,
+                              )
+                            : PhoneLoginForm(
+                                phoneController: _phoneController,
+                                emailController: _otpEmailController,
+                                authController: _authController,
+                                onSendOtp: _handlePhoneOtpSend,
+                              ),
+                      ),
 
-                    const SizedBox(height: 24),
+                      const SizedBox(height: 24),
 
-                    // Sign In (Google)
-                    SocialAuthButtonsRow(onGoogleSignIn: _handleGoogleSignIn),
+                      // Sign In (Google)
+                      SocialAuthButtonsRow(onGoogleSignIn: _handleGoogleSignIn),
 
-                    const SizedBox(height: 32),
+                      const SizedBox(height: 32),
 
-                    // Don't have an account? Sign Up footer (Wrap prevents 320dp + 2.0x overflow)
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 4,
-                      runSpacing: 4,
-                      children: [
-                        Text(
-                          l10n.authNoAccount,
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: colorScheme.onSurfaceVariant,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        GestureDetector(
-                          onTap: () {
-                            Navigator.of(context)
-                                .pushReplacementNamed(AppRoutes.register);
-                          },
-                          child: Text(
-                            l10n.authSignUp,
+                      // Don't have an account? Sign Up footer (Wrap prevents 320dp + 2.0x overflow)
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 4,
+                        runSpacing: 4,
+                        children: [
+                          Text(
+                            l10n.authNoAccount,
                             style: TextStyle(
                               fontSize: 13,
-                              color: skavia.brandAccent,
-                              fontWeight: FontWeight.w700,
+                              color: colorScheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          context.isBengali
-                              ? 'চালিয়ে যাওয়ার মাধ্যমে আপনি আমাদের '
-                              : 'By continuing, you agree to our ',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        GestureDetector(
-                          onTap: () => LegalPoliciesSheet.show(context),
-                          child: Text(
-                            context.isBengali
-                                ? 'শর্তাবলী ও গোপনীয়তা নীতি'
-                                : 'Terms & Privacy Policy',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              color: skavia.brandAccent,
-                              decoration: TextDecoration.underline,
+                          GestureDetector(
+                            onTap: () {
+                              Navigator.of(context)
+                                  .pushReplacementNamed(AppRoutes.register);
+                            },
+                            child: Text(
+                              l10n.authSignUp,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: skavia.brandAccent,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
-                        ),
-                        if (context.isBengali)
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
                           Text(
-                            ' মেনে নিচ্ছেন।',
+                            context.isBengali
+                                ? 'চালিয়ে যাওয়ার মাধ্যমে আপনি আমাদের '
+                                : 'By continuing, you agree to our ',
                             style: TextStyle(
                               fontSize: 11.5,
                               color: colorScheme.onSurfaceVariant,
                             ),
                           ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                  ],
+                          GestureDetector(
+                            onTap: () => LegalPoliciesSheet.show(context),
+                            child: Text(
+                              context.isBengali
+                                  ? 'শর্তাবলী ও গোপনীয়তা নীতি'
+                                  : 'Terms & Privacy Policy',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: skavia.brandAccent,
+                                decoration: TextDecoration.underline,
+                              ),
+                            ),
+                          ),
+                          if (context.isBengali)
+                            Text(
+                              ' মেনে নিচ্ছেন।',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
         ),
-      )),
+      ),
     );
   }
 }

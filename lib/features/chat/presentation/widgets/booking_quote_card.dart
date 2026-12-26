@@ -136,7 +136,8 @@ class BookingQuoteCard extends StatelessWidget {
               color: colorScheme.onSurface,
             ),
           ),
-          if (quote.breakdown != null && quote.breakdown!.trim().isNotEmpty) ...[
+          if (quote.breakdown != null &&
+              quote.breakdown!.trim().isNotEmpty) ...[
             const SizedBox(height: 6),
             Text(
               quote.breakdown!,
@@ -151,10 +152,7 @@ class BookingQuoteCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               '${isBn ? 'শর্তাবলী' : 'Terms'}: ${quote.terms!}',
-              style: TextStyle(
-                fontSize: 12,
-                color: tokens.secondaryText,
-              ),
+              style: TextStyle(fontSize: 12, color: tokens.secondaryText),
             ),
           ],
           if (canCustomerAct || canWorkerAct) ...[
@@ -177,10 +175,16 @@ class BookingQuoteCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(10),
                       ),
                     ),
-                    icon: const Icon(Icons.check_circle_outline_rounded, size: 16),
+                    icon: const Icon(
+                      Icons.check_circle_outline_rounded,
+                      size: 16,
+                    ),
                     label: Text(
                       isBn ? 'গ্রহণ করুন' : 'Accept',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 if (onCounterOrRevise != null)
@@ -199,7 +203,10 @@ class BookingQuoteCard extends StatelessWidget {
                       canCustomerAct
                           ? (isBn ? 'পাল্টা প্রস্তাব' : 'Counter')
                           : (isBn ? 'নতুন প্রস্তাব দিন' : 'Revise Quote'),
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 if (onReject != null)
@@ -214,7 +221,10 @@ class BookingQuoteCard extends StatelessWidget {
                     ),
                     child: Text(
                       isBn ? 'বাতিল' : 'Reject',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
               ],

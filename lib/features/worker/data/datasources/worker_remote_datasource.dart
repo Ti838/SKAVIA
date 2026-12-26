@@ -97,7 +97,10 @@ class WorkerRemoteDataSource {
       if (raw is Map) {
         return Map<String, dynamic>.from(raw);
       }
-      return const {'success': false, 'error': 'Invalid booking transition response.'};
+      return const {
+        'success': false,
+        'error': 'Invalid booking transition response.',
+      };
     } catch (e) {
       return {'success': false, 'error': e.toString()};
     }
@@ -114,7 +117,9 @@ class WorkerRemoteDataSource {
       reason: reason,
     );
     if (res['success'] != true) {
-      throw StateError(res['error']?.toString() ?? 'Booking transition failed.');
+      throw StateError(
+        res['error']?.toString() ?? 'Booking transition failed.',
+      );
     }
   }
 

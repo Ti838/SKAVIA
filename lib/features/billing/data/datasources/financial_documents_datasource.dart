@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -75,7 +75,9 @@ class FinancialDocumentsRemoteDataSource {
     final query = (documentType != null && documentType.isNotEmpty)
         ? '?documentType=${Uri.encodeQueryComponent(documentType)}'
         : '';
-    final uri = Uri.parse('${AppConfig.releaseApiBaseUrl}/api/public/documents$query');
+    final uri = Uri.parse(
+      '${AppConfig.releaseApiBaseUrl}/api/public/documents$query',
+    );
     final res = await _httpClient
         .get(
           uri,
@@ -93,7 +95,9 @@ class FinancialDocumentsRemoteDataSource {
     final list = decoded['documents'] as List<dynamic>? ?? const [];
     return list
         .whereType<Map>()
-        .map((m) => FinancialDocumentModel.fromJson(Map<String, dynamic>.from(m)))
+        .map(
+          (m) => FinancialDocumentModel.fromJson(Map<String, dynamic>.from(m)),
+        )
         .toList();
   }
 

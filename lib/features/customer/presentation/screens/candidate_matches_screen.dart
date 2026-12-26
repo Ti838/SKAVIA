@@ -125,7 +125,10 @@ class _CandidateMatchesScreenState extends State<CandidateMatchesScreen> {
                         const SizedBox(height: 2),
                         Text(
                           widget.budget > 0
-                              ? context.pick('${widget.requirementZone} · Budget: ৳ ${widget.budget.toStringAsFixed(0)}', '${widget.requirementZone} · বাজেট: ৳ ${Formatters.toBengaliDigits(widget.budget.toStringAsFixed(0))}')
+                              ? context.pick(
+                                  '${widget.requirementZone} · Budget: ৳ ${widget.budget.toStringAsFixed(0)}',
+                                  '${widget.requirementZone} · বাজেট: ৳ ${Formatters.toBengaliDigits(widget.budget.toStringAsFixed(0))}',
+                                )
                               : widget.requirementZone,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -230,7 +233,10 @@ class _CandidateMatchesScreenState extends State<CandidateMatchesScreen> {
                                   ? {'categoryId': widget.categoryId}
                                   : null,
                             ),
-                            icon: const Icon(Icons.manage_search_rounded, size: 18),
+                            icon: const Icon(
+                              Icons.manage_search_rounded,
+                              size: 18,
+                            ),
                             label: Text(
                               context.isBengali
                                   ? 'ম্যানুয়াল বিশেষজ্ঞ ডিরেক্টরি দেখুন'
@@ -252,7 +258,10 @@ class _CandidateMatchesScreenState extends State<CandidateMatchesScreen> {
                           runSpacing: 6,
                           children: [
                             Text(
-                              context.pick('${matches.length} Top Algorithmic Matches', '${Formatters.toBengaliDigits(matches.length)}টি সেরা মিল'),
+                              context.pick(
+                                '${matches.length} Top Algorithmic Matches',
+                                '${Formatters.toBengaliDigits(matches.length)}টি সেরা মিল',
+                              ),
                               style: AppTypography.titleMedium.copyWith(
                                 fontWeight: FontWeight.w800,
                                 color: colorScheme.onSurface,
@@ -268,7 +277,10 @@ class _CandidateMatchesScreenState extends State<CandidateMatchesScreen> {
                                 borderRadius: BorderRadius.circular(16),
                               ),
                               child: Text(
-                                context.pick('SRS Rule-Based', 'নিয়মভিত্তিক মিল'),
+                                context.pick(
+                                  'SRS Rule-Based',
+                                  'নিয়মভিত্তিক মিল',
+                                ),
                                 style: AppTypography.caption.copyWith(
                                   color: tokens.brandAccent,
                                   fontWeight: FontWeight.w700,

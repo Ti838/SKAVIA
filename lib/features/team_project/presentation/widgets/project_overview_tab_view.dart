@@ -40,9 +40,15 @@ class ProjectOverviewTabView extends StatelessWidget {
               width: double.infinity,
               child: OutlinedButton.icon(
                 onPressed: onFundMilestone,
-                icon: const Icon(Icons.account_balance_wallet_outlined, size: 18),
+                icon: const Icon(
+                  Icons.account_balance_wallet_outlined,
+                  size: 18,
+                ),
                 label: Text(
-                  context.pick('Fund Milestone Escrow (SSLCommerz)', 'মাইলস্টোনের টাকা এসক্রোতে জমা দিন (SSLCommerz)'),
+                  context.pick(
+                    'Fund Milestone Escrow (SSLCommerz)',
+                    'মাইলস্টোনের টাকা এসক্রোতে জমা দিন (SSLCommerz)',
+                  ),
                   style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
                 ),
                 style: OutlinedButton.styleFrom(
@@ -62,7 +68,10 @@ class ProjectOverviewTabView extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  context.pick('Team Members (${teamMembers.length})', 'টিমের সদস্য (${Formatters.toBengaliDigits(teamMembers.length)})'),
+                  context.pick(
+                    'Team Members (${teamMembers.length})',
+                    'টিমের সদস্য (${Formatters.toBengaliDigits(teamMembers.length)})',
+                  ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(

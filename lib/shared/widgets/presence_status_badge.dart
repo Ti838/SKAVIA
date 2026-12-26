@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../../core/services/presence_service.dart';
 
@@ -43,10 +43,7 @@ class PresenceStatusBadge extends StatelessWidget {
         Container(
           width: compact ? 8 : 9,
           height: compact ? 8 : 9,
-          decoration: BoxDecoration(
-            color: color,
-            shape: BoxShape.circle,
-          ),
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 6),
         Flexible(

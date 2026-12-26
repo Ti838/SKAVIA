@@ -56,7 +56,8 @@ class IncomingRequestCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  request['category']?.toString() ?? context.pick('Service', 'সার্ভিস'),
+                  request['category']?.toString() ??
+                      context.pick('Service', 'সার্ভিস'),
                   style: AppTypography.caption.copyWith(
                     color: tokens.brandAccent,
                     fontWeight: FontWeight.w700,
@@ -77,7 +78,8 @@ class IncomingRequestCard extends StatelessWidget {
           const SizedBox(height: AppDimensions.paddingMedium),
 
           Text(
-            request['job_title']?.toString() ?? context.pick('Service request', 'সার্ভিস অনুরোধ'),
+            request['job_title']?.toString() ??
+                context.pick('Service request', 'সার্ভিস অনুরোধ'),
             style: AppTypography.titleMedium.copyWith(
               fontWeight: FontWeight.w800,
               color: colorScheme.onSurface,
@@ -85,7 +87,10 @@ class IncomingRequestCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            context.pick('Client: ${request['client_name'] ?? "Customer"}', 'গ্রাহক: ${request['client_name'] ?? "Customer"}'),
+            context.pick(
+              'Client: ${request['client_name'] ?? "Customer"}',
+              'গ্রাহক: ${request['client_name'] ?? "Customer"}',
+            ),
             style: AppTypography.bodySmall.copyWith(
               color: tokens.secondaryText,
               fontWeight: FontWeight.w600,
@@ -103,7 +108,11 @@ class IncomingRequestCard extends StatelessWidget {
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
-                  request['location']?.toString() ?? context.pick('Location not provided', 'ঠিকানা দেওয়া হয়নি'),
+                  request['location']?.toString() ??
+                      context.pick(
+                        'Location not provided',
+                        'ঠিকানা দেওয়া হয়নি',
+                      ),
                   style: AppTypography.caption.copyWith(
                     color: colorScheme.onSurface,
                   ),
@@ -120,7 +129,8 @@ class IncomingRequestCard extends StatelessWidget {
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
-                  request['scheduled_at']?.toString() ?? context.pick('Schedule not set', 'সময় ঠিক হয়নি'),
+                  request['scheduled_at']?.toString() ??
+                      context.pick('Schedule not set', 'সময় ঠিক হয়নি'),
                   style: AppTypography.caption.copyWith(
                     color: colorScheme.onSurface,
                   ),
@@ -141,7 +151,10 @@ class IncomingRequestCard extends StatelessWidget {
                 border: Border.all(color: tokens.subtleBorder),
               ),
               child: Text(
-                context.pick('Note: ${request['service_notes']}', 'নোট: ${request['service_notes']}'),
+                context.pick(
+                  'Note: ${request['service_notes']}',
+                  'নোট: ${request['service_notes']}',
+                ),
                 style: AppTypography.bodySmall.copyWith(
                   fontStyle: FontStyle.italic,
                   color: tokens.secondaryText,
@@ -158,16 +171,17 @@ class IncomingRequestCard extends StatelessWidget {
                 onPressed: onChat,
                 icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
                 label: Text(
-                  context.pick('Chat & Propose Quote', 'চ্যাট করে দামের প্রস্তাব দিন'),
+                  context.pick(
+                    'Chat & Propose Quote',
+                    'চ্যাট করে দামের প্রস্তাব দিন',
+                  ),
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.primaryRoyal,
                   side: const BorderSide(color: AppColors.primaryRoyal),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(
-                      AppDimensions.radiusMd,
-                    ),
+                    borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
                   ),
                   padding: const EdgeInsets.symmetric(vertical: 11),
                 ),
@@ -187,9 +201,7 @@ class IncomingRequestCard extends StatelessWidget {
                   foregroundColor: AppColors.error,
                   side: const BorderSide(color: AppColors.error),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(
-                      AppDimensions.radiusMd,
-                    ),
+                    borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
                   ),
                   padding: const EdgeInsets.symmetric(vertical: 12),
                 ),

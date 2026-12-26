@@ -71,9 +71,8 @@ class SkaviaApp extends StatelessWidget {
                 ),
                 themeMode: themeMode,
                 themeAnimationDuration: Duration.zero,
-                builder: (context, child) => AppLockGate(
-                  child: child ?? const SizedBox.shrink(),
-                ),
+                builder: (context, child) =>
+                    AppLockGate(child: child ?? const SizedBox.shrink()),
                 initialRoute: AppRoutes.splash,
                 onGenerateRoute: AppRouter.onGenerateRoute,
               ),

@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skavia/core/services/presence_service.dart';
 import 'package:skavia/core/services/session_lifecycle_service.dart';
@@ -10,7 +10,10 @@ void main() {
       for (final status in UserPresenceStatus.values) {
         expect(UserPresenceStatus.fromWire(status.wireValue), equals(status));
       }
-      expect(UserPresenceStatus.fromWire('unknown'), equals(UserPresenceStatus.offline));
+      expect(
+        UserPresenceStatus.fromWire('unknown'),
+        equals(UserPresenceStatus.offline),
+      );
     });
 
     test('expires stale online heartbeat after 90 seconds', () {
@@ -20,14 +23,20 @@ void main() {
         status: UserPresenceStatus.online,
         lastSeenAt: now.subtract(const Duration(seconds: 30)),
       );
-      expect(fresh.effectiveStatus(now: now), equals(UserPresenceStatus.online));
+      expect(
+        fresh.effectiveStatus(now: now),
+        equals(UserPresenceStatus.online),
+      );
 
       final stale = UserPresenceSnapshot(
         userId: 'u1',
         status: UserPresenceStatus.online,
         lastSeenAt: now.subtract(const Duration(seconds: 120)),
       );
-      expect(stale.effectiveStatus(now: now), equals(UserPresenceStatus.offline));
+      expect(
+        stale.effectiveStatus(now: now),
+        equals(UserPresenceStatus.offline),
+      );
     });
 
     test('respects showOnlineStatus and showLastSeen privacy preferences', () {
@@ -39,7 +48,10 @@ void main() {
         showOnlineStatus: false,
         showLastSeen: false,
       );
-      expect(hiddenBoth.effectiveStatus(now: now), equals(UserPresenceStatus.offline));
+      expect(
+        hiddenBoth.effectiveStatus(now: now),
+        equals(UserPresenceStatus.offline),
+      );
       expect(hiddenBoth.formattedLastSeen(now: now), equals('Offline'));
 
       final hiddenOnlineOnly = UserPresenceSnapshot(
@@ -49,8 +61,14 @@ void main() {
         showOnlineStatus: false,
         showLastSeen: true,
       );
-      expect(hiddenOnlineOnly.effectiveStatus(now: now), equals(UserPresenceStatus.offline));
-      expect(hiddenOnlineOnly.formattedLastSeen(now: now), equals('Last seen 5m ago'));
+      expect(
+        hiddenOnlineOnly.effectiveStatus(now: now),
+        equals(UserPresenceStatus.offline),
+      );
+      expect(
+        hiddenOnlineOnly.formattedLastSeen(now: now),
+        equals('Last seen 5m ago'),
+      );
     });
 
     test('formats lastSeen across minutes, hours, days, and Bengali', () {
@@ -82,34 +100,49 @@ void main() {
     test('reference-counted watchUserPresence tracks watchers and clearOnLogout cleans up', () async {
       PresenceService.instance.watchUserPresence('ref_user_1');
       PresenceService.instance.watchUserPresence('ref_user_1');
-      expect(PresenceService.instance.activeWatcherCount('ref_user_1'), equals(2));
+      expect(
+        PresenceService.instance.activeWatcherCount('ref_user_1'),
+        equals(2),
+      );
 
       PresenceService.instance.unwatchUserPresence('ref_user_1');
-      expect(PresenceService.instance.activeWatcherCount('ref_user_1'), equals(1));
+      expect(
+        PresenceService.instance.activeWatcherCount('ref_user_1'),
+        equals(1),
+      );
 
       await PresenceService.instance.clearOnLogout();
-      expect(PresenceService.instance.activeWatcherCount('ref_user_1'), equals(0));
-      expect(PresenceService.instance.ownStatusNotifier.value, equals(UserPresenceStatus.offline));
+      expect(
+        PresenceService.instance.activeWatcherCount('ref_user_1'),
+        equals(0),
+      );
+      expect(
+        PresenceService.instance.ownStatusNotifier.value,
+        equals(UserPresenceStatus.offline),
+      );
     });
 
-    testWidgets('PresenceStatusBadge renders cleanly in light and dark themes', (tester) async {
-      final snap = UserPresenceSnapshot(
-        userId: 'u3',
-        status: UserPresenceStatus.online,
-        lastSeenAt: DateTime.now().toUtc(),
-      );
-      for (final mode in [ThemeMode.light, ThemeMode.dark]) {
-        await tester.pumpWidget(
-          MaterialApp(
-            themeMode: mode,
-            theme: ThemeData.light(),
-            darkTheme: ThemeData.dark(),
-            home: Scaffold(body: PresenceStatusBadge(snapshot: snap)),
-          ),
+    testWidgets(
+      'PresenceStatusBadge renders cleanly in light and dark themes',
+      (tester) async {
+        final snap = UserPresenceSnapshot(
+          userId: 'u3',
+          status: UserPresenceStatus.online,
+          lastSeenAt: DateTime.now().toUtc(),
         );
-        expect(find.text('Online'), findsOneWidget);
-      }
-    });
+        for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+          await tester.pumpWidget(
+            MaterialApp(
+              themeMode: mode,
+              theme: ThemeData.light(),
+              darkTheme: ThemeData.dark(),
+              home: Scaffold(body: PresenceStatusBadge(snapshot: snap)),
+            ),
+          );
+          expect(find.text('Online'), findsOneWidget);
+        }
+      },
+    );
   });
 
   group('SessionLifecycleService', () {
@@ -119,7 +152,8 @@ void main() {
         SessionLifecycleService.instance.state,
         equals(SessionLifecycleState.unauthenticated),
       );
-      final token = await SessionLifecycleService.instance.getValidAccessToken();
+      final token = await SessionLifecycleService.instance
+          .getValidAccessToken();
       expect(token, isNull);
       await SessionLifecycleService.instance.dispose();
     });

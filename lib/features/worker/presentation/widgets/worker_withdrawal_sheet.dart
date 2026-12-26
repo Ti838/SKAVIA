@@ -12,7 +12,7 @@ class WorkerWithdrawalSheet extends StatefulWidget {
   final double availableBalance;
   final void Function(double amount, String method)? onConfirmWithdrawal;
   final void Function(double amount, String method, String destination)?
-      onSubmitWithdrawal;
+  onSubmitWithdrawal;
   final String? initialDestination;
 
   const WorkerWithdrawalSheet({
@@ -28,14 +28,17 @@ class WorkerWithdrawalSheet extends StatefulWidget {
     required double availableBalance,
     void Function(double amount, String method)? onConfirmWithdrawal,
     void Function(double amount, String method, String destination)?
-        onSubmitWithdrawal,
+    onSubmitWithdrawal,
     String? initialDestination,
   }) {
     if (availableBalance <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            pickText('No available balance to withdraw. Complete jobs to earn payouts.', 'তোলার মতো টাকা নেই। আয় করতে কাজ শেষ করুন।'),
+            pickText(
+              'No available balance to withdraw. Complete jobs to earn payouts.',
+              'তোলার মতো টাকা নেই। আয় করতে কাজ শেষ করুন।',
+            ),
           ),
           backgroundColor: AppColors.error,
         ),
@@ -87,13 +90,20 @@ class _WorkerWithdrawalSheetState extends State<WorkerWithdrawalSheet> {
   void _submit() {
     final enteredAmount = double.tryParse(_amountController.text.trim()) ?? 0.0;
     if (enteredAmount <= 0) {
-      setState(() => _errorText = pickText('Enter a valid amount greater than ৳ 0.', '৳ ০-এর বেশি সঠিক পরিমাণ লিখুন।'));
+      setState(
+        () => _errorText = pickText(
+          'Enter a valid amount greater than ৳ 0.',
+          '৳ ০-এর বেশি সঠিক পরিমাণ লিখুন।',
+        ),
+      );
       return;
     }
     if (enteredAmount > widget.availableBalance) {
       setState(
-        () => _errorText =
-            pickText('Amount cannot exceed available balance (৳ ${widget.availableBalance.toStringAsFixed(0)}).', 'তোলার মতো টাকার (৳ ${Formatters.toBengaliDigits(widget.availableBalance.toStringAsFixed(0))}) চেয়ে বেশি লেখা যাবে না।'),
+        () => _errorText = pickText(
+          'Amount cannot exceed available balance (৳ ${widget.availableBalance.toStringAsFixed(0)}).',
+          'তোলার মতো টাকার (৳ ${Formatters.toBengaliDigits(widget.availableBalance.toStringAsFixed(0))}) চেয়ে বেশি লেখা যাবে না।',
+        ),
       );
       return;
     }
@@ -103,8 +113,10 @@ class _WorkerWithdrawalSheetState extends State<WorkerWithdrawalSheet> {
       if (_selectedMethod == 'Bank') {
         if (dest.length < 6) {
           setState(
-            () => _destinationError =
-                pickText('Enter your bank name & account number (min 6 characters).', 'ব্যাংকের নাম ও অ্যাকাউন্ট নম্বর লিখুন (অন্তত ৬ অক্ষর)।'),
+            () => _destinationError = pickText(
+              'Enter your bank name & account number (min 6 characters).',
+              'ব্যাংকের নাম ও অ্যাকাউন্ট নম্বর লিখুন (অন্তত ৬ অক্ষর)।',
+            ),
           );
           return;
         }
@@ -112,8 +124,10 @@ class _WorkerWithdrawalSheetState extends State<WorkerWithdrawalSheet> {
         final cleanDigits = dest.replaceAll(RegExp(r'[^0-9]'), '');
         if (!RegExp(r'^(88)?01[3-9][0-9]{8}$').hasMatch(cleanDigits)) {
           setState(
-            () => _destinationError =
-                pickText('Enter a valid Bangladesh $_selectedMethod number (01XXXXXXXXX).', 'সঠিক বাংলাদেশি $_selectedMethod নম্বর লিখুন (01XXXXXXXXX)।'),
+            () => _destinationError = pickText(
+              'Enter a valid Bangladesh $_selectedMethod number (01XXXXXXXXX).',
+              'সঠিক বাংলাদেশি $_selectedMethod নম্বর লিখুন (01XXXXXXXXX)।',
+            ),
           );
           return;
         }
@@ -171,7 +185,10 @@ class _WorkerWithdrawalSheetState extends State<WorkerWithdrawalSheet> {
               ),
               const SizedBox(height: 8),
               Text(
-                context.pick('Available for payout: ৳ ${widget.availableBalance.toStringAsFixed(0)}', 'তোলা যাবে: ৳ ${Formatters.toBengaliDigits(widget.availableBalance.toStringAsFixed(0))}'),
+                context.pick(
+                  'Available for payout: ৳ ${widget.availableBalance.toStringAsFixed(0)}',
+                  'তোলা যাবে: ৳ ${Formatters.toBengaliDigits(widget.availableBalance.toStringAsFixed(0))}',
+                ),
                 style: TextStyle(fontSize: 13, color: tokens.secondaryText),
               ),
               const SizedBox(height: 16),
@@ -222,7 +239,10 @@ class _WorkerWithdrawalSheetState extends State<WorkerWithdrawalSheet> {
                   if (_errorText != null) setState(() => _errorText = null);
                 },
                 decoration: InputDecoration(
-                  labelText: context.pick('Withdraw Amount (BDT)', 'কত টাকা তুলবেন (টাকা)'),
+                  labelText: context.pick(
+                    'Withdraw Amount (BDT)',
+                    'কত টাকা তুলবেন (টাকা)',
+                  ),
                   hintText: 'e.g. 1000',
                   prefixText: '৳ ',
                   errorText: _errorText,
@@ -259,10 +279,19 @@ class _WorkerWithdrawalSheetState extends State<WorkerWithdrawalSheet> {
                   },
                   decoration: InputDecoration(
                     labelText: _selectedMethod == 'Bank'
-                        ? context.pick('Bank Name & Account Number', 'ব্যাংকের নাম ও অ্যাকাউন্ট নম্বর')
-                        : context.pick('$_selectedMethod Personal Wallet Number', '$_selectedMethod পার্সোনাল ওয়ালেট নম্বর'),
+                        ? context.pick(
+                            'Bank Name & Account Number',
+                            'ব্যাংকের নাম ও অ্যাকাউন্ট নম্বর',
+                          )
+                        : context.pick(
+                            '$_selectedMethod Personal Wallet Number',
+                            '$_selectedMethod পার্সোনাল ওয়ালেট নম্বর',
+                          ),
                     hintText: _selectedMethod == 'Bank'
-                        ? context.pick('e.g. City Bank A/C 142XXXXXXXX', 'যেমন: City Bank A/C 142XXXXXXXX')
+                        ? context.pick(
+                            'e.g. City Bank A/C 142XXXXXXXX',
+                            'যেমন: City Bank A/C 142XXXXXXXX',
+                          )
                         : context.pick('e.g. 017XXXXXXXX', 'যেমন: 017XXXXXXXX'),
                     errorText: _destinationError,
                     filled: true,
@@ -288,7 +317,10 @@ class _WorkerWithdrawalSheetState extends State<WorkerWithdrawalSheet> {
               SizedBox(
                 width: double.infinity,
                 child: AppButton(
-                  text: context.pick('Confirm Withdrawal', 'টাকা তোলা নিশ্চিত করুন'),
+                  text: context.pick(
+                    'Confirm Withdrawal',
+                    'টাকা তোলা নিশ্চিত করুন',
+                  ),
                   onPressed: _submit,
                 ),
               ),

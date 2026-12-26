@@ -76,11 +76,20 @@ class _CategoryCatalogScreenState extends State<CategoryCatalogScreen> {
         'rating': specialist.ratingAverage,
         'reviewsCount': specialist.totalReviews,
         'experience': specialist.experienceYears > 0
-            ? pickText('${specialist.experienceYears} Years', '${Formatters.toBengaliDigits(specialist.experienceYears)} বছর')
-            : pickText('${specialist.completedJobs} Jobs', '${Formatters.toBengaliDigits(specialist.completedJobs)}টি কাজ'),
+            ? pickText(
+                '${specialist.experienceYears} Years',
+                '${Formatters.toBengaliDigits(specialist.experienceYears)} বছর',
+              )
+            : pickText(
+                '${specialist.completedJobs} Jobs',
+                '${Formatters.toBengaliDigits(specialist.completedJobs)}টি কাজ',
+              ),
         'location': specialist.workingArea,
         'hourlyRate': specialist.expectedRate > 0
-            ? pickText('৳ ${specialist.expectedRate.toStringAsFixed(0)}/hr', '৳ ${specialist.expectedRate.toStringAsFixed(0)}/ঘণ্টা')
+            ? pickText(
+                '৳ ${specialist.expectedRate.toStringAsFixed(0)}/hr',
+                '৳ ${specialist.expectedRate.toStringAsFixed(0)}/ঘণ্টা',
+              )
             : pickText('Quote', 'দাম জেনে নিন'),
         'skills': specialist.skills,
         'avatarUrl': specialist.avatarUrl,
@@ -179,7 +188,9 @@ class _CategoryCatalogScreenState extends State<CategoryCatalogScreen> {
                             ),
                             const SizedBox(width: 8),
                             ChoiceChip(
-                              label: Text(context.pick('Specialists', 'বিশেষজ্ঞ')),
+                              label: Text(
+                                context.pick('Specialists', 'বিশেষজ্ঞ'),
+                              ),
                               selected:
                                   _controller.viewMode ==
                                   CatalogViewMode.specialists,
@@ -189,7 +200,9 @@ class _CategoryCatalogScreenState extends State<CategoryCatalogScreen> {
                             ),
                             const SizedBox(width: 8),
                             FilterChip(
-                              label: Text(context.pick('Available', 'এখন আছেন')),
+                              label: Text(
+                                context.pick('Available', 'এখন আছেন'),
+                              ),
                               selected: _controller.availableOnly,
                               onSelected: (_) =>
                                   _controller.toggleAvailableOnly(),
@@ -273,7 +286,10 @@ class _CategoryCatalogScreenState extends State<CategoryCatalogScreen> {
                                 children: [
                                   CatalogFilterPill(
                                     id: 'all',
-                                    label: context.pick('All Branches', 'সব শাখা'),
+                                    label: context.pick(
+                                      'All Branches',
+                                      'সব শাখা',
+                                    ),
                                     isSelected:
                                         _controller.selectedBranchId == 'all',
                                     onSelected: _selectBranch,
@@ -333,13 +349,18 @@ class _CategoryCatalogScreenState extends State<CategoryCatalogScreen> {
                         if (activeCount > 0 || _controller.hasActiveFilter)
                           SliverToBoxAdapter(
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                              ),
                               child: Row(
                                 children: [
                                   Expanded(
                                     child: Text(
                                       isSpecialistsMode
-                                          ? context.pick('$activeCount Specialists Found', '${Formatters.toBengaliDigits(activeCount)} জন বিশেষজ্ঞ পাওয়া গেছে')
+                                          ? context.pick(
+                                              '$activeCount Specialists Found',
+                                              '${Formatters.toBengaliDigits(activeCount)} জন বিশেষজ্ঞ পাওয়া গেছে',
+                                            )
                                           : l10n.servicesAvailableCount(
                                               activeCount,
                                             ),

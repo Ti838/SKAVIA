@@ -94,7 +94,10 @@ class PostRequirementSuccessDialog extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            context.pick('Your requirement for "$title" has been posted across the SKAVIA network.', '"$title" অনুরোধটি SKAVIA-তে পোস্ট হয়েছে।'),
+            context.pick(
+              'Your requirement for "$title" has been posted across the SKAVIA network.',
+              '"$title" অনুরোধটি SKAVIA-তে পোস্ট হয়েছে।',
+            ),
             style: TextStyle(
               fontSize: 14,
               color: colorScheme.onSurfaceVariant,
@@ -114,7 +117,10 @@ class PostRequirementSuccessDialog extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    context.pick('Algorithmic match engine is calculating top-rated technicians in your area...', 'আপনার এলাকার ভালো রেটিংয়ের টেকনিশিয়ান খোঁজা হচ্ছে...'),
+                    context.pick(
+                      'Algorithmic match engine is calculating top-rated technicians in your area...',
+                      'আপনার এলাকার ভালো রেটিংয়ের টেকনিশিয়ান খোঁজা হচ্ছে...',
+                    ),
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -164,8 +170,8 @@ class PostRequirementSuccessDialog extends StatelessWidget {
             minimumSize: const Size(0, 44),
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
             shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+              borderRadius: BorderRadius.circular(12),
+            ),
           ),
           onPressed: () {
             Navigator.pop(context);

@@ -380,7 +380,9 @@ class CustomerDashboardView extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  isBn ? 'প্রথম সার্ভিস রিকোয়েস্ট বা জব পোস্ট করুন।' : 'Jobs that people post will show here.',
+                  isBn
+                      ? 'প্রথম সার্ভিস রিকোয়েস্ট বা জব পোস্ট করুন।'
+                      : 'Jobs that people post will show here.',
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: tokens.secondaryText,

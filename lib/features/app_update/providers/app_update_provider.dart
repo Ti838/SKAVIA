@@ -140,7 +140,10 @@ class AppUpdateProvider extends ChangeNotifier {
   Future<void> startDownloadAndInstall() async {
     final release = _evaluation?.latestRelease;
     if (release == null) {
-      _errorMessage = pickText('No downloadable update release is available.', 'ডাউনলোড করার মতো কোনো আপডেট নেই।');
+      _errorMessage = pickText(
+        'No downloadable update release is available.',
+        'ডাউনলোড করার মতো কোনো আপডেট নেই।',
+      );
       _phase = AppUpdatePhase.error;
       notifyListeners();
       return;
@@ -193,7 +196,10 @@ class AppUpdateProvider extends ChangeNotifier {
       notifyListeners();
     } catch (e) {
       _phase = AppUpdatePhase.error;
-      _errorMessage = pickText('Failed downloading or verifying update. ${userErrorText(e)}', 'আপডেট ডাউনলোড বা যাচাই করা যায়নি। ${userErrorText(e)}');
+      _errorMessage = pickText(
+        'Failed downloading or verifying update. ${userErrorText(e)}',
+        'আপডেট ডাউনলোড বা যাচাই করা যায়নি। ${userErrorText(e)}',
+      );
       notifyListeners();
     }
   }

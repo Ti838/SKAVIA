@@ -37,7 +37,9 @@ class _AppLockSettingsSectionState extends State<AppLockSettingsSection> {
   Future<void> _setEnabled(bool enabled) async {
     if (_working) return;
     setState(() => _working = true);
-    final success = enabled ? await _service.enable() : await _service.disable();
+    final success = enabled
+        ? await _service.enable()
+        : await _service.disable();
     if (!mounted) return;
     setState(() => _working = false);
     if (!success) {
@@ -79,7 +81,10 @@ class _AppLockSettingsSectionState extends State<AppLockSettingsSection> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.phonelink_lock_rounded, color: Theme.of(context).colorScheme.primary),
+              Icon(
+                Icons.phonelink_lock_rounded,
+                color: Theme.of(context).colorScheme.primary,
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -87,9 +92,8 @@ class _AppLockSettingsSectionState extends State<AppLockSettingsSection> {
                   children: [
                     Text(
                       isBengali ? 'অ্যাপ লক' : 'App Lock',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -97,16 +101,18 @@ class _AppLockSettingsSectionState extends State<AppLockSettingsSection> {
                           ? 'বায়োমেট্রিক অথবা ডিভাইসের PIN, প্যাটার্ন বা পাসকোড দিয়ে এই ডিভাইস সুরক্ষিত রাখুন।'
                           : 'Protect this device with biometrics or its PIN, pattern, or passcode.',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
-                            height: 1.4,
-                          ),
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        height: 1.4,
+                      ),
                     ),
                   ],
                 ),
               ),
               Switch.adaptive(
                 value: _service.isEnabled,
-                onChanged: _working || !_service.isInitialized ? null : _setEnabled,
+                onChanged: _working || !_service.isInitialized
+                    ? null
+                    : _setEnabled,
               ),
             ],
           ),
@@ -123,9 +129,8 @@ class _AppLockSettingsSectionState extends State<AppLockSettingsSection> {
                     isBengali
                         ? 'SKAVIA ছাড়ার পর লক হবে'
                         : 'Lock after leaving SKAVIA',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(fontWeight: FontWeight.w600),
                   ),
                 ),
                 DropdownButton<int>(
@@ -143,11 +148,15 @@ class _AppLockSettingsSectionState extends State<AppLockSettingsSection> {
                     ),
                     DropdownMenuItem(
                       value: 5,
-                      child: Text(isBengali ? '৫ মিনিট পরে' : 'After 5 minutes'),
+                      child: Text(
+                        isBengali ? '৫ মিনিট পরে' : 'After 5 minutes',
+                      ),
                     ),
                     DropdownMenuItem(
                       value: 15,
-                      child: Text(isBengali ? '১৫ মিনিট পরে' : 'After 15 minutes'),
+                      child: Text(
+                        isBengali ? '১৫ মিনিট পরে' : 'After 15 minutes',
+                      ),
                     ),
                   ],
                 ),
@@ -160,9 +169,9 @@ class _AppLockSettingsSectionState extends State<AppLockSettingsSection> {
                 ? 'আপনার PIN ও বায়োমেট্রিক তথ্য ডিভাইসের অপারেটিং সিস্টেমেই থাকে। এই লক শুধু এই ডিভাইসে অ্যাপের প্রবেশ নিয়ন্ত্রণ করে; অ্যাকাউন্ট ও সার্ভারের সুরক্ষা SKAVIA সাইন-ইন ও ব্যাকএন্ড নীতির উপর নির্ভরশীল।'
                 : 'Your PIN and biometric data stay with the device operating system. This lock protects this app on this device; account and server access still rely on SKAVIA sign-in and backend controls.',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  height: 1.45,
-                ),
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              height: 1.45,
+            ),
           ),
         ],
       ),

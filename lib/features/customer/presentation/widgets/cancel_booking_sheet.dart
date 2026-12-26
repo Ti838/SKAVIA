@@ -82,7 +82,11 @@ class _CancelBookingSheetState extends State<CancelBookingSheet> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              localizedOrNull(res['error']) ?? pickText('Could not cancel booking.', 'বুকিং বাতিল করা যায়নি।'),
+              localizedOrNull(res['error']) ??
+                  pickText(
+                    'Could not cancel booking.',
+                    'বুকিং বাতিল করা যায়নি।',
+                  ),
             ),
           ),
         );
@@ -90,9 +94,16 @@ class _CancelBookingSheetState extends State<CancelBookingSheet> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _submitting = false);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(pickText('Cancellation failed. ${userErrorText(e)}', 'বাতিল করা যায়নি। ${userErrorText(e)}'))));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            pickText(
+              'Cancellation failed. ${userErrorText(e)}',
+              'বাতিল করা যায়নি। ${userErrorText(e)}',
+            ),
+          ),
+        ),
+      );
     }
   }
 
@@ -128,7 +139,10 @@ class _CancelBookingSheetState extends State<CancelBookingSheet> {
               ),
               const SizedBox(height: 16),
               Text(
-                context.pick('Cancel Booking & Refund', 'বুকিং বাতিল ও রিফান্ড'),
+                context.pick(
+                  'Cancel Booking & Refund',
+                  'বুকিং বাতিল ও রিফান্ড',
+                ),
                 style: theme.textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.w800,
                   color: colorScheme.onSurface,
@@ -136,7 +150,10 @@ class _CancelBookingSheetState extends State<CancelBookingSheet> {
               ),
               const SizedBox(height: 6),
               Text(
-                context.pick('Online SSLCommerz payments automatically queue a tracked refund request when cancelled prior to work start.', 'কাজ শুরুর আগে বাতিল করলে SSLCommerz-এ দেওয়া অনলাইন পেমেন্টের রিফান্ডের অনুরোধ নিজে থেকেই জমা হয়।'),
+                context.pick(
+                  'Online SSLCommerz payments automatically queue a tracked refund request when cancelled prior to work start.',
+                  'কাজ শুরুর আগে বাতিল করলে SSLCommerz-এ দেওয়া অনলাইন পেমেন্টের রিফান্ডের অনুরোধ নিজে থেকেই জমা হয়।',
+                ),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: tokens.secondaryText,
                 ),
@@ -156,13 +173,24 @@ class _CancelBookingSheetState extends State<CancelBookingSheet> {
               const SizedBox(height: 14),
               AppTextField(
                 controller: _reasonController,
-                label: context.pick('Additional Reason (Optional)', 'অতিরিক্ত কারণ (ঐচ্ছিক)'),
-                hint: context.pick('Add context for refund & audit logs...', 'রিফান্ড ও রেকর্ডের জন্য বিস্তারিত লিখুন...'),
+                label: context.pick(
+                  'Additional Reason (Optional)',
+                  'অতিরিক্ত কারণ (ঐচ্ছিক)',
+                ),
+                hint: context.pick(
+                  'Add context for refund & audit logs...',
+                  'রিফান্ড ও রেকর্ডের জন্য বিস্তারিত লিখুন...',
+                ),
                 maxLines: 2,
               ),
               const SizedBox(height: 18),
               AppButton(
-                text: _submitting ? context.pick('Cancelling...', 'বাতিল হচ্ছে...') : context.pick('Confirm Cancellation', 'বাতিল নিশ্চিত করুন'),
+                text: _submitting
+                    ? context.pick('Cancelling...', 'বাতিল হচ্ছে...')
+                    : context.pick(
+                        'Confirm Cancellation',
+                        'বাতিল নিশ্চিত করুন',
+                      ),
                 variant: AppButtonVariant.destructive,
                 isLoading: _submitting,
                 onPressed: _confirmCancel,

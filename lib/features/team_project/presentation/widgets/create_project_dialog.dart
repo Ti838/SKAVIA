@@ -33,7 +33,9 @@ class CreateProjectDialog {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
           scrollable: true,
-          title: Text(pickText('Start Turnkey Project', 'নতুন প্রজেক্ট শুরু করুন')),
+          title: Text(
+            pickText('Start Turnkey Project', 'নতুন প্রজেক্ট শুরু করুন'),
+          ),
           content: Form(
             key: formKey,
             child: Column(
@@ -44,11 +46,17 @@ class CreateProjectDialog {
                   controller: titleCtrl,
                   decoration: InputDecoration(
                     labelText: pickText('Project Title', 'প্রজেক্টের শিরোনাম'),
-                    hintText: pickText('e.g. Office Electrical & Network Overhaul', 'যেমন: অফিসের বৈদ্যুতিক ও নেটওয়ার্ক কাজ'),
+                    hintText: pickText(
+                      'e.g. Office Electrical & Network Overhaul',
+                      'যেমন: অফিসের বৈদ্যুতিক ও নেটওয়ার্ক কাজ',
+                    ),
                     border: OutlineInputBorder(),
                   ),
                   validator: (v) => (v == null || v.trim().length < 4)
-                      ? pickText('Enter a descriptive title (min 4 chars)', 'অন্তত ৪ অক্ষরের শিরোনাম লিখুন')
+                      ? pickText(
+                          'Enter a descriptive title (min 4 chars)',
+                          'অন্তত ৪ অক্ষরের শিরোনাম লিখুন',
+                        )
                       : null,
                 ),
                 const SizedBox(height: 12),
@@ -56,14 +64,20 @@ class CreateProjectDialog {
                   controller: budgetCtrl,
                   keyboardType: TextInputType.number,
                   decoration: InputDecoration(
-                    labelText: pickText('Estimated Budget (৳ BDT)', 'আনুমানিক বাজেট (৳ টাকা)'),
+                    labelText: pickText(
+                      'Estimated Budget (৳ BDT)',
+                      'আনুমানিক বাজেট (৳ টাকা)',
+                    ),
                     hintText: 'e.g. 50000',
                     border: OutlineInputBorder(),
                   ),
                   validator: (v) {
                     final parsed = double.tryParse((v ?? '').trim());
                     if (parsed == null || parsed <= 0) {
-                      return pickText('Enter positive budget', 'শূন্যের বেশি বাজেট লিখুন');
+                      return pickText(
+                        'Enter positive budget',
+                        'শূন্যের বেশি বাজেট লিখুন',
+                      );
                     }
                     return null;
                   },
@@ -73,8 +87,14 @@ class CreateProjectDialog {
                   controller: descCtrl,
                   maxLines: 3,
                   decoration: InputDecoration(
-                    labelText: pickText('Scope & Milestones Summary', 'কাজের পরিধি ও মাইলস্টোনের সারাংশ'),
-                    hintText: pickText('Site details, deliverables, and compliance notes', 'কাজের জায়গার তথ্য, কী কী দিতে হবে ও নিয়মকানুন'),
+                    labelText: pickText(
+                      'Scope & Milestones Summary',
+                      'কাজের পরিধি ও মাইলস্টোনের সারাংশ',
+                    ),
+                    hintText: pickText(
+                      'Site details, deliverables, and compliance notes',
+                      'কাজের জায়গার তথ্য, কী কী দিতে হবে ও নিয়মকানুন',
+                    ),
                     border: OutlineInputBorder(),
                   ),
                 ),
@@ -89,8 +109,9 @@ class CreateProjectDialog {
                                 deadline ??
                                 DateTime.now().add(const Duration(days: 30)),
                             firstDate: DateTime.now(),
-                            lastDate:
-                                DateTime.now().add(const Duration(days: 730)),
+                            lastDate: DateTime.now().add(
+                              const Duration(days: 730),
+                            ),
                           );
                           if (picked != null) {
                             setState(() => deadline = picked);
@@ -99,8 +120,14 @@ class CreateProjectDialog {
                   icon: const Icon(Icons.event_outlined, size: 18),
                   label: Text(
                     deadline == null
-                        ? pickText('Select Target Deadline', 'শেষ করার তারিখ বেছে নিন')
-                        : pickText('Target Deadline: ${deadline!.toIso8601String().split('T').first}', 'শেষ করার তারিখ: ${deadline!.toIso8601String().split('T').first}'),
+                        ? pickText(
+                            'Select Target Deadline',
+                            'শেষ করার তারিখ বেছে নিন',
+                          )
+                        : pickText(
+                            'Target Deadline: ${deadline!.toIso8601String().split('T').first}',
+                            'শেষ করার তারিখ: ${deadline!.toIso8601String().split('T').first}',
+                          ),
                   ),
                 ),
               ],
@@ -123,7 +150,10 @@ class CreateProjectDialog {
                       if (uid == null || uid.isEmpty) {
                         UiFeedbackHelper.showError(
                           context,
-                          pickText('Please sign in to create a project.', 'প্রজেক্ট তৈরি করতে সাইন ইন করুন।'),
+                          pickText(
+                            'Please sign in to create a project.',
+                            'প্রজেক্ট তৈরি করতে সাইন ইন করুন।',
+                          ),
                         );
                         return;
                       }
@@ -144,7 +174,10 @@ class CreateProjectDialog {
                         if (context.mounted) {
                           UiFeedbackHelper.showError(
                             context,
-                            pickText('Failed creating project. ${userErrorText(e)}', 'প্রজেক্ট তৈরি করা যায়নি। ${userErrorText(e)}'),
+                            pickText(
+                              'Failed creating project. ${userErrorText(e)}',
+                              'প্রজেক্ট তৈরি করা যায়নি। ${userErrorText(e)}',
+                            ),
                           );
                         }
                       }

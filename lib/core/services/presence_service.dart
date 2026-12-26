@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:math';
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -104,7 +104,9 @@ class UserPresenceSnapshot {
     if (!showLastSeen || lastSeenAt == null) {
       return isBengali ? 'অফলাইন' : 'Offline';
     }
-    final diff = (now ?? DateTime.now().toUtc()).difference(lastSeenAt!.toUtc());
+    final diff = (now ?? DateTime.now().toUtc()).difference(
+      lastSeenAt!.toUtc(),
+    );
     if (diff.inMinutes < 1) {
       return isBengali ? 'এইমাত্র সক্রিয় ছিলেন' : 'Last seen just now';
     }
@@ -150,7 +152,8 @@ class PresenceService {
   bool get showOnlineStatus => _showOnlineStatus;
   bool get showLastSeen => _showLastSeen;
   String get deviceId => _deviceId;
-  UserPresenceSnapshot? getCachedPresence(String userId) => _cache[userId.trim()];
+  UserPresenceSnapshot? getCachedPresence(String userId) =>
+      _cache[userId.trim()];
   int activeWatcherCount(String userId) => _refCounts[userId.trim()] ?? 0;
 
   Future<void> init() async {

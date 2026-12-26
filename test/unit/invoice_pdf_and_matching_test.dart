@@ -8,31 +8,34 @@ import 'package:skavia/features/matching/domain/services/matching_scoring_engine
 
 void main() {
   group('Phase 5 & 6 Verification — PDF Invoice, Matching & Chat Integrity', () {
-    test('PdfInvoiceGenerator produces valid PDF 1.4 bytes with itemized figures', () {
-      final bytes = PdfInvoiceGenerator.generateInvoicePdf(
-        invoiceNumber: 'INV-202612-ABCDEF12',
-        serviceTitle: 'Industrial HVAC Servicing',
-        clientName: 'Tariqul Islam',
-        clientPhone: '01711223344',
-        specialistName: 'Kamrul Hasan',
-        baseAmount: 2125.0,
-        platformFee: 375.0,
-        totalAmount: 2500.0,
-        paymentMethod: 'bKash',
-        transactionId: 'SKV-998877',
-        paidAt: DateTime(2026, 12, 3),
-        status: 'Paid & Escrowed',
-      );
+    test(
+      'PdfInvoiceGenerator produces valid PDF 1.4 bytes with itemized figures',
+      () {
+        final bytes = PdfInvoiceGenerator.generateInvoicePdf(
+          invoiceNumber: 'INV-202612-ABCDEF12',
+          serviceTitle: 'Industrial HVAC Servicing',
+          clientName: 'Tariqul Islam',
+          clientPhone: '01711223344',
+          specialistName: 'Kamrul Hasan',
+          baseAmount: 2125.0,
+          platformFee: 375.0,
+          totalAmount: 2500.0,
+          paymentMethod: 'bKash',
+          transactionId: 'SKV-998877',
+          paidAt: DateTime(2026, 12, 3),
+          status: 'Paid & Escrowed',
+        );
 
-      final content = utf8.decode(bytes);
-      expect(content, startsWith('%PDF-1.4\n'));
-      expect(content, endsWith('%%EOF'));
-      expect(content, contains('INV-202612-ABCDEF12'));
-      expect(content, contains('BDT 2500.00'));
-      expect(content, contains('BDT 2125.00'));
-      expect(content, contains('BDT 375.00'));
-      expect(content, contains('SKV-998877'));
-    });
+        final content = utf8.decode(bytes);
+        expect(content, startsWith('%PDF-1.4\n'));
+        expect(content, endsWith('%%EOF'));
+        expect(content, contains('INV-202612-ABCDEF12'));
+        expect(content, contains('BDT 2500.00'));
+        expect(content, contains('BDT 2125.00'));
+        expect(content, contains('BDT 375.00'));
+        expect(content, contains('SKV-998877'));
+      },
+    );
 
     test('PaymentController Option A maintains workerAmount + skaviaFee == totalAmount', () {
       final controller = PaymentController();
@@ -82,16 +85,19 @@ void main() {
       expect(matches.first.matchScore, greaterThan(matches.last.matchScore));
     });
 
-    test('ChatRemoteDataSource rejects non-backend conversation fallback cleanly', () async {
-      final ds = ChatRemoteDataSource();
-      await expectLater(
-        ds.getOrCreateConversation(
-          currentUserId: 'worker-u1',
-          otherUserId: 'client_Placeholder',
-          serviceRequestId: 'non-uuid-req',
-        ),
-        throwsStateError,
-      );
-    });
+    test(
+      'ChatRemoteDataSource rejects non-backend conversation fallback cleanly',
+      () async {
+        final ds = ChatRemoteDataSource();
+        await expectLater(
+          ds.getOrCreateConversation(
+            currentUserId: 'worker-u1',
+            otherUserId: 'client_Placeholder',
+            serviceRequestId: 'non-uuid-req',
+          ),
+          throwsStateError,
+        );
+      },
+    );
   });
 }

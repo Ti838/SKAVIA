@@ -130,7 +130,7 @@ void main() {
 
       // The home screen has to wire it up, or customers cannot cancel or review.
       final home = File(
-        'lib/features/navigation/presentation/screens/main_scaffold_screen.dart',
+        'lib/features/navigation/presentation/screens/main_scaffold_screen_tabs.dart',
       ).readAsStringSync();
       expect(home, contains('onOpenBooking: _openActiveBooking'));
     });
@@ -384,7 +384,8 @@ void main() {
                         candidate: sampleCandidate,
                         requirementTitle: 'AC Gas Refill',
                         requirementZone: 'Banani, Dhaka',
-                      ),                    ],
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -425,7 +426,8 @@ void main() {
           );
           await tester.pump(const Duration(milliseconds: 150));
           expect(find.text('Estimated Rate (Not Final Price)'), findsOneWidget);
-          // Fee breakdown now happens on CheckoutEscrowScreen after quote agreement.          expect(
+          // Fee breakdown now happens on CheckoutEscrowScreen after quote agreement.
+          expect(
             find.text(Formatters.formatCurrency(expectedTotal)),
             findsWidgets,
           );

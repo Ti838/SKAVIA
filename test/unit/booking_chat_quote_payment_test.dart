@@ -69,30 +69,33 @@ void main() {
       expect(accepted.isPending, isFalse);
     });
 
-    test('BookingNegotiationSummary enforces payment gate before price agreement', () {
-      for (final st in [
-        'PendingWorkerQuote',
-        'AwaitingCustomerAcceptance',
-        'CounteredByCustomer',
-        'Rejected',
-      ]) {
-        final summary = BookingNegotiationSummary(
-          serviceRequestId: 'sr-1',
-          clientId: 'u-client',
-          status: 'Requested',
-          negotiationStatus: st,
-          paymentStatus: 'Pending',
-          agreedPrice: st == 'AwaitingCustomerAcceptance' ? 0 : 1500,
-          estimatedPrice: 1500,
-        );
-        expect(
-          summary.canActivatePayment,
-          isFalse,
-          reason: 'Payment must stay blocked when negotiation_status=$st',
-        );
-        expect(summary.canNegotiate, isTrue);
-      }
-    });
+    test(
+      'BookingNegotiationSummary enforces payment gate before price agreement',
+      () {
+        for (final st in [
+          'PendingWorkerQuote',
+          'AwaitingCustomerAcceptance',
+          'CounteredByCustomer',
+          'Rejected',
+        ]) {
+          final summary = BookingNegotiationSummary(
+            serviceRequestId: 'sr-1',
+            clientId: 'u-client',
+            status: 'Requested',
+            negotiationStatus: st,
+            paymentStatus: 'Pending',
+            agreedPrice: st == 'AwaitingCustomerAcceptance' ? 0 : 1500,
+            estimatedPrice: 1500,
+          );
+          expect(
+            summary.canActivatePayment,
+            isFalse,
+            reason: 'Payment must stay blocked when negotiation_status=$st',
+          );
+          expect(summary.canNegotiate, isTrue);
+        }
+      },
+    );
 
     test('BookingNegotiationSummary unlocks payment only after mutual agreement and locks after payment', () {
       final agreed = BookingNegotiationSummary(
@@ -123,166 +126,125 @@ void main() {
       expect(paid.canNegotiate, isFalse);
     });
 
-    testWidgets('BookingQuoteCard shows Accept/Counter/Reject for Customer on pending Worker quote', (tester) async {
-      var accepted = false;
-      var countered = false;
-      var rejected = false;
+    testWidgets(
+      'BookingQuoteCard shows Accept/Counter/Reject for Customer on pending Worker quote',
+      (tester) async {
+        var accepted = false;
+        var countered = false;
+        var rejected = false;
 
-      final quote = BookingQuoteModel(
-        quoteId: 'q-1',
-        serviceRequestId: 'sr-1',
-        proposedByUserId: 'u-worker',
-        proposerRole: 'worker',
-        amountBdt: 2500,
-        breakdown: 'Diagnostic + Capacitor replacement',
-        terms: 'Same-day completion',
-        status: 'Pending',
-        createdAt: DateTime.utc(2026, 12, 20, 8, 0),
-      );
+        final quote = BookingQuoteModel(
+          quoteId: 'q-1',
+          serviceRequestId: 'sr-1',
+          proposedByUserId: 'u-worker',
+          proposerRole: 'worker',
+          amountBdt: 2500,
+          breakdown: 'Diagnostic + Capacitor replacement',
+          terms: 'Same-day completion',
+          status: 'Pending',
+          createdAt: DateTime.utc(2026, 12, 20, 8, 0),
+        );
 
-      await tester.pumpWidget(
-        _wrapWithTheme(
-          BookingQuoteCard(
-            quote: quote,
-            isCurrentUserCustomer: true,
-            onAccept: () => accepted = true,
-            onCounterOrRevise: () => countered = true,
-            onReject: () => rejected = true,
+        await tester.pumpWidget(
+          _wrapWithTheme(
+            BookingQuoteCard(
+              quote: quote,
+              isCurrentUserCustomer: true,
+              onAccept: () => accepted = true,
+              onCounterOrRevise: () => countered = true,
+              onReject: () => rejected = true,
+            ),
           ),
-        ),
-      );
+        );
 
-      expect(find.text('Accept'), findsOneWidget);
-      expect(find.text('Counter'), findsOneWidget);
-      expect(find.text('Reject'), findsOneWidget);
+        expect(find.text('Accept'), findsOneWidget);
+        expect(find.text('Counter'), findsOneWidget);
+        expect(find.text('Reject'), findsOneWidget);
 
-      await tester.tap(find.text('Accept'));
-      expect(accepted, isTrue);
-      await tester.tap(find.text('Counter'));
-      expect(countered, isTrue);
-      await tester.tap(find.text('Reject'));
-      expect(rejected, isTrue);
-    });
+        await tester.tap(find.text('Accept'));
+        expect(accepted, isTrue);
+        await tester.tap(find.text('Counter'));
+        expect(countered, isTrue);
+        await tester.tap(find.text('Reject'));
+        expect(rejected, isTrue);
+      },
+    );
 
-    testWidgets('BookingQuoteCard hides Accept button when Worker views own pending quote', (tester) async {
-      final quote = BookingQuoteModel(
-        quoteId: 'q-1',
-        serviceRequestId: 'sr-1',
-        proposedByUserId: 'u-worker',
-        proposerRole: 'worker',
-        amountBdt: 2500,
-        status: 'Pending',
-        createdAt: DateTime.utc(2026, 12, 20, 8, 0),
-      );
+    testWidgets(
+      'BookingQuoteCard hides Accept button when Worker views own pending quote',
+      (tester) async {
+        final quote = BookingQuoteModel(
+          quoteId: 'q-1',
+          serviceRequestId: 'sr-1',
+          proposedByUserId: 'u-worker',
+          proposerRole: 'worker',
+          amountBdt: 2500,
+          status: 'Pending',
+          createdAt: DateTime.utc(2026, 12, 20, 8, 0),
+        );
 
-      await tester.pumpWidget(
-        _wrapWithTheme(
-          BookingQuoteCard(
-            quote: quote,
-            isCurrentUserCustomer: false,
-            onAccept: () {},
+        await tester.pumpWidget(
+          _wrapWithTheme(
+            BookingQuoteCard(
+              quote: quote,
+              isCurrentUserCustomer: false,
+              onAccept: () {},
+            ),
           ),
-        ),
-      );
+        );
 
-      expect(find.text('Accept'), findsNothing);
-    });
+        expect(find.text('Accept'), findsNothing);
+      },
+    );
 
-    testWidgets('BookingQuoteCard shows Revise Quote & Reject when Worker views pending Customer counter-offer', (tester) async {
-      var revised = false;
-      final quote = BookingQuoteModel(
-        quoteId: 'q-2',
-        serviceRequestId: 'sr-1',
-        proposedByUserId: 'u-customer',
-        proposerRole: 'customer',
-        amountBdt: 2000,
-        status: 'Pending',
-        createdAt: DateTime.utc(2026, 12, 20, 8, 2),
-      );
+    testWidgets(
+      'BookingQuoteCard shows Revise Quote & Reject when Worker views pending Customer counter-offer',
+      (tester) async {
+        var revised = false;
+        final quote = BookingQuoteModel(
+          quoteId: 'q-2',
+          serviceRequestId: 'sr-1',
+          proposedByUserId: 'u-customer',
+          proposerRole: 'customer',
+          amountBdt: 2000,
+          status: 'Pending',
+          createdAt: DateTime.utc(2026, 12, 20, 8, 2),
+        );
 
-      await tester.pumpWidget(
-        _wrapWithTheme(
-          BookingQuoteCard(
-            quote: quote,
-            isCurrentUserCustomer: false,
-            onCounterOrRevise: () => revised = true,
-            onReject: () {},
+        await tester.pumpWidget(
+          _wrapWithTheme(
+            BookingQuoteCard(
+              quote: quote,
+              isCurrentUserCustomer: false,
+              onCounterOrRevise: () => revised = true,
+              onReject: () {},
+            ),
           ),
-        ),
-      );
+        );
 
-      expect(find.text('Revise Quote'), findsOneWidget);
-      expect(find.text('Reject'), findsOneWidget);
-      await tester.tap(find.text('Revise Quote'));
-      expect(revised, isTrue);
-    });
+        expect(find.text('Revise Quote'), findsOneWidget);
+        expect(find.text('Reject'), findsOneWidget);
+        await tester.tap(find.text('Revise Quote'));
+        expect(revised, isTrue);
+      },
+    );
 
-    testWidgets('QuoteProposalSheet validates positive amount before returning result', (tester) async {
-      await tester.pumpWidget(
-        _wrapWithTheme(
-          const QuoteProposalSheet(isCounterOffer: false),
-        ),
-      );
+    testWidgets(
+      'QuoteProposalSheet validates positive amount before returning result',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrapWithTheme(const QuoteProposalSheet(isCounterOffer: false)),
+        );
 
-      await tester.tap(find.text('Send Quote Proposal'));
-      await tester.pump();
-      expect(find.textContaining('valid amount'), findsOneWidget);
-    });
+        await tester.tap(find.text('Send Quote Proposal'));
+        await tester.pump();
+        expect(find.textContaining('valid amount'), findsOneWidget);
+      },
+    );
 
-    testWidgets('BookingConfirmationScreen provides Date/Time pickers, Estimated Rate label, and opens Chat without upfront payment', (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: const BookingConfirmationScreen(
-            workerProfileId: 'wp-1',
-            workerName: 'Jahangir Alam Sikder',
-            tradeTitle: 'Industrial & Home Electrical Engineer',
-            hourlyRate: 2000,
-            jobTitle: 'Panel Wiring',
-            location: 'Dhanmondi, Dhaka',
-          ),
-        ),
-      );
-
-      expect(find.text('Preferred Schedule'), findsOneWidget);
-      expect(find.text('Date'), findsOneWidget);
-      expect(find.text('Time'), findsOneWidget);
-      expect(find.text('Estimated Rate (Not Final Price)'), findsOneWidget);
-      expect(find.text('Send Request & Open Chat'), findsOneWidget);
-      expect(find.text('How would you like to pay?'), findsNothing);
-    });
-
-    testWidgets('CheckoutEscrowScreen renders and disables Pay button when amount is zero', (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: const CheckoutEscrowScreen(
-            title: 'Electrical Service',
-            amount: 0,
-            specialistName: 'Jahangir Alam Sikder',
-            location: 'Dhaka',
-          ),
-        ),
-      );
-
-      expect(find.text('Checkout & Payment'), findsOneWidget);
-      final button = tester.widget<ElevatedButton>(find.byType(ElevatedButton).first);
-      expect(button.onPressed, isNull);
-    });
-
-    for (final entry in <String, Size>{
-      'desktop 1280x720': const Size(1280, 720),
-      'desktop 1440x900': const Size(1440, 900),
-      'desktop 1920x1080': const Size(1920, 1080),
-      'mobile 360x800': const Size(360, 800),
-      'mobile 390x844': const Size(390, 844),
-      'mobile 412x915': const Size(412, 915),
-    }.entries) {
-      testWidgets('BookingConfirmationScreen & CheckoutEscrowScreen render cleanly at ${entry.key}', (tester) async {
-        tester.view.physicalSize = entry.value;
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(() => tester.view.resetPhysicalSize());
-
+    testWidgets(
+      'BookingConfirmationScreen provides Date/Time pickers, Estimated Rate label, and opens Chat without upfront payment',
+      (tester) async {
         await tester.pumpWidget(
           MaterialApp(
             theme: AppTheme.lightTheme,
@@ -296,25 +258,87 @@ void main() {
             ),
           ),
         );
-        await tester.pump();
-        expect(tester.takeException(), isNull);
-        expect(find.text('Send Request & Open Chat'), findsOneWidget);
 
+        expect(find.text('Preferred Schedule'), findsOneWidget);
+        expect(find.text('Date'), findsOneWidget);
+        expect(find.text('Time'), findsOneWidget);
+        expect(find.text('Estimated Rate (Not Final Price)'), findsOneWidget);
+        expect(find.text('Send Request & Open Chat'), findsOneWidget);
+        expect(find.text('How would you like to pay?'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'CheckoutEscrowScreen renders and disables Pay button when amount is zero',
+      (tester) async {
         await tester.pumpWidget(
           MaterialApp(
-            theme: AppTheme.darkTheme,
+            theme: AppTheme.lightTheme,
             home: const CheckoutEscrowScreen(
               title: 'Electrical Service',
-              amount: 2000,
+              amount: 0,
               specialistName: 'Jahangir Alam Sikder',
               location: 'Dhaka',
             ),
           ),
         );
-        await tester.pump();
-        expect(tester.takeException(), isNull);
+
         expect(find.text('Checkout & Payment'), findsOneWidget);
-      });
+        final button = tester.widget<ElevatedButton>(
+          find.byType(ElevatedButton).first,
+        );
+        expect(button.onPressed, isNull);
+      },
+    );
+
+    for (final entry in <String, Size>{
+      'desktop 1280x720': const Size(1280, 720),
+      'desktop 1440x900': const Size(1440, 900),
+      'desktop 1920x1080': const Size(1920, 1080),
+      'mobile 360x800': const Size(360, 800),
+      'mobile 390x844': const Size(390, 844),
+      'mobile 412x915': const Size(412, 915),
+    }.entries) {
+      testWidgets(
+        'BookingConfirmationScreen & CheckoutEscrowScreen render cleanly at ${entry.key}',
+        (tester) async {
+          tester.view.physicalSize = entry.value;
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(() => tester.view.resetPhysicalSize());
+
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: AppTheme.lightTheme,
+              home: const BookingConfirmationScreen(
+                workerProfileId: 'wp-1',
+                workerName: 'Jahangir Alam Sikder',
+                tradeTitle: 'Industrial & Home Electrical Engineer',
+                hourlyRate: 2000,
+                jobTitle: 'Panel Wiring',
+                location: 'Dhanmondi, Dhaka',
+              ),
+            ),
+          );
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+          expect(find.text('Send Request & Open Chat'), findsOneWidget);
+
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: AppTheme.darkTheme,
+              home: const CheckoutEscrowScreen(
+                title: 'Electrical Service',
+                amount: 2000,
+                specialistName: 'Jahangir Alam Sikder',
+                location: 'Dhaka',
+              ),
+            ),
+          );
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+          expect(find.text('Checkout & Payment'), findsOneWidget);
+        },
+      );
     }
   });
 }

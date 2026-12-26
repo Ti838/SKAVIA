@@ -62,7 +62,10 @@ class _WorkerJobOtpSheetState extends State<WorkerJobOtpSheet> {
     final entered = _otpController.text.trim();
     if (!RegExp(r'^\d{4}$').hasMatch(entered)) {
       setState(() {
-        _errorText = pickText('Invalid OTP! Enter the 4-digit numeric code from the customer.', 'কোডটি সঠিক নয়! গ্রাহকের কাছ থেকে পাওয়া ৪-সংখ্যার কোড লিখুন।');
+        _errorText = pickText(
+          'Invalid OTP! Enter the 4-digit numeric code from the customer.',
+          'কোডটি সঠিক নয়! গ্রাহকের কাছ থেকে পাওয়া ৪-সংখ্যার কোড লিখুন।',
+        );
       });
       return;
     }
@@ -92,7 +95,10 @@ class _WorkerJobOtpSheetState extends State<WorkerJobOtpSheet> {
 
         final serverErr =
             localizedOrNull(res['error']) ??
-            pickText('Invalid OTP! Please ask the customer for the correct 4-digit code.', 'কোডটি সঠিক নয়! গ্রাহকের কাছ থেকে সঠিক ৪-সংখ্যার কোড নিন।');
+            pickText(
+              'Invalid OTP! Please ask the customer for the correct 4-digit code.',
+              'কোডটি সঠিক নয়! গ্রাহকের কাছ থেকে সঠিক ৪-সংখ্যার কোড নিন।',
+            );
         setState(() {
           _isVerifyingOtp = false;
           _errorText = serverErr;
@@ -104,7 +110,10 @@ class _WorkerJobOtpSheetState extends State<WorkerJobOtpSheet> {
         if (!mounted) return;
         setState(() {
           _isVerifyingOtp = false;
-          _errorText = pickText('Unable to verify OTP with server. ${userErrorText(e)}', 'কোড যাচাই করা যায়নি। ${userErrorText(e)}');
+          _errorText = pickText(
+            'Unable to verify OTP with server. ${userErrorText(e)}',
+            'কোড যাচাই করা যায়নি। ${userErrorText(e)}',
+          );
         });
       }
       return;
@@ -122,7 +131,10 @@ class _WorkerJobOtpSheetState extends State<WorkerJobOtpSheet> {
     } else {
       setState(() {
         _isVerifyingOtp = false;
-        _errorText = pickText('Invalid OTP! Please ask the customer for the correct 4-digit code.', 'কোডটি সঠিক নয়! গ্রাহকের কাছ থেকে সঠিক ৪-সংখ্যার কোড নিন।');
+        _errorText = pickText(
+          'Invalid OTP! Please ask the customer for the correct 4-digit code.',
+          'কোডটি সঠিক নয়! গ্রাহকের কাছ থেকে সঠিক ৪-সংখ্যার কোড নিন।',
+        );
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(_errorText!), backgroundColor: AppColors.error),
@@ -180,7 +192,10 @@ class _WorkerJobOtpSheetState extends State<WorkerJobOtpSheet> {
                   const SizedBox(width: AppDimensions.paddingMedium),
                   Expanded(
                     child: Text(
-                      context.pick('Enter Customer Job OTP', 'গ্রাহকের কাজ শেষের কোড লিখুন'),
+                      context.pick(
+                        'Enter Customer Job OTP',
+                        'গ্রাহকের কাজ শেষের কোড লিখুন',
+                      ),
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
@@ -192,7 +207,10 @@ class _WorkerJobOtpSheetState extends State<WorkerJobOtpSheet> {
               ),
               const SizedBox(height: 12),
               Text(
-                context.pick('Ask the customer for their 4-digit secret Job Completion OTP to confirm satisfactory finish and release your payout.', 'গ্রাহক কাজ দেখে সন্তুষ্ট হলে তাঁর কাছ থেকে ৪-সংখ্যার গোপন কাজ শেষের কোডটি নিন। কোড দিলে আপনার পাওনা ছাড় হবে।'),
+                context.pick(
+                  'Ask the customer for their 4-digit secret Job Completion OTP to confirm satisfactory finish and release your payout.',
+                  'গ্রাহক কাজ দেখে সন্তুষ্ট হলে তাঁর কাছ থেকে ৪-সংখ্যার গোপন কাজ শেষের কোডটি নিন। কোড দিলে আপনার পাওনা ছাড় হবে।',
+                ),
                 style: TextStyle(
                   fontSize: 13,
                   color: tokens.secondaryText,
@@ -241,7 +259,10 @@ class _WorkerJobOtpSheetState extends State<WorkerJobOtpSheet> {
               SizedBox(
                 width: double.infinity,
                 child: AppButton(
-                  text: context.pick('Verify & Release Earnings ৳', 'যাচাই করে পাওনা ছাড়ুন ৳'),
+                  text: context.pick(
+                    'Verify & Release Earnings ৳',
+                    'যাচাই করে পাওনা ছাড়ুন ৳',
+                  ),
                   isLoading: _isVerifyingOtp,
                   onPressed: _verify,
                 ),

@@ -136,9 +136,8 @@ class ProfileHeaderCard extends StatelessWidget {
                                 effectiveCoverUrl == null
                                     ? (isBn ? 'কভার যোগ করুন' : 'Add Cover')
                                     : (isBn ? 'কভার বদলান' : 'Edit Cover'),
-                                textScaler: MediaQuery.textScalerOf(
-                                  context,
-                                ).clamp(maxScaleFactor: 1.3),
+                                textScaler: MediaQuery.textScalerOf(context)
+                                    .clamp(maxScaleFactor: 1.3),
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 12,

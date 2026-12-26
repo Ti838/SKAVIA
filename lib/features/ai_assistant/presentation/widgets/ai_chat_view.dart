@@ -169,32 +169,40 @@ class AiChatView extends StatelessWidget {
                         ),
                       ),
                       if (!isUser) ...[
-                        if ((msg['timeline'] ?? '').isNotEmpty && msg['timeline'] != '[]')
+                        if ((msg['timeline'] ?? '').isNotEmpty &&
+                            msg['timeline'] != '[]')
                           Padding(
                             padding: const EdgeInsets.only(top: 6),
                             child: Wrap(
                               spacing: 6,
                               runSpacing: 4,
-                              children: (jsonDecode(msg['timeline']!) as List<dynamic>)
-                                  .whereType<Map>()
-                                  .map((ev) => Chip(
-                                        visualDensity: VisualDensity.compact,
-                                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                        avatar: Icon(
-                                          ev['status'] == 'completed'
-                                              ? Icons.check_circle_outline
-                                              : Icons.error_outline,
-                                          size: 13,
-                                          color: ev['status'] == 'completed'
-                                              ? tokens.success
-                                              : colorScheme.error,
+                              children:
+                                  (jsonDecode(msg['timeline']!)
+                                          as List<dynamic>)
+                                      .whereType<Map>()
+                                      .map(
+                                        (ev) => Chip(
+                                          visualDensity: VisualDensity.compact,
+                                          materialTapTargetSize:
+                                              MaterialTapTargetSize.shrinkWrap,
+                                          avatar: Icon(
+                                            ev['status'] == 'completed'
+                                                ? Icons.check_circle_outline
+                                                : Icons.error_outline,
+                                            size: 13,
+                                            color: ev['status'] == 'completed'
+                                                ? tokens.success
+                                                : colorScheme.error,
+                                          ),
+                                          label: Text(
+                                            '${ev['tool']}: ${ev['status']}',
+                                            style: const TextStyle(
+                                              fontSize: 10.5,
+                                            ),
+                                          ),
                                         ),
-                                        label: Text(
-                                          '${ev['tool']}: ${ev['status']}',
-                                          style: const TextStyle(fontSize: 10.5),
-                                        ),
-                                      ))
-                                  .toList(),
+                                      )
+                                      .toList(),
                             ),
                           ),
                         const SizedBox(height: 4),
@@ -206,34 +214,71 @@ class AiChatView extends StatelessWidget {
                                 Clipboard.setData(ClipboardData(text: content));
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
-                                    content: Text(context.pick('Copied response to clipboard', 'উত্তরটি কপি হয়েছে')),
+                                    content: Text(
+                                      context.pick(
+                                        'Copied response to clipboard',
+                                        'উত্তরটি কপি হয়েছে',
+                                      ),
+                                    ),
                                     duration: Duration(seconds: 1),
                                   ),
                                 );
                               },
                               child: Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 4),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 2,
+                                  horizontal: 4,
+                                ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(Icons.copy_rounded, size: 13, color: tokens.mutedText),
+                                    Icon(
+                                      Icons.copy_rounded,
+                                      size: 13,
+                                      color: tokens.mutedText,
+                                    ),
                                     const SizedBox(width: 4),
-                                    Text(context.pick('Copy', 'কপি করুন'), style: TextStyle(fontSize: 11, color: tokens.mutedText)),
+                                    Text(
+                                      context.pick('Copy', 'কপি করুন'),
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: tokens.mutedText,
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ),
                             ),
-                            if ((msg['isError'] == 'true' || msg['error'] == 'true') && index > 0 && messages[index - 1]['role'] == 'user')
+                            if ((msg['isError'] == 'true' ||
+                                    msg['error'] == 'true') &&
+                                index > 0 &&
+                                messages[index - 1]['role'] == 'user')
                               Padding(
                                 padding: const EdgeInsets.only(left: 10),
                                 child: InkWell(
-                                  onTap: () => onSendMessage(messages[index - 1]['content'] ?? ''),
+                                  onTap: () => onSendMessage(
+                                    messages[index - 1]['content'] ?? '',
+                                  ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(Icons.refresh_rounded, size: 13, color: colorScheme.primary),
+                                      Icon(
+                                        Icons.refresh_rounded,
+                                        size: 13,
+                                        color: colorScheme.primary,
+                                      ),
                                       const SizedBox(width: 3),
-                                      Text(context.pick('Retry', 'আবার চেষ্টা করুন'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: colorScheme.primary)),
+                                      Text(
+                                        context.pick(
+                                          'Retry',
+                                          'আবার চেষ্টা করুন',
+                                        ),
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                          color: colorScheme.primary,
+                                        ),
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -263,7 +308,10 @@ class AiChatView extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  context.pick('SKAVIA AI is analyzing...', 'SKAVIA AI বিশ্লেষণ করছে...'),
+                  context.pick(
+                    'SKAVIA AI is analyzing...',
+                    'SKAVIA AI বিশ্লেষণ করছে...',
+                  ),
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -300,7 +348,10 @@ class AiChatView extends StatelessWidget {
                       color: colorScheme.onSurface,
                     ),
                     decoration: InputDecoration(
-                      hintText: context.pick('Ask SKAVIA AI anything...', 'SKAVIA AI-কে যেকোনো প্রশ্ন করুন...'),
+                      hintText: context.pick(
+                        'Ask SKAVIA AI anything...',
+                        'SKAVIA AI-কে যেকোনো প্রশ্ন করুন...',
+                      ),
                       hintStyle: TextStyle(
                         fontSize: 13,
                         color: colorScheme.onSurfaceVariant,
@@ -327,7 +378,9 @@ class AiChatView extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: IconButton(
-                  tooltip: isGenerating ? context.pick('Stop generating', 'উত্তর তৈরি থামান') : context.pick('Send message', 'বার্তা পাঠান'),
+                  tooltip: isGenerating
+                      ? context.pick('Stop generating', 'উত্তর তৈরি থামান')
+                      : context.pick('Send message', 'বার্তা পাঠান'),
                   icon: Icon(
                     isGenerating && onStopGenerating != null
                         ? Icons.stop_rounded

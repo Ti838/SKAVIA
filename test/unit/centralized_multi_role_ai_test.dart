@@ -17,7 +17,10 @@ void main() {
     SharedPreferences.setMockInitialValues({
       AiConversationStore.legacyHistoryKey: jsonEncode([
         {'role': 'user', 'content': 'Need AC service in Banani'},
-        {'role': 'assistant', 'content': 'I can help you book an AC specialist.'},
+        {
+          'role': 'assistant',
+          'content': 'I can help you book an AC specialist.',
+        },
       ]),
     });
 
@@ -30,14 +33,21 @@ void main() {
     loaded.first.isDeleted = true;
     await AiConversationStore.saveConversations(loaded, userId: 'guest');
 
-    final reloadedDeleted = await AiConversationStore.loadConversations(userId: 'guest');
+    final reloadedDeleted = await AiConversationStore.loadConversations(
+      userId: 'guest',
+    );
     expect(reloadedDeleted.first.title, 'Banani AC Booking');
     expect(reloadedDeleted.first.isDeleted, isTrue);
 
     reloadedDeleted.first.isDeleted = false;
-    await AiConversationStore.saveConversations(reloadedDeleted, userId: 'guest');
+    await AiConversationStore.saveConversations(
+      reloadedDeleted,
+      userId: 'guest',
+    );
 
-    final restored = await AiConversationStore.loadConversations(userId: 'guest');
+    final restored = await AiConversationStore.loadConversations(
+      userId: 'guest',
+    );
     expect(restored.first.isDeleted, isFalse);
   });
 
@@ -51,7 +61,11 @@ void main() {
           'provider': 'groq',
           'is_ai_assisted': true,
           'tool_timeline': [
-            {'tool': 'get_worker_matching_opportunities', 'status': 'completed', 'summary': 'ok'},
+            {
+              'tool': 'get_worker_matching_opportunities',
+              'status': 'completed',
+              'summary': 'ok',
+            },
           ],
         }),
         200,
@@ -72,10 +86,15 @@ void main() {
     expect(reply, 'Matched 2 open electrical jobs.');
     expect(capturedBody?['app_context'], 'worker');
     expect(capturedBody?['workflow_hint'], 'worker_job_matching');
-    expect(service.lastToolTimeline.first['tool'], 'get_worker_matching_opportunities');
+    expect(
+      service.lastToolTimeline.first['tool'],
+      'get_worker_matching_opportunities',
+    );
   });
 
-  testWidgets('SkaviaAiScreen adapts quick suggestions per role context', (tester) async {
+  testWidgets('SkaviaAiScreen adapts quick suggestions per role context', (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(
       MaterialApp(
@@ -108,7 +127,11 @@ void main() {
       createdAt: now,
       updatedAt: now,
       messages: [
-        {'id': 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'role': 'user', 'content': 'Plan office wiring'},
+        {
+          'id': 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+          'role': 'user',
+          'content': 'Plan office wiring',
+        },
       ],
     );
     final convB = AiConversation(
@@ -120,15 +143,23 @@ void main() {
       createdAt: now,
       updatedAt: now,
       messages: [
-        {'id': 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', 'role': 'user', 'content': 'My private earnings'},
+        {
+          'id': 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+          'role': 'user',
+          'content': 'My private earnings',
+        },
       ],
     );
 
     await AiConversationStore.saveConversations([convA], userId: 'uid-alpha');
     await AiConversationStore.saveConversations([convB], userId: 'uid-beta');
 
-    final loadedA = await AiConversationStore.loadConversations(userId: 'uid-alpha');
-    final loadedB = await AiConversationStore.loadConversations(userId: 'uid-beta');
+    final loadedA = await AiConversationStore.loadConversations(
+      userId: 'uid-alpha',
+    );
+    final loadedB = await AiConversationStore.loadConversations(
+      userId: 'uid-beta',
+    );
     expect(loadedA.map((c) => c.id), ['11111111-1111-4111-8111-111111111111']);
     expect(loadedB.map((c) => c.id), ['22222222-2222-4222-8222-222222222222']);
 
@@ -142,12 +173,23 @@ void main() {
       createdAt: now,
       updatedAt: now.add(const Duration(seconds: 10)),
       messages: [
-        {'id': 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'role': 'user', 'content': 'Plan office wiring'},
-        {'id': 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', 'role': 'assistant', 'content': 'Scope prepared.'},
+        {
+          'id': 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+          'role': 'user',
+          'content': 'Plan office wiring',
+        },
+        {
+          'id': 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+          'role': 'assistant',
+          'content': 'Scope prepared.',
+        },
       ],
     );
 
-    final merged = AiConversationStore.mergeConversations([convA], [convADevice2]);
+    final merged = AiConversationStore.mergeConversations(
+      [convA],
+      [convADevice2],
+    );
     expect(merged.length, 1);
     expect(merged.first.messages.length, 2);
   });

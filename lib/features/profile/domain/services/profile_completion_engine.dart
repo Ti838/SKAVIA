@@ -108,8 +108,7 @@ class ProfileCompletionEngine {
           key: 'saved_address',
           label: 'Saved Address',
           weight: 20,
-          reason:
-              'Save your address once and skip typing it for every booking',
+          reason: 'Save your address once and skip typing it for every booking',
           actionRoute: AppRoutes.savedAddresses,
         ),
       );

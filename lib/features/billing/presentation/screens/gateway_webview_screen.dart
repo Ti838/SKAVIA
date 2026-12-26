@@ -78,7 +78,10 @@ class _GatewayWebViewScreenState extends State<GatewayWebViewScreen> {
         initialUri.scheme.toLowerCase() != 'https' ||
         initialUri.host.isEmpty) {
       _isLoading = false;
-      _loadError = pickText('Invalid or insecure payment gateway URL.', 'পেমেন্ট পেজের ঠিকানা সঠিক বা নিরাপদ নয়।');
+      _loadError = pickText(
+        'Invalid or insecure payment gateway URL.',
+        'পেমেন্ট পেজের ঠিকানা সঠিক বা নিরাপদ নয়।',
+      );
       return;
     }
     _controller = WebViewController()
@@ -428,7 +431,10 @@ class _GatewayWebViewScreenState extends State<GatewayWebViewScreen> {
                       Text(
                         _loadError!,
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 12.5, color: tokens.mutedText),
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: tokens.mutedText,
+                        ),
                       ),
                       const SizedBox(height: 16),
                       Row(

@@ -302,7 +302,10 @@ void main() {
     testWidgets(
       'SEC-16: GatewayWebViewScreen renders external browser fallback safely on Windows and Linux',
       (tester) async {
-        for (final platform in const [TargetPlatform.windows, TargetPlatform.linux]) {
+        for (final platform in const [
+          TargetPlatform.windows,
+          TargetPlatform.linux,
+        ]) {
           debugDefaultTargetPlatformOverride = platform;
           await tester.pumpWidget(
             const MaterialApp(
@@ -314,7 +317,10 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          expect(find.text('Open SSLCommerz Gateway in Browser'), findsOneWidget);
+          expect(
+            find.text('Open SSLCommerz Gateway in Browser'),
+            findsOneWidget,
+          );
           expect(find.text('Launch Payment Gateway'), findsOneWidget);
           expect(find.text('Verify Status'), findsOneWidget);
         }
