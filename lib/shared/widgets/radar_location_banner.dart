@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
-import '../../../app/theme/app_colors.dart';
-import '../../../core/extensions/context_extensions.dart';
-import '../../../core/services/app_language_service.dart';
-import '../../../core/services/location_service.dart';
+import '../../app/theme/app_colors.dart';
+import '../../core/extensions/context_extensions.dart';
+import '../../core/services/app_language_service.dart';
+import '../../core/services/location_service.dart';
 
 /// Banner displaying custom selected coordinates and reverse-geocoded address with a Save/Select button.
 class RadarLocationBanner extends StatelessWidget {

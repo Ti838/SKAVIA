@@ -172,6 +172,7 @@ function createMockGovernanceFixture(options: { rpcEnabled: boolean }) {
     mockDb,
     mockIdentity as never,
     mockDirectory as never,
+    mockDispatch as never,
     mockDispatch as never
   );
 

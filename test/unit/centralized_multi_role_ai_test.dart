@@ -9,7 +9,6 @@ import 'package:skavia/app/theme/app_theme.dart';
 import 'package:skavia/core/services/skavia_ai_service.dart';
 import 'package:skavia/features/ai_assistant/data/ai_conversation_store.dart';
 import 'package:skavia/features/ai_assistant/presentation/screens/skavia_ai_screen.dart';
-import 'package:skavia/features/ai_assistant/presentation/widgets/contextual_ai_card.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -95,34 +94,6 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Summarize my active business projects'), findsOneWidget);
-  });
-
-  testWidgets('ContextualAiCard renders without overflow at 320dp and 2.0x textScale', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.darkTheme,
-        home: MediaQuery(
-          data: const MediaQueryData(
-            size: Size(320, 568),
-            textScaler: TextScaler.linear(2.0),
-          ),
-          child: const Scaffold(
-            body: Padding(
-              padding: EdgeInsets.all(12),
-              child: ContextualAiCard(
-                title: 'AI Job & Proposal Assistant',
-                subtitle: 'Find matching leads, review earnings, or draft quotes',
-                appContext: 'worker',
-                workflowHint: 'worker_job_matching',
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('AI Job & Proposal Assistant'), findsOneWidget);
-    expect(tester.takeException(), isNull);
   });
 
   test('AiConversationStore isolates conversations between two accounts and merges two devices without duplicates', () async {

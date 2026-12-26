@@ -8,7 +8,7 @@ import '../../../../core/network/offline_sync_queue_manager.dart';
 import '../../../../core/services/app_language_service.dart';
 import '../../../../core/storage/local_cache_service.dart';
 import '../../../../core/utils/ui_feedback_helper.dart';
-import '../../../../shared/dialogs/account_deletion_dialog.dart';
+import '../widgets/account_deletion_dialog.dart';
 import '../../../../shared/dialogs/confirmation_dialog.dart';
 import '../../../../shared/widgets/app_app_bar.dart';
 import '../../../../shared/widgets/app_card.dart';

@@ -3,7 +3,6 @@
 
 :root {
   color-scheme: light;
-  /* Keep these theme values aligned with SKAVIA_COLORS in src/lib/design-tokens.ts. */
   --font-bengali: 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --bg-canvas: #F3F7FD;
   --bg-surface: #FFFFFF;

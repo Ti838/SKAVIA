@@ -20,7 +20,7 @@ import 'package:skavia/features/authentication/presentation/screens/otp_verifica
 import 'package:skavia/features/authentication/presentation/screens/register_screen.dart';
 import 'package:skavia/features/authentication/presentation/screens/role_selection_screen.dart';
 import 'package:skavia/features/billing/presentation/screens/transaction_history_screen.dart';
-import 'package:skavia/shared/dialogs/account_deletion_dialog.dart';
+import 'package:skavia/features/profile/presentation/widgets/account_deletion_dialog.dart';
 import 'package:skavia/shared/screens/image_crop_resize_screen.dart';
 import 'package:skavia/features/profile/presentation/widgets/avatar_picker_sheet.dart';
 import 'package:skavia/features/navigation/presentation/screens/main_scaffold_screen.dart';

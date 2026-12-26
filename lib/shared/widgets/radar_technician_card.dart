@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../app/theme/app_colors.dart';
-import '../../../core/extensions/context_extensions.dart';
-import '../../../core/services/app_language_service.dart';
+import '../../app/theme/app_colors.dart';
+import '../../core/extensions/context_extensions.dart';
+import '../../core/services/app_language_service.dart';
 import '../models/radar_technician.dart';
 import '../../core/localization/bilingual_text.dart';
 import '../../core/utils/formatters.dart';

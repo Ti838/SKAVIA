@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
-import '../../../app/theme/app_colors.dart';
-import '../../../core/extensions/context_extensions.dart';
+import '../../app/theme/app_colors.dart';
+import '../../core/extensions/context_extensions.dart';
 import '../models/radar_technician.dart';
 import 'radar_map_controls.dart';
 import 'skavia_map_tiles.dart';

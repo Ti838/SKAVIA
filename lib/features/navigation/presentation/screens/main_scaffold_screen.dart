@@ -16,7 +16,7 @@ import '../../../../core/services/notification_service.dart';
 import '../../../../core/services/presence_service.dart';
 import '../../../../core/services/session_lifecycle_service.dart';
 import '../../../../core/utils/supabase_guard.dart';
-import '../../../../shared/dialogs/notification_permission_sheet.dart';
+import '../../../notifications/presentation/widgets/notification_permission_sheet.dart';
 import '../../../../shared/widgets/offline_sync_banner.dart';
 import '../../../app_update/presentation/widgets/app_update_banner.dart';
 import '../../../app_update/presentation/widgets/app_update_dialog.dart';

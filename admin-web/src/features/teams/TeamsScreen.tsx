@@ -9,6 +9,7 @@ import { useAdminSession } from '@/components/shell/SessionProvider';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ListSearch, NoSearchMatch, matchesSearch } from '@/components/ui/ListSearch';
 import { EmptyPanel, ErrorPanel, LoadingPanel } from '@/components/ui/StatePanels';
+import { workerPoolOf } from '@/lib/commission';
 
 export default function TeamsPage() {
   const { selectedBranchId } = useAdminSession();
@@ -51,7 +52,7 @@ export default function TeamsPage() {
   }, [loadData]);
 
   const activeProject = projects.find((p) => p.project_id === selectedProjectId);
-  const workerPoolBdt = Math.round(Math.max(0, activeProject?.total_budget ?? 0) * 0.85 * 100) / 100;
+  const workerPoolBdt = workerPoolOf(activeProject?.total_budget ?? 0);
 
   function distributeEqually(
     workerIds: string[],

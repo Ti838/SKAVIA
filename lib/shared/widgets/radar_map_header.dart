@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/extensions/context_extensions.dart';
-import '../../../core/services/app_language_service.dart';
+import '../../core/extensions/context_extensions.dart';
+import '../../core/services/app_language_service.dart';
 
 /// Top grabber and header bar for RadarMapSheet.
 class RadarMapHeader extends StatelessWidget {

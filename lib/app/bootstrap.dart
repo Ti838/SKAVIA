@@ -15,7 +15,7 @@ import '../core/network/offline_sync_queue_manager.dart';
 import '../core/network/offline_sync_replay_handler.dart';
 import '../core/services/app_language_service.dart';
 import '../core/services/app_theme_service.dart';
-import '../core/services/fcm_push_service.dart';
+import '../features/notifications/services/fcm_push_service.dart';
 import '../core/services/notification_service.dart';
 import '../core/services/presence_service.dart';
 import '../core/services/session_lifecycle_service.dart';

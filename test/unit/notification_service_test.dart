@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skavia/core/services/notification_service.dart';
-import 'package:skavia/shared/dialogs/notification_permission_sheet.dart';
+import 'package:skavia/features/notifications/presentation/widgets/notification_permission_sheet.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

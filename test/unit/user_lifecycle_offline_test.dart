@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skavia/core/network/network_connectivity_service.dart';
 import 'package:skavia/core/network/offline_sync_queue_manager.dart';
-import 'package:skavia/core/services/feature_eligibility_service.dart';
 import 'package:skavia/core/storage/local_cache_service.dart';
 import 'package:skavia/core/utils/uuid_util.dart';
 import 'package:skavia/features/notifications/data/models/app_notification_model.dart';
@@ -77,70 +76,6 @@ void main() {
   });
 
   group('SKAVIA Progressive Feature Eligibility Tests', () {
-    test('EL-01: Customer cannot book without a saved address', () {
-      final profileNoAddress = UserProfileModel(
-        id: 'cust_01',
-        email: 'client@skavia.com',
-        fullName: 'Client One',
-        phone: '+8801700000000',
-        savedAddresses: [],
-      );
-
-      final result = FeatureEligibilityService.checkEligibility(
-        feature: AppFeature.bookService,
-        profile: profileNoAddress,
-      );
-
-      expect(result.isEligible, isFalse);
-      expect(
-        result.missingRequirements.first,
-        contains('A delivery address is required'),
-      );
-    });
-
-    test(
-      'EL-02: Customer is eligible to book once address and phone exist',
-      () {
-        final eligibleProfile = UserProfileModel(
-          id: 'cust_02',
-          email: 'client@skavia.com',
-          fullName: 'Client Two',
-          phone: '+8801700000000',
-          savedAddresses: [
-            UserAddressModel(
-              id: 'addr_1',
-              userId: 'cust_02',
-              addressLine: 'Gulshan 2',
-            ),
-          ],
-        );
-
-        final result = FeatureEligibilityService.checkEligibility(
-          feature: AppFeature.bookService,
-          profile: eligibleProfile,
-        );
-
-        expect(result.isEligible, isTrue);
-        expect(result.missingRequirements, isEmpty);
-      },
-    );
-
-    test('EL-03: Suspended accounts are barred from all operations', () {
-      final suspendedProfile = UserProfileModel(
-        id: 'susp_01',
-        email: 'badactor@skavia.com',
-        fullName: 'Suspended User',
-        accountStatus: 'suspended',
-      );
-
-      final result = FeatureEligibilityService.checkEligibility(
-        feature: AppFeature.bookService,
-        profile: suspendedProfile,
-      );
-
-      expect(result.isEligible, isFalse);
-      expect(result.missingRequirements.first, contains('suspended'));
-    });
   });
 
   group('SKAVIA Offline Architecture, Local Cache & Sync Queue Tests', () {

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/extensions/context_extensions.dart';
+import '../../core/extensions/context_extensions.dart';
 import '../../core/localization/bilingual_text.dart';
 
 /// Floating map layer, zoom, and GPS recenter controls for radar map sheets.

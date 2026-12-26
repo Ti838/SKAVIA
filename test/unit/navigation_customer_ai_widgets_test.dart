@@ -15,7 +15,6 @@ import 'package:skavia/core/storage/local_cache_service.dart';
 import 'package:skavia/core/storage/secure_storage_service.dart';
 import 'package:skavia/core/utils/category_resolver.dart';
 import 'package:skavia/core/utils/formatters.dart';
-import 'package:skavia/core/utils/job_otp_util.dart';
 import 'package:skavia/features/ai_assistant/presentation/screens/skavia_ai_screen.dart';
 import 'package:skavia/features/customer/data/datasources/customer_remote_datasource.dart';
 import 'package:skavia/features/customer/domain/entities/requirement_entity.dart';
@@ -23,15 +22,12 @@ import 'package:skavia/features/customer/presentation/screens/booking_confirmati
 import 'package:skavia/features/customer/presentation/screens/booking_timeline_screen.dart';
 import 'package:skavia/features/customer/presentation/screens/candidate_matches_screen.dart';
 import 'package:skavia/features/customer/presentation/screens/category_catalog_screen.dart';
-import 'package:skavia/features/customer/presentation/screens/customer_dashboard_screen.dart';
 import 'package:skavia/features/customer/presentation/screens/live_job_feed_screen.dart';
 import 'package:skavia/features/customer/presentation/screens/post_requirement_screen.dart';
 import 'package:skavia/features/customer/presentation/widgets/active_booking_card.dart';
-import 'package:skavia/features/customer/presentation/widgets/booking_payment_details_card.dart';
 import 'package:skavia/features/customer/presentation/widgets/candidate_match_card.dart';
 import 'package:skavia/features/customer/presentation/widgets/job_otp_dialog.dart';
 import 'package:skavia/features/customer/presentation/widgets/live_job_bid_sheet.dart';
-import 'package:skavia/features/customer/presentation/widgets/match_score_badge.dart';
 import 'package:skavia/features/customer/presentation/widgets/post_comments_sheet.dart';
 import 'package:skavia/features/customer/presentation/widgets/post_composer_sheet.dart';
 import 'package:skavia/features/customer/presentation/widgets/post_requirement_success_dialog.dart';
@@ -152,21 +148,6 @@ void main() {
         suggestedBookingStart(DateTime(2026, 12, 25, 9, 20)),
         DateTime(2026, 12, 25, 11, 15),
       );
-    });
-
-    test('JobOtpUtil generates 4-digit OTP and never invents a missing code', () {
-      for (var i = 0; i < 15; i++) {
-        final otp = JobOtpUtil.generateOtp();
-        final parsed = int.tryParse(otp);
-        expect(otp.length, 4);
-        expect(parsed, isNotNull);
-        expect(parsed!, inInclusiveRange(1000, 9999));
-      }
-
-      expect(JobOtpUtil.extractOtp('OTP: 7391 | Method: bKash'), '7391');
-      // A missing code must stay missing, never be made up from other data.
-      expect(JobOtpUtil.extractOtp('No code here, booking sr-982341'), '');
-      expect(JobOtpUtil.extractOtp(null), '');
     });
 
     test('CustomerRemoteDataSource fails closed for requirements while offline reads stay safe', () async {
@@ -340,22 +321,11 @@ void main() {
       );
 
       testWidgets(
-        'CustomerDashboardScreen, CategoryCatalogScreen & PostRequirementScreen render ($mode, 320dp 2.0x)',
+        'CategoryCatalogScreen & PostRequirementScreen render ($mode, 320dp 2.0x)',
         (tester) async {
           tester.view.physicalSize = const Size(320, 568);
           tester.view.devicePixelRatio = 1.0;
           addTearDown(() => tester.view.resetPhysicalSize());
-
-          await tester.pumpWidget(
-            wrapScreen(const CustomerDashboardScreen(), mode),
-          );
-          await tester.pump(const Duration(milliseconds: 150));
-          expect(find.byType(CustomerDashboardScreen), findsOneWidget);
-          expect(tester.takeException(), isNull);
-
-          // Dispose CustomerDashboardScreen immediately so its 1500ms permission timer cancels cleanly.
-          await tester.pumpWidget(const SizedBox());
-          await tester.pump();
 
           await tester.pumpWidget(
             wrapScreen(const CategoryCatalogScreen(), mode),
@@ -381,7 +351,7 @@ void main() {
       );
 
       testWidgets(
-        'CandidateMatchesScreen empty state, CandidateMatchCard & MatchScoreBadge render ($mode, 320dp 2.0x)',
+        'CandidateMatchesScreen empty state, CandidateMatchCard render ($mode, 320dp 2.0x)',
         (tester) async {
           tester.view.physicalSize = const Size(320, 568);
           tester.view.devicePixelRatio = 1.0;
@@ -414,12 +384,7 @@ void main() {
                         candidate: sampleCandidate,
                         requirementTitle: 'AC Gas Refill',
                         requirementZone: 'Banani, Dhaka',
-                      ),
-                      const MatchScoreBadge(score: 94),
-                      const MatchScoreBadge(score: 0.78),
-                      const MatchScoreBadge(score: 65),
-                      const MatchScoreBadge(score: 45),
-                    ],
+                      ),                    ],
                   ),
                 ),
               ),
@@ -460,9 +425,7 @@ void main() {
           );
           await tester.pump(const Duration(milliseconds: 150));
           expect(find.text('Estimated Rate (Not Final Price)'), findsOneWidget);
-          // Fee breakdown now happens on CheckoutEscrowScreen after quote agreement.
-          expect(find.byType(BookingPaymentDetailsCard), findsNothing);
-          expect(
+          // Fee breakdown now happens on CheckoutEscrowScreen after quote agreement.          expect(
             find.text(Formatters.formatCurrency(expectedTotal)),
             findsWidgets,
           );

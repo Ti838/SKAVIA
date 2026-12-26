@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../app/theme/app_colors.dart';
-import '../../../core/extensions/context_extensions.dart';
+import '../../app/theme/app_colors.dart';
+import '../../core/extensions/context_extensions.dart';
 
 class RadarMapFilterBar extends StatelessWidget {
   final int selectedRadiusKm;

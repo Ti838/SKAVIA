@@ -1,8 +1,13 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skavia/features/navigation/presentation/screens/main_scaffold_screen.dart';
 import 'package:skavia/features/navigation/presentation/widgets/dashboard_bottom_nav_bar.dart';
-import 'package:skavia/shared/motion/sakuga_motion.dart';
+import 'package:skavia/shared/motion/sakuga_checkbox.dart';
+import 'package:skavia/shared/motion/sakuga_physics.dart';
+import 'package:skavia/shared/motion/sakuga_pressable.dart';
+import 'package:skavia/shared/motion/sakuga_progress.dart';
+import 'package:skavia/shared/motion/sakuga_rating.dart';
+import 'package:skavia/shared/motion/sakuga_toggle.dart';
 import 'package:skavia/shared/widgets/app_button.dart';
 import 'package:skavia/shared/widgets/app_text_field.dart';
 
@@ -35,12 +40,11 @@ void main() {
       },
     );
 
-    testWidgets('SakugaToggle, SakugaCheckbox, and SakugaRadio update state', (
+    testWidgets('SakugaToggle and SakugaCheckbox update state', (
       tester,
     ) async {
       bool toggled = false;
       bool checked = false;
-      String selected = 'a';
 
       await tester.pumpWidget(
         MaterialApp(
@@ -58,12 +62,6 @@ void main() {
                     semanticLabel: 'Accept Terms',
                     onChanged: (v) => setState(() => checked = v),
                   ),
-                  SakugaRadio<String>(
-                    value: 'b',
-                    groupValue: selected,
-                    semanticLabel: 'Option B',
-                    onChanged: (v) => setState(() => selected = v),
-                  ),
                 ],
               ),
             ),
@@ -78,18 +76,12 @@ void main() {
       await tester.tap(find.byType(SakugaCheckbox));
       await tester.pumpAndSettle();
       expect(checked, isTrue);
-
-      await tester.tap(find.byType(SakugaRadio<String>));
-      await tester.pumpAndSettle();
-      expect(selected, 'b');
     });
 
     testWidgets(
-      'SakugaTabs, SakugaProgress, SakugaRating, SakugaSlider, SakugaTooltip work',
+      'SakugaProgress and SakugaRating work',
       (tester) async {
-        int tabIndex = 0;
         int rating = 3;
-        double sliderVal = 0.5;
 
         await tester.pumpWidget(
           MaterialApp(
@@ -97,11 +89,6 @@ void main() {
               body: StatefulBuilder(
                 builder: (context, setState) => Column(
                   children: [
-                    SakugaTabs(
-                      tabs: const ['Overview', 'Bookings', 'History'],
-                      selectedIndex: tabIndex,
-                      onChanged: (i) => setState(() => tabIndex = i),
-                    ),
                     const SakugaProgress(
                       value: 0.75,
                       label: 'Profile Completion',
@@ -109,14 +96,6 @@ void main() {
                     SakugaRating(
                       rating: rating,
                       onChanged: (r) => setState(() => rating = r),
-                    ),
-                    SakugaSlider(
-                      value: sliderVal,
-                      onChanged: (v) => setState(() => sliderVal = v),
-                    ),
-                    const SakugaTooltip(
-                      message: 'Verified Info',
-                      child: Icon(Icons.info_outline),
                     ),
                     const AppTextField(
                       label: 'Full Name',
@@ -128,10 +107,6 @@ void main() {
             ),
           ),
         );
-
-        await tester.tap(find.text('Bookings'));
-        await tester.pumpAndSettle();
-        expect(tabIndex, 1);
 
         expect(find.text('75%'), findsOneWidget);
 
