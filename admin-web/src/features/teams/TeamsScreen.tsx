@@ -7,6 +7,7 @@ import { formatBdt } from '@/lib/formatters';
 import type { ProjectSummaryDto, WorkerDirectoryDto } from '@/lib/types';
 import { useAdminSession } from '@/components/shell/SessionProvider';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { ListSearch, NoSearchMatch, matchesSearch } from '@/components/ui/ListSearch';
 import { EmptyPanel, ErrorPanel, LoadingPanel } from '@/components/ui/StatePanels';
 
 export default function TeamsPage() {
@@ -23,6 +24,8 @@ export default function TeamsPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [projectQuery, setProjectQuery] = useState('');
+  const [workerQuery, setWorkerQuery] = useState('');
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -147,6 +150,15 @@ export default function TeamsPage() {
     }
   }
 
+  const visibleProjects = projects.filter((p) =>
+    matchesSearch(projectQuery, p.title, p.client_name, p.branch_name, p.status)
+  );
+  // People already picked stay visible, so a search never hides a selection.
+  const visibleWorkers = workers.filter(
+    (w) =>
+      selectedWorkers.includes(w.worker_profile_id) || matchesSearch(workerQuery, w.full_name, w.title)
+  );
+
   return (
     <div className="space-y-6">
       <div>
@@ -163,13 +175,17 @@ export default function TeamsPage() {
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-7 space-y-4">
+            {projects.length > 0 && (
+              <ListSearch value={projectQuery} onChange={setProjectQuery} label="Search project or client" />
+            )}
+            {projects.length > 0 && visibleProjects.length === 0 && <NoSearchMatch query={projectQuery} />}
             {projects.length === 0 ? (
               <EmptyPanel
                 title="No turnkey projects found"
                 description="Turnkey projects submitted in the Flutter platform appear here for squad assembly."
               />
             ) : (
-              projects.map((p) => (
+              visibleProjects.map((p) => (
                 <div
                   key={p.project_id}
                   className="rounded-xl border p-5 space-y-3"
@@ -364,11 +380,17 @@ export default function TeamsPage() {
                   Fixed (৳{workerPoolBdt.toFixed(0)})
                 </button>
               </div>
+              <div className="mb-2">
+                <ListSearch value={workerQuery} onChange={setWorkerQuery} label="Search specialists" />
+              </div>
               <div
                 className="max-h-52 overflow-y-auto rounded-lg border divide-y"
                 style={{ borderColor: 'var(--border-subtle)' }}
               >
-                {workers.map((w) => {
+                {visibleWorkers.length === 0 && workerQuery.trim() !== '' && (
+                  <NoSearchMatch query={workerQuery} />
+                )}
+                {visibleWorkers.map((w) => {
                   const checked = selectedWorkers.includes(w.worker_profile_id);
                   return (
                     <div

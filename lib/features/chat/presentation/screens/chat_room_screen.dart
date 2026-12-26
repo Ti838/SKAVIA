@@ -31,6 +31,9 @@ import '../widgets/chat_message_bubble.dart';
 import '../widgets/quote_proposal_sheet.dart';
 import '../../../customer/presentation/screens/booking_timeline_screen.dart';
 import '../../../../core/localization/bilingual_text.dart';
+import '../../data/datasources/user_blocks_datasource.dart';
+import '../../../../shared/dialogs/confirmation_dialog.dart';
+import '../../../../core/utils/user_error_text.dart';
 
 class ChatRoomScreen extends StatefulWidget {
   final String conversationId;
@@ -61,6 +64,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
   final AuthController _authController = AuthController();
   final RemoteStorageDataSource _storageDataSource = RemoteStorageDataSource();
 
+  final _blocks = const UserBlocksDataSource();
+  bool _isBlocked = false;
   bool _isSending = false;
   bool _isUploadingAttachment = false;
   bool _isResolvingConversation = false;
@@ -85,6 +90,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
         ? widget.serviceRequestId!.trim()
         : null;
 
+    unawaited(_loadBlocked());
     if (widget.otherParticipantId.trim().isNotEmpty) {
       _presenceSub = PresenceService.instance
           .watchUserPresence(widget.otherParticipantId)
@@ -107,6 +113,35 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     if (_serviceRequestId != null) {
       _quotesStream = _quoteDataSource.watchQuotesForBooking(_serviceRequestId!);
       unawaited(_refreshBookingSummary());
+    }
+  }
+
+  Future<void> _loadBlocked() async {
+    try {
+      final blocked = await _blocks.isBlocked(widget.otherParticipantId.trim());
+      if (mounted) setState(() => _isBlocked = blocked);
+    } catch (_) {}
+  }
+
+  Future<void> _setBlocked(bool blocked) async {
+    if (blocked) {
+      final confirmed = await ConfirmationDialog.show(
+        context,
+        title: pickText('Block this person?', 'এই ব্যক্তিকে ব্লক করবেন?'),
+        message: pickText(
+          'Neither of you can send messages in this chat until you unblock. Your bookings stay as they are.',
+          'ব্লক না খোলা পর্যন্ত দুজনের কেউ এই চ্যাটে বার্তা পাঠাতে পারবেন না। আপনার বুকিং আগের মতোই থাকবে।',
+        ),
+        confirmText: pickText('Block', 'ব্লক করুন'),
+        isDestructive: true,
+      );
+      if (confirmed != true || !mounted) return;
+    }
+    try {
+      await _blocks.setBlocked(widget.otherParticipantId.trim(), blocked);
+      if (mounted) setState(() => _isBlocked = blocked);
+    } catch (e) {
+      if (mounted) UiFeedbackHelper.showError(context, userErrorText(e));
     }
   }
 
@@ -628,9 +663,31 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
             onSelected: (value) {
               if (value == 'report') {
                 Navigator.pushNamed(context, AppRoutes.submitComplaint);
+              } else if (value == 'block') {
+                _setBlocked(!_isBlocked);
               }
             },
             itemBuilder: (_) => [
+              if (widget.otherParticipantId.trim().isNotEmpty)
+                PopupMenuItem(
+                  value: 'block',
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.block_rounded,
+                        size: 18,
+                        color: colorScheme.onSurface,
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        _isBlocked
+                            ? context.pick('Unblock', 'ব্লক খুলুন')
+                            : context.pick('Block', 'ব্লক করুন'),
+                        style: TextStyle(color: colorScheme.onSurface),
+                      ),
+                    ],
+                  ),
+                ),
               PopupMenuItem(
                 value: 'report',
                 child: Row(
@@ -790,13 +847,34 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                       },
                     ),
             ),
-            ChatInputBar(
+            if (_isBlocked)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      context.pick(
+                        'You blocked this person.',
+                        'আপনি এই ব্যক্তিকে ব্লক করেছেন।',
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => _setBlocked(false),
+                      child: Text(context.pick('Unblock', 'ব্লক খুলুন')),
+                    ),
+                  ],
+                ),
+              )
+            else
+              ChatInputBar(
               controller: _messageController,
               isSending: _isSending,
               isUploadingAttachment: _isUploadingAttachment,
               onSend: _sendMessage,
               onAttach: _sendAttachment,
-            ),
+              ),
           ],
         ),
       ),

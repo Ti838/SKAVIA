@@ -68,6 +68,9 @@ export default function BranchesPage() {
   }
 
   async function handleToggleActive(b: BranchSummary) {
+    if (b.is_active && !window.confirm(`Deactivate ${b.name}? Customers will no longer be able to use this branch.`)) {
+      return;
+    }
     setError(null);
     try {
       await apiFetch(`/api/admin/branches/${b.branch_id}`, {

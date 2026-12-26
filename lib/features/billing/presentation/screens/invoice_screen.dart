@@ -3,6 +3,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_typography.dart';
@@ -128,6 +129,10 @@ class InvoiceScreen extends StatelessWidget {
       }
       return;
     }
+    final box = context.findRenderObject();
+    final origin = box is RenderBox && box.hasSize
+        ? box.localToGlobal(Offset.zero) & box.size
+        : null;
     try {
       Uint8List bytes;
       try {
@@ -154,12 +159,15 @@ class InvoiceScreen extends StatelessWidget {
       final safeNum = invoiceNumber.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
       final file = File('${Directory.systemTemp.path}/SKAVIA_$safeNum.pdf');
       await file.writeAsBytes(bytes, flush: true);
-      if (context.mounted) {
-        UiFeedbackHelper.showSuccess(
-          context,
-          pickText('PDF Invoice generated (${file.path.split(Platform.pathSeparator).last}).', 'PDF ইনভয়েস তৈরি হয়েছে (${file.path.split(Platform.pathSeparator).last})।'),
-        );
-      }
+      // The app's own folder is hidden from the person, so hand the file to
+      // the share sheet: from there it can be saved, printed or sent.
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path, mimeType: 'application/pdf')],
+          subject: 'SKAVIA $invoiceNumber',
+          sharePositionOrigin: origin,
+        ),
+      );
     } catch (e) {
       if (context.mounted) {
         UiFeedbackHelper.showError(context, pickText('Failed exporting PDF. ${userErrorText(e)}', 'PDF তৈরি করা যায়নি। ${userErrorText(e)}'));
@@ -185,7 +193,7 @@ class InvoiceScreen extends StatelessWidget {
               size: 20,
               color: colorScheme.onSurface,
             ),
-            tooltip: context.pick('Export PDF Invoice', 'PDF ইনভয়েস নিন'),
+            tooltip: context.pick('Save or share PDF', 'PDF সেভ বা শেয়ার করুন'),
             onPressed: _isDocumentExportable ? () => _exportPdf(context) : null,
           ),
           if (_isDocumentExportable)

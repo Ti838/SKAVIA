@@ -13,6 +13,7 @@ import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/utils/uuid_util.dart';
 import '../../../chat/data/datasources/chat_remote_datasource.dart';
 import '../../../chat/presentation/screens/chat_room_screen.dart';
+import '../../../customer/presentation/widgets/booking_schedule_card.dart';
 import '../../data/datasources/worker_remote_datasource.dart';
 import '../widgets/active_job_action_button.dart';
 import '../widgets/active_job_client_card.dart';
@@ -279,6 +280,8 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    BookingScheduleCard(bookingId: widget.requestId),
+                    const SizedBox(height: 12),
                     ActiveJobClientCard(
                       jobTitle: widget.jobTitle,
                       clientName: widget.clientName,

@@ -11,6 +11,7 @@ import '../../../../core/constants/database_tables.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../data/datasources/customer_remote_datasource.dart';
 import '../widgets/booking_timeline_step.dart';
+import '../widgets/booking_schedule_card.dart';
 import '../widgets/cancel_booking_sheet.dart';
 import '../widgets/job_otp_banner_card.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -71,6 +72,7 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
   String? _cancellationReason;
   Map<String, dynamic>? _refundInfo;
   final _customerRemote = CustomerRemoteDataSource();
+  late String _slot = widget.scheduledSlot;
 
   @override
   void initState() {
@@ -299,6 +301,13 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
                       workerPhone: widget.workerPhone,
                     ),
                     const SizedBox(height: 12),
+                    if (!_isCancelled && !_isRejected) ...[
+                      BookingScheduleCard(
+                        bookingId: widget.requestId,
+                        onTimeText: (text) => setState(() => _slot = text),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                     if (!_isCancelled && !_isRejected && UuidUtil.isValidUuid(widget.requestId)) ...[
                       Row(
                         children: [
@@ -386,11 +395,11 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
                       stepIndex: 0,
                       currentStep: _currentStep,
                       title: isBn ? 'অনুরোধ পাঠানো হয়েছে' : 'Request sent',
-                      subtitle: widget.scheduledSlot.isEmpty
+                      subtitle: _slot.isEmpty
                           ? (isBn ? 'সময় চ্যাটে ঠিক করুন' : 'Agree a time in chat')
                           : (isBn
-                                ? 'সময়: ${widget.scheduledSlot}'
-                                : 'Scheduled for ${widget.scheduledSlot}'),
+                                ? 'সময়: $_slot'
+                                : 'Scheduled for $_slot'),
                       icon: Icons.send_rounded,
                     ),
                     BookingTimelineStep(

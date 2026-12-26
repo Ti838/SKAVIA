@@ -181,6 +181,17 @@ class _PrivacySecurityScreenState extends State<PrivacySecurityScreen> {
                   isRevokingAll: _isRevokingAll,
                   onRevokeAllOtherSessions: _revokeOtherSessions,
                 ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.block_rounded),
+                  title: Text(
+                    context.pick('Blocked people', 'ব্লক করা ব্যক্তি'),
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () =>
+                      Navigator.pushNamed(context, AppRoutes.blockedUsers),
+                ),
+                const SizedBox(height: 16),
                 SecurityDangerZoneSection(
                   onDeactivate: _handleDeactivateAccount,
                   onDelete: _showAccountDeletionDialog,

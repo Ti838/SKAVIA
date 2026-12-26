@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Briefcase, Building, LogOut, RefreshCw, UserCheck, UserPlus, UserX } from 'lucide-react';
 import { formatDateTime } from '@/lib/formatters';
 import type { HrOverviewDto } from '@/lib/types';
+import { ListSearch, NoSearchMatch, matchesSearch } from '@/components/ui/ListSearch';
 import { EmptyPanel, ErrorPanel, LoadingPanel } from '@/components/ui/StatePanels';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { AdminApiError, apiFetch } from '@/lib/api-client';
@@ -45,6 +46,8 @@ export default function HrPortalScreen({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [staffQuery, setStaffQuery] = useState('');
+  const [applicantQuery, setApplicantQuery] = useState('');
 
   // Department creation
   const [deptCode, setDeptCode] = useState('');
@@ -113,6 +116,20 @@ export default function HrPortalScreen({
       setBusy(false);
     }
   }
+
+  const visibleStaff = (data?.staff ?? []).filter((s) =>
+    matchesSearch(
+      staffQuery,
+      s.full_name,
+      s.employee_code,
+      s.email,
+      s.designation,
+      s.department_name
+    )
+  );
+  const visibleApplications = (data?.applications ?? []).filter((app) =>
+    matchesSearch(applicantQuery, app.applicant_name, app.applicant_email, app.posting_title, app.stage)
+  );
 
   return (
     <div className="space-y-6">
@@ -430,8 +447,11 @@ export default function HrPortalScreen({
                 description="Invited employees appear here with their SKV-STF employee ID once they complete single-use onboarding."
               />
             ) : (
+              <>
+              <ListSearch value={staffQuery} onChange={setStaffQuery} label="Search name, ID or department" />
+              {visibleStaff.length === 0 && <NoSearchMatch query={staffQuery} />}
               <div className={`grid grid-cols-1 ${data.staff.length > 1 ? 'md:grid-cols-2' : ''} gap-3`}>
-                {data.staff.map((s) => (
+                {visibleStaff.map((s) => (
                   <div key={s.staff_id} className="space-y-2">
                   <div
                     className="rounded-2xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface)] p-4 flex items-center justify-between gap-3 text-xs"
@@ -460,7 +480,8 @@ export default function HrPortalScreen({
                         <button
                           type="button"
                           disabled={busy}
-                          onClick={() =>
+                          onClick={() => {
+                            if (!window.confirm(`Offboard ${s.full_name}? They will be signed out and lose access.`)) return;
                             void postHrAction(
                               {
                                 action: 'offboard_staff',
@@ -468,8 +489,8 @@ export default function HrPortalScreen({
                                 reason: 'Offboarded by HR Administration',
                               },
                               `${s.employee_code} offboarded and portal sessions revoked.`
-                            )
-                          }
+                            );
+                          }}
                           className="inline-flex items-center gap-1 rounded-lg border border-red-500/40 text-red-600 dark:text-red-400 px-2 py-1 font-semibold"
                         >
                           <UserX className="h-3.5 w-3.5" />
@@ -502,6 +523,7 @@ export default function HrPortalScreen({
                   </div>
                 ))}
               </div>
+              </>
             )}
           </section>
 
@@ -517,7 +539,9 @@ export default function HrPortalScreen({
                 />
               ) : (
                 <div className="space-y-2">
-                  {data.applications.map((app) => (
+                  <ListSearch value={applicantQuery} onChange={setApplicantQuery} label="Search applicant or job" />
+                  {visibleApplications.length === 0 && <NoSearchMatch query={applicantQuery} />}
+                  {visibleApplications.map((app) => (
                     <div
                       key={app.application_id}
                       className="rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface)] p-3.5 text-xs space-y-2"

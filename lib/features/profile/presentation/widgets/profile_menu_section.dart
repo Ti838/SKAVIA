@@ -212,6 +212,11 @@ class ProfileMenuSection extends StatelessWidget {
                   ),
                   () => MyRequirementsSheet.show(context, clientId: userId),
                 ),
+              _MenuItem(
+                Icons.bookmark_border_rounded,
+                context.pick('Saved specialists', 'সেভ করা বিশেষজ্ঞ'),
+                () => open(AppRoutes.savedWorkers),
+              ),
               transactions,
             ],
           ),

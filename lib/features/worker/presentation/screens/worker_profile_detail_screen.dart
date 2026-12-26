@@ -6,10 +6,13 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/services/presence_service.dart';
 import '../../../../core/utils/ui_feedback_helper.dart';
+import '../../../../core/utils/user_error_text.dart';
+import '../../../../core/utils/uuid_util.dart';
 import '../../../../shared/widgets/app_app_bar.dart';
 import '../../../../shared/widgets/presence_status_badge.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 import '../../../chat/data/datasources/chat_remote_datasource.dart';
+import '../../../customer/data/datasources/saved_workers_datasource.dart';
 import '../../data/datasources/worker_profile_remote_datasource.dart';
 import '../../../../core/localization/bilingual_text.dart';
 import '../../../../core/utils/formatters.dart';
@@ -56,6 +59,8 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
   List<Map<String, dynamic>> _availabilitySlots = const [];
   String? _workerUserId;
   bool _loadingDetails = false;
+  final _saved = const SavedWorkersDataSource();
+  bool _isSaved = false;
   Stream<UserPresenceSnapshot?>? _presenceStream;
   String? _watchedUid;
 
@@ -64,6 +69,33 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
     super.initState();
     _displaySkills = List<String>.from(widget.skills);
     _loadPublicDetails();
+    _loadSaved();
+  }
+
+  Future<void> _loadSaved() async {
+    try {
+      final saved = await _saved.isSaved(widget.workerProfileId ?? '');
+      if (mounted) setState(() => _isSaved = saved);
+    } catch (_) {}
+  }
+
+  Future<void> _toggleSaved() async {
+    final next = !_isSaved;
+    setState(() => _isSaved = next);
+    try {
+      await _saved.setSaved(widget.workerProfileId!, next);
+      if (!mounted) return;
+      UiFeedbackHelper.showSuccess(
+        context,
+        next
+            ? pickText('Saved.', 'সেভ হয়েছে।')
+            : pickText('Removed from saved.', 'সেভ করা তালিকা থেকে সরানো হয়েছে।'),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSaved = !next);
+      UiFeedbackHelper.showError(context, userErrorText(e));
+    }
   }
 
   Future<void> _loadPublicDetails() async {
@@ -136,7 +168,24 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
 
     return Scaffold(
       backgroundColor: tokens.sheetBg,
-      appBar: AppAppBar(title: context.pick('Worker Profile', 'কর্মী প্রোফাইল'), centerTitle: true),
+      appBar: AppAppBar(
+        title: context.pick('Worker Profile', 'কর্মী প্রোফাইল'),
+        centerTitle: true,
+        actions: [
+          if (UuidUtil.isValidUuid(widget.workerProfileId ?? ''))
+            IconButton(
+              onPressed: _toggleSaved,
+              tooltip: _isSaved
+                  ? context.pick('Remove from saved', 'তালিকা থেকে সরান')
+                  : context.pick('Save specialist', 'বিশেষজ্ঞকে সেভ করুন'),
+              icon: Icon(
+                _isSaved
+                    ? Icons.bookmark_rounded
+                    : Icons.bookmark_border_rounded,
+              ),
+            ),
+        ],
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),

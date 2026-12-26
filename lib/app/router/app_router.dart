@@ -25,11 +25,13 @@ import '../../features/customer/presentation/screens/category_catalog_screen.dar
 import '../../features/customer/presentation/screens/live_job_feed_screen.dart';
 import '../../features/customer/presentation/screens/my_bookings_screen.dart';
 import '../../features/customer/presentation/screens/post_requirement_screen.dart';
+import '../../features/customer/presentation/screens/saved_workers_screen.dart';
 import '../../features/diagnostics/presentation/screens/device_diagnostics_screen.dart';
 import '../../features/navigation/presentation/screens/main_scaffold_screen.dart';
 import '../../features/notifications/presentation/screens/notification_center_screen.dart';
 import '../../features/profile/presentation/controllers/profile_controller.dart';
 import '../../features/profile/presentation/screens/about_skavia_screen.dart';
+import '../../features/profile/presentation/screens/blocked_users_screen.dart';
 import '../../features/profile/presentation/screens/change_password_screen.dart';
 import '../../features/profile/presentation/screens/edit_detailed_profile_screen.dart';
 import '../../features/profile/presentation/screens/notification_preferences_screen.dart';
@@ -320,6 +322,12 @@ abstract class AppRouter {
 
       case AppRoutes.myJobs:
         return _page(settings, (_) => const MyBookingsScreen(asWorker: true));
+
+      case AppRoutes.savedWorkers:
+        return _page(settings, (_) => const SavedWorkersScreen());
+
+      case AppRoutes.blockedUsers:
+        return _page(settings, (_) => const BlockedUsersScreen());
 
       case AppRoutes.changePassword:
         return _page(settings, (_) => const ChangePasswordScreen());

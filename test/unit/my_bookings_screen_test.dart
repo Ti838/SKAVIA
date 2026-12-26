@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skavia/app/router/app_routes.dart';
 import 'package:skavia/app/theme/app_theme.dart';
 import 'package:skavia/core/services/app_language_service.dart';
+import 'package:skavia/l10n/generated/app_localizations.dart';
 import 'package:skavia/core/utils/user_error_text.dart';
 import 'package:skavia/features/customer/data/repositories/booking_history_repository.dart';
 import 'package:skavia/features/customer/presentation/screens/my_bookings_screen.dart';
@@ -38,7 +39,11 @@ void main() {
     final opened = <RouteSettings>[];
     await tester.pumpWidget(
       MaterialApp(
+        key: UniqueKey(),
         theme: AppTheme.lightTheme,
+        locale: Locale(AppLanguageService.localeNotifier.value),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context)
               .copyWith(textScaler: TextScaler.linear(textScale)),
