@@ -160,6 +160,32 @@ async function authorizeCaller(
   return { ok: false, callerUid: null, isService: false };
 }
 
+async function readNotification(client: any, request: any): Promise<Record<string, unknown> | null> {
+  const isPrimary = request?.source === "user_notifications";
+  const { data } = await client
+    .from(isPrimary ? "user_notifications" : "notifications")
+    .select(isPrimary ? "user_id, title, body, category, action_route" : "user_id, title, body, type")
+    .eq(isPrimary ? "id" : "notification_id", String(request?.notificationId ?? ""))
+    .maybeSingle();
+  if (!data) return null;
+  return {
+    userId: data.user_id,
+    title: data.title,
+    body: data.body,
+    category: data.category ?? data.type,
+    actionRoute: data.action_route ?? undefined,
+  };
+}
+
+/** The app groups sounds the same way in notification_sound.dart. */
+function channelFor(category: string): string {
+  const has = (...words: string[]) => words.some((word) => category.includes(word));
+  if (has("chat", "message", "quote", "reschedule")) return "skavia_message_channel";
+  if (has("urgent", "dispatch", "booking_requested", "job_request", "bid")) return "skavia_urgent_channel";
+  if (has("complet", "payment", "receipt", "payout", "escrow", "refund")) return "skavia_completed_channel";
+  return "skavia_general_channel";
+}
+
 Deno.serve(async (req: Request) => {
   const corsHeaders = buildCorsHeaders(req);
   if (req.method === "OPTIONS") {
@@ -182,7 +208,17 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    const auth = await authorizeCaller(req, serviceRoleKey);
+    // New notification rows are sent by the database itself, which only says
+    // which row it is; what to send and to whom is read here.
+    const hookToken = req.headers.get("x-skavia-hook");
+    const hookClient = hookToken ? createClient(supabaseUrl, serviceRoleKey) : null;
+    const isHook = hookClient
+      ? (await hookClient.rpc("is_push_hook", { p_token: hookToken })).data === true
+      : false;
+
+    const auth = isHook
+      ? { ok: true, callerUid: "database", isService: true }
+      : await authorizeCaller(req, serviceRoleKey);
     if (!auth.ok || !auth.callerUid) {
       return new Response(
         JSON.stringify({ error: "Unauthorized: valid service or Firebase token required." }),
@@ -197,7 +233,14 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const body = await req.json();
+    const received = await req.json();
+    const body = isHook ? await readNotification(hookClient, received) : received;
+    if (!body) {
+      return new Response(JSON.stringify({ delivered: 0, skipped: true, reason: "not_found" }), {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
     const targetUserId = typeof body.userId === "string" ? body.userId.trim() : "";
     const title = typeof body.title === "string" ? body.title.trim().slice(0, 150) : "";
     const messageBody = typeof body.body === "string" ? body.body.trim().slice(0, 500) : "";
@@ -296,15 +339,7 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const lowerCat = category.toLowerCase();
-    const androidChannelId =
-      lowerCat.includes("urgent") || lowerCat.includes("dispatch") || lowerCat.includes("job_request")
-        ? "skavia_urgent_channel"
-        : lowerCat.includes("chat") || lowerCat.includes("message")
-          ? "skavia_message_channel"
-          : lowerCat.includes("completed")
-            ? "skavia_completed_channel"
-            : "skavia_general_channel";
+    const androidChannelId = channelFor(category.toLowerCase());
 
     let delivered = 0;
     const staleTokenIds: string[] = [];
@@ -322,11 +357,17 @@ Deno.serve(async (req: Request) => {
               token: row.device_token,
               notification: { title, body: messageBody },
               android: {
-                priority: androidChannelId === "skavia_urgent_channel" ? "HIGH" : "NORMAL",
+                // Normal priority waits while the phone sleeps.
+                priority:
+                  androidChannelId === "skavia_urgent_channel" ||
+                  androidChannelId === "skavia_message_channel"
+                    ? "HIGH"
+                    : "NORMAL",
                 notification: {
                   channel_id: androidChannelId,
                 },
               },
+              apns: { payload: { aps: { sound: "default" } } },
               data: {
                 type: category,
                 category,

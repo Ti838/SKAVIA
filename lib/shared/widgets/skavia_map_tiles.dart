@@ -5,8 +5,9 @@ import 'package:latlong2/latlong.dart';
 
 enum SkaviaMapStyle { street, dark }
 
-/// Reliable theme-aware raster map tiles (CartoDB Voyager / Dark Matter with OSM
-/// fallback) plus Dhaka service-area centroids when no GPS fix is available.
+/// OpenStreetMap tiles, which are free for businesses too as long as the map
+/// credits them and the app says who it is, plus Dhaka area centres for when
+/// there is no GPS position.
 abstract class SkaviaMapTiles {
   static const LatLng dhakaCenter = LatLng(23.7808, 90.4071);
 
@@ -39,17 +40,10 @@ abstract class SkaviaMapTiles {
     },
   );
 
-  static String styleUri(SkaviaMapStyle style) =>
-      'https://tiles.openfreemap.org/styles/${style == SkaviaMapStyle.dark ? 'dark' : 'positron'}';
+  static const String urlTemplate =
+      'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
-  static String rasterUrlTemplate(SkaviaMapStyle style, {bool useOsmFallback = false}) {
-    if (useOsmFallback) {
-      return 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-    }
-    return style == SkaviaMapStyle.dark
-        ? 'https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png'
-        : 'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png';
-  }
+  static const String attribution = '© OpenStreetMap';
 
   static LatLng resolveZoneCoordinates(String locationText) {
     final lower = locationText.toLowerCase();
@@ -59,33 +53,21 @@ abstract class SkaviaMapTiles {
     return dhakaCenter;
   }
 
-  /// Fast, theme-matched raster tile layer with automatic OSM fallback on retry.
+  /// [revision] changes when the person taps retry, which loads the tiles again.
   static TileLayer buildRasterTileLayer({
     required SkaviaMapStyle style,
     required int revision,
     ErrorTileCallBack? onTileError,
-    bool useOsmFallback = false,
   }) => TileLayer(
-    key: ValueKey('raster_${style.name}_${useOsmFallback ? 'osm' : 'carto'}_$revision'),
-    urlTemplate: rasterUrlTemplate(style, useOsmFallback: useOsmFallback),
-    subdomains: const <String>[],
+    key: ValueKey('tiles_${style.name}_$revision'),
+    urlTemplate: urlTemplate,
     maxNativeZoom: 19,
     maxZoom: 20,
     tileProvider: _createTileProvider(),
     userAgentPackageName: 'com.example.skavia',
     evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
     errorTileCallback: onTileError,
-  );
-
-  /// OpenStreetMap raster fallback tile layer.
-  static TileLayer buildFallbackTileLayer({
-    required SkaviaMapStyle style,
-    required int revision,
-    ErrorTileCallBack? onTileError,
-  }) => buildRasterTileLayer(
-    style: style,
-    revision: revision,
-    onTileError: onTileError,
-    useOsmFallback: true,
+    // The tiles come in light colours only, so dark mode recolours them.
+    tileBuilder: style == SkaviaMapStyle.dark ? darkModeTileBuilder : null,
   );
 }

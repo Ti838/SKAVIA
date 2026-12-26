@@ -235,20 +235,12 @@ void main() {
     }
 
     test('SkaviaMapTiles exposes working public styles and OSM fallback', () {
-      expect(
-        SkaviaMapTiles.styleUri(SkaviaMapStyle.street),
-        'https://tiles.openfreemap.org/styles/positron',
-      );
-      expect(
-        SkaviaMapTiles.styleUri(SkaviaMapStyle.dark),
-        'https://tiles.openfreemap.org/styles/dark',
-      );
-      final fallback = SkaviaMapTiles.buildFallbackTileLayer(
+      final tiles = SkaviaMapTiles.buildRasterTileLayer(
         style: SkaviaMapStyle.street,
         revision: 0,
       );
-      expect(fallback.urlTemplate, contains('tile.openstreetmap.org'));
-      expect(fallback.maxNativeZoom, 19);
+      expect(tiles.urlTemplate, contains('tile.openstreetmap.org'));
+      expect(tiles.maxNativeZoom, 19);
       expect(
         SkaviaMapTiles.resolveZoneCoordinates('Gulshan 2, Dhaka').latitude,
         closeTo(23.7925, 0.001),

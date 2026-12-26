@@ -1,8 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/services/notification_service.dart';
 import '../../../../core/storage/local_cache_service.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/utils/uuid_util.dart';
@@ -26,6 +29,7 @@ class NotificationCenterController extends ChangeNotifier {
   final Set<String> _seenDedupKeys = {};
   String? _activeUserId;
   bool _isLoading = false;
+  RealtimeChannel? _channel;
 
   List<AppNotificationModel> get notifications =>
       List.unmodifiable(_notifications);
@@ -49,10 +53,66 @@ class NotificationCenterController extends ChangeNotifier {
     _seenDedupKeys.clear();
     _loadFromCache();
     syncFromBackend(trimmed);
+    _watch(trimmed);
+  }
+
+  /// Keeps the list and the unread mark current while the app is open.
+  void _watch(String userId) {
+    _stopWatching();
+    final client = tryGetSupabaseClient();
+    if (client == null) return;
+    try {
+      var channel = client.channel('notifications_$userId');
+      for (final table in const [
+        DatabaseTables.notifications,
+        DatabaseTables.userNotifications,
+      ]) {
+        channel = channel.onPostgresChanges(
+          event: PostgresChangeEvent.insert,
+          schema: 'public',
+          table: table,
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'user_id',
+            value: userId,
+          ),
+          callback: (change) {
+            final row = change.newRecord;
+            unawaited(syncFromBackend(userId));
+            // Phones get a push message, which makes the sound. Computers do not.
+            if (!_hasPush) {
+              unawaited(
+                NotificationService.instance.showNotification(
+                  id: DateTime.now().millisecondsSinceEpoch.remainder(100000),
+                  title: row['title']?.toString() ?? 'SKAVIA',
+                  body: row['body']?.toString() ?? '',
+                  soundType: notificationSoundFor(
+                    (row['type'] ?? row['category'] ?? '').toString(),
+                  ),
+                ),
+              );
+            }
+          },
+        );
+      }
+      _channel = channel.subscribe();
+    } catch (_) {}
+  }
+
+  static bool get _hasPush =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
+
+  void _stopWatching() {
+    final channel = _channel;
+    _channel = null;
+    if (channel != null) unawaited(channel.unsubscribe());
   }
 
   /// Resets in-memory notification state when signing out or switching accounts.
   void clearSession() {
+    _stopWatching();
     _activeUserId = null;
     _notifications.clear();
     _seenDedupKeys.clear();

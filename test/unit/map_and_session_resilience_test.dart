@@ -5,18 +5,20 @@ import 'package:skavia/shared/widgets/radar_map_sheet.dart';
 import 'package:skavia/shared/widgets/skavia_map_tiles.dart';
 
 void main() {
-  test('SkaviaMapTiles configures CartoDB primary and OSM fallback URLs', () {
-    final primary = SkaviaMapTiles.buildRasterTileLayer(
+  test('the map uses free tiles, credited and recoloured for dark mode', () {
+    final light = SkaviaMapTiles.buildRasterTileLayer(
       style: SkaviaMapStyle.street,
       revision: 0,
     );
-    expect(primary.urlTemplate, contains('basemaps.cartocdn.com'));
-
-    final fallback = SkaviaMapTiles.buildFallbackTileLayer(
+    final dark = SkaviaMapTiles.buildRasterTileLayer(
       style: SkaviaMapStyle.dark,
-      revision: 1,
+      revision: 0,
     );
-    expect(fallback.urlTemplate, contains('tile.openstreetmap.org'));
+    expect(light.urlTemplate, contains('tile.openstreetmap.org'));
+    expect(light.tileBuilder, isNull);
+    expect(dark.urlTemplate, light.urlTemplate);
+    expect(dark.tileBuilder, isNotNull);
+    expect(SkaviaMapTiles.attribution, contains('OpenStreetMap'));
   });
 
   testWidgets('RadarMapSheet renders safely in Light and Dark themes without crashing', (tester) async {

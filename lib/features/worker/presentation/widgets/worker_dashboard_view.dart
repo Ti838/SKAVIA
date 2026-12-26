@@ -96,7 +96,7 @@ class _WorkerDashboardViewState extends State<WorkerDashboardView> {
             children: [?widget.topBar, _buildEarnings(context)],
           ),
         ),
-        Padding(
+        ReadableWidth(child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -335,7 +335,7 @@ class _WorkerDashboardViewState extends State<WorkerDashboardView> {
               ),
             ],
           ),
-        ),
+        )),
       ],
     );
   }

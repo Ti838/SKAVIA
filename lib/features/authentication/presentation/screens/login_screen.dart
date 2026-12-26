@@ -284,9 +284,11 @@ class _LoginScreenState extends State<LoginScreen> {
 
     return Scaffold(
       backgroundColor: colorScheme.surface,
-      body: SafeArea(
+      body: AuthSplitLayout(child: SafeArea(
         child: Align(
-          alignment: Alignment.topCenter,
+          alignment: AuthSplitLayout.isWide(context)
+              ? Alignment.center
+              : Alignment.topCenter,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 480),
             child: SingleChildScrollView(
@@ -479,7 +481,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 }

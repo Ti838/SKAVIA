@@ -249,9 +249,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     return Scaffold(
       backgroundColor: colorScheme.surface,
-      body: SafeArea(
+      body: AuthSplitLayout(child: SafeArea(
         child: Align(
-          alignment: Alignment.topCenter,
+          alignment: AuthSplitLayout.isWide(context)
+              ? Alignment.center
+              : Alignment.topCenter,
           child: SingleChildScrollView(
             padding: EdgeInsets.symmetric(
               horizontal: 24,
@@ -433,7 +435,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 }

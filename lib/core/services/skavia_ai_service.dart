@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../../app/config/app_config.dart';
+import '../localization/bilingual_text.dart';
 import '../utils/supabase_guard.dart';
 import 'skavia_ai_fallback_engine.dart';
 
@@ -91,18 +92,17 @@ class SkaviaAiService {
             lastToolTimeline = rawTimeline is List ? rawTimeline.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList() : const [];
             return reply;
           }
-          backendError = 'Empty response from live AI backend.';
+          backendError = pickText('SKAVIA AI had no answer. Please ask again.', 'SKAVIA AI উত্তর দিতে পারেনি। আবার জিজ্ঞেস করুন।');
         } else if (edgeRes.statusCode == 401) {
-          backendError = 'Please sign in to chat with live SKAVIA AI.';
+          backendError = pickText('Please sign in to use SKAVIA AI.', 'SKAVIA AI ব্যবহার করতে সাইন ইন করুন।');
         } else if (edgeRes.statusCode == 429) {
-          backendError =
-              'SKAVIA AI rate limit reached. Please retry in a few seconds.';
+          backendError = pickText('SKAVIA AI is busy. Try again in a few seconds.', 'SKAVIA AI এখন ব্যস্ত। কয়েক সেকেন্ড পরে আবার চেষ্টা করুন।');
         } else {
-          backendError = 'Live AI service returned HTTP ${edgeRes.statusCode}.';
+          backendError = pickText('SKAVIA AI is not available right now.', 'SKAVIA AI এখন কাজ করছে না।');
         }
       } catch (e) {
         debugPrint('[SkaviaAiService Edge Chat notice]: $e');
-        backendError = 'Network error reaching SKAVIA AI backend.';
+        backendError = pickText('Could not reach SKAVIA AI. Check your internet.', 'SKAVIA AI-তে পৌঁছানো যায়নি। ইন্টারনেট দেখে নিন।');
       }
     }
 
@@ -111,8 +111,8 @@ class SkaviaAiService {
     throw StateError(
       backendError ??
           (callerToken == null
-              ? 'Please sign in to chat with live SKAVIA AI.'
-              : 'Unable to reach live SKAVIA AI service.'),
+              ? pickText('Please sign in to use SKAVIA AI.', 'SKAVIA AI ব্যবহার করতে সাইন ইন করুন।')
+              : pickText('SKAVIA AI is not available right now.', 'SKAVIA AI এখন কাজ করছে না।')),
     );
   }
 
@@ -143,7 +143,9 @@ class SkaviaAiService {
 
   static String _mapCategoryId(String categoryName) {
     final lower = categoryName.toLowerCase();
-    if (lower.contains('hvac') || lower.contains('cool')) {
+    if (RegExp(r'\bac\b').hasMatch(lower) ||
+        lower.contains('hvac') ||
+        lower.contains('cool')) {
       return 'cat_ac_hvac';
     }
     if (lower.contains('plumb') || lower.contains('water')) {
@@ -156,7 +158,7 @@ class SkaviaAiService {
         lower.contains('civil')) {
       return 'cat_civil_carpentry';
     }
-    if (lower.contains('it') ||
+    if (RegExp(r'\bit\b').hasMatch(lower) ||
         lower.contains('security') ||
         lower.contains('network') ||
         lower.contains('camera')) {
@@ -168,7 +170,7 @@ class SkaviaAiService {
     if (lower.contains('logist') || lower.contains('shift')) {
       return 'cat_logistics';
     }
-    if (lower.contains('event') || lower.contains('av')) {
+    if (lower.contains('event') || RegExp(r'\bav\b').hasMatch(lower)) {
       return 'cat_events';
     }
     return 'cat_electrical';
@@ -207,7 +209,7 @@ class SkaviaAiService {
           ) as Map<String, dynamic>;
           final isAi = parsed['is_ai_assisted'] == true;
           if (!allowOfflineFallback && !isAi) {
-            backendError = 'Live cloud AI providers are currently unavailable.';
+            backendError = pickText('SKAVIA AI is not available right now.', 'SKAVIA AI এখন কাজ করছে না।');
           } else {
             final catName = parsed['category_name']?.toString() ?? '';
             final catId = _mapCategoryId(catName);
@@ -271,12 +273,12 @@ class SkaviaAiService {
             };
           }
         } else {
-          backendError = 'Live AI backend returned HTTP ${edgeRes.statusCode}.';
+          backendError = pickText('SKAVIA AI is not available right now.', 'SKAVIA AI এখন কাজ করছে না।');
         }
       }
     } catch (e) {
       debugPrint('[SkaviaAiService Edge Function notice]: $e');
-      backendError = 'Network error reaching SKAVIA AI backend.';
+      backendError = pickText('Could not reach SKAVIA AI. Check your internet.', 'SKAVIA AI-তে পৌঁছানো যায়নি। ইন্টারনেট দেখে নিন।');
     }
 
     if (!allowOfflineFallback) {
@@ -285,8 +287,8 @@ class SkaviaAiService {
       throw StateError(
         backendError ??
             (callerToken == null
-                ? 'Please sign in to run live AI requirement diagnosis.'
-                : 'Live AI requirement diagnosis is unavailable right now.'),
+                ? pickText('Please sign in to use SKAVIA AI.', 'SKAVIA AI ব্যবহার করতে সাইন ইন করুন।')
+                : pickText('SKAVIA AI is not available right now.', 'SKAVIA AI এখন কাজ করছে না।')),
       );
     }
 

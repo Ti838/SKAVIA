@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.5] - 2026-12-26
+
+### Fixed
+- New bookings, prices, payments and changes of time reach a phone with the app closed. Before, only chat messages did. Needs migration `20261227000005` and the `send-push-notification` function.
+- The sound for a new job was missing from release builds. Notifications also played two sounds at once on Android.
+- A person whose app closed kept looking online in an open chat.
+- The map uses OpenStreetMap, which is free for businesses.
+- The location said Dhaka for people in other cities, and the phone asked for permission twice.
+- The start screen, sign-in and home screens fit tablets and computers.
+
 ## [1.0.4] - 2026-12-26
 
 ### Added

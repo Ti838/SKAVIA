@@ -141,6 +141,7 @@ class PresenceService {
   bool _showLastSeen = true;
   String _deviceId = 'default';
   Timer? _heartbeatTimer;
+  Timer? _recheckTimer;
   final Map<String, UserPresenceSnapshot> _cache = {};
   final Map<String, StreamController<UserPresenceSnapshot?>> _controllers = {};
   final Map<String, RealtimeChannel> _channels = {};
@@ -250,6 +251,8 @@ class PresenceService {
     }
     _channels.clear();
     _refCounts.clear();
+    _recheckTimer?.cancel();
+    _recheckTimer = null;
     for (final ctrl in _controllers.values) {
       await ctrl.close();
     }
@@ -334,7 +337,23 @@ class PresenceService {
         }
       }
     }
+    _recheckTimer ??= Timer.periodic(recheckInterval, (_) => _recheck());
     return ctrl.stream;
+  }
+
+  /// A closed app or a lost connection announces nothing, so without this the
+  /// other person would keep looking online.
+  static const Duration recheckInterval = Duration(seconds: 45);
+
+  void _recheck() {
+    if (_refCounts.isEmpty) {
+      _recheckTimer?.cancel();
+      _recheckTimer = null;
+      return;
+    }
+    for (final userId in _refCounts.keys.toList()) {
+      if (userId.isNotEmpty) unawaited(fetchUserPresence(userId));
+    }
   }
 
   void unwatchUserPresence(String userId) {
@@ -345,6 +364,10 @@ class PresenceService {
       return;
     }
     _refCounts.remove(trimmed);
+    if (_refCounts.isEmpty) {
+      _recheckTimer?.cancel();
+      _recheckTimer = null;
+    }
     final ch = _channels.remove(trimmed);
     if (ch != null) {
       unawaited(ch.unsubscribe());
