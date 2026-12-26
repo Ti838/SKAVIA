@@ -78,15 +78,15 @@ export function ContactScreen() {
           <section className="relative px-4 sm:px-6 lg:px-8 py-16 sm:py-20 overflow-hidden">
             <HeroAtmosphere dark={t.dark} variant="subpage" />
 
-            <div className="max-w-6xl mx-auto space-y-4 relative z-10">
-              <h1 className="font-heading font-bold text-3xl sm:text-5xl lg:text-5xl tracking-tight max-w-4xl text-white">
+            <div className="max-w-[76rem] mx-auto space-y-4 relative z-10">
+              <h1 className="font-heading font-extrabold text-[2.5rem] leading-[1.04] sm:text-6xl lg:text-[4.2rem] tracking-[-0.03em] max-w-4xl text-white">
                 Support &amp;
                 <span className="block mt-1 sm:mt-2 text-white">
                   Contact SKAVIA.
                 </span>
               </h1>
 
-              <p className="mt-4 text-base sm:text-lg leading-relaxed max-w-2xl text-blue-100">
+              <p className="mt-4 text-base sm:text-lg leading-relaxed max-w-2xl text-blue-50">
                 Call the SKAVIA support line or send a message using this form. Response times depend on operating capacity.
               </p>
             </div>
@@ -94,10 +94,10 @@ export function ContactScreen() {
 
           {/* Contact Details & Inquiry Form Grid */}
           <section className="px-4 sm:px-6 lg:px-8">
-            <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div className="max-w-[76rem] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               {/* Left Column: Published support channel (5 cols) */}
               <div className="lg:col-span-5 space-y-6">
-                <div className={`rounded-2xl border p-6 sm:p-8 space-y-6 ${t.railBorder} ${t.cardBg} shadow-sm`}>
+                <div className={`rounded-3xl border p-6 sm:p-8 space-y-6 ${t.railBorder} ${t.cardBg} shadow-sm`}>
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-medium text-[var(--brand-primary)] font-bold">
                       Support contact
@@ -105,15 +105,15 @@ export function ContactScreen() {
                   </div>
 
                   <div className="space-y-4 pt-1 text-xs sm:text-sm">
-                    <div className={`flex items-start gap-3.5 rounded-2xl border p-4 ${t.railBorder} ${t.surfaceBg}`}>
-                      <div className="p-2 rounded-xl bg-teal-500/10 text-teal-400 shrink-0 mt-0.5">
+                    <div className={`flex items-start gap-3.5 rounded-3xl border p-4 ${t.railBorder} ${t.surfaceBg}`}>
+                      <div className="p-2 rounded-xl bg-teal-500/10 text-[var(--brand-primary)] shrink-0 mt-0.5">
                         <Phone className="h-5 w-5" />
                       </div>
                       <div>
                         <p className={`font-bold ${t.textPrimary}`}>
                           SKAVIA support line
                         </p>
-                        <a href={`tel:${SKAVIA_SUPPORT_PHONE_TEL}`} className="text-xs font-mono-code text-[#3898EC] mt-1 font-semibold hover:underline">
+                        <a href={`tel:${SKAVIA_SUPPORT_PHONE_TEL}`} className="text-xs font-heading text-[var(--brand-primary)] mt-1 font-semibold hover:underline">
                           {SKAVIA_SUPPORT_PHONE_DISPLAY}
                         </a>
                         <p className="text-[11px] text-slate-400 mt-0.5">
@@ -138,12 +138,12 @@ export function ContactScreen() {
 
               {/* Right Column: Interactive Inquiry Form (7 cols) */}
               <div className="lg:col-span-7">
-                <div className={`rounded-2xl border p-6 sm:p-10 space-y-6 ${t.railBorder} ${t.cardBg} shadow-sm`}>
+                <div className={`rounded-3xl border p-6 sm:p-10 space-y-6 ${t.railBorder} ${t.cardBg} shadow-sm`}>
                   <div className="space-y-2">
                     <h2 className={`text-2xl font-bold ${t.textPrimary}`}>
                       Send us a message
                     </h2>
-                    <p className={`text-xs sm:text-sm leading-relaxed ${t.textSecondary}`}>
+                    <p className={`text-base leading-relaxed ${t.textSecondary}`}>
                       Submit your details and a message. The site will confirm whether the inquiry was accepted.
                     </p>
                   </div>
@@ -167,7 +167,7 @@ export function ContactScreen() {
                           setSubmitted(false);
                           setForm({ name: '', contact: '', inquiryType: 'general', branch: 'HOME', message: '' });
                         }}
-                        className="text-xs font-semibold text-[var(--brand-primary)] dark:text-[var(--brand-primary)] underline"
+                        className="text-base font-bold text-[var(--brand-primary)] dark:text-[var(--brand-primary)] underline"
                       >
                         Submit Another Message
                       </button>

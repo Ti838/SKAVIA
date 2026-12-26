@@ -82,7 +82,7 @@ class SettingsSupportLegalSection extends StatelessWidget {
               _navTile(
                 context,
                 icon: Icons.report_problem_outlined,
-                title: isBn ? 'অভিযোগ জমা দিন' : 'File a Formal Complaint',
+                title: isBn ? 'অভিযোগ জমা দিন' : 'Make a complaint',
                 subtitle: context.pick(
                   'Report quality, delay, billing or conduct issues',
                   'মান, দেরি, বিল বা আচরণ নিয়ে অভিযোগ করুন',

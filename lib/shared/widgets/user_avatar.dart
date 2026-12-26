@@ -44,6 +44,8 @@ class UserAvatar extends StatelessWidget {
     return Center(
       child: Text(
         _initials,
+        // The circle has a fixed size, so its letters must not outgrow it.
+        textScaler: TextScaler.noScaling,
         style: TextStyle(
           fontWeight: FontWeight.w700,
           fontSize: radius * 0.72,

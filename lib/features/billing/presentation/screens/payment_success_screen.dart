@@ -71,7 +71,7 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
     final reduced = SakugaMotion.isReduced(context);
 
     return Scaffold(
-      backgroundColor: tokens.sheetBg,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppDimensions.paddingLarge),
@@ -163,7 +163,7 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen> {
                     ),
                     Divider(height: 20, color: tokens.border),
                     _buildRow(
-                      context.pick('Payment Rail', 'পেমেন্টের মাধ্যম'),
+                      context.pick('Paid with', 'পেমেন্টের মাধ্যম'),
                       isCash
                           ? context.pick('Cash on Completion', 'কাজ শেষে নগদ পরিশোধ')
                           : (AppConfig.sslCommerzIsSandbox

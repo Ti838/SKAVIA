@@ -781,13 +781,13 @@ class _ProjectDashboardScreenState extends State<ProjectDashboardScreen> {
     final colorScheme = theme.colorScheme;
 
     return Scaffold(
-      backgroundColor: colorScheme.surface,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: widget.isTab
           ? null
           : AppBar(
               backgroundColor: colorScheme.surface,
               elevation: 0,
-              centerTitle: true,
+              centerTitle: false,
               leading: IconButton(
                 icon: Icon(
                   Icons.arrow_back_ios_new_rounded,

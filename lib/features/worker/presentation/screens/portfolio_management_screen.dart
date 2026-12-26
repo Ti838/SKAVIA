@@ -316,13 +316,13 @@ class _PortfolioManagementScreenState extends State<PortfolioManagementScreen> {
     final colorScheme = context.colorScheme;
 
     return Scaffold(
-      backgroundColor: tokens.sheetBg,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppAppBar(
         title: context.pick(
           'Work Samples & Portfolio',
           'কাজের নমুনা ও পোর্টফোলিও',
         ),
-        centerTitle: true,
+        centerTitle: false,
         actions: [
           IconButton(
             icon: Icon(

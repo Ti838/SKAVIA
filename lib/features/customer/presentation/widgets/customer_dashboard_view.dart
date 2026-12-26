@@ -20,10 +20,16 @@ import 'job_requirement_feed_card.dart';
 import 'live_job_bid_sheet.dart';
 import 'my_requirements_sheet.dart';
 import 'popular_services_section.dart';
+import '../../../../app/theme/skavia_surface_tokens.dart';
+import '../../../../core/localization/bilingual_text.dart';
+import '../../../../shared/widgets/brand_surface.dart';
+import 'home_quick_actions.dart';
 
 /// Role-aware Customer & Business/Organization Home Dashboard.
 /// Strictly database-driven with zero fabricated counts, demo banners, or duplicate CTAs.
 class CustomerDashboardView extends StatelessWidget {
+  /// Shown at the top of the branded area.
+  final Widget? topBar;
   final TextEditingController searchController;
   final String currentLocationZone;
   final String? userId;
@@ -50,6 +56,7 @@ class CustomerDashboardView extends StatelessWidget {
 
   const CustomerDashboardView({
     super.key,
+    this.topBar,
     required this.searchController,
     required this.currentLocationZone,
     this.userId,
@@ -70,6 +77,84 @@ class CustomerDashboardView extends StatelessWidget {
     this.liveRequirements = const [],
   });
 
+  Widget _searchField(
+    BuildContext context,
+    bool isBn,
+    SkaviaSurfaceTokens tokens,
+  ) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
+        boxShadow: brandCardShadow,
+      ),
+      child: SkaviaSearchField(
+        controller: searchController,
+        hintText: AppLanguageService.tr('search_hint'),
+        onSubmitted: (query) {
+          if (query.trim().isNotEmpty) {
+            Navigator.pushNamed(
+              context,
+              AppRoutes.categoryCatalog,
+              arguments: {'searchQuery': query.trim()},
+            );
+          }
+        },
+        trailing: IconButton(
+          tooltip: isBn ? 'সার্ভিস ফিল্টার' : 'Browse services',
+          icon: Icon(Icons.tune_rounded, color: tokens.secondaryText, size: 20),
+          onPressed: onSelectServicesTab,
+        ),
+      ),
+    );
+  }
+
+  /// Branded header with the search field over its edge, then the page.
+  Widget _framed(
+    BuildContext context, {
+    required String title,
+    required Widget overlapping,
+    required List<Widget> children,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        BrandOverlapHeader(
+          header: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ?topBar,
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  topBar == null ? 20 : 8,
+                  16,
+                  18,
+                ),
+                child: Text(
+                  title,
+                  style: context.textTheme.headlineSmall?.copyWith(
+                    fontSize: 26,
+                    height: 1.15,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          overlapping: overlapping,
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: children,
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -80,8 +165,13 @@ class CustomerDashboardView extends StatelessWidget {
 
     // Business Client & Organization get their dedicated operational dashboard
     if (isEnterpriseMode) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      return _framed(
+        context,
+        title: context.pick(
+          'Your business, in one place',
+          'আপনার ব্যবসা, এক জায়গায়',
+        ),
+        overlapping: _searchField(context, isBn, tokens),
         children: [
           BusinessDashboardView(
             stats: businessStats ?? const DashboardBusinessStats(),
@@ -102,34 +192,11 @@ class CustomerDashboardView extends StatelessWidget {
 
     final feedItems = liveRequirements.take(3).toList();
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return _framed(
+      context,
+      title: context.pick('What needs fixing?', 'কী ঠিক করতে হবে?'),
+      overlapping: _searchField(context, isBn, tokens),
       children: [
-        // 1. Clean Universal Search Bar
-        SkaviaSearchField(
-          controller: searchController,
-          hintText: AppLanguageService.tr('search_hint'),
-          onSubmitted: (query) {
-            if (query.trim().isNotEmpty) {
-              Navigator.pushNamed(
-                context,
-                AppRoutes.categoryCatalog,
-                arguments: {'searchQuery': query.trim()},
-              );
-            }
-          },
-          trailing: IconButton(
-            tooltip: isBn ? 'সার্ভিস ফিল্টার' : 'Browse services',
-            icon: Icon(
-              Icons.tune_rounded,
-              color: tokens.secondaryText,
-              size: 20,
-            ),
-            onPressed: onSelectServicesTab,
-          ),
-        ),
-        const SizedBox(height: 16),
-
         // 2. Active Booking Overview (only if a genuine booking exists)
         if (activeClientBooking != null) ...[
           ActiveBookingCard(
@@ -142,143 +209,77 @@ class CustomerDashboardView extends StatelessWidget {
           const SizedBox(height: 16),
         ],
 
-        // 3. Clean Operational Action Card (Single clear primary action + subtle violet AI)
-        Container(
+        // 3. Services people ask for most
+        HomeActionGrid(
+          actions: homeServiceActions(context, onSeeAll: onSelectServicesTab),
+        ),
+        const SizedBox(height: 14),
+        SizedBox(
           width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: tokens.cardBg,
-            borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
-            border: Border.all(color: tokens.border),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                isBn
-                    ? 'আপনার কী সার্ভিস প্রয়োজন?'
-                    : 'What service do you need today?',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: colorScheme.onSurface,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                isBn
-                    ? 'সরাসরি ক্যাটালগ থেকে বুক করুন অথবা আপনার কাজের বিবরণ পোস্ট করুন।'
-                    : 'Book directly from the SKAVIA catalogue or post a custom requirement.',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: tokens.secondaryText,
-                ),
-              ),
-              const SizedBox(height: 14),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final textScale = MediaQuery.textScalerOf(context).scale(1.0);
-                  final stackActions =
-                      constraints.maxWidth < 290 || textScale > 1.35;
-                  final browseBtn = AppButton(
-                    text: l10n.businessBrowseServices,
-                    onPressed: onSelectServicesTab,
-                    height: 44,
-                  );
-                  final postBtn = AppButton(
-                    text: l10n.homeRequestService,
-                    variant: AppButtonVariant.outline,
-                    onPressed: () =>
-                        Navigator.pushNamed(context, AppRoutes.postRequirement),
-                    height: 44,
-                  );
-                  if (stackActions) {
-                    return Column(
-                      children: [browseBtn, const SizedBox(height: 8), postBtn],
-                    );
-                  }
-                  return Row(
-                    children: [
-                      Expanded(child: browseBtn),
-                      const SizedBox(width: 10),
-                      Expanded(child: postBtn),
-                    ],
-                  );
-                },
-              ),
-              const SizedBox(height: 10),
-              Material(
-                color: colorScheme.secondaryContainer.withValues(alpha: 0.65),
-                borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-                child: InkWell(
-                  onTap: () => Navigator.pushNamed(
-                    context,
-                    AppRoutes.skaviaAi,
-                    arguments: {
-                      'appContext': 'customer',
-                      'workflowHint': 'customer_discovery',
-                    },
-                  ),
-                  borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.auto_awesome_rounded,
-                          size: 18,
-                          color: colorScheme.onSecondaryContainer,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            isBn
-                                ? 'SKAVIA AI দিয়ে সমস্যা বিশ্লেষণ ও আনুমানিক খরচ জানুন'
-                                : 'Diagnose an issue or estimate scope with SKAVIA AI',
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              color: colorScheme.onSecondaryContainer,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        Icon(
-                          Icons.chevron_right_rounded,
-                          size: 18,
-                          color: colorScheme.onSecondaryContainer,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              if (userId != null && userId!.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                Wrap(
-                  children: [
-                    TextButton.icon(
-                      onPressed: () =>
-                          Navigator.pushNamed(context, AppRoutes.myBookings),
-                      icon: const Icon(Icons.event_note_outlined, size: 17),
-                      label: Text(isBn ? 'আমার বুকিং' : 'My bookings'),
-                    ),
-                    TextButton.icon(
-                      onPressed: () =>
-                          MyRequirementsSheet.show(context, clientId: userId!),
-                      icon: const Icon(Icons.assignment_outlined, size: 17),
-                      label: Text(
-                        isBn ? 'আমার রিকোয়েস্টগুলো' : 'My Requirements',
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ],
+          child: AppButton(
+            text: context.pick('Describe your job', 'আপনার কাজের কথা লিখুন'),
+            icon: const Icon(Icons.edit_note_rounded, size: 22),
+            onPressed: () =>
+                Navigator.pushNamed(context, AppRoutes.postRequirement),
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 18),
+        const HomeBanners(),
+        const SizedBox(height: 18),
+        HomeActionGrid(
+          filled: false,
+          actions: [
+            HomeAction(
+              Icons.event_note_rounded,
+              context.pick('My bookings', 'আমার বুকিং'),
+              () => Navigator.pushNamed(context, AppRoutes.myBookings),
+            ),
+            if (userId != null && userId!.isNotEmpty)
+              HomeAction(
+                Icons.assignment_rounded,
+                context.pick('My requests', 'আমার অনুরোধ'),
+                () => MyRequirementsSheet.show(context, clientId: userId!),
+              ),
+            HomeAction(
+              Icons.receipt_long_rounded,
+              context.pick('Payments', 'পেমেন্ট'),
+              () => Navigator.pushNamed(context, AppRoutes.transactionHistory),
+            ),
+            HomeAction(
+              Icons.bookmark_rounded,
+              context.pick('Saved', 'সেভ করা'),
+              () => Navigator.pushNamed(context, AppRoutes.savedWorkers),
+            ),
+            HomeAction(
+              Icons.auto_awesome_rounded,
+              context.pick('Ask AI', 'AI-কে বলুন'),
+              () => Navigator.pushNamed(
+                context,
+                AppRoutes.skaviaAi,
+                arguments: {
+                  'appContext': 'customer',
+                  'workflowHint': 'customer_discovery',
+                },
+              ),
+            ),
+            HomeAction(
+              Icons.groups_rounded,
+              context.pick('Find a team', 'টিম খুঁজুন'),
+              () => Navigator.pushNamed(context, AppRoutes.teamDiscovery),
+            ),
+            HomeAction(
+              Icons.support_agent_rounded,
+              context.pick('Get help', 'সাহায্য'),
+              () => Navigator.pushNamed(context, AppRoutes.supportFaq),
+            ),
+            HomeAction(
+              Icons.chat_bubble_rounded,
+              context.pick('Messages', 'মেসেজ'),
+              onOpenChat,
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
 
         // 4. Service Categories Grid
         PopularServicesSection(onSeeAll: onSelectServicesTab),
@@ -363,13 +364,13 @@ class CustomerDashboardView extends StatelessWidget {
             child: Column(
               children: [
                 Icon(
-                  Icons.dynamic_feed_outlined,
+                  Icons.campaign_outlined,
                   size: 28,
                   color: tokens.mutedText,
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  isBn ? 'এখনও কোনো পোস্ট নেই' : 'No Marketplace Posts Yet',
+                  isBn ? 'এখনও কোনো পোস্ট নেই' : 'No posts yet',
                   style: theme.textTheme.titleSmall?.copyWith(
                     color: colorScheme.onSurface,
                     fontWeight: FontWeight.w700,
@@ -377,7 +378,7 @@ class CustomerDashboardView extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  isBn ? 'প্রথম সার্ভিস রিকোয়েস্ট বা জব পোস্ট করুন।' : 'When community members post requirements, they will appear here.',
+                  isBn ? 'প্রথম সার্ভিস রিকোয়েস্ট বা জব পোস্ট করুন।' : 'Jobs that people post will show here.',
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: tokens.secondaryText,

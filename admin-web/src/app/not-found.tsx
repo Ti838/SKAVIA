@@ -15,12 +15,9 @@ export default function NotFoundPage() {
           <Search className="h-6 w-6" />
         </div>
         <div className="space-y-2">
-          <p className="text-xs font-mono font-bold uppercase tracking-widest text-blue-600 dark:text-sky-400">
-            404 · Page Not Found
-          </p>
-          <h1 className="text-2xl font-extrabold tracking-tight">Route Not Available</h1>
+          <h1 className="font-heading text-3xl font-extrabold tracking-tight">We can’t find that page</h1>
           <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-            The requested SKAVIA page does not exist or may have moved.
+            It may have moved, or the address may have a typing mistake.
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
@@ -30,7 +27,7 @@ export default function NotFoundPage() {
             style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
           >
             <ArrowLeft className="h-4 w-4" />
-            <span>SKAVIA Home</span>
+            <span>Go to the home page</span>
           </Link>
           <Link
             href="/download"
@@ -38,7 +35,7 @@ export default function NotFoundPage() {
             style={{ borderColor: 'var(--border-subtle)' }}
           >
             <Download className="h-4 w-4" />
-            <span>Download App</span>
+            <span>Get the app</span>
           </Link>
         </div>
       </div>

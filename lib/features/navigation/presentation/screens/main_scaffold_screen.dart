@@ -681,6 +681,40 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
     _bookingChannel = channel.subscribe();
   }
 
+  /// The home tab carries the header inside its own branded area, so it can
+  /// scroll with the page. The other tabs keep it fixed at the top.
+  Widget _buildTopBar({required bool embedded}) {
+    return DashboardTopAppBar(
+                  embedded: embedded,
+                  customAvatarUrl: _effectiveAvatarUrl,
+                  userName: _effectiveUserName,
+                  hasUnreadNotifications: _hasUnreadNotifications,
+                  unreadNotificationCount:
+                      NotificationCenterController.instance.unreadCount,
+                  currentLocationZone: _currentLocationZone,
+                  isLocating: _isLocating,
+                  isGpsVerified: _isGpsVerified,
+                  currentMode: _currentMode,
+                  customerTypeLabel: _authorizedRoles.customerType,
+                  authorizedModes: _authorizedModeSet,
+                  onAvatarTap: () => _selectTab(4),
+                  onNotificationsTap: () async {
+                    await Navigator.pushNamed(
+                      context,
+                      AppRoutes.notificationCenter,
+                    );
+                    if (mounted) {
+                      unawaited(
+                        NotificationCenterController.instance.syncFromBackend(),
+                      );
+                    }
+                  },
+                  onLocationTap: _showLocationPickerSheet,
+                  onModeSwitch: _switchMode,
+                  onSetupRole: _handleSetupRole,
+                );
+  }
+
   /// Current Tab Content Router using lazy-mounted IndexedStack for 0ms smooth tab switches.
   Widget _buildCurrentTabContent() {
     final currentUser = _safeCurrentUser();
@@ -695,13 +729,18 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
           onRefresh: () => _loadDashboardData(respectLocalMode: true),
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+            padding: const EdgeInsets.only(bottom: 32),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (_dashboardLoadError != null)
                   Container(
-                    margin: const EdgeInsets.only(bottom: 12),
+                    margin: EdgeInsets.fromLTRB(
+                      16,
+                      MediaQuery.paddingOf(context).top + 8,
+                      16,
+                      12,
+                    ),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 10,
@@ -736,6 +775,7 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
                   ),
                 isWorker
                     ? WorkerDashboardView(
+                        topBar: _buildTopBar(embedded: true),
                         workerEarnings: _workerEarnings,
                         workerCompletedJobs: _workerCompletedJobs,
                         workerRating:
@@ -748,6 +788,7 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
                         activeJob: _activeWorkerJob,
                       )
                     : CustomerDashboardView(
+                        topBar: _buildTopBar(embedded: true),
                         searchController: _searchController,
                         currentLocationZone: _currentLocationZone,
                         userId: currentUser?.uid,
@@ -855,38 +896,24 @@ class _MainScaffoldScreenState extends State<MainScaffoldScreen>
         return Scaffold(
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           body: SafeArea(
+            top: false,
             bottom: false,
             child: Column(
               children: [
                 // 1. Global Synchronized Brand Header & Responsive Utility Strip
-                DashboardTopAppBar(
-                  customAvatarUrl: _effectiveAvatarUrl,
-                  userName: _effectiveUserName,
-                  hasUnreadNotifications: _hasUnreadNotifications,
-                  unreadNotificationCount:
-                      NotificationCenterController.instance.unreadCount,
-                  currentLocationZone: _currentLocationZone,
-                  isLocating: _isLocating,
-                  isGpsVerified: _isGpsVerified,
-                  currentMode: _currentMode,
-                  customerTypeLabel: _authorizedRoles.customerType,
-                  authorizedModes: _authorizedModeSet,
-                  onAvatarTap: () => _selectTab(4),
-                  onNotificationsTap: () async {
-                    await Navigator.pushNamed(
-                      context,
-                      AppRoutes.notificationCenter,
-                    );
-                    if (mounted) {
-                      unawaited(
-                        NotificationCenterController.instance.syncFromBackend(),
-                      );
-                    }
-                  },
-                  onLocationTap: _showLocationPickerSheet,
-                  onModeSwitch: _switchMode,
-                  onSetupRole: _handleSetupRole,
-                ),
+                // The profile tab opens with the member's own cover instead.
+                if (_navIndex == 4)
+                  AnnotatedRegion<SystemUiOverlayStyle>(
+                    value: Theme.of(context).brightness == Brightness.dark
+                        ? SystemUiOverlayStyle.light
+                        : SystemUiOverlayStyle.dark,
+                    child: SizedBox(
+                      width: double.infinity,
+                      height: MediaQuery.paddingOf(context).top,
+                    ),
+                  )
+                else if (_navIndex != 0)
+                  _buildTopBar(embedded: false),
 
                 // 2. Real-time Offline Connectivity & Synchronization Banner
                 const OfflineSyncBanner(),

@@ -217,7 +217,7 @@ class _AboutSkaviaScreenState extends State<AboutSkaviaScreen> {
             const SizedBox(height: 18),
 
             Text(
-              context.pick('Unified Solution Platform', 'একটি সমন্বিত সেবা প্ল্যাটফর্ম'),
+              context.pick('What we do', 'আমরা যা করি'),
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w800,
@@ -226,7 +226,7 @@ class _AboutSkaviaScreenState extends State<AboutSkaviaScreen> {
             ),
             const SizedBox(height: 6),
             Text(
-              context.pick('SKAVIA operates as one managed service and workforce execution platform coordinating requirement capture, specialist matching, Team Leader project management, Job OTP escrow settlement, and verified reputation across 8 internal specialization branches.', 'SKAVIA একটি পরিচালিত সেবা ও কর্মী প্ল্যাটফর্ম। কাজের অনুরোধ নেওয়া, বিশেষজ্ঞ খোঁজা, টিম লিডারের প্রজেক্ট পরিচালনা, কাজ শেষের কোড দিয়ে এসক্রো পেমেন্ট এবং যাচাইকৃত রেটিং — সবকিছু ৮টি বিশেষায়িত শাখায় একসঙ্গে চলে।'),
+              context.pick('SKAVIA helps homes and businesses in Bangladesh find skilled people. You agree the price first, we hold the payment, and the specialist is paid after you check the work.', 'বাংলাদেশের ঘর ও ব্যবসার জন্য দক্ষ মানুষ খুঁজে দেয় SKAVIA। আগে দাম ঠিক হয়, টাকা আমাদের কাছে জমা থাকে, আর আপনি কাজ দেখে নেওয়ার পর কর্মী টাকা পান।'),
               style: TextStyle(
                 fontSize: 13,
                 color: colorScheme.onSurfaceVariant,

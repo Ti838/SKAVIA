@@ -4,6 +4,7 @@ import '../../../../app/theme/app_dimensions.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../shared/motion/sakuga_physics.dart';
 import '../../../../shared/motion/sakuga_pressable.dart';
+import '../../../../shared/widgets/brand_surface.dart';
 import '../screens/main_scaffold_screen.dart';
 
 /// 5-Tab Bottom Navigation Bar for SKAVIA.
@@ -56,10 +57,10 @@ List<SkaviaNavDestination> buildSkaviaNavDestinations(
     SkaviaNavDestination(
       index: 3,
       activeIcon: currentMode == AppRoleMode.customer
-          ? Icons.dynamic_feed_rounded
+          ? Icons.campaign_rounded
           : Icons.folder_rounded,
       inactiveIcon: currentMode == AppRoleMode.customer
-          ? Icons.dynamic_feed_outlined
+          ? Icons.campaign_outlined
           : Icons.folder_outlined,
       label: currentMode == AppRoleMode.customer
           ? l10n.navFeed
@@ -102,13 +103,10 @@ class DashboardNavigationRail extends StatelessWidget {
       indicatorColor: colorScheme.primaryContainer,
       selectedIconTheme: IconThemeData(color: colorScheme.onPrimaryContainer),
       unselectedIconTheme: IconThemeData(color: tokens.secondaryText),
-      selectedLabelTextStyle: Theme.of(context).textTheme.labelMedium?.copyWith(
-        fontWeight: FontWeight.w700,
-        color: colorScheme.primary,
-      ),
-      unselectedLabelTextStyle: Theme.of(context).textTheme.labelMedium?.copyWith(
-        color: tokens.secondaryText,
-      ),
+      selectedLabelTextStyle: Theme.of(context).textTheme.labelMedium
+          ?.copyWith(fontWeight: FontWeight.w700, color: colorScheme.primary),
+      unselectedLabelTextStyle: Theme.of(context).textTheme.labelMedium
+          ?.copyWith(color: tokens.secondaryText),
       onDestinationSelected: onTabSelected,
       destinations: items
           .map(
@@ -171,17 +169,13 @@ class DashboardBottomNavBar extends StatelessWidget {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: isSelected
-                          ? colorScheme.primaryContainer
-                          : Colors.transparent,
+                      gradient: isSelected ? ribbonGradients.first : null,
                       borderRadius: AppDimensions.roundedPill,
                     ),
                     child: Icon(
                       isSelected ? activeIcon : inactiveIcon,
                       size: 22,
-                      color: isSelected
-                          ? colorScheme.onPrimaryContainer
-                          : tokens.secondaryText,
+                      color: isSelected ? Colors.white : tokens.secondaryText,
                     ),
                   ),
                   const SizedBox(height: 3),
@@ -211,30 +205,41 @@ class DashboardBottomNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     final tokens = context.skavia;
     final items = buildSkaviaNavDestinations(context, currentMode);
 
-    return Material(
-      color: colorScheme.surface,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: tokens.border, width: 1)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Row(
-            children: items
-                .map(
-                  (d) => _buildNavItem(
-                    context,
-                    index: d.index,
-                    activeIcon: d.activeIcon,
-                    inactiveIcon: d.inactiveIcon,
-                    label: d.label,
-                  ),
-                )
-                .toList(),
+    // Five tabs share the width, so very large text would only cut the names.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.25,
+      child: Material(
+        type: MaterialType.transparency,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: tokens.cardBg,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x1F0134AB),
+                blurRadius: 24,
+                offset: Offset(0, -6),
+              ),
+            ],
+          ),
+          child: SafeArea(
+            top: false,
+            child: Row(
+              children: items
+                  .map(
+                    (d) => _buildNavItem(
+                      context,
+                      index: d.index,
+                      activeIcon: d.activeIcon,
+                      inactiveIcon: d.inactiveIcon,
+                      label: d.label,
+                    ),
+                  )
+                  .toList(),
+            ),
           ),
         ),
       ),

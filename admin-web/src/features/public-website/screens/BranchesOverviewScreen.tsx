@@ -13,7 +13,7 @@ export function BranchesOverviewScreen({ liveBranches = [] }: { liveBranches?: D
         <>
           <section className="relative overflow-hidden px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
             <HeroAtmosphere dark={t.dark} variant="subpage" />
-            <div className="relative z-10 mx-auto max-w-6xl space-y-4">
+            <div className="relative z-10 mx-auto max-w-[76rem] space-y-4">
               <h1 className="max-w-4xl font-heading text-3xl font-bold tracking-tight text-white sm:text-5xl">
                 SKAVIA branches
                 <span className="mt-1 block sm:mt-2">for every kind of work.</span>
@@ -24,7 +24,7 @@ export function BranchesOverviewScreen({ liveBranches = [] }: { liveBranches?: D
               <div className="pt-2">
                 <SakugaLink
                   href="/download"
-                  className="inline-flex min-h-12 items-center rounded-xl bg-white px-6 text-sm font-semibold text-[#003399] hover:bg-blue-50"
+                  className="inline-flex min-h-12 items-center rounded-xl bg-white px-6 text-sm font-semibold text-[#0134AB] hover:bg-blue-50"
                 >
                   Get the app to book
                 </SakugaLink>

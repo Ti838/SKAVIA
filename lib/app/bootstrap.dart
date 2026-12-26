@@ -3,8 +3,12 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'theme/app_typography.dart';
 import '../core/constants/app_constants.dart';
 import '../core/network/network_connectivity_service.dart';
 import '../core/network/offline_sync_queue_manager.dart';
@@ -61,11 +65,26 @@ abstract class AppBootstrap {
   static Future<void> init() async {
     WidgetsFlutterBinding.ensureInitialized();
 
+    // The typefaces ship with the app, so text looks right without internet.
+    GoogleFonts.config.allowRuntimeFetching = false;
+    LicenseRegistry.addLicense(() async* {
+      for (final family in const [
+        'Inter',
+        'PlusJakartaSans',
+        'NotoSansBengali',
+      ]) {
+        yield LicenseEntryWithLineBreaks([
+          family,
+        ], await rootBundle.loadString('assets/google_fonts/OFL-$family.txt'));
+      }
+    });
+
     // 1. Hydrate local preferences and initialize Firebase before Supabase.
     // Firebase owns the durable user session and also supplies the JWT bridge
     // token used by Supabase RLS. Starting both SDKs concurrently can let the
     // first Supabase requests run before Firebase has restored that session.
     await Future.wait([
+      _guard('Fonts', AppTypography.preload),
       _guard('LocalCache Init', LocalCacheService.instance.init),
       _guard('SecureStorage Init', () => SecureStorageService().init()),
       _guard('Theme Init', AppThemeService.init),

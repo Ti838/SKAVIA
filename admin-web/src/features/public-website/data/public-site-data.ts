@@ -91,12 +91,12 @@ export interface PublicThemeTokens {
 export function getPublicThemeTokens(dark: boolean): PublicThemeTokens {
   return {
     dark,
-    railBorder: dark ? 'border-white/[0.1]' : 'border-slate-200',
-    surfaceBg: dark ? 'bg-[#05080F]' : 'bg-white',
-    cardBg: dark ? 'bg-[#0A0F1C]' : 'bg-slate-50',
-    subtleCardBg: dark ? 'bg-[#070B14]' : 'bg-slate-50/70',
-    textPrimary: dark ? 'text-white' : 'text-slate-950',
-    textSecondary: dark ? 'text-slate-400' : 'text-slate-600',
+    railBorder: 'border-transparent',
+    surfaceBg: 'bg-[var(--bg-surface-subtle)]',
+    cardBg: 'bg-[var(--bg-surface)]',
+    subtleCardBg: 'bg-[var(--bg-surface-subtle)]',
+    textPrimary: 'text-[var(--text-primary)]',
+    textSecondary: 'text-[var(--text-secondary)]',
     textMuted: 'text-slate-500',
     hairlineBg: dark ? 'bg-white/[0.1]' : 'bg-slate-200',
   };

@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- The website, the app and the portal sign-in pages share one look taken from the logo: its colours, its ribbon and larger type.
+- The website shows the app's screens on the home, How it works and download pages.
+- The app's home screens open with a branded header, a grid of shortcuts and a progress line for the current booking.
+- Plainer wording on many app screens and on the download page.
+
+### Fixed
+- The app's typefaces ship with it, so text looks right on the first launch without internet.
+- Tab names, initials and headers stay readable at large text sizes.
+
 ## [1.0.4] - 2026-12-26
 
 ### Added

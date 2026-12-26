@@ -162,7 +162,7 @@ export async function getPublicDistributionSnapshot(
     windowsRelease,
     windowsRelease
       ? 'Official SKAVIA Windows x64 Desktop Bundle (SHA-256 Verified)'
-      : 'Windows x64 Release Pending Super Admin Publish',
+      : 'Coming soon',
     'x64',
     'zip'
   );
@@ -173,7 +173,7 @@ export async function getPublicDistributionSnapshot(
     linuxRelease,
     linuxRelease
       ? 'Official SKAVIA Linux x64 GTK3 Bundle (SHA-256 Verified)'
-      : 'Linux x64 Release Pending Super Admin Publish',
+      : 'Coming soon',
     'x64',
     'tar.gz'
   );

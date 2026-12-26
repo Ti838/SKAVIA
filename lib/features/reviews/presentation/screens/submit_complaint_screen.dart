@@ -304,7 +304,7 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
                     ),
                     const SizedBox(height: 16),
                     AppButton(
-                      text: context.pick('Submit Formal Complaint', 'অভিযোগ জমা দিন'),
+                      text: context.pick('Send complaint', 'অভিযোগ জমা দিন'),
                       isLoading: _isSubmitting,
                       onPressed: _submitComplaint,
                     ),

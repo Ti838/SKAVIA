@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../app/theme/app_colors.dart';
+
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../shared/motion/sakuga_checkbox.dart';
 import '../../../navigation/presentation/widgets/legal_policies_sheet.dart';
@@ -39,7 +41,7 @@ class AuthTermsCheckbox extends StatelessWidget {
               semanticLabel: isBn
                   ? 'শর্তাবলী ও গোপনীয়তা নীতি গ্রহণ করুন'
                   : 'Agree to Terms and Privacy Policy',
-              activeColor: const Color(0xFF003399),
+              activeColor: AppColors.primaryBlue,
               onChanged: onChanged,
             ),
             const SizedBox(width: 8),
@@ -63,7 +65,7 @@ class AuthTermsCheckbox extends StatelessWidget {
                         fontWeight: FontWeight.w700,
                         color: isDark
                             ? const Color(0xFF3898EC)
-                            : const Color(0xFF003399),
+                            : AppColors.primaryBlue,
                         decoration: TextDecoration.underline,
                       ),
                     ),
@@ -84,7 +86,7 @@ class AuthTermsCheckbox extends StatelessWidget {
                         fontWeight: FontWeight.w700,
                         color: isDark
                             ? const Color(0xFF3898EC)
-                            : const Color(0xFF003399),
+                            : AppColors.primaryBlue,
                         decoration: TextDecoration.underline,
                       ),
                     ),

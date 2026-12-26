@@ -80,15 +80,15 @@ export function FaqScreen() {
           {/* Header */}
           <section className="relative px-4 sm:px-6 lg:px-8 py-16 sm:py-20 overflow-hidden">
             <HeroAtmosphere dark={t.dark} variant="subpage" />
-            <div className="max-w-6xl mx-auto space-y-4 relative z-10">
-              <h1 className="font-heading font-bold text-3xl sm:text-5xl lg:text-5xl tracking-tight max-w-4xl text-white">
+            <div className="max-w-[76rem] mx-auto space-y-4 relative z-10">
+              <h1 className="font-heading font-extrabold text-[2.5rem] leading-[1.04] sm:text-6xl lg:text-[4.2rem] tracking-[-0.03em] max-w-4xl text-white">
                 Frequently Asked
                 <span className="block mt-1 sm:mt-2 text-white">
                   questions and answers.
                 </span>
               </h1>
 
-              <p className="mt-4 text-base sm:text-lg max-w-2xl leading-relaxed text-blue-100">
+              <p className="mt-4 text-base sm:text-lg max-w-2xl leading-relaxed text-blue-50">
                 Answers about booking confirmations, payments, specialist requests, and support.
               </p>
             </div>
@@ -227,7 +227,7 @@ export function FaqScreen() {
 
                       {isOpen && (
                         <div
-                          className={`px-5 sm:px-6 pb-6 text-xs sm:text-sm leading-relaxed border-t pt-4 ${t.railBorder} ${t.textSecondary}`}
+                          className={`px-5 sm:px-6 pb-6 text-base leading-relaxed border-t pt-4 ${t.railBorder} ${t.textSecondary}`}
                         >
                           {faq.aEn}
                         </div>
@@ -243,7 +243,7 @@ export function FaqScreen() {
           <section className="px-4 sm:px-6 lg:px-8">
             <div className="max-w-4xl mx-auto">
               <div
-                className={`rounded-2xl border p-8 sm:p-10 text-center space-y-4 ${t.railBorder} ${t.cardBg}`}
+                className={`rounded-3xl border p-8 sm:p-10 text-center space-y-4 ${t.railBorder} ${t.cardBg}`}
               >
                 <h2 className={`text-xl sm:text-2xl font-bold ${t.textPrimary}`}>
                   Still have questions?

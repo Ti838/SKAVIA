@@ -36,7 +36,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
       'id': 'customer',
       'titleEn': 'I Need Home Services & Technicians',
       'titleBn': 'ব্যক্তিগত গ্রাহক (সার্ভিস বুকিং)',
-      'subtitleEn': 'Hire certified electricians, AC technicians, plumbers with 4-digit OTP verification & secure payouts.',
+      'subtitleEn': 'Book an electrician, plumber, AC technician and more. Pay after you check the work.',
       'subtitleBn': 'বাসা-বাড়ির ইলেকট্রিশিয়ান, এসি, প্লাম্বার বুকিং এবং কাজ শেষের কোড দিয়ে নিরাপদ পেমেন্ট।',
       'icon': Icons.person_search_rounded,
       'color': AppColors.primaryRoyal,
@@ -58,7 +58,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
       'id': 'worker',
       'titleEn': 'I am a Skilled Specialist / Technician',
       'titleBn': 'দক্ষ কারিগর / টেকনিশিয়ান (কাজ ও আয়)',
-      'subtitleEn': 'Receive instant nearby job dispatches, complete jobs with client OTP, track ratings and withdraw wallet earnings to bKash.',
+      'subtitleEn': 'Get jobs near you, build your rating and withdraw what you earn.',
       'subtitleBn': 'আশেপাশের কাজের রিকোয়েস্ট গ্রহণ, কাজ শেষের কোডে পেমেন্ট এবং বিকাশ/ব্যাংকে টাকা উত্তোলন।',
       'icon': Icons.handyman_rounded,
       'color': AppColors.accentCoral,
@@ -214,7 +214,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
                     Text(
                       isBn
                           ? 'একই অ্যাকাউন্টে আপনি যেকোনো সময় প্রোফাইল থেকে মোড বদলাতে পারবেন।'
-                          : 'Unified account — switch between Personal, Business, and Specialist mode anytime from Profile.',
+                          : 'One account covers all three. You can switch any time from your profile.',
                       style: TextStyle(
                         fontSize: 13,
                         color: colorScheme.onSurfaceVariant,

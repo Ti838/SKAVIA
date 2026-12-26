@@ -25,7 +25,7 @@ function installerBadgeText(
   installerType?: string | null
 ): string {
   const ext = (installerType || '').toLowerCase();
-  if (platform === 'android') return 'Direct APK + Play AAB';
+  if (platform === 'android') return 'Android app';
   if (platform === 'windows') {
     return ext === 'exe' || ext === 'msi'
       ? 'Direct Setup Installer (.exe)'
@@ -138,7 +138,7 @@ export function ProductShowcaseGrid({
     {
       key: 'linux',
       name: 'SKAVIA Linux App',
-      subtitle: 'Ubuntu, Debian & GTK3 x64',
+      subtitle: 'Ubuntu and Debian',
       highlights: ['Manage bookings on a big screen', 'Projects and quotations', 'Chat and payments'],
       icon: Terminal,
       accentClass: 'text-teal-600 dark:text-teal-300 bg-teal-500/10 border-teal-500/25',

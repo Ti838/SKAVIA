@@ -3,7 +3,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimensions.dart';
-import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/utils/uuid_util.dart';
@@ -236,9 +235,9 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
     return Scaffold(
       backgroundColor: tokens.canvasBg,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         elevation: 0,
-        centerTitle: true,
+        centerTitle: false,
         leading: widget.isTab
             ? null
             : IconButton(
@@ -249,7 +248,7 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
           context.pick('Incoming Job Requests', 'নতুন কাজের অনুরোধ'),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: AppTypography.headingMedium.copyWith(
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
             color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w700,
           ),

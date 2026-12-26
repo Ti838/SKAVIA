@@ -39,7 +39,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final isBn = context.isBengali;
 
     return Scaffold(
-      backgroundColor: tokens.sheetBg,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppAppBar(
         title: isBn ? 'অ্যাডমিন ও পরিচালনা কেন্দ্র' : 'Admin & Governance Hub',
         actions: [

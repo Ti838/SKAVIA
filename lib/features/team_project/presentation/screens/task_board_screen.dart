@@ -142,7 +142,7 @@ class _TaskBoardScreenState extends State<TaskBoardScreen>
     final colorScheme = context.colorScheme;
 
     return Scaffold(
-      backgroundColor: tokens.sheetBg,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text(
           context.pick('Task Board — ${widget.projectTitle}', 'টাস্ক বোর্ড — ${localizedText(widget.projectTitle)}'),

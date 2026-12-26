@@ -404,9 +404,9 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
     return Scaffold(
       backgroundColor: tokens.canvasBg,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         elevation: 0,
-        centerTitle: true,
+        centerTitle: false,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
           onPressed: () => Navigator.of(context).pop(),
@@ -415,7 +415,7 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
           context.pick('Earnings & Payouts', 'আয় ও টাকা উত্তোলন'),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: AppTypography.headingMedium.copyWith(
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
             color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w700,
           ),

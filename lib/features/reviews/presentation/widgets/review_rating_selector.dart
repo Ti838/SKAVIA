@@ -20,7 +20,7 @@ class ReviewRatingSelector extends StatelessWidget {
   String _getRatingLabel(int r) {
     switch (r) {
       case 5:
-        return pickText('Outstanding & Flawless', 'অসাধারণ');
+        return pickText('Excellent', 'অসাধারণ');
       case 4:
         return pickText('Very Good & Professional', 'খুব ভালো ও পেশাদার');
       case 3:

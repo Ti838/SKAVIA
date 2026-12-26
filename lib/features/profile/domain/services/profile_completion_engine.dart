@@ -109,7 +109,7 @@ class ProfileCompletionEngine {
           label: 'Saved Address',
           weight: 20,
           reason:
-              'Enables 1-tap booking without entering your location each time',
+              'Save your address once and skip typing it for every booking',
           actionRoute: AppRoutes.savedAddresses,
         ),
       );

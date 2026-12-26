@@ -71,7 +71,7 @@ class _CandidateMatchesScreenState extends State<CandidateMatchesScreen> {
     final l10n = context.l10n;
 
     return Scaffold(
-      backgroundColor: tokens.sheetBg,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppAppBar(
         title: widget.isComplexProject
             ? l10n.matchingTeamTitle

@@ -140,7 +140,7 @@ export function CareersScreen() {
                     <h2 className="font-bold text-sm" style={{ color: 'var(--text-primary)' }}>
                       {p.title}
                     </h2>
-                    <span className="text-[11px] font-mono-code px-2 py-0.5 rounded bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                    <span className="text-[11px] font-heading px-2 py-0.5 rounded bg-blue-500/10 text-blue-600 dark:text-blue-400">
                       {p.employment_type}
                     </span>
                   </div>

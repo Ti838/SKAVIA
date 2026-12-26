@@ -183,7 +183,7 @@ class InvoiceScreen extends StatelessWidget {
     final normalizedStatus = status.trim().toLowerCase();
 
     return Scaffold(
-      backgroundColor: tokens.sheetBg,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppAppBar(
         title: _isDocumentExportable ? l10n.invoiceTitle : context.pick('Payment summary', 'পেমেন্টের সারাংশ'),
         actions: [

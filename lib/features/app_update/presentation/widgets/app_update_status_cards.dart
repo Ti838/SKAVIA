@@ -42,7 +42,7 @@ class AppUpdateSummaryCard extends StatelessWidget {
         ? const [Color(0xFF065F46), Color(0xFF0D9488), Color(0xFF0EA5E9)]
         : isErrorState
         ? const [Color(0xFF334155), Color(0xFF475569), Color(0xFF64748B)]
-        : const [Color(0xFF001F5C), Color(0xFF003399), Color(0xFF1D6CE0)];
+        : const [Color(0xFF0134AB), Color(0xFF0150C8), Color(0xFF0176DA)];
 
     final String statusChip = _statusChipFor(
       eval,
@@ -313,7 +313,7 @@ class AppUpdateSummaryCard extends StatelessWidget {
     if (eval?.status == AppUpdateAvailability.upToDate) {
       return isBn ? 'সর্বশেষ সংস্করণ' : 'UP TO DATE';
     }
-    return isBn ? 'SKAVIA ওটিএ' : 'SKAVIA OTA RELEASE';
+    return isBn ? 'SKAVIA আপডেট' : 'SKAVIA update';
   }
 
   static String _headlineFor(AppUpdateEvaluation? eval, AppUpdatePhase phase) {
@@ -476,7 +476,7 @@ class AppUpdateSupportGuidanceCard extends StatelessWidget {
     final steps = [
       (
         '01',
-        isBn ? 'ডাউনলোড ও SHA-256 যাচাই' : 'Download & SHA-256 Verify',
+        isBn ? 'ডাউনলোড' : 'Download',
         isBn
             ? 'অফিসিয়াল স্বাক্ষরিত APK ফাইল নিরাপদ অ্যাপ স্টোরেজে সংরক্ষিত ও যাচাই হবে।'
             : 'Saves the signed official APK safely and verifies cryptographic checksum.',

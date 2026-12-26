@@ -6,6 +6,7 @@ import {
   HomeBranches,
   HomeHelp,
   HomeHero,
+  HomePayment,
   HomeSteps,
 } from '../components/HomeSections';
 import { PublicPageShell } from '../components/PublicPageShell';
@@ -18,6 +19,7 @@ export function PublicWebsiteScreen({ liveSnapshot }: { liveSnapshot?: PublicLiv
           <HomeHero />
           <HomeBranches liveBranches={liveSnapshot?.branches} />
           <HomeSteps />
+          <HomePayment />
           <HomeAudiences />
           <HomeHelp supportHelpline={liveSnapshot?.supportHelpline} />
         </>

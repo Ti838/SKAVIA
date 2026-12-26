@@ -231,7 +231,7 @@ class _TeamRosterScreenState extends State<TeamRosterScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: tokens.sheetBg,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppAppBar(
         title: context.pick('Team Roster', 'টিমের তালিকা'),
         actions: [

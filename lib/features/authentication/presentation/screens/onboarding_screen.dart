@@ -4,16 +4,16 @@ import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/constants/app_assets.dart';
 import '../../../../core/constants/app_constants.dart';
-import '../../../../core/constants/app_strings.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/storage/local_cache_service.dart';
 import '../../../../shared/widgets/app_button.dart';
-import '../../../../shared/widgets/skavia_brand_image.dart';
 import '../../../navigation/data/repositories/dashboard_repository.dart';
 import '../../../navigation/presentation/widgets/legal_policies_sheet.dart';
 import '../../../profile/presentation/controllers/profile_controller.dart';
 import '../controllers/auth_controller.dart';
 import '../../../../core/localization/bilingual_text.dart';
+import '../../../../shared/widgets/brand_surface.dart';
+import '../widgets/auth_header_widget.dart';
 
 /// Welcome screen: what SKAVIA does, then create an account or sign in.
 class OnboardingScreen extends StatefulWidget {
@@ -101,18 +101,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final colorScheme = theme.colorScheme;
     final isBn = context.isBengali;
 
-    final backgroundColor = isDark ? const Color(0xFF05080F) : Colors.white;
-    final primaryTextColor = isDark ? Colors.white : const Color(0xFF0F172A);
-    final secondaryTextColor = isDark
-        ? const Color(0xFF94A3B8)
-        : const Color(0xFF475569);
-    final borderColor = isDark
-        ? Colors.white.withValues(alpha: 0.12)
-        : const Color(0xFFE2E8F0);
+    final backgroundColor = theme.scaffoldBackgroundColor;
+    final primaryTextColor = colorScheme.onSurface;
+    final secondaryTextColor = colorScheme.onSurfaceVariant;
+    final borderColor = colorScheme.outlineVariant;
 
     return Scaffold(
       backgroundColor: backgroundColor,
       body: SafeArea(
+        top: false,
         child: LayoutBuilder(
           builder: (context, constraints) {
             final isSmallScreen = constraints.maxHeight < 680;
@@ -122,254 +119,277 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               child: Align(
                 alignment: Alignment.topCenter,
                 child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: constraints.maxHeight, maxWidth: 520),
+                  constraints: BoxConstraints(
+                    minHeight: constraints.maxHeight,
+                    maxWidth: 560,
+                  ),
                   child: IntrinsicHeight(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const SizedBox(height: 12),
-
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              SkaviaBrandImage(
-                                assetPath: AppAssets.emblem,
-                                width: 36,
-                                height: 36,
-                                fit: BoxFit.contain,
-                                errorBuilder: (_, _, _) => Icon(
-                                  Icons.engineering_rounded,
-                                  size: 32,
-                                  color: colorScheme.primary,
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Text(
-                                AppStrings.appName,
-                                style: theme.textTheme.titleLarge,
-                              ),
-                            ],
+                        BrandSurface(
+                          borderRadius: const BorderRadius.vertical(
+                            bottom: Radius.circular(32),
                           ),
-                        ),
-                        SizedBox(height: isSmallScreen ? 28 : 56),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            isBn
-                                ? 'ঘর ও ব্যবসার কাজে দক্ষ মানুষ।'
-                                : 'Skilled help for your home and business.',
-                            style: theme.textTheme.displayLarge?.copyWith(
-                              fontSize: isSmallScreen ? 28 : 34,
-                              fontWeight: FontWeight.w700,
+                          ribbonWidth: 420,
+                          ribbonTop: -30,
+                          ribbonRight: -150,
+                          child: Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              24,
+                              MediaQuery.paddingOf(context).top + 24,
+                              24,
+                              32,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const BrandLockup(),
+                                SizedBox(height: isSmallScreen ? 48 : 120),
+                                Text(
+                                  isBn ? 'ঘর ও ব্যবসার কাজে দক্ষ মানুষ।' : 'Skilled help for your home and business.',
+                                  style: theme.textTheme.displayLarge?.copyWith(
+                                    fontSize: isSmallScreen ? 30 : 38,
+                                    height: 1.12,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
-                        const SizedBox(height: 28),
-                        _WelcomePoint(
-                          icon: Icons.edit_note_rounded,
-                          text: isBn
-                              ? 'আপনার কী কাজ দরকার তা জানান'
-                              : 'Tell us what you need done',
-                        ),
-                        _WelcomePoint(
-                          icon: Icons.handshake_outlined,
-                          text: isBn
-                              ? 'কাজ শুরুর আগেই দাম ঠিক করুন'
-                              : 'Agree the price before work starts',
-                        ),
-                        _WelcomePoint(
-                          icon: Icons.task_alt_rounded,
-                          text: isBn
-                              ? 'কাজ দেখে নিয়ে তারপর নিশ্চিত করুন'
-                              : 'Check the work before you confirm it',
-                        ),
-
-                        const Spacer(),
-                        const SizedBox(height: 24),
-                        AppButton(
-                          text: isBn ? 'অ্যাকাউন্ট খুলুন' : 'Create account',
-                          onPressed: () => Navigator.of(context)
-                              .pushNamed(AppRoutes.register),
-                        ),
-                        const SizedBox(height: 12),
-                        AppButton(
-                          text: isBn ? 'সাইন ইন' : 'Sign in',
-                          variant: AppButtonVariant.outline,
-                          onPressed: () =>
-                              Navigator.of(context).pushNamed(AppRoutes.login),
-                        ),
-                        const SizedBox(height: 14),
-
-                        // Divider OR
-                        Row(
-                          children: [
-                            Expanded(child: Divider(color: borderColor)),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                              ),
-                              child: Text(
-                                context.pick('or', 'অথবা'),
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w500,
-                                  color: secondaryTextColor,
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 24),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                const SizedBox(height: 26),
+                                _WelcomePoint(
+                                  icon: Icons.edit_note_rounded,
+                                  text: isBn
+                                      ? 'আপনার কী কাজ দরকার তা জানান'
+                                      : 'Tell us what you need done',
                                 ),
-                              ),
-                            ),
-                            Expanded(child: Divider(color: borderColor)),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
-
-                        // Alternative: Continue with Google
-                        ListenableBuilder(
-                          listenable: _authController,
-                          builder: (context, _) {
-                            final isLoading = _authController.isLoading;
-
-                            return SizedBox(
-                              width: double.infinity,
-                              height: 50,
-                              child: OutlinedButton(
-                                onPressed: isLoading
-                                    ? null
-                                    : _handleGoogleSignIn,
-                                style: OutlinedButton.styleFrom(
-                                  backgroundColor: isDark
-                                      ? colorScheme.surfaceContainerHighest
-                                      : Colors.white,
-                                  foregroundColor: primaryTextColor,
-                                  side: BorderSide(
-                                    color: borderColor,
-                                    width: 1.2,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
+                                _WelcomePoint(
+                                  icon: Icons.handshake_outlined,
+                                  text: isBn
+                                      ? 'কাজ শুরুর আগেই দাম ঠিক করুন'
+                                      : 'Agree the price before work starts',
                                 ),
-                                child: isLoading
-                                    ? const SizedBox(
-                                        height: 20,
-                                        width: 20,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2.2,
-                                          valueColor:
-                                              AlwaysStoppedAnimation<Color>(
-                                                Color(0xFF003399),
-                                              ),
+                                _WelcomePoint(
+                                  icon: Icons.task_alt_rounded,
+                                  text: isBn
+                                      ? 'কাজ দেখে নিয়ে তারপর নিশ্চিত করুন'
+                                      : 'Check the work before you confirm it',
+                                ),
+
+                                const Spacer(),
+                                const SizedBox(height: 24),
+                                AppButton(
+                                  text: isBn
+                                      ? 'অ্যাকাউন্ট খুলুন'
+                                      : 'Create account',
+                                  onPressed: () =>
+                                      Navigator.of(context)
+                                          .pushNamed(AppRoutes.register),
+                                ),
+                                const SizedBox(height: 12),
+                                AppButton(
+                                  text: isBn ? 'সাইন ইন' : 'Sign in',
+                                  variant: AppButtonVariant.outline,
+                                  onPressed: () =>
+                                      Navigator.of(context)
+                                          .pushNamed(AppRoutes.login),
+                                ),
+                                const SizedBox(height: 14),
+
+                                // Divider OR
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Divider(color: borderColor),
+                                    ),
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                      ),
+                                      child: Text(
+                                        context.pick('or', 'অথবা'),
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w500,
+                                          color: secondaryTextColor,
                                         ),
-                                      )
-                                    : Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          Image.asset(
-                                            AppAssets.googleLogo,
-                                            height: 20,
-                                            width: 20,
-                                            errorBuilder: (_, _, _) =>
-                                                const Icon(
-                                                  Icons.g_mobiledata_rounded,
-                                                  color: Color(0xFFEA4335),
-                                                  size: 24,
-                                                ),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: Divider(color: borderColor),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 14),
+
+                                // Alternative: Continue with Google
+                                ListenableBuilder(
+                                  listenable: _authController,
+                                  builder: (context, _) {
+                                    final isLoading = _authController.isLoading;
+
+                                    return SizedBox(
+                                      width: double.infinity,
+                                      height: 50,
+                                      child: OutlinedButton(
+                                        onPressed: isLoading
+                                            ? null
+                                            : _handleGoogleSignIn,
+                                        style: OutlinedButton.styleFrom(
+                                          backgroundColor: isDark
+                                              ? colorScheme
+                                                    .surfaceContainerHighest
+                                              : Colors.white,
+                                          foregroundColor: primaryTextColor,
+                                          side: BorderSide(
+                                            color: borderColor,
+                                            width: 1.2,
                                           ),
-                                          const SizedBox(width: 10),
-                                          Flexible(
-                                            child: Text(
-                                              context.pick('Continue with Google', 'Google দিয়ে চালিয়ে যান'),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                                fontSize: 14.5,
-                                                fontWeight: FontWeight.w600,
-                                                letterSpacing: 0.1,
-                                              ),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              12,
                                             ),
                                           ),
-                                        ],
+                                        ),
+                                        child: isLoading
+                                            ? const SizedBox(
+                                                height: 20,
+                                                width: 20,
+                                                child: CircularProgressIndicator(
+                                                  strokeWidth: 2.2,
+                                                  valueColor:
+                                                      AlwaysStoppedAnimation<
+                                                        Color
+                                                      >(AppColors.primaryBlue),
+                                                ),
+                                              )
+                                            : Row(
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment.center,
+                                                children: [
+                                                  Image.asset(
+                                                    AppAssets.googleLogo,
+                                                    height: 20,
+                                                    width: 20,
+                                                    errorBuilder: (_, _, _) =>
+                                                        const Icon(
+                                                          Icons
+                                                              .g_mobiledata_rounded,
+                                                          color: Color(
+                                                            0xFFEA4335,
+                                                          ),
+                                                          size: 24,
+                                                        ),
+                                                  ),
+                                                  const SizedBox(width: 10),
+                                                  Flexible(
+                                                    child: Text(
+                                                      context.pick(
+                                                        'Continue with Google',
+                                                        'Google দিয়ে চালিয়ে যান',
+                                                      ),
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style: TextStyle(
+                                                        fontSize: 14.5,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                        letterSpacing: 0.1,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
                                       ),
-                              ),
-                            );
-                          },
-                        ),
-
-                        SizedBox(height: isSmallScreen ? 14 : 20),
-
-                        // 5. Terms of Service & Privacy Policy Footer
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: Wrap(
-                            alignment: WrapAlignment.center,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              Text(
-                                context.isBengali
-                                    ? 'চালিয়ে যাওয়ার মাধ্যমে আপনি আমাদের '
-                                    : 'By continuing, you agree to our ',
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  color: secondaryTextColor,
+                                    );
+                                  },
                                 ),
-                              ),
-                              GestureDetector(
-                                onTap: _openLegalPolicies,
-                                child: Text(
-                                  context.isBengali
-                                      ? 'সেবার শর্তাবলী'
-                                      : 'Terms of Service',
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: isDark
-                                        ? const Color(0xFF3898EC)
-                                        : const Color(0xFF003399),
-                                    decoration: TextDecoration.underline,
+
+                                SizedBox(height: isSmallScreen ? 14 : 20),
+
+                                // 5. Terms of Service & Privacy Policy Footer
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: Wrap(
+                                    alignment: WrapAlignment.center,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    children: [
+                                      Text(
+                                        context.isBengali
+                                            ? 'চালিয়ে যাওয়ার মাধ্যমে আপনি আমাদের '
+                                            : 'By continuing, you agree to our ',
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          color: secondaryTextColor,
+                                        ),
+                                      ),
+                                      GestureDetector(
+                                        onTap: _openLegalPolicies,
+                                        child: Text(
+                                          context.isBengali
+                                              ? 'সেবার শর্তাবলী'
+                                              : 'Terms of Service',
+                                          style: TextStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: colorScheme.primary,
+                                            decoration:
+                                                TextDecoration.underline,
+                                          ),
+                                        ),
+                                      ),
+                                      Text(
+                                        context.isBengali ? ' এবং ' : ' and ',
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          color: secondaryTextColor,
+                                        ),
+                                      ),
+                                      GestureDetector(
+                                        onTap: _openLegalPolicies,
+                                        child: Text(
+                                          context.isBengali
+                                              ? 'গোপনীয়তা নীতি'
+                                              : 'Privacy Policy',
+                                          style: TextStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: colorScheme.primary,
+                                            decoration:
+                                                TextDecoration.underline,
+                                          ),
+                                        ),
+                                      ),
+                                      Text(
+                                        context.isBengali
+                                            ? ' মেনে নিচ্ছেন।'
+                                            : '.',
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          color: secondaryTextColor,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                              ),
-                              Text(
-                                context.isBengali ? ' এবং ' : ' and ',
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  color: secondaryTextColor,
-                                ),
-                              ),
-                              GestureDetector(
-                                onTap: _openLegalPolicies,
-                                child: Text(
-                                  context.isBengali
-                                      ? 'গোপনীয়তা নীতি'
-                                      : 'Privacy Policy',
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: isDark
-                                        ? const Color(0xFF3898EC)
-                                        : const Color(0xFF003399),
-                                    decoration: TextDecoration.underline,
-                                  ),
-                                ),
-                              ),
-                              Text(
-                                context.isBengali ? ' মেনে নিচ্ছেন।' : '.',
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  color: secondaryTextColor,
-                                ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ),
-                ),
                 ),
               ),
             );

@@ -1,19 +1,29 @@
 'use client';
 
-import { useState } from 'react';
-import Image from 'next/image';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Plus, Play } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Check, Lock, Pause, Play, Plus, ShieldCheck, Wallet } from 'lucide-react';
 import { SakugaLink } from '@/components/sakuga';
 import { SKAVIA_SUPPORT_PHONE_DISPLAY, SKAVIA_SUPPORT_PHONE_TEL } from '@/lib/public-contact';
 import { CinematicStoryModal } from './CinematicStoryModal';
+import {
+  DoneScreen,
+  HomeScreen,
+  Phone_ as Phone,
+  QuoteScreen,
+  RequestScreen,
+  TrackScreen,
+  WorkerScreen,
+} from './brand/AppPreview';
+import { BRANCH_FILL, BranchArt } from './brand/BranchArt';
+import { ProjectBoard } from './brand/ProjectBoard';
 import type { DbBranchRow } from '../data/services-catalog-data';
 import { getBranchSlugForCode } from '../data/branch-landing-data';
 import { getFaqItems } from '../data/public-site-data';
 
 const WRAP = 'mx-auto max-w-7xl px-5 sm:px-8';
 const H2 =
-  'font-heading text-3xl font-bold leading-[1.1] tracking-tight text-balance sm:text-4xl lg:text-5xl';
+  'font-heading text-[2rem] font-extrabold leading-[1.08] tracking-tight text-balance sm:text-[2.6rem] lg:text-5xl';
 
 /** The eight branches each have their own page, so they can always be listed. */
 const BRANCHES: Record<string, { name: string; work: string }> = {
@@ -27,60 +37,67 @@ const BRANCHES: Record<string, { name: string; work: string }> = {
   EVNT: { name: 'Events', work: 'Stage, sound, lighting' },
 };
 
-function AppScreen({ src, alt, priority = false }: { src: string; alt: string; priority?: boolean }) {
-  return (
-    <div className="rounded-[2.6rem] bg-[#0B1220] p-2.5 shadow-[0_30px_60px_-20px_rgba(2,10,40,0.55)]">
-      <Image
-        src={src}
-        alt={alt}
-        width={1170}
-        height={2532}
-        priority={priority}
-        sizes="(min-width: 1024px) 340px, 280px"
-        className="h-auto w-full rounded-[2rem]"
-      />
-    </div>
-  );
-}
-
 export function HomeHero() {
   const [storyOpen, setStoryOpen] = useState(false);
 
   return (
-    <section className="overflow-hidden bg-[#003399] text-white">
-      <div className={`${WRAP} grid gap-12 lg:grid-cols-[1.25fr_1fr] lg:gap-8`}>
-        <div className="pt-16 sm:pt-20 lg:pb-28 lg:pt-28">
-          <h1 className="font-heading text-[2.6rem] font-bold leading-[1.05] tracking-tight text-balance sm:text-6xl lg:text-7xl">
+    <section className="relative isolate overflow-hidden bg-[#0134AB] text-white">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/images/brand-ribbon.webp"
+        alt=""
+        className="pointer-events-none absolute -right-[42%] top-[31rem] -z-10 w-[150%] max-w-none sm:-right-[12%] sm:top-[14rem] sm:w-[92%] lg:-right-[5%] lg:-top-[7rem] lg:w-[62%] xl:right-0 xl:w-[56rem]"
+      />
+      <div className={`${WRAP} grid lg:min-h-[44rem] lg:grid-cols-[1.08fr_1fr] lg:gap-6`}>
+        <div className="pb-10 pt-14 sm:pt-20 lg:self-center lg:py-24">
+          <h1 className="max-w-[13ch] font-heading text-[2.75rem] font-extrabold leading-[1.02] tracking-[-0.03em] sm:text-6xl lg:text-[4.6rem]">
             Skilled help for your home and business.
           </h1>
-          <p className="mt-6 max-w-lg text-lg leading-relaxed text-blue-100">
+          <p className="mt-6 max-w-[34rem] text-lg leading-relaxed text-blue-50 sm:text-xl">
             Tell us the job and agree the price. Your payment is released only after you have checked the work.
           </p>
-          <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <SakugaLink
               href="/download"
-              className="inline-flex min-h-14 items-center justify-center rounded-lg bg-white px-8 text-base font-semibold text-[#003399] hover:bg-blue-50"
+              className="inline-flex min-h-14 items-center justify-center rounded-2xl bg-[#15E7CA] px-8 text-base font-bold text-[#04133F] shadow-[0_14px_30px_-12px_rgba(4,19,63,0.7)] transition-colors hover:bg-white"
             >
               Get the app
             </SakugaLink>
             <button
               type="button"
               onClick={() => setStoryOpen(true)}
-              className="inline-flex min-h-14 items-center justify-center gap-2.5 rounded-lg border border-white/40 px-8 text-base font-semibold text-white hover:bg-white/10"
+              className="inline-flex min-h-14 items-center justify-center gap-3 rounded-2xl bg-[#04133F]/55 px-7 text-base font-bold text-white transition-colors hover:bg-[#04133F]"
             >
               <Play className="h-4 w-4 fill-current" aria-hidden="true" />
               Watch how it works
             </button>
           </div>
+          <ul className="mt-8 flex flex-wrap gap-x-7 gap-y-2.5 text-[15px] font-medium text-blue-50">
+            {['Price agreed before work', 'Pay with bKash, Nagad or card', '8 service branches'].map((t) => (
+              <li key={t} className="flex items-center gap-2">
+                <Check className="h-4 w-4 text-[#15E7CA]" strokeWidth={3.5} aria-hidden="true" />
+                {t}
+              </li>
+            ))}
+          </ul>
         </div>
 
-        <div className="relative mx-auto w-[280px] self-end lg:mr-6 lg:w-[340px]">
-          <div className="-mb-56 lg:-mb-40 lg:pt-16">
-            <AppScreen
-              src="/images/app-booking-status.png"
-              alt="Example booking in the SKAVIA app, showing the completion code and job progress"
-              priority
-            />
+        <div className="relative mx-auto h-[30rem] w-[316px] sm:h-[34rem] lg:mr-14 lg:h-auto lg:self-end">
+          <div
+            role="img"
+            aria-label="Example of the SKAVIA app home screen, with service shortcuts and a booking on the way"
+            className="lg:-mb-10 lg:mt-16"
+          >
+            <Phone>
+              <HomeScreen />
+            </Phone>
+          </div>
+          <div className="absolute -left-10 top-[23rem] hidden w-60 rounded-2xl bg-white p-4 text-[#071433] shadow-[0_24px_50px_-16px_rgba(1,14,60,0.6)] sm:-left-52 sm:block lg:top-[24rem]">
+            <p className="text-xs font-semibold text-[#52607F]">Price offer from Rahim</p>
+            <p className="mt-0.5 font-heading text-3xl font-extrabold">৳1,500</p>
+            <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-[#006B62]">
+              <Lock className="h-3.5 w-3.5" aria-hidden="true" /> Held until you confirm
+            </p>
           </div>
         </div>
       </div>
@@ -90,36 +107,45 @@ export function HomeHero() {
 }
 
 export function HomeBranches({ liveBranches = [] }: { liveBranches?: DbBranchRow[] }) {
+  const order = Object.keys(BRANCHES);
   const codes = liveBranches.length
-    ? liveBranches.map((b) => b.code)
-    : Object.keys(BRANCHES);
+    ? liveBranches.map((b) => b.code).sort((a, b) => (order.indexOf(a) + 99) % 99 - (order.indexOf(b) + 99) % 99)
+    : order;
 
   return (
-    <section id="branches" className="scroll-mt-20 bg-[var(--bg-surface)] py-20 sm:py-28">
+    <section id="branches" className="scroll-mt-20 bg-[var(--bg-surface)] py-16 sm:py-24">
       <div className={WRAP}>
         <h2 className={`${H2} text-[var(--text-primary)]`}>What do you need done?</h2>
-        <div className="mt-10 grid border-t-2 border-[var(--text-primary)] sm:mt-14 md:grid-cols-2 md:gap-x-12">
-          {codes.map((code) => {
+        <div className="mt-9 grid grid-cols-2 gap-3 sm:mt-12 sm:gap-4 lg:grid-cols-5">
+          {codes.map((code, i) => {
             const live = liveBranches.find((b) => b.code === code);
             const name = BRANCHES[code]?.name ?? live?.name ?? code;
+            const fill = BRANCH_FILL[code] ?? BRANCH_FILL.HOME!;
+            // The first and last tiles are wide on a computer, so the two rows interlock.
             return (
-              <article key={code} className="border-b border-[var(--border-strong)]">
+              <article key={code} className={codes.length === 8 && (i === 0 || i === 7) ? 'col-span-2' : ''}>
                 <Link
                   href={`/branches/${getBranchSlugForCode(code)}`}
-                  className="group flex items-center justify-between gap-6 py-6 sm:py-7"
+                  className="group relative flex h-full min-h-[15.5rem] flex-col justify-between overflow-hidden rounded-3xl p-4 transition-transform duration-300 hover:-translate-y-1 sm:min-h-[18rem] sm:p-6"
+                  style={{ background: fill.bg, color: fill.ink }}
                 >
-                  <span>
-                    <span className="block font-heading text-2xl font-bold tracking-tight text-[var(--text-primary)] group-hover:text-[var(--brand-primary)] sm:text-3xl">
-                      {name}
-                    </span>
-                    <span className="mt-1 block text-base text-[var(--text-secondary)]">
-                      {BRANCHES[code]?.work ?? live?.description}
-                    </span>
-                  </span>
-                  <ArrowRight
-                    className="h-6 w-6 shrink-0 text-[var(--text-muted)] transition-transform group-hover:translate-x-1 group-hover:text-[var(--brand-primary)]"
-                    aria-hidden="true"
+                  <BranchArt
+                    code={code}
+                    className={`mx-auto w-full transition-transform duration-500 group-hover:scale-105 ${codes.length === 8 && (i === 0 || i === 7) ? 'h-36 sm:h-48' : 'h-28 sm:h-36'}`}
                   />
+                  <span className="mt-4 flex items-end justify-between gap-3">
+                    <span className="min-w-0">
+                      <span className="block font-heading text-xl font-extrabold tracking-tight sm:text-2xl">{name}</span>
+                      <span className="mt-1 block text-sm font-medium leading-snug sm:text-base">
+                        {BRANCHES[code]?.work ?? live?.description}
+                      </span>
+                    </span>
+                    <ArrowUpRight
+                      className="hidden h-7 w-7 shrink-0 transition-transform duration-300 group-hover:-translate-y-1 group-hover:translate-x-1 sm:block"
+                      strokeWidth={2.6}
+                      aria-hidden="true"
+                    />
+                  </span>
                 </Link>
               </article>
             );
@@ -131,37 +157,171 @@ export function HomeBranches({ liveBranches = [] }: { liveBranches?: DbBranchRow
 }
 
 const STEPS = [
-  { title: 'Send your request', text: 'Describe the job, then add your address and a time that suits you.' },
-  { title: 'Agree the price in chat', text: 'Talk to the specialist and accept a quote. Nothing is charged before that.' },
-  { title: 'Check the work, then confirm', text: 'Share your completion code when you are happy. That releases the payment.' },
+  { title: 'Send your request', text: 'Describe the job, then add a photo, your address and a time that suits you.', Screen: RequestScreen, alt: 'request form' },
+  { title: 'Agree the price in chat', text: 'Talk to the specialist and accept an offer. Nothing is charged before that.', Screen: QuoteScreen, alt: 'price offer in chat' },
+  { title: 'Follow the work', text: 'See when it starts. Your money is held safely while the job is done.', Screen: TrackScreen, alt: 'booking progress' },
+  { title: 'Check it, then confirm', text: 'Share your completion code when you are happy. That releases the payment.', Screen: DoneScreen, alt: 'completion code' },
 ];
 
 export function HomeSteps() {
+  const [step, setStep] = useState(0);
+  const [playing, setPlaying] = useState(true);
+  const [inView, setInView] = useState(false);
+  const ref = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) setPlaying(false);
+    const node = ref.current;
+    if (!node) return;
+    const watcher = new IntersectionObserver(([entry]) => setInView(Boolean(entry?.isIntersecting)), { threshold: 0.35 });
+    watcher.observe(node);
+    return () => watcher.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!playing || !inView) return;
+    const timer = setTimeout(() => setStep((s) => (s + 1) % STEPS.length), 5000);
+    return () => clearTimeout(timer);
+  }, [playing, inView, step]);
+
+  const { Screen, alt } = STEPS[step]!;
+
   return (
-    <section id="how-it-works" className="scroll-mt-20 overflow-hidden bg-[var(--bg-surface-subtle)]">
-      <div className={`${WRAP} grid items-center gap-14 py-20 sm:py-28 lg:grid-cols-[340px_1fr] lg:gap-24`}>
-        <div className="order-2 mx-auto w-[280px] lg:order-1 lg:w-[340px]">
-          <AppScreen
-            src="/images/app-request-booking.png"
-            alt="Example booking request in the SKAVIA app, with date, address and estimated rate"
-          />
-        </div>
-        <div className="order-1 lg:order-2">
-          <h2 className={`${H2} text-[var(--text-primary)]`}>From request to finished job</h2>
-          <ol className="mt-10 space-y-9 sm:mt-12">
-            {STEPS.map((step, i) => (
-              <li key={step.title} className="grid grid-cols-[3rem_1fr] gap-x-4 sm:grid-cols-[4.5rem_1fr]">
-                <span className="font-heading text-4xl font-bold leading-none text-[var(--brand-primary)] sm:text-6xl">
-                  {i + 1}
-                </span>
-                <div>
-                  <h3 className="font-heading text-xl font-bold text-[var(--text-primary)] sm:text-2xl">{step.title}</h3>
-                  <p className="mt-2 max-w-md text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">{step.text}</p>
-                </div>
-              </li>
-            ))}
+    <section id="how-it-works" ref={ref} className="scroll-mt-20 overflow-hidden bg-[#E4F0FC] text-[#071433]">
+      <div className={`${WRAP} grid items-center gap-10 py-16 sm:py-24 lg:grid-cols-[1.1fr_1fr] lg:gap-20`}>
+        <div>
+          <h2 className={H2}>From request to finished job</h2>
+          <ol className="relative mt-9 sm:mt-11">
+            <li aria-hidden="true" className="absolute bottom-10 left-[1.3rem] top-6 w-1.5 rounded-full bg-[linear-gradient(#0134AB,#0292D4_50%,#15E7CA)]" />
+            {STEPS.map((s, i) => {
+              const on = i === step;
+              return (
+                <li key={s.title} className="relative">
+                  <button
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => {
+                      setStep(i);
+                      setPlaying(false);
+                    }}
+                    className={`flex w-full items-start gap-5 rounded-3xl py-4 pr-5 text-left transition-colors ${on ? 'bg-white' : 'hover:bg-white/50'}`}
+                  >
+                    <span
+                      className="relative z-10 ml-0 grid h-12 w-12 shrink-0 place-items-center rounded-full border-4 border-[#E4F0FC] text-white"
+                      style={{ background: ['#0134AB', '#0163D0', '#0389C2', '#0A9E9B'][i] }}
+                    >
+                      {i === 3 ? <ArrowUpRight className="h-5 w-5" strokeWidth={3} aria-hidden="true" /> : <span className="h-2.5 w-2.5 rounded-full bg-white" />}
+                    </span>
+                    <span>
+                      <span className="block font-heading text-xl font-extrabold tracking-tight sm:text-2xl">{s.title}</span>
+                      <span className="mt-1 block max-w-md text-base leading-relaxed text-[#3A4867] sm:text-lg">{s.text}</span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
           </ol>
+          <button
+            type="button"
+            onClick={() => setPlaying((p) => !p)}
+            className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-bold text-[#0134AB] hover:bg-white"
+          >
+            {playing ? <Pause className="h-4 w-4 fill-current" aria-hidden="true" /> : <Play className="h-4 w-4 fill-current" aria-hidden="true" />}
+            {playing ? 'Pause the preview' : 'Play the preview'}
+          </button>
         </div>
+        <div className="relative mx-auto">
+          <span aria-hidden="true" className="absolute left-1/2 top-1/2 h-[34rem] w-[34rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[linear-gradient(150deg,#0176DA,#05A7C9_55%,#15E7CA)]" />
+          <div role="img" aria-label={`Example of the SKAVIA app: ${alt}`} className="relative">
+            <Phone>
+              <div key={step} className="h-full motion-safe:animate-[skavia-screen_420ms_ease-out]">
+                <Screen />
+              </div>
+            </Phone>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Where the money goes, drawn as the logo's ribbon. */
+export function HomePayment() {
+  const stops = [
+    { title: 'You pay', note: 'By bKash, Nagad or card' },
+    { title: 'SKAVIA holds it', note: 'Until the work is done' },
+    { title: 'You check the work', note: 'Then share your completion code' },
+  ];
+  return (
+    <section className="overflow-hidden bg-[#15E7CA] py-16 text-[#04133F] sm:py-24">
+      <div className={WRAP}>
+        <h2 className={`${H2} max-w-3xl`}>Your money waits until the work is right</h2>
+        <div className="relative mt-12 hidden h-[21rem] lg:block">
+          <svg viewBox="0 0 1200 336" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
+            <defs>
+              <linearGradient id="pay-ribbon" gradientUnits="userSpaceOnUse" x1="0" x2="1200">
+                <stop offset="0" stopColor="#0134AB" />
+                <stop offset=".6" stopColor="#0176DA" />
+                <stop offset="1" stopColor="#05A7C9" />
+              </linearGradient>
+            </defs>
+            <path d="M-900 92H300c90 0 100 120 190 120h230c100 0 110-128 220-128h210" fill="none" stroke="url(#pay-ribbon)" strokeWidth="64" />
+            <path d="M-900 76H306c90 0 100 120 190 120h222c100 0 110-128 220-128h212" fill="none" stroke="#fff" strokeOpacity=".16" strokeWidth="32" />
+            <path d="M1136 10l84 74-84 74z" fill="#05A7C9" />
+            <path d="M1136 10l84 74h-84z" fill="#fff" fillOpacity=".16" />
+            {[
+              [120, 92],
+              [560, 212],
+              [940, 84],
+            ].map(([x, y]) => (
+              <g key={x}>
+                <circle cx={x} cy={y} r="50" fill="#15E7CA" />
+                <circle cx={x} cy={y} r="38" fill="#04133F" />
+              </g>
+            ))}
+            <Wallet x={104} y={76} width={32} height={32} color="#15E7CA" strokeWidth={2.2} />
+            <Lock x={544} y={196} width={32} height={32} color="#15E7CA" strokeWidth={2.2} />
+            <Check x={923} y={67} width={34} height={34} color="#15E7CA" strokeWidth={3} />
+          </svg>
+          {[
+            ['5%', '10rem', stops[0]!],
+            ['41.5%', '0.5rem', stops[1]!],
+            ['70%', '10.5rem', stops[2]!],
+          ].map(([left, top, s]) => {
+            const stop = s as (typeof stops)[number];
+            return (
+              <div key={stop.title} className="absolute w-64" style={{ left: left as string, top: top as string }}>
+                <p className="font-heading text-2xl font-extrabold">{stop.title}</p>
+                <p className="mt-1 text-lg">{stop.note}</p>
+              </div>
+            );
+          })}
+        </div>
+        <ol className="mt-9 space-y-3 lg:hidden">
+          {stops.map((s, i) => (
+            <li key={s.title} className="flex items-center gap-4 rounded-2xl p-4 text-white" style={{ background: ['#0134AB', '#0150C8', '#00639E'][i] }}>
+              <span className="h-5 w-5 shrink-0 rounded-full border-4 border-white bg-transparent" aria-hidden="true" />
+              <span>
+                <span className="block font-heading text-lg font-extrabold">{s.title}</span>
+                <span className="block text-base text-blue-50">{s.note}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+        <dl className="mt-8 grid sm:grid-cols-3 lg:mt-4">
+          {[
+            ['You pay', '৳1,500', 'Nothing is added on top'],
+            ['Specialist gets', '৳1,275', '85%, once you confirm'],
+            ['SKAVIA fee', '৳225', '15%, already inside the price'],
+          ].map(([a, b, c]) => (
+            <div key={a} className="border-t-2 border-[#04133F] py-5 sm:pr-6">
+              <dt className="text-base font-semibold">{a}</dt>
+              <dd className="mt-1 font-heading text-4xl font-extrabold tracking-tight sm:text-5xl">{b}</dd>
+              <dd className="mt-1 text-base">{c}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-5 text-sm">Example of a ৳1,500 job at the standard rate.</p>
       </div>
     </section>
   );
@@ -169,36 +329,63 @@ export function HomeSteps() {
 
 export function HomeAudiences() {
   return (
-    <section id="workers" className="grid scroll-mt-20 lg:grid-cols-2">
-      <div className="bg-[#0F172A] px-5 py-20 text-white sm:px-8 sm:py-28 lg:pl-[max(2rem,calc((100vw-80rem)/2+2rem))] lg:pr-16">
-        <p className="font-heading text-7xl font-bold leading-none tracking-tight sm:text-8xl">85%</p>
-        <h2 className="mt-6 font-heading text-2xl font-bold tracking-tight sm:text-3xl">
-          of each job normally goes to the specialist
-        </h2>
-        <p className="mt-4 max-w-md text-lg leading-relaxed text-slate-300">
-          Have a skill? Choose your own jobs and see what you earn in the app. SKAVIA’s standard fee is 15%.
-        </p>
-        <Link
-          href="/specialists"
-          className="mt-8 inline-flex min-h-12 items-center gap-2 text-base font-semibold text-white underline decoration-white/40 underline-offset-8 hover:decoration-white"
-        >
-          Work with SKAVIA <ArrowRight className="h-4 w-4" aria-hidden="true" />
-        </Link>
-      </div>
-      <div className="bg-[#15E7CA] px-5 py-20 text-[#06251F] sm:px-8 sm:py-28 lg:pl-16 lg:pr-[max(2rem,calc((100vw-80rem)/2+2rem))]">
-        <h2 className={H2}>One team for your whole site</h2>
-        <p className="mt-5 max-w-md text-lg leading-relaxed">
-          Shops, offices and factories can plan maintenance, fit-outs and larger projects with SKAVIA, with milestones and
-          payments agreed in advance.
-        </p>
-        <Link
-          href="/business"
-          className="mt-8 inline-flex min-h-14 items-center rounded-lg bg-[#06251F] px-8 text-base font-semibold text-white hover:bg-black"
-        >
-          Talk to us about a project
-        </Link>
-      </div>
-    </section>
+    <>
+      <section id="workers" className="relative isolate scroll-mt-20 overflow-hidden bg-[#04133F] text-white">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/images/brand-ribbon.webp" alt="" className="pointer-events-none absolute -left-[30%] top-[33rem] -z-10 w-[130%] max-w-none lg:-left-24 lg:-top-24 lg:w-[46rem]" />
+        <div className={`${WRAP} grid items-end gap-10 lg:grid-cols-[1fr_1.15fr] lg:gap-24`}>
+          <div className="order-2 mx-auto h-[27rem] lg:order-1 lg:h-[36rem] lg:pt-20" role="img" aria-label="Example of the SKAVIA app for specialists, with earnings and a new job">
+            <Phone>
+              <WorkerScreen />
+            </Phone>
+          </div>
+          <div className="order-1 pt-16 sm:pt-24 lg:order-2 lg:self-center lg:py-28">
+            <p className="font-heading text-[5.5rem] font-extrabold leading-none tracking-[-0.05em] sm:text-[8rem]">85%</p>
+            <h2 className={`${H2} mt-3`}>of each job normally goes to the specialist</h2>
+            <p className="mt-5 max-w-lg text-lg leading-relaxed text-blue-100">
+              Have a skill? Choose your own jobs, set your hours and see what you earn. SKAVIA’s standard fee is 15%.
+            </p>
+            <Link
+              href="/specialists"
+              className="mt-8 inline-flex min-h-14 items-center gap-2 rounded-2xl bg-white px-8 text-base font-bold text-[#0134AB] transition-colors hover:bg-[#15E7CA] hover:text-[#04133F]"
+            >
+              Work with SKAVIA <ArrowRight className="h-5 w-5" aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="overflow-hidden bg-[var(--bg-surface)] py-16 text-[var(--text-primary)] sm:py-24">
+        <div className={`${WRAP} grid items-center gap-10 lg:grid-cols-[1fr_1.45fr] lg:gap-14`}>
+          <div>
+            <h2 className={H2}>One team for your whole site</h2>
+            <p className="mt-5 max-w-md text-lg leading-relaxed text-[var(--text-secondary)]">
+              Shops, offices and factories can run maintenance, fit-outs and larger projects in one place. Agree each stage and
+              pay when it is checked.
+            </p>
+            <ul className="mt-6 space-y-3 text-lg">
+              {['One team leader on site', 'Every task and who is doing it', 'Payment held for each stage'].map((t) => (
+                <li key={t} className="flex items-center gap-3">
+                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#0134AB] text-white">
+                    <Check className="h-4 w-4" strokeWidth={3.5} aria-hidden="true" />
+                  </span>
+                  {t}
+                </li>
+              ))}
+            </ul>
+            <Link
+              href="/business"
+              className="mt-8 inline-flex min-h-14 items-center rounded-2xl bg-[var(--brand-primary)] px-8 text-base font-bold text-[var(--on-brand-primary)] hover:brightness-110"
+            >
+              Talk to us about a project
+            </Link>
+          </div>
+          <div role="img" aria-label="Example of a project board in SKAVIA, with payment stages and tasks" className="lg:-mr-24">
+            <ProjectBoard />
+          </div>
+        </div>
+      </section>
+    </>
   );
 }
 
@@ -206,43 +393,61 @@ export function HomeHelp({ supportHelpline }: { supportHelpline?: string }) {
   const [open, setOpen] = useState<number | null>(0);
 
   return (
-    <section id="faq" className="scroll-mt-20 bg-[var(--bg-surface)] py-20 sm:py-28">
-      <div className={`${WRAP} grid gap-14 lg:grid-cols-[1fr_1.5fr] lg:gap-20`}>
-        <div id="contact" className="scroll-mt-24">
-          <h2 className={`${H2} text-[var(--text-primary)]`}>Need a hand?</h2>
-          <a
-            href={`tel:${SKAVIA_SUPPORT_PHONE_TEL}`}
-            className="mt-6 block font-heading text-3xl font-bold tracking-tight text-[var(--brand-primary)] hover:underline sm:text-4xl"
-          >
-            {supportHelpline || SKAVIA_SUPPORT_PHONE_DISPLAY}
-          </a>
-          <p className="mt-3 text-lg text-[var(--text-secondary)]">
-            Call us, or{' '}
-            <Link href="/contact" className="font-semibold text-[var(--text-primary)] underline underline-offset-4">
-              send a message
+    <>
+      <section id="faq" className="scroll-mt-20 bg-[var(--bg-surface-subtle)] py-16 sm:py-24">
+        <div className={`${WRAP} grid gap-12 lg:grid-cols-[1fr_1.5fr] lg:gap-16`}>
+          <div id="contact" className="scroll-mt-24 self-start rounded-3xl bg-[#0134AB] p-7 text-white sm:p-9">
+            <ShieldCheck className="h-10 w-10 text-[#15E7CA]" aria-hidden="true" />
+            <h2 className="mt-5 font-heading text-3xl font-extrabold tracking-tight">Need a hand?</h2>
+            <a
+              href={`tel:${SKAVIA_SUPPORT_PHONE_TEL}`}
+              className="mt-3 block font-heading text-3xl font-extrabold tracking-tight text-[#15E7CA] hover:underline sm:text-4xl"
+            >
+              {supportHelpline || SKAVIA_SUPPORT_PHONE_DISPLAY}
+            </a>
+            <p className="mt-3 text-lg text-blue-50">Call us, or send a message.</p>
+            <Link
+              href="/contact"
+              className="mt-6 inline-flex min-h-12 items-center rounded-2xl bg-white px-6 text-base font-bold text-[#0134AB] hover:bg-[#15E7CA] hover:text-[#04133F]"
+            >
+              Send a message
             </Link>
-            .
-          </p>
+          </div>
+          <div className="space-y-3">
+            {getFaqItems(false).map((item, i) => (
+              <div key={item.q} className="rounded-2xl bg-[var(--bg-surface)]">
+                <button
+                  type="button"
+                  aria-expanded={open === i}
+                  onClick={() => setOpen(open === i ? null : i)}
+                  className="flex w-full items-center justify-between gap-6 px-5 py-5 text-left text-lg font-bold text-[var(--text-primary)] sm:px-6 sm:text-xl"
+                >
+                  {item.q}
+                  <Plus className={`h-6 w-6 shrink-0 text-[var(--brand-primary)] transition-transform ${open === i ? 'rotate-45' : ''}`} aria-hidden="true" />
+                </button>
+                {open === i && (
+                  <p className="max-w-2xl px-5 pb-6 text-base leading-relaxed text-[var(--text-secondary)] sm:px-6 sm:text-lg">{item.a}</p>
+                )}
+              </div>
+            ))}
+          </div>
         </div>
-        <div className="border-t-2 border-[var(--text-primary)]">
-          {getFaqItems(false).map((item, i) => (
-            <div key={item.q} className="border-b border-[var(--border-strong)]">
-              <button
-                type="button"
-                aria-expanded={open === i}
-                onClick={() => setOpen(open === i ? null : i)}
-                className="flex w-full items-center justify-between gap-6 py-6 text-left text-lg font-semibold text-[var(--text-primary)] sm:text-xl"
-              >
-                {item.q}
-                <Plus className={`h-5 w-5 shrink-0 transition-transform ${open === i ? 'rotate-45' : ''}`} aria-hidden="true" />
-              </button>
-              {open === i && (
-                <p className="max-w-2xl pb-7 text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">{item.a}</p>
-              )}
-            </div>
-          ))}
+      </section>
+
+      <section className="relative isolate overflow-hidden bg-[#0134AB] text-white">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/images/brand-ribbon.webp" alt="" className="pointer-events-none absolute -right-[45%] -top-40 -z-10 w-[150%] max-w-none sm:-right-10 sm:-top-72 sm:w-[44rem]" />
+        <div className={`${WRAP} py-20 sm:py-28`}>
+          <h2 className={`${H2} max-w-xl`}>Get your first job done</h2>
+          <p className="mt-4 max-w-md text-lg text-blue-50">Download SKAVIA for Android, Windows or Linux, in English or Bangla.</p>
+          <Link
+            href="/download"
+            className="mt-8 inline-flex min-h-14 items-center rounded-2xl bg-[#15E7CA] px-8 text-base font-bold text-[#04133F] hover:bg-white"
+          >
+            Download SKAVIA
+          </Link>
         </div>
-      </div>
-    </section>
+      </section>
+    </>
   );
 }

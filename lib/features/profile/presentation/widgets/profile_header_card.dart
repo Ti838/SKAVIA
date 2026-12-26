@@ -4,6 +4,7 @@ import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../shared/enums/app_role_mode.dart';
+import '../../../../shared/widgets/brand_surface.dart';
 import '../../../../shared/widgets/storage_network_image.dart';
 import '../../../../shared/widgets/user_avatar.dart';
 import '../../data/models/user_profile_model.dart';
@@ -72,37 +73,20 @@ class ProfileHeaderCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(color: tokens.border),
-                  gradient: effectiveCoverUrl == null
-                      ? LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            AppColors.primaryRoyal.withValues(alpha: 0.9),
-                            tokens.brandAccent.withValues(alpha: 0.78),
-                          ],
-                        )
-                      : null,
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
+                    const BrandSurface(
+                      ribbonTop: -50,
+                      child: SizedBox.expand(),
+                    ),
                     if (effectiveCoverUrl != null)
                       StorageNetworkImage(
                         source: effectiveCoverUrl!,
                         fit: BoxFit.cover,
-                        errorBuilder: (_) => Container(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [
-                                AppColors.primaryRoyal.withValues(alpha: 0.9),
-                                tokens.brandAccent.withValues(alpha: 0.78),
-                              ],
-                            ),
-                          ),
-                        ),
+                        errorBuilder: (_) => const SizedBox.shrink(),
                       ),
                     Positioned(
                       top: 8,
@@ -122,8 +106,8 @@ class ProfileHeaderCard extends StatelessWidget {
                       ),
                     ),
                     Positioned(
-                      right: 10,
-                      bottom: 10,
+                      left: 10,
+                      top: 12,
                       child: InkWell(
                         onTap: onCoverPick,
                         borderRadius: BorderRadius.circular(18),
@@ -152,9 +136,12 @@ class ProfileHeaderCard extends StatelessWidget {
                                 effectiveCoverUrl == null
                                     ? (isBn ? 'কভার যোগ করুন' : 'Add Cover')
                                     : (isBn ? 'কভার বদলান' : 'Edit Cover'),
+                                textScaler: MediaQuery.textScalerOf(
+                                  context,
+                                ).clamp(maxScaleFactor: 1.3),
                                 style: const TextStyle(
                                   color: Colors.white,
-                                  fontSize: 11,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -268,22 +255,26 @@ class ProfileHeaderCard extends StatelessWidget {
               ),
             ),
             GestureDetector(
-              onTap: () => Navigator.pushNamed(context, AppRoutes.nidVerification),
+              onTap: () =>
+                  Navigator.pushNamed(context, AppRoutes.nidVerification),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: profile.verificationStatus == 'verified'
                       ? AppColors.successGreen.withValues(alpha: 0.12)
                       : (profile.verificationStatus == 'pending'
-                          ? AppColors.warningAmber.withValues(alpha: 0.12)
-                          : tokens.subtleCardBg),
+                            ? AppColors.warningAmber.withValues(alpha: 0.12)
+                            : tokens.subtleCardBg),
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
                     color: profile.verificationStatus == 'verified'
                         ? AppColors.successGreen.withValues(alpha: 0.4)
                         : (profile.verificationStatus == 'pending'
-                            ? AppColors.warningAmber.withValues(alpha: 0.4)
-                            : tokens.border),
+                              ? AppColors.warningAmber.withValues(alpha: 0.4)
+                              : tokens.border),
                   ),
                 ),
                 child: Row(
@@ -293,14 +284,14 @@ class ProfileHeaderCard extends StatelessWidget {
                       profile.verificationStatus == 'verified'
                           ? Icons.verified_rounded
                           : (profile.verificationStatus == 'pending'
-                              ? Icons.hourglass_top_rounded
-                              : Icons.shield_outlined),
+                                ? Icons.hourglass_top_rounded
+                                : Icons.shield_outlined),
                       size: 13,
                       color: profile.verificationStatus == 'verified'
                           ? AppColors.successGreen
                           : (profile.verificationStatus == 'pending'
-                              ? AppColors.warningAmber
-                              : tokens.brandAccent),
+                                ? AppColors.warningAmber
+                                : tokens.brandAccent),
                     ),
                     const SizedBox(width: 4),
                     Flexible(
@@ -308,8 +299,8 @@ class ProfileHeaderCard extends StatelessWidget {
                         profile.verificationStatus == 'verified'
                             ? (isBn ? 'এনআইডি যাচাইকৃত' : 'NID Verified')
                             : (profile.verificationStatus == 'pending'
-                                ? (isBn ? 'পর্যালোচনাধীন' : 'Reviewing')
-                                : (isBn ? 'এনআইডি যাচাই' : 'Verify NID')),
+                                  ? (isBn ? 'পর্যালোচনাধীন' : 'Reviewing')
+                                  : (isBn ? 'এনআইডি যাচাই' : 'Verify NID')),
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 11,
@@ -317,8 +308,8 @@ class ProfileHeaderCard extends StatelessWidget {
                           color: profile.verificationStatus == 'verified'
                               ? AppColors.successGreen
                               : (profile.verificationStatus == 'pending'
-                                  ? AppColors.warningAmber
-                                  : tokens.brandAccent),
+                                    ? AppColors.warningAmber
+                                    : tokens.brandAccent),
                         ),
                       ),
                     ),

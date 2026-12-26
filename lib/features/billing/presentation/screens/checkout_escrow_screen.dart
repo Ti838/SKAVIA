@@ -617,7 +617,7 @@ class _CheckoutEscrowScreenState extends State<CheckoutEscrowScreen> {
     final isSandbox = AppConfig.sslCommerzIsSandbox;
 
     return Scaffold(
-      backgroundColor: tokens.sheetBg,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppAppBar(
         title: isBn ? 'চেকআউট ও পেমেন্ট' : 'Checkout & Payment',
       ),

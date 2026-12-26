@@ -28,22 +28,22 @@ export function AboutScreen({ liveBranches = [] }: { liveBranches?: DbBranchRow[
           <section className="relative px-4 sm:px-6 lg:px-8 py-16 sm:py-20 overflow-hidden">
             <HeroAtmosphere dark={t.dark} variant="subpage" />
 
-            <div className="max-w-6xl mx-auto space-y-4 relative z-10">
-              <h1 className="font-heading font-bold text-3xl sm:text-5xl lg:text-5xl tracking-tight max-w-4xl text-white">
+            <div className="max-w-[76rem] mx-auto space-y-4 relative z-10">
+              <h1 className="font-heading font-extrabold text-[2.5rem] leading-[1.04] sm:text-6xl lg:text-[4.2rem] tracking-[-0.03em] max-w-4xl text-white">
                 One place to book
                 <span className="block mt-1 sm:mt-2 text-white">
                   skilled work in Bangladesh.
                 </span>
               </h1>
 
-              <p className="mt-4 text-base sm:text-lg leading-relaxed max-w-2xl text-blue-100">
+              <p className="mt-4 text-base sm:text-lg leading-relaxed max-w-2xl text-blue-50">
                 SKAVIA connects homes and businesses with skilled specialists, and keeps the request, price, payment and support for each job together.
               </p>
 
               <div className="pt-2 flex flex-wrap items-center gap-4">
                 <SakugaLink
                   href="/download"
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-xs sm:text-sm font-semibold text-[#003399] bg-white hover:bg-blue-50 transition-all active:scale-[0.98]"
+                  className="inline-flex items-center gap-2 min-h-14 px-7 rounded-2xl text-base font-bold text-[#04133F] bg-[#15E7CA] hover:bg-white transition-all active:scale-[0.98]"
                 >
                   <Smartphone className="h-4 w-4" />
                   <span>Download Mobile App</span>
@@ -52,7 +52,7 @@ export function AboutScreen({ liveBranches = [] }: { liveBranches?: DbBranchRow[
 
                 <SakugaLink
                   href="/services-catalog"
-                  className={`inline-flex items-center gap-2 px-6 py-3 rounded-xl text-xs sm:text-sm font-semibold border transition-all active:scale-[0.98] border-white/40 text-white hover:bg-white/10`}
+                  className={`inline-flex items-center gap-2 min-h-14 px-7 rounded-2xl text-base font-bold transition-all active:scale-[0.98] bg-[#04133F]/55 text-white hover:bg-[#04133F]`}
                 >
                   <span>Explore Services Catalog</span>
                 </SakugaLink>
@@ -62,18 +62,15 @@ export function AboutScreen({ liveBranches = [] }: { liveBranches?: DbBranchRow[
 
           {/* Core Philosophy: Single Accountability vs Broken Marketplaces */}
           <section className="px-4 sm:px-6 lg:px-8">
-            <div className="max-w-6xl mx-auto">
+            <div className="max-w-[76rem] mx-auto">
               <div
-                className={`rounded-2xl border p-8 sm:p-12 space-y-8 ${t.railBorder} ${t.cardBg} backdrop-blur-md shadow-sm`}
+                className={`space-y-10`}
               >
                 <div className="max-w-2xl space-y-3">
-                  <span className="text-xs font-medium text-[var(--brand-primary)] font-semibold">
-                    Why SKAVIA
-                  </span>
-                  <h2 className={`text-2xl sm:text-3xl font-extrabold ${t.textPrimary}`}>
+                  <h2 className={`font-heading text-3xl sm:text-[2.6rem] leading-[1.1] tracking-tight font-extrabold ${t.textPrimary}`}>
                     Know who is coming, what it costs and who to call
                   </h2>
-                  <p className={`text-sm sm:text-base leading-relaxed ${t.textSecondary}`}>
+                  <p className={`text-lg leading-relaxed ${t.textSecondary}`}>
                     Finding a worker by word of mouth can leave you without a clear price or anyone to call when something goes wrong. SKAVIA keeps a record of every booking.
                   </p>
                 </div>
@@ -81,28 +78,28 @@ export function AboutScreen({ liveBranches = [] }: { liveBranches?: DbBranchRow[
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4">
                   <div
                     className={`rounded-2xl border p-6 space-y-4 ${
-                      t.dark ? 'border-rose-900/30 bg-rose-950/10' : 'border-rose-200 bg-rose-50/50'
+                      'border-transparent bg-[var(--bg-surface-subtle)]'
                     }`}
                   >
-                    <div className="flex items-center gap-2 text-rose-500 font-bold text-sm font-mono-code">
+                    <div className="flex items-center gap-2 text-[var(--text-secondary)] font-bold text-sm font-heading">
                       <span>✕</span>
                       <span>Hiring on your own</span>
                     </div>
-                    <ul className={`space-y-2.5 text-xs sm:text-sm leading-relaxed ${t.textSecondary}`}>
+                    <ul className={`space-y-2.5 text-base leading-relaxed ${t.textSecondary}`}>
                       <li className="flex items-start gap-2">
-                        <span className="text-rose-500 shrink-0">•</span>
+                        <span className="text-[var(--text-secondary)] shrink-0">•</span>
                         <span>Hard to compare specialists.</span>
                       </li>
                       <li className="flex items-start gap-2">
-                        <span className="text-rose-500 shrink-0">•</span>
+                        <span className="text-[var(--text-secondary)] shrink-0">•</span>
                         <span>The price can change after work starts.</span>
                       </li>
                       <li className="flex items-start gap-2">
-                        <span className="text-rose-500 shrink-0">•</span>
+                        <span className="text-[var(--text-secondary)] shrink-0">•</span>
                         <span>No one to call if there is a problem.</span>
                       </li>
                       <li className="flex items-start gap-2">
-                        <span className="text-rose-500 shrink-0">•</span>
+                        <span className="text-[var(--text-secondary)] shrink-0">•</span>
                         <span>Hidden middleman fees.</span>
                       </li>
                     </ul>
@@ -110,28 +107,28 @@ export function AboutScreen({ liveBranches = [] }: { liveBranches?: DbBranchRow[
 
                   <div
                     className={`rounded-2xl border p-6 space-y-4 ${
-                      t.dark ? 'border-emerald-900/30 bg-emerald-950/10' : 'border-emerald-200 bg-emerald-50/50'
+                      'border-transparent bg-[var(--bg-surface)]'
                     }`}
                   >
-                    <div className="flex items-center gap-2 text-emerald-500 font-bold text-sm font-mono-code">
+                    <div className="flex items-center gap-2 text-[var(--brand-primary)] font-bold text-sm font-heading">
                       <span>✓</span>
                       <span>Booking with SKAVIA</span>
                     </div>
-                    <ul className={`space-y-2.5 text-xs sm:text-sm leading-relaxed ${t.textSecondary}`}>
+                    <ul className={`space-y-2.5 text-base leading-relaxed ${t.textSecondary}`}>
                       <li className="flex items-start gap-2">
-                        <span className="text-emerald-500 shrink-0">•</span>
+                        <span className="text-[var(--brand-primary)] shrink-0">•</span>
                         <span>Our team reviews specialist profiles and documents.</span>
                       </li>
                       <li className="flex items-start gap-2">
-                        <span className="text-emerald-500 shrink-0">•</span>
+                        <span className="text-[var(--brand-primary)] shrink-0">•</span>
                         <span>You confirm the finished work with a private code.</span>
                       </li>
                       <li className="flex items-start gap-2">
-                        <span className="text-emerald-500 shrink-0">•</span>
+                        <span className="text-[var(--brand-primary)] shrink-0">•</span>
                         <span>Online payments are checked with the payment provider.</span>
                       </li>
                       <li className="flex items-start gap-2">
-                        <span className="text-emerald-500 shrink-0">•</span>
+                        <span className="text-[var(--brand-primary)] shrink-0">•</span>
                         <span>Specialists normally receive 85%. SKAVIA’s standard fee is 15%.</span>
                       </li>
                     </ul>
@@ -143,61 +140,58 @@ export function AboutScreen({ liveBranches = [] }: { liveBranches?: DbBranchRow[
 
           {/* 4 Pillars of Trust */}
           <section className="px-4 sm:px-6 lg:px-8">
-            <div className="max-w-6xl mx-auto space-y-8">
+            <div className="max-w-[76rem] mx-auto space-y-8">
               <div className="text-center max-w-2xl mx-auto space-y-3">
-                <span className="text-xs font-medium text-[var(--brand-primary)] font-semibold">
-                  How we work
-                </span>
-                <h2 className={`text-2xl sm:text-3xl font-extrabold ${t.textPrimary}`}>
+                <h2 className={`font-heading text-3xl sm:text-[2.6rem] leading-[1.1] tracking-tight font-extrabold ${t.textPrimary}`}>
                   What you can expect
                 </h2>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                <div className={`rounded-2xl border p-6 space-y-3 ${t.railBorder} ${t.cardBg}`}>
-                  <div className="p-3 rounded-xl bg-blue-500/10 text-[#3898EC] w-fit">
+                <div className={`rounded-3xl border p-6 space-y-3 ${t.railBorder} ${t.cardBg}`}>
+                  <div className="p-3 rounded-xl bg-blue-500/10 text-[var(--brand-primary)] w-fit">
                     <ShieldCheck className="h-6 w-6" />
                   </div>
                   <h3 className={`font-bold text-base ${t.textPrimary}`}>
                     Profile and document review
                   </h3>
-                  <p className={`text-xs leading-relaxed ${t.textSecondary}`}>
+                  <p className={`text-base leading-relaxed ${t.textSecondary}`}>
                     We review the information specialists give us. This is not a government identity check.
                   </p>
                 </div>
 
-                <div className={`rounded-2xl border p-6 space-y-3 ${t.railBorder} ${t.cardBg}`}>
-                  <div className="p-3 rounded-xl bg-teal-500/10 text-teal-400 w-fit">
+                <div className={`rounded-3xl border p-6 space-y-3 ${t.railBorder} ${t.cardBg}`}>
+                  <div className="p-3 rounded-xl bg-teal-500/10 text-[var(--brand-primary)] w-fit">
                     <KeyRound className="h-6 w-6" />
                   </div>
                   <h3 className={`font-bold text-base ${t.textPrimary}`}>
                     Completion code
                   </h3>
-                  <p className={`text-xs leading-relaxed ${t.textSecondary}`}>
+                  <p className={`text-base leading-relaxed ${t.textSecondary}`}>
                     Share your code only after you have checked the finished work. It releases the payment.
                   </p>
                 </div>
 
-                <div className={`rounded-2xl border p-6 space-y-3 ${t.railBorder} ${t.cardBg}`}>
-                  <div className="p-3 rounded-xl bg-amber-500/10 text-amber-400 w-fit">
+                <div className={`rounded-3xl border p-6 space-y-3 ${t.railBorder} ${t.cardBg}`}>
+                  <div className="p-3 rounded-xl bg-amber-500/10 text-[var(--brand-primary)] w-fit">
                     <Lock className="h-6 w-6" />
                   </div>
                   <h3 className={`font-bold text-base ${t.textPrimary}`}>
                     Clear fees
                   </h3>
-                  <p className={`text-xs leading-relaxed ${t.textSecondary}`}>
+                  <p className={`text-base leading-relaxed ${t.textSecondary}`}>
                     The fee is saved with each booking, so it does not change later.
                   </p>
                 </div>
 
-                <div className={`rounded-2xl border p-6 space-y-3 ${t.railBorder} ${t.cardBg}`}>
-                  <div className="p-3 rounded-xl bg-indigo-500/10 text-indigo-400 w-fit">
+                <div className={`rounded-3xl border p-6 space-y-3 ${t.railBorder} ${t.cardBg}`}>
+                  <div className="p-3 rounded-xl bg-indigo-500/10 text-[var(--brand-primary)] w-fit">
                     <BadgeCheck className="h-6 w-6" />
                   </div>
                   <h3 className={`font-bold text-base ${t.textPrimary}`}>
                     Support and disputes
                   </h3>
-                  <p className={`text-xs leading-relaxed ${t.textSecondary}`}>
+                  <p className={`text-base leading-relaxed ${t.textSecondary}`}>
                     Report a problem in the app or call 01779976858. Our team will review it.
                   </p>
                 </div>
@@ -207,20 +201,17 @@ export function AboutScreen({ liveBranches = [] }: { liveBranches?: DbBranchRow[
 
           {/* Specialization Branches Overview */}
           <section className="px-4 sm:px-6 lg:px-8">
-            <div className="max-w-6xl mx-auto space-y-8">
+            <div className="max-w-[76rem] mx-auto space-y-8">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                 <div className="space-y-2">
-                  <span className="text-xs font-medium text-[var(--brand-primary)] font-semibold">
-                    Service branches
-                  </span>
-                  <h2 className={`text-2xl sm:text-3xl font-extrabold ${t.textPrimary}`}>
+                  <h2 className={`font-heading text-3xl sm:text-[2.6rem] leading-[1.1] tracking-tight font-extrabold ${t.textPrimary}`}>
                     What we cover
                   </h2>
                 </div>
 
                 <Link
                   href="/services-catalog"
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brand-primary)] dark:text-[var(--brand-primary)] hover:underline w-fit"
+                  className="inline-flex items-center gap-1.5 text-base font-bold text-[var(--brand-primary)] dark:text-[var(--brand-primary)] hover:underline w-fit"
                 >
                   <span>See all services</span>
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -233,18 +224,18 @@ export function AboutScreen({ liveBranches = [] }: { liveBranches?: DbBranchRow[
                 ) : liveBranches.map((branch) => (
                     <div
                       key={branch.branch_id}
-                      className={`rounded-2xl border p-5 space-y-3 transition-all hover:border-[#15E7CA]/40 ${t.railBorder} ${t.cardBg}`}
+                      className={`rounded-3xl border p-5 space-y-3 transition-all hover:border-[#15E7CA]/40 ${t.railBorder} ${t.cardBg}`}
                     >
                       <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-300">
                         <Building2 className="h-5 w-5" />
                       </div>
                       <div>
-                        <span className="text-[10px] font-mono-code font-bold uppercase tracking-wider text-slate-400">
+                        <span className="text-[10px] font-heading font-bold text-slate-400">
                           {branch.code}
                         </span>
-                        <h3 className={`font-bold text-sm ${t.textPrimary}`}>{branch.name}</h3>
+                        <h3 className={`font-heading font-extrabold text-xl tracking-tight ${t.textPrimary}`}>{branch.name}</h3>
                       </div>
-                      <p className={`text-xs leading-relaxed ${t.textSecondary}`}>{branch.description || 'No description has been added for this branch.'}</p>
+                      <p className={`text-base leading-relaxed ${t.textSecondary}`}>{branch.description || 'No description has been added for this branch.'}</p>
                     </div>
                   ))}
               </div>
@@ -253,19 +244,19 @@ export function AboutScreen({ liveBranches = [] }: { liveBranches?: DbBranchRow[
 
           {/* Headquarters & Central Operations */}
           <section className="px-4 sm:px-6 lg:px-8">
-            <div className="max-w-6xl mx-auto">
+            <div className="max-w-[76rem] mx-auto">
               <div
-                className={`rounded-2xl border p-8 sm:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 ${t.railBorder} ${t.cardBg}`}
+                className={`rounded-3xl border p-8 sm:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 ${t.railBorder} ${t.cardBg}`}
               >
                 <div className="space-y-3 max-w-xl">
-                  <div className="inline-flex items-center gap-2 text-xs font-mono-code text-teal-400">
+                  <div className="inline-flex items-center gap-2 text-xs font-heading text-[var(--brand-primary)]">
                     <Phone className="h-4 w-4" />
                     <span>Call us</span>
                   </div>
                   <h3 className={`text-xl sm:text-2xl font-bold ${t.textPrimary}`}>
                     {SKAVIA_SUPPORT_PHONE_DISPLAY}
                   </h3>
-                  <p className={`text-xs sm:text-sm leading-relaxed ${t.textSecondary}`}>
+                  <p className={`text-base leading-relaxed ${t.textSecondary}`}>
                     Call us, or send a message and we will get back to you.
                   </p>
                 </div>
@@ -300,9 +291,9 @@ export function AboutScreen({ liveBranches = [] }: { liveBranches?: DbBranchRow[
 
           {/* Parent Technology House: BITA STUDIO */}
           <section className="px-4 sm:px-6 lg:px-8">
-            <div className="max-w-6xl mx-auto">
+            <div className="max-w-[76rem] mx-auto">
               <div
-                className={`rounded-2xl border p-8 sm:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 ${t.railBorder} ${t.cardBg}`}
+                className={`rounded-3xl border p-8 sm:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 ${t.railBorder} ${t.cardBg}`}
               >
                 <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
                   <div className="h-16 w-16 sm:h-20 sm:w-20 rounded-2xl bg-neutral-100 dark:bg-[var(--bg-surface-subtle)] border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] flex items-center justify-center p-2 shrink-0 shadow-sm">
@@ -315,13 +306,13 @@ export function AboutScreen({ liveBranches = [] }: { liveBranches?: DbBranchRow[
                     />
                   </div>
                   <div className="space-y-1.5 max-w-xl">
-                    <div className="inline-flex items-center gap-2 text-xs font-mono-code text-blue-500 font-semibold">
+                    <div className="inline-flex items-center gap-2 text-xs font-heading text-blue-500 font-semibold">
                       <span>Who builds SKAVIA</span>
                     </div>
                     <h3 className={`text-xl sm:text-2xl font-bold ${t.textPrimary}`}>
                       A Product of BITA STUDIO
                     </h3>
-                    <p className={`text-xs sm:text-sm leading-relaxed ${t.textSecondary}`}>
+                    <p className={`text-base leading-relaxed ${t.textSecondary}`}>
                       SKAVIA is designed and built by BITA STUDIO.
                     </p>
                   </div>

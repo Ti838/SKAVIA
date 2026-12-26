@@ -50,7 +50,7 @@ class PostRequirementAiButton extends StatelessWidget {
               Flexible(
                 child: Text(
                   context.pick(
-                    'Auto-Diagnose with SKAVIA AI',
+                    'Fill in with SKAVIA AI',
                     'SKAVIA AI দিয়ে সমস্যা যাচাই করুন',
                   ),
                   maxLines: 1,

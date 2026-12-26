@@ -162,10 +162,10 @@ class _AvailabilityCalendarScreenState
         : Colors.white;
 
     return Scaffold(
-      backgroundColor: tokens.sheetBg,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppAppBar(
         title: context.pick('Availability & Shifts', 'কাজের সময় ও শিফট'),
-        centerTitle: true,
+        centerTitle: false,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(AppDimensions.paddingLarge),

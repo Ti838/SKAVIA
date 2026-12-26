@@ -34,7 +34,7 @@ class WorkerAvailabilitySection extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  context.pick('Active Dispatch Status', 'কাজে থাকার অবস্থা'),
+                  context.pick('Taking jobs', 'কাজে থাকার অবস্থা'),
                   style: TextStyle(
                     fontFamily: AppTypography.headingFont,
                     fontSize: 14,

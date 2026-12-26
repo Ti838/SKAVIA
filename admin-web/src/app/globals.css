@@ -5,55 +5,55 @@
   color-scheme: light;
   /* Keep these theme values aligned with SKAVIA_COLORS in src/lib/design-tokens.ts. */
   --font-bengali: 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --bg-canvas: #F8FAFC;
+  --bg-canvas: #F3F7FD;
   --bg-surface: #FFFFFF;
   --bg-surface-rgb: 255, 255, 255;
-  --bg-surface-subtle: #F1F5F9;
-  --bg-sidebar: #F8FAFC;
-  --text-primary: #0F172A;
-  --text-secondary: #475569;
-  --text-muted: #64748B;
-  --border-subtle: #E2E8F0;
-  --border-strong: #CBD5E1;
-  --brand-royal: #003399;
-  --brand-sky: #3898EC;
+  --bg-surface-subtle: #EAF1FB;
+  --bg-sidebar: #F3F7FD;
+  --text-primary: #071433;
+  --text-secondary: #42506E;
+  --text-muted: #5B6987;
+  --border-subtle: #DCE5F2;
+  --border-strong: #BFCCE0;
+  --brand-royal: #0134AB;
+  --brand-sky: #0292D4;
   --brand-aqua: #15E7CA;
   --brand-peach: #FDBA74;
-  --brand-primary: #1D4ED8;
+  --brand-primary: #0145C9;
   --on-brand-primary: #FFFFFF;
   --status-success: #16A34A;
   --status-warning: #D97706;
   --status-danger: #DC2626;
   --role-worker: #0284C7;
   --role-business: #7C3AED;
-  --role-admin: #003399;
-  --focus-ring: rgba(0, 51, 153, 0.22);
+  --role-admin: #0134AB;
+  --focus-ring: rgba(1, 52, 171, 0.24);
 }
 
 [data-theme="dark"], .dark {
   color-scheme: dark;
-  --bg-canvas: #070A11;
-  --bg-surface: #0E1424;
-  --bg-surface-rgb: 14, 20, 36;
-  --bg-surface-subtle: #141C30;
-  --bg-sidebar: #070A11;
+  --bg-canvas: #030B24;
+  --bg-surface: #071538;
+  --bg-surface-rgb: 7, 21, 56;
+  --bg-surface-subtle: #0D1F4C;
+  --bg-sidebar: #030B24;
   --text-primary: #EDEFEF;
   --text-secondary: #9BB0C9;
   --text-muted: #7189A8;
-  --border-subtle: #192338;
+  --border-subtle: #1A2E62;
   --border-strong: #546C8D;
-  --brand-royal: #003399;
-  --brand-sky: #3898EC;
+  --brand-royal: #0134AB;
+  --brand-sky: #0292D4;
   --brand-aqua: #15E7CA;
   --brand-peach: #FDBA74;
-  --brand-primary: #4C86F0;
-  --on-brand-primary: #070A11;
+  --brand-primary: #6AA5FF;
+  --on-brand-primary: #030B24;
   --status-success: #34D399;
   --status-warning: #F59E0B;
   --status-danger: #F87171;
   --role-worker: #38BDF8;
   --role-business: #9D7BF2;
-  --role-admin: #4C86F0;
+  --role-admin: #6AA5FF;
   --focus-ring: rgba(255, 255, 255, 0.15);
 }
 
@@ -281,4 +281,9 @@ textarea:focus-visible {
   [role="tab"]:active {
     transform: none !important;
   }
+}
+
+@keyframes skavia-screen {
+  from { opacity: 0; transform: translateX(18px); }
+  to { opacity: 1; transform: none; }
 }

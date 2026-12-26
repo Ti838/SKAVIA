@@ -66,7 +66,7 @@ class _TeamAssemblyScreenState extends State<TeamAssemblyScreen> {
     final colorScheme = context.colorScheme;
 
     return Scaffold(
-      backgroundColor: tokens.sheetBg,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: const AppAppBar(title: 'Assemble Specialized Unit'),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(AppDimensions.paddingLarge),
