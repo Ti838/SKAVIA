@@ -188,7 +188,7 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
         SnackBar(
           content: Text(
             pickText(
-              'Please enter a brief description first, then tap Auto-Diagnose!',
+              'Write a short description first, then tap Fill in with SKAVIA AI.',
               'আগে সংক্ষেপে সমস্যাটি লিখুন, তারপর এআই দিয়ে যাচাই করুন।',
             ),
           ),
@@ -428,7 +428,7 @@ class _PostRequirementScreenState extends State<PostRequirementScreen> {
         : null;
 
     return Scaffold(
-      backgroundColor: colorScheme.surface,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         bottom: false,
         child: Column(

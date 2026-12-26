@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../../app/theme/app_colors.dart';
-
 import '../../../../app/theme/app_dimensions.dart';
+import '../../../../shared/widgets/brand_surface.dart';
 import 'earnings_metric_tile.dart';
 import '../../../../core/localization/bilingual_text.dart';
 import '../../../../core/utils/formatters.dart';
@@ -32,24 +31,20 @@ class WorkerBalanceCard extends StatelessWidget {
         horizontal: AppDimensions.paddingLarge,
         vertical: AppDimensions.paddingSmall,
       ),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(AppDimensions.paddingLarge),
-        decoration: BoxDecoration(
-          color: AppColors.primaryBlue,
-          borderRadius: BorderRadius.circular(AppDimensions.radiusLarge),
-        ),
+      child: BrandSurface(
+        borderRadius: BorderRadius.circular(24),
+        ribbonWidth: 260,
+        ribbonTop: -40,
+        ribbonRight: -60,
+        padding: const EdgeInsets.all(22),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              context.pick(
-                'Available Wallet Balance',
-                'ওয়ালেটে তোলার মতো টাকা',
-              ),
-              textAlign: TextAlign.center,
+              context.pick('Ready to withdraw', 'এখন তোলা যাবে'),
               style: TextStyle(
-                color: Colors.white70,
-                fontSize: 13,
+                color: Colors.white,
+                fontSize: 14,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -57,10 +52,10 @@ class WorkerBalanceCard extends StatelessWidget {
             FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
-                '৳ ${Formatters.localizeDigits(availableBalance.toStringAsFixed(0))}',
+                Formatters.formatCurrency(availableBalance),
                 style: const TextStyle(
                   color: Colors.white,
-                  fontSize: 34,
+                  fontSize: 38,
                   fontWeight: FontWeight.w900,
                 ),
               ),
@@ -69,7 +64,7 @@ class WorkerBalanceCard extends StatelessWidget {
             Wrap(
               spacing: 20,
               runSpacing: 8,
-              alignment: WrapAlignment.center,
+              alignment: WrapAlignment.start,
               children: [
                 if (refundRecoveryDue > 0)
                   EarningsMetricTile(

@@ -44,13 +44,13 @@ export function MakerRequestForm({
   return (
     <form
       onSubmit={onSubmit}
-      className="lg:col-span-5 rounded-xl border p-5 space-y-3.5 h-fit"
+      className="lg:col-span-5 rounded-2xl border p-5 space-y-3.5 h-fit"
       style={{
         backgroundColor: 'var(--bg-surface)',
         borderColor: 'var(--border-subtle)',
       }}
     >
-      <h2 className="text-base font-semibold">Submit Maker Request (Step-Up)</h2>
+      <h2 className="text-base font-semibold">New request</h2>
       <select
         value={actionType}
         onChange={(e) =>
@@ -138,7 +138,7 @@ export function MakerRequestForm({
       >
         {actionType === 'COMMISSION_CHANGE' && !commissionScopeReady
           ? 'Select an assigned branch first'
-          : 'Submit For Second-Admin Approval'}
+          : 'Send for approval'}
       </button>
     </form>
   );

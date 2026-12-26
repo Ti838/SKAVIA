@@ -210,7 +210,7 @@ class _CustomerDashboardScreenState extends State<CustomerDashboardScreen>
         'Valued Client';
 
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         title: const Text(
           'SKAVIA Discovery',

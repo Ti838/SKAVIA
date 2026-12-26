@@ -68,7 +68,7 @@ export function PublishedPolicyPage({
         </section>
       )}
       {state === 'error' && (
-        <section className="mt-6 rounded-xl border border-red-300 bg-red-50 p-4 text-red-800 dark:bg-red-950/30 dark:text-red-200" role="alert">
+        <section className="mt-6 rounded-2xl border border-red-300 bg-red-50 p-4 text-red-800 dark:bg-red-950/30 dark:text-red-200" role="alert">
           <h1 className="text-2xl font-bold">{fallbackTitle}</h1>
           <p className="mt-2 text-sm">The current policy could not be loaded. Please retry later.</p>
         </section>

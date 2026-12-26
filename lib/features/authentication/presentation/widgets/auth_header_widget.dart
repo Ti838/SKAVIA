@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../../../app/theme/app_colors.dart';
 import '../../../../core/constants/app_assets.dart';
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/extensions/context_extensions.dart';
+import '../../../../shared/widgets/brand_surface.dart';
 
-/// Reusable header with official SKAVIA logo and display typography
+/// Branded heading of the sign-in and sign-up screens.
 class AuthHeaderWidget extends StatelessWidget {
   final String title;
   final String subtitle;
@@ -17,65 +18,78 @@ class AuthHeaderWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return SizedBox(
+      width: double.infinity,
+      child: BrandSurface(
+        borderRadius: BorderRadius.circular(28),
+        ribbonWidth: 260,
+        ribbonTop: -30,
+        ribbonRight: -60,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 22, 22, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const BrandLockup(),
+              const SizedBox(height: 28),
+              Text(
+                title,
+                style: context.textTheme.headlineSmall?.copyWith(
+                  fontSize: 28,
+                  height: 1.15,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                subtitle,
+                style: context.textTheme.bodyMedium?.copyWith(
+                  color: Colors.white,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The emblem on a white tile with the name beside it, for royal surfaces.
+class BrandLockup extends StatelessWidget {
+  const BrandLockup({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        const SizedBox(height: 12),
-        Align(
-          alignment: Alignment.centerLeft,
+        Container(
+          width: 46,
+          height: 46,
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+          ),
           child: Hero(
             tag: 'app_logo',
             child: Image.asset(
               AppAssets.emblem,
-              height: 48,
               fit: BoxFit.contain,
-              errorBuilder: (context, error, stackTrace) {
-                return Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Image.asset(
-                      AppAssets.emblem,
-                      height: 38,
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, _, _) => const Icon(
-                        Icons.engineering_rounded,
-                        size: 36,
-                        color: AppColors.primarySky,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    const Text(
-                      AppStrings.appName,
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w900,
-                        color: AppColors.primaryRoyal,
-                        letterSpacing: 1.0,
-                      ),
-                    ),
-                  ],
-                );
-              },
+              errorBuilder: (_, _, _) => const Icon(Icons.engineering_rounded),
             ),
           ),
         ),
-        const SizedBox(height: 28),
-        Text(
-          title,
-          style: TextStyle(
-            fontSize: 26,
-            fontWeight: FontWeight.w700,
-            color: Theme.of(context).colorScheme.onSurface,
-            letterSpacing: -0.5,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          subtitle,
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
+        const SizedBox(width: 12),
+        Flexible(
+          child: Text(
+            AppStrings.appName,
+            style: context.textTheme.titleLarge?.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ),
       ],

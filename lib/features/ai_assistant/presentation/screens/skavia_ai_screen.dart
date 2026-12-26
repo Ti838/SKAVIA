@@ -58,7 +58,7 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
   final List<Map<String, String>> _messages = [
     {
       'role': 'assistant',
-      'content': pickText('Hello! I am SKAVIA AI, your enterprise project assistant. Tell me what skills, service, or team you need, and I will find verified professionals in Dhaka for you.', 'হ্যালো! আমি SKAVIA AI, আপনার প্রজেক্ট সহকারী। কী দক্ষতা, সার্ভিস বা টিম লাগবে বলুন, আমি ঢাকায় যাচাইকৃত পেশাদার খুঁজে দেব।'),
+      'content': pickText('Hello! Tell me what needs doing and where. I can help you describe the job and find the right person or team.', 'হ্যালো! আমি SKAVIA AI, আপনার প্রজেক্ট সহকারী। কী দক্ষতা, সার্ভিস বা টিম লাগবে বলুন, আমি ঢাকায় যাচাইকৃত পেশাদার খুঁজে দেব।'),
     },
   ];
 
@@ -784,7 +784,7 @@ class _SkaviaAiScreenState extends State<SkaviaAiScreen> {
                     _currentMode == AiScreenMode.chat
                         ? (isBn
                               ? 'কপাইলট • ${_liveProvider?.toUpperCase() ?? 'লাইভ এআই'}'
-                              : 'Copilot • ${_liveProvider?.toUpperCase() ?? 'Live AI'}')
+                              : 'Online')
                         : (isBn ? 'ডায়াগনস্টিক মোড' : 'Diagnostic Mode'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

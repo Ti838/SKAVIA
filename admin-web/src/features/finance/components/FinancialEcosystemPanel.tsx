@@ -271,7 +271,7 @@ export function FinancialEcosystemPanel({
 
   return (
     <section
-      className="rounded-xl border p-5 space-y-4"
+      className="rounded-2xl border p-5 space-y-4"
       style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">

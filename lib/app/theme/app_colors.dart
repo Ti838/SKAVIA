@@ -3,30 +3,35 @@ import 'package:flutter/material.dart';
 /// Centralized Human-Psychology & WCAG 2.1 Verified Design Tokens for SKAVIA.
 ///
 /// Palette Identity:
-/// - Trust Cobalt Blue (#1D4ED8 light / #4C86F0 dark) for primary actions
-/// - Brand Anchor Royal (#003399) honoring the official SKAVIA emblem
-/// - Subtle Violet (#6D28D9 light / #9D7BF2 dark) for SKAVIA AI, Business & Organization
+/// Taken from the emblem: royal, blue, sea, mint, and a deep ink for text.
+/// - Action blue (#0145C9 light / #6AA5FF dark)
+/// - Royal (#0134AB) for branded surfaces
+/// - Deep sea (#086A8C light / #4CC9E6 dark) for SKAVIA AI, Business & Organization
 /// - Operational Teal (#0F766E light / #25C9B3 dark) for KYC verification & active availability
 /// - Clean White & Cool Slate Neutrals (#FFFFFF / #F8FAFC light, #070A11 / #0E1424 dark)
 abstract class AppColors {
   // Primary Trust Blue Hierarchy
-  static const Color primaryBlue = Color(0xFF1D4ED8);
-  static const Color primaryPressed = Color(0xFF1E40AF);
-  static const Color primaryRoyal = Color(0xFF003399);
-  static const Color primaryDeep = Color(0xFF0F172A);
-  static const Color primaryContainerLight = Color(0xFFEFF6FF);
-  static const Color onPrimaryContainerLight = Color(0xFF1E3A8A);
+  static const Color primaryBlue = Color(0xFF0145C9);
+  static const Color primaryPressed = Color(0xFF0134AB);
+  static const Color primaryRoyal = Color(0xFF0134AB);
+  static const Color primaryDeep = ink;
+
+  /// The two ends of the logo beyond royal: deep ink and the arrow's mint.
+  static const Color ink = Color(0xFF04133F);
+  static const Color mint = Color(0xFF15E7CA);
+  static const Color primaryContainerLight = Color(0xFFE4EFFD);
+  static const Color onPrimaryContainerLight = Color(0xFF0134AB);
 
   // Backward-compatible primary aliases (mapped to WCAG AA Trust Blue)
   static const Color primarySky = primaryBlue;
   static const Color primary = primaryBlue;
   static const Color primaryNavy = primaryRoyal;
 
-  // Secondary Subtle Violet (AI, Business Client, Organization)
-  static const Color secondaryViolet = Color(0xFF6D28D9);
-  static const Color secondaryVioletDeep = Color(0xFF5B21B6);
-  static const Color secondaryContainerLight = Color(0xFFF5F3FF);
-  static const Color onSecondaryContainerLight = Color(0xFF4C1D95);
+  // Secondary: the logo's sea blue, deepened for text (AI, Business)
+  static const Color secondaryViolet = Color(0xFF086A8C);
+  static const Color secondaryVioletDeep = Color(0xFF06526E);
+  static const Color secondaryContainerLight = Color(0xFFE3F5FA);
+  static const Color onSecondaryContainerLight = Color(0xFF05465E);
 
   // Tertiary Operational Teal (KYC Verified, Live Online Status)
   static const Color tertiaryTeal = Color(0xFF0F766E);
@@ -46,8 +51,8 @@ abstract class AppColors {
   // Light Backgrounds & Surfaces (88% Clean White / Cool Slate)
   static const Color canvasBlue = primaryBlue;
   static const Color sheetSurface = Color(0xFFFFFFFF);
-  static const Color sheetSurfaceSubtle = Color(0xFFF8FAFC);
-  static const Color surfaceTintedLight = Color(0xFFF1F5F9);
+  static const Color sheetSurfaceSubtle = Color(0xFFF3F7FD);
+  static const Color surfaceTintedLight = Color(0xFFEAF1FB);
   static const Color cardBlueTint = primaryContainerLight;
   static const Color cardPeachTint = accentPeachSoft;
   static const Color cardVioletTint = secondaryContainerLight;
@@ -55,10 +60,10 @@ abstract class AppColors {
   static const Color surfaceVariant = sheetSurfaceSubtle;
 
   // Typography Ink Hierarchy (Bengali + Latin WCAG AA/AAA)
-  static const Color textDark = Color(0xFF0F172A); // 17.85:1 on white
-  static const Color textMedium = Color(0xFF475569); // 7.58:1 on white
+  static const Color textDark = Color(0xFF071433); // 17.85:1 on white
+  static const Color textMedium = Color(0xFF42506E); // 7.58:1 on white
   static const Color textTertiary = Color(
-    0xFF526075,
+    0xFF52607F,
   ); // 6.40:1 on white, 5.66:1 on tinted
   static const Color textMuted = textTertiary;
   static const Color textDisabled = Color(0xFF94A3B8);
@@ -67,8 +72,8 @@ abstract class AppColors {
   static const Color textSecondary = textMedium;
 
   // Functional Borders & Dividers
-  static const Color borderLight = Color(0xFFE2E8F0);
-  static const Color borderSubtle = Color(0xFFF1F5F9);
+  static const Color borderLight = Color(0xFFDCE5F2);
+  static const Color borderSubtle = Color(0xFFEAF1FB);
   static const Color borderInteractive = Color(
     0xFF8592A6,
   ); // 3.15:1 on white (WCAG 1.4.11)
@@ -104,7 +109,7 @@ abstract class AppColors {
   static const LinearGradient skyCanvasGradient = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [Color(0xFF1D4ED8), Color(0xFF1E40AF)],
+    colors: [primaryBlue, primaryRoyal],
   );
 
   static const LinearGradient logoRoyalGradient = LinearGradient(

@@ -33,6 +33,8 @@ extension BilingualContext on BuildContext {
   /// "Awaiting payment".
   String statusLabel(String raw) => isBengali
       ? localized(raw)
+      : raw == 'EscrowHeld'
+      ? 'Payment held'
       : raw.replaceAllMapped(
           RegExp('([a-z])([A-Z])'),
           (m) => '${m[1]} ${m[2]!.toLowerCase()}',
@@ -254,7 +256,7 @@ const Map<String, String> _source = {
       'এসএমএস কোড ও টেকনিশিয়ানের সঙ্গে যোগাযোগের জন্য লাগবে',
   'Helps specialists recognize you upon arrival':
       'পৌঁছানোর পর বিশেষজ্ঞ আপনাকে চিনতে পারবেন',
-  'Enables 1-tap booking without entering your location each time':
+  'Save your address once and skip typing it for every booking':
       'প্রতিবার ঠিকানা না লিখেই এক চাপে বুক করতে পারবেন',
   'Receive celebratory birthday notifications and membership milestones':
       'জন্মদিনের শুভেচ্ছা ও বিশেষ নোটিফিকেশন পাবেন',

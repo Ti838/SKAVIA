@@ -42,7 +42,7 @@ export function SakugaToggle({
       sakugaRing(c.x, c.y, {
         r: 16,
         w: 2.2,
-        color: next ? '#003399' : '#94A3B8',
+        color: next ? '#0134AB' : '#94A3B8',
       });
     }
     onChange(next);
@@ -365,7 +365,7 @@ export function SakugaSlider({
         value={value}
         aria-label={label ?? 'Slider'}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="w-full accent-[#003399] dark:accent-[#3898EC] cursor-pointer"
+        className="w-full accent-[#0134AB] dark:accent-[#3898EC] cursor-pointer"
       />
     </div>
   );

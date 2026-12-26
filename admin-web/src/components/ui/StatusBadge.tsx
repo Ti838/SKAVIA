@@ -36,6 +36,12 @@ function resolveVariant(status: string): keyof typeof VARIANT_CLASSES {
   return 'neutral';
 }
 
+/** "PendingApproval" and "active" are stored values; people read "Pending approval" and "Active". */
+export function readableStatus(status: string): string {
+  const spaced = status.replace(/([a-z])([A-Z])/g, (_, a: string, b: string) => `${a} ${b.toLowerCase()}`);
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+}
+
 export function StatusBadge({
   status,
   variant,
@@ -48,7 +54,7 @@ export function StatusBadge({
     <span
       className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${VARIANT_CLASSES[resolved]}`}
     >
-      {status}
+      {readableStatus(status)}
     </span>
   );
 }

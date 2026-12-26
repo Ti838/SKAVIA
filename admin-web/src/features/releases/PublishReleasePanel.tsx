@@ -493,7 +493,7 @@ export function PublishReleasePanel({
   return (
     <form onSubmit={handleSubmitRelease} className="space-y-6">
       <div
-        className="rounded-xl border p-5 space-y-4"
+        className="rounded-2xl border p-5 space-y-4"
         style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -504,7 +504,7 @@ export function PublishReleasePanel({
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <label className="text-xs font-semibold uppercase tracking-wider" htmlFor="release-channel">
+            <label className="text-xs font-semibold " htmlFor="release-channel">
               Channel
             </label>
             <select
@@ -595,19 +595,19 @@ export function PublishReleasePanel({
 
         {sourceMode === 'github' ? (
           <div
-            className="rounded-xl border p-5 space-y-4"
+            className="rounded-2xl border p-5 space-y-4"
             style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-subtle)' }}
           >
             {!githubLatest && currentStable && (
               <div
-                className="rounded-xl border p-4 flex flex-wrap items-center justify-between gap-3"
+                className="rounded-2xl border p-4 flex flex-wrap items-center justify-between gap-3"
                 style={{
                   backgroundColor: 'rgba(16, 185, 129, 0.06)',
                   borderColor: 'rgba(16, 185, 129, 0.35)',
                 }}
               >
                 <div className="space-y-0.5">
-                  <p className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                  <p className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
                     Current Live Release Up to Date
                   </p>
                   <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
@@ -618,7 +618,7 @@ export function PublishReleasePanel({
             )}
             {githubLatest?.available && githubLatest.apkUrl && (
               <div
-                className="rounded-xl border p-4 flex flex-wrap items-center justify-between gap-3 shadow-xs"
+                className="rounded-2xl border p-4 flex flex-wrap items-center justify-between gap-3 shadow-xs"
                 style={{
                   backgroundColor: 'rgba(16, 185, 129, 0.06)',
                   borderColor: 'rgba(16, 185, 129, 0.4)',
@@ -627,7 +627,7 @@ export function PublishReleasePanel({
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <span className="flex h-2 w-2 rounded-full bg-emerald-500" />
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                    <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
                       Auto-Detected GitHub Release Build
                     </span>
                   </div>
@@ -665,7 +665,7 @@ export function PublishReleasePanel({
 
 
             <div className="space-y-1">
-              <label htmlFor="github-apk-url" className="text-xs font-semibold uppercase tracking-wider block">
+              <label htmlFor="github-apk-url" className="text-xs font-semibold block">
                 Direct GitHub Release / CDN APK Download URL
               </label>
               <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
@@ -708,7 +708,7 @@ export function PublishReleasePanel({
           </div>
         ) : (
           <label
-            className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-6 cursor-pointer transition hover:border-blue-500"
+            className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 cursor-pointer transition hover:border-blue-500"
             style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-subtle)' }}
           >
             <UploadCloud className="h-8 w-8 text-blue-600 mb-2" />
@@ -747,7 +747,7 @@ export function PublishReleasePanel({
 
       {inspection && (
         <div
-          className="rounded-xl border p-5 space-y-4"
+          className="rounded-2xl border p-5 space-y-4"
           style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
         >
           <div className="flex items-center justify-between gap-3">
@@ -889,14 +889,14 @@ export function PublishReleasePanel({
 
       {inspection && !hasBlockers && (
         <div
-          className="rounded-xl border p-5 space-y-4"
+          className="rounded-2xl border p-5 space-y-4"
           style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
         >
           <h2 className="text-base font-semibold">3. Release Policy, Changelog & Publication</h2>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider mb-1">
+              <label className="block text-xs font-semibold mb-1">
                 Minimum Supported Build
               </label>
               <input
@@ -954,7 +954,7 @@ export function PublishReleasePanel({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider mb-1">
+            <label className="block text-xs font-semibold mb-1">
               Release Notes (shown in app update modal &amp; public SKAVIA website)
             </label>
             <textarea

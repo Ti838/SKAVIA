@@ -1,4 +1,5 @@
 import type { BranchSummary } from '@/lib/contracts';
+import { mustSucceed, userStatusFor } from '../must-succeed';
 import type {
   CustomerDirectoryItem,
   VerificationQueueItem,
@@ -163,7 +164,7 @@ export class SupabaseOperationsDirectoryStore {
     if (patch.location !== undefined) update.location = patch.location;
     if (patch.accountStatus !== undefined) {
       update.account_status = patch.accountStatus;
-      update.status = patch.accountStatus === 'active' ? 'Active' : 'Deactivated';
+      update.status = userStatusFor(patch.accountStatus);
     }
 
     const { error } = await this.db.from('users').update(update).eq('user_id', customerId);
@@ -263,16 +264,16 @@ export class SupabaseOperationsDirectoryStore {
       if (error) throw new Error(error.message);
     } else {
       const nextAccount = action === 'suspend' ? 'suspended' : 'active';
-      const nextStatus = action === 'suspend' ? 'Deactivated' : 'Active';
-      await this.db
+      const nextStatus = userStatusFor(nextAccount);
+      await mustSucceed(this.db
         .from('users')
         .update({ account_status: nextAccount, status: nextStatus, updated_at: new Date().toISOString() })
-        .eq('user_id', wp.user_id);
+        .eq('user_id', wp.user_id), 'Could not update the account');
       if (action === 'suspend') {
-        await this.db
+        await mustSucceed(this.db
           .from('worker_profiles')
           .update({ is_available: false })
-          .eq('worker_profile_id', workerProfileId);
+          .eq('worker_profile_id', workerProfileId), 'Could not stop new jobs for this specialist');
       }
     }
 
@@ -367,13 +368,13 @@ export class SupabaseOperationsDirectoryStore {
     // Also update user profile verification status
     if (updated.worker_user_id) {
       const userStatus = input.decision === 'Approved' ? 'verified' : 'rejected';
-      await this.db
+      await mustSucceed(this.db
         .from('users')
         .update({
           verification_status: userStatus,
           updated_at: new Date().toISOString(),
         })
-        .eq('user_id', updated.worker_user_id);
+        .eq('user_id', updated.worker_user_id), 'The decision was saved, but the profile badge was not updated');
 
       await dispatchBestEffortUserEmail(this.db, updated.worker_user_id, ({ email, fullName }) =>
         sendKycDecisionEmail({

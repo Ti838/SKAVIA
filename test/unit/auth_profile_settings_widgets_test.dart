@@ -537,11 +537,11 @@ void main() {
           await tester.pump(const Duration(milliseconds: 150));
           expect(find.text('Every Skill. Every Opportunity.'), findsOneWidget);
           await tester.scrollUntilVisible(
-            find.text('Unified Solution Platform'),
+            find.text('What we do'),
             160,
             scrollable: find.byType(Scrollable).first,
           );
-          expect(find.text('Unified Solution Platform'), findsOneWidget);
+          expect(find.text('What we do'), findsOneWidget);
           await tester.scrollUntilVisible(
             find.text('8 Specialization Branches'),
             160,

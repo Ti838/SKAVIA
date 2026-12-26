@@ -1,4 +1,5 @@
 import { generateSecureToken, hashToken } from '@/server/auth/crypto-tokens';
+import { mustSucceed, userStatusFor } from '../must-succeed';
 import {
   sendRecruitmentUpdateEmail,
   sendStaffInvitationEmail,
@@ -524,7 +525,7 @@ export class SupabaseHrStore {
     if (readErr || !staff) throw new Error('Staff profile not found');
 
     await Promise.all([
-      this.db
+      mustSucceed(this.db
         .from('staff_profiles')
         .update({
           employment_status: 'Terminated',
@@ -532,20 +533,20 @@ export class SupabaseHrStore {
           termination_reason: input.reason.trim(),
           updated_at: now,
         })
-        .eq('staff_id', input.staffId),
-      this.db
+        .eq('staff_id', input.staffId), 'Could not end the employment record'),
+      mustSucceed(this.db
         .from('users')
         .update({
-          status: 'Deactivated',
+          status: userStatusFor('suspended'),
           account_status: 'suspended',
           updated_at: now,
         })
-        .eq('user_id', staff.user_id),
-      this.db
+        .eq('user_id', staff.user_id), 'Could not close the account'),
+      mustSucceed(this.db
         .from('user_sessions')
         .update({ is_revoked: true, revoked_at: now })
         .eq('user_id', staff.user_id)
-        .is('revoked_at', null),
+        .is('revoked_at', null), 'Could not sign the person out'),
       this.db.from('audit_logs').insert({
         user_id: input.actorUserId,
         action: 'hr.staff.offboarded',

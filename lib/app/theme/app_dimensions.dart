@@ -17,9 +17,9 @@ abstract class AppDimensions {
 
   // Standardized 5-Step Corner Radii
   static const double radiusSm = 8.0;
-  static const double radiusMd = 12.0;
-  static const double radiusLg = 16.0;
-  static const double radiusXl = 24.0;
+  static const double radiusMd = 14.0;
+  static const double radiusLg = 20.0;
+  static const double radiusXl = 28.0;
   static const double radiusPill = 9999.0;
 
   // Backward-compatible numeric aliases mapped to canonical steps

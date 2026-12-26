@@ -557,13 +557,13 @@ abstract class AppLocalizations {
   /// No description provided for @authWelcomeBack.
   ///
   /// In en, this message translates to:
-  /// **'Welcome Back'**
+  /// **'Welcome back'**
   String get authWelcomeBack;
 
   /// No description provided for @authSignInSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Sign in to your SKAVIA workspace'**
+  /// **'Sign in to your account'**
   String get authSignInSubtitle;
 
   /// No description provided for @authSignIn.
@@ -899,7 +899,7 @@ abstract class AppLocalizations {
   /// No description provided for @businessNoProjectsSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Post a business requirement or turnkey project to assemble a verified team.'**
+  /// **'Post what you need, or start a project and build a team for it.'**
   String get businessNoProjectsSubtitle;
 
   /// No description provided for @workerAvailableIn.
@@ -1427,7 +1427,7 @@ abstract class AppLocalizations {
   /// No description provided for @profileTurnkeyProjects.
   ///
   /// In en, this message translates to:
-  /// **'Turnkey Projects'**
+  /// **'Projects'**
   String get profileTurnkeyProjects;
 
   /// No description provided for @profileTradeSkills.
@@ -1865,7 +1865,7 @@ abstract class AppLocalizations {
   /// No description provided for @projectsEmptySubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Your ongoing and completed turnkey projects will appear here.'**
+  /// **'Your current and finished projects will show here.'**
   String get projectsEmptySubtitle;
 
   /// No description provided for @projectsStartNew.

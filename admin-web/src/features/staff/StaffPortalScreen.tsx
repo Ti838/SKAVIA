@@ -160,7 +160,7 @@ export default function StaffPortalScreen({
       <div className="rounded-2xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface)] p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono-code text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400">
+            <span className="font-mono-code text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-500/10 text-[var(--brand-primary)]">
               {data?.profile.employeeCode || 'SKV-STF'}
             </span>
             {data && (
@@ -169,8 +169,8 @@ export default function StaffPortalScreen({
               </span>
             )}
           </div>
-          <h1 className="text-2xl font-bold tracking-tight mt-2">
-            {isBengali ? 'স্ক্যাভিয়া ইউনিফাইড স্টাফ পোর্টাল' : 'SKAVIA Unified Staff Portal'}
+          <h1 className="font-heading text-3xl font-extrabold tracking-tight mt-2">
+            {isBengali ? 'স্টাফ পোর্টাল' : 'Staff portal'}
           </h1>
           {data && (
             <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
@@ -202,7 +202,7 @@ export default function StaffPortalScreen({
             type="button"
             onClick={() => void loadStaff()}
             disabled={loading || busy}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold"
+            className="inline-flex items-center gap-1.5 rounded-2xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             {isBengali ? 'রিফ্রেশ' : 'Refresh'}
@@ -213,7 +213,7 @@ export default function StaffPortalScreen({
               await fetch('/api/staff/auth/logout', { method: 'POST' });
               window.location.href = '/staff-login';
             }}
-            className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold"
+            className="inline-flex items-center gap-1 rounded-2xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold"
           >
             <LogOut className="h-3.5 w-3.5" />
             {isBengali ? 'সাইন আউট' : 'Sign Out'}
@@ -247,7 +247,7 @@ export default function StaffPortalScreen({
           </div>
 
           {hasHrAccess && (
-            <div className="inline-flex rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] p-1 shrink-0 self-start sm:self-center">
+            <div className="inline-flex rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)] p-1 shrink-0 self-start sm:self-center">
               <button
                 type="button"
                 onClick={() => setActiveTab('workspace')}
@@ -277,7 +277,7 @@ export default function StaffPortalScreen({
 
       {error && <ErrorPanel message={error} onRetry={() => void loadStaff()} />}
       {notice && (
-        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-700 dark:text-emerald-300">
+        <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-700 dark:text-emerald-300">
           {notice}
         </div>
       )}
@@ -346,7 +346,7 @@ export default function StaffPortalScreen({
                   {data.attendance.slice(0, 7).map((a) => (
                     <div
                       key={a.attendance_id}
-                      className="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] px-3 py-2"
+                      className="flex items-center justify-between rounded-2xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] px-3 py-2"
                     >
                       <span>
                         <strong>{a.work_date}</strong> &middot; In: {a.check_in_at.slice(11, 16)}
@@ -382,7 +382,7 @@ export default function StaffPortalScreen({
                   value={leaveType}
                   onChange={(e) => setLeaveType(e.target.value as typeof leaveType)}
                   aria-label={isBengali ? 'ছুটির ধরন' : 'Leave type'}
-                  className="rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface)] px-2.5 py-2"
+                  className="rounded-2xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface)] px-2.5 py-2"
                 >
                   <option value="Casual">{isBengali ? 'নৈমিত্তিক' : 'Casual'}</option>
                   <option value="Sick">{isBengali ? 'অসুস্থতা' : 'Sick'}</option>
@@ -395,7 +395,7 @@ export default function StaffPortalScreen({
                   aria-label={isBengali ? 'ছুটির শুরুর তারিখ' : 'Leave start date'}
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-transparent px-2.5 py-2"
+                  className="rounded-2xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-transparent px-2.5 py-2"
                 />
                 <input
                   required
@@ -404,7 +404,7 @@ export default function StaffPortalScreen({
                   aria-label={isBengali ? 'ছুটির শেষ তারিখ' : 'Leave end date'}
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
-                  className="rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-transparent px-2.5 py-2"
+                  className="rounded-2xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-transparent px-2.5 py-2"
                 />
               </div>
               <textarea
@@ -415,7 +415,7 @@ export default function StaffPortalScreen({
                 value={leaveReason}
                 onChange={(e) => setLeaveReason(e.target.value)}
                 placeholder={isBengali ? 'ছুটির কারণ লিখুন...' : 'Reason for leave request...'}
-                className="w-full rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-transparent px-3 py-2"
+                className="w-full rounded-2xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-transparent px-3 py-2"
               />
               <button
                 type="submit"
@@ -458,7 +458,7 @@ export default function StaffPortalScreen({
                   {data.tasks.map((tk) => (
                     <div
                       key={tk.staff_task_id}
-                      className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] px-3 py-2.5"
+                      className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] px-3 py-2.5"
                     >
                       <div className="min-w-0">
                         <p className="font-bold truncate">{tk.title}</p>
@@ -502,11 +502,11 @@ export default function StaffPortalScreen({
                   {data.schedules.slice(0, 7).map((sch) => (
                     <div
                       key={sch.schedule_id}
-                      className="rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] px-3 py-2 space-y-0.5"
+                      className="rounded-2xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] px-3 py-2 space-y-0.5"
                     >
                       <div className="flex items-center justify-between font-semibold">
                         <span>{sch.shift_date}</span>
-                        <span className="font-mono-code text-[11px] text-blue-600 dark:text-blue-400">
+                        <span className="font-mono-code text-[11px] text-[var(--brand-primary)]">
                           {sch.start_time.slice(0, 5)} – {sch.end_time.slice(0, 5)}
                         </span>
                       </div>
@@ -532,7 +532,7 @@ export default function StaffPortalScreen({
                   {data.announcements.map((ann) => (
                     <div
                       key={ann.announcement_id}
-                      className="rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] p-3 space-y-1"
+                      className="rounded-2xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] p-3 space-y-1"
                     >
                       <div className="flex items-center justify-between">
                         <strong>{ann.title}</strong>

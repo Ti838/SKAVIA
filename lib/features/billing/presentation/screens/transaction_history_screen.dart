@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_dimensions.dart';
@@ -168,7 +168,7 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                                     const SizedBox(width: 5),
                                   ],
                                   Text(
-                                    context.localized(status),
+                                    context.statusLabel(status),
                                     style: TextStyle(
                                       fontSize: 12.5,
                                       fontWeight: selected

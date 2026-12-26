@@ -253,7 +253,7 @@ export default function ServicesPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Services</h1>
+          <h1 className="font-heading text-3xl font-extrabold tracking-tight">Services</h1>
           <p className="mt-1 max-w-3xl text-sm" style={{ color: 'var(--text-secondary)' }}>
             Only reviewed listings appear in the customer catalog. Existing reference entries stay as drafts until their details and any public price are verified.
           </p>
@@ -298,7 +298,7 @@ export default function ServicesPage() {
       {loading || !taxonomy ? (
         <LoadingPanel />
       ) : taxonomy.categories.length === 0 ? (
-        <div className="rounded-xl border p-8 text-center text-sm" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-secondary)' }}>
+        <div className="rounded-2xl border p-8 text-center text-sm" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)', color: 'var(--text-secondary)' }}>
           No categories are available for this admin scope.
         </div>
       ) : (
@@ -312,7 +312,7 @@ export default function ServicesPage() {
             const catServices = matchingServices.filter((service) => service.category_id === cat.category_id);
             const catSkills = taxonomy.skills.filter((skill) => skill.category_id === cat.category_id);
             return (
-              <section key={cat.category_id} className="space-y-4 rounded-xl border p-5" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
+              <section key={cat.category_id} className="space-y-4 rounded-2xl border p-5" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <h2 className="text-base font-semibold">{cat.name}</h2>

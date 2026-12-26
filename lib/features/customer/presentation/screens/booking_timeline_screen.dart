@@ -256,9 +256,9 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
     return Scaffold(
       backgroundColor: tokens.canvasBg,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         elevation: 0,
-        centerTitle: true,
+        centerTitle: false,
         leading: IconButton(
           icon: const Icon(Icons.close_rounded, size: 24),
           onPressed: () =>
@@ -268,7 +268,7 @@ class _BookingTimelineScreenState extends State<BookingTimelineScreen> {
           isBn ? 'বুকিংয়ের অবস্থা' : 'Booking status',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: AppTypography.headingMedium.copyWith(
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
             color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w700,
           ),

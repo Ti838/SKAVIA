@@ -7,11 +7,11 @@
 
 export const SKAVIA_COLORS = {
   // Brand Anchors
-  brandRoyal: '#003399',      // Primary corporate brand (10.4:1 contrast vs #FFFFFF)
+  brandRoyal: '#0134AB',      // Primary corporate brand (10.4:1 contrast vs #FFFFFF)
   brandSky: '#3898EC',        // Interactive accent, focus, secondary button (4.8:1 vs dark)
   brandAqua: '#15E7CA',       // Verified badge, active availability, high-contrast cyan
   brandPeach: '#FDBA74',      // Subtle accent
-  actionPrimaryLight: '#1D4ED8', // Primary actions; shared with the Flutter app
+  actionPrimaryLight: '#0145C9', // Primary actions; shared with the Flutter app
   actionPrimaryDark: '#4C86F0',  // Dark theme primary actions; paired with #070A11 foreground
   onActionPrimaryLight: '#FFFFFF',
   onActionPrimaryDark: '#070A11',
@@ -45,7 +45,7 @@ export const SKAVIA_COLORS = {
   dangerDark: '#F87171',      // Soft rose-ruby (6.6:1 vs #0E1424)
 
   // 7-Role Color Identifiers
-  roleSuperAdmin: { light: '#003399', dark: '#4C86F0', label: 'Super Admin', labelBn: 'সুপার অ্যাডমিন' },
+  roleSuperAdmin: { light: '#0134AB', dark: '#4C86F0', label: 'Super Admin', labelBn: 'সুপার অ্যাডমিন' },
   roleCompanyAdmin: { light: '#0D9488', dark: '#25C9B3', label: 'Company Admin', labelBn: 'কোম্পানি অ্যাডমিন' },
   roleBranchManager: { light: '#4F46E5', dark: '#818CF8', label: 'Branch Manager', labelBn: 'শাখা ব্যবস্থাপক' },
   roleWorker: { light: '#0284C7', dark: '#38BDF8', label: 'Skilled Worker', labelBn: 'দক্ষ কর্মী' },

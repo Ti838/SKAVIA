@@ -96,7 +96,7 @@ export default function FinancePage() {
       setStatusMessage('Maker approval request submitted.');
       await loadFinance();
     } catch (err) {
-      setError(err instanceof AdminApiError ? err.message : 'Maker request failed.');
+      setError(err instanceof AdminApiError ? err.message : 'Could not send the request.');
     } finally {
       setSubmitting(false);
     }
@@ -278,7 +278,7 @@ export default function FinancePage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Finance</h1>
+          <h1 className="font-heading text-3xl font-extrabold tracking-tight">Finance</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
             Payments, payouts and refunds. One person requests, another approves.
           </p>
@@ -305,7 +305,7 @@ export default function FinancePage() {
               style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
             >
               <RefreshCw className="h-3.5 w-3.5" />
-              Run Ledger Reconciliation
+              Check the books
             </button>
           </div>
         )}
@@ -331,25 +331,25 @@ export default function FinancePage() {
         <>
           <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <KpiCard
-              label="Completed Volume"
+              label="Paid so far"
               value={formatBdt(finance.summary.completedPaymentsTotal)}
               tone="royal"
               icon={<CreditCard className="h-4 w-4" />}
             />
             <KpiCard
-              label="SKAVIA Platform Fee"
+              label="SKAVIA fee"
               value={formatBdt(finance.summary.skaviaFeeTotal)}
               tone="aqua"
             />
             <KpiCard
-              label="Pending Payouts / Refunds"
+              label="Payouts / refunds due"
               value={`${formatBdt(finance.summary.pendingPayoutsAmount)} / ${formatBdt(finance.summary.pendingRefundsAmount)}`}
               tone="sky"
             />
             <KpiCard
-              label="Pending Maker-Checker"
+              label="Waiting for approval"
               value={finance.summary.pendingApprovalsCount}
-              subtitle="Requires second admin verification"
+              subtitle="A second admin has to approve"
               tone="peach"
               icon={<ShieldCheck className="h-4 w-4" />}
             />

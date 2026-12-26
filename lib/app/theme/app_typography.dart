@@ -11,6 +11,21 @@ abstract class AppTypography {
   static String? get bodyFont => GoogleFonts.inter().fontFamily;
   static String? get banglaFont => GoogleFonts.notoSansBengali().fontFamily;
 
+  /// Loads every weight the app uses, so text never changes shape on screen.
+  static Future<void> preload() => GoogleFonts.pendingFonts([
+    for (final weight in const [
+      FontWeight.w400,
+      FontWeight.w500,
+      FontWeight.w600,
+      FontWeight.w700,
+      FontWeight.w800,
+    ]) ...[
+      GoogleFonts.plusJakartaSans(fontWeight: weight),
+      GoogleFonts.inter(fontWeight: weight),
+      GoogleFonts.notoSansBengali(fontWeight: weight),
+    ],
+  ]);
+
   static const List<FontFeature> tabularFigures = [
     FontFeature.tabularFigures(),
   ];

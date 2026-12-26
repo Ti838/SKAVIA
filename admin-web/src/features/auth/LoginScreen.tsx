@@ -17,6 +17,7 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import { SkaviaBrandMark } from '@/components/brand/SkaviaBrandMark';
+import { HeroAtmosphere } from '@/features/public-website/components/HeroAtmosphere';
 import { PlatformFooter } from '@/components/navigation/PlatformFooter';
 import { VercelThemeToggle, type ThemeMode } from '@/components/theme/VercelThemeToggle';
 import { useTranslation } from '@/lib/l10n/LanguageContext';
@@ -394,10 +395,14 @@ function LoginPortalContent({
     <div
       className={`min-h-screen relative flex flex-col justify-between p-4 sm:p-6 transition-colors duration-300 ${
         effectiveDark
-          ? 'bg-[#05080F] text-slate-100'
-          : 'bg-[#F8FAFC] text-slate-900'
+          ? 'bg-[var(--bg-canvas)] text-slate-100'
+          : 'bg-[var(--bg-canvas)] text-slate-900'
       }`}
     >
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[23rem] overflow-hidden rounded-b-[2.5rem]">
+        <HeroAtmosphere dark={false} />
+      </div>
+
       {/* Top Header / Bar */}
       <header className="relative z-10 w-full max-w-5xl mx-auto flex items-center justify-between py-2 sm:py-4">
         <div className="flex items-center">
@@ -417,9 +422,9 @@ function LoginPortalContent({
 
         {/* Perfectly centered SKAVIA logo and text */}
         <div className="hidden sm:flex absolute left-1/2 -translate-x-1/2 items-center">
-          <Link href="/" className="flex items-center gap-2 hover:opacity-90 transition">
+          <Link href="/" className="flex items-center gap-2 rounded-full bg-white px-4 py-1.5 transition hover:opacity-90">
             <SkaviaBrandMark variant="emblem" size={26} />
-            <span className="font-heading font-extrabold text-sm tracking-tight text-slate-900 dark:text-white">
+            <span className="font-heading font-extrabold text-sm tracking-tight text-[#071433]">
               SKAVIA
             </span>
           </Link>
@@ -456,7 +461,7 @@ function LoginPortalContent({
       {/* Main Authentication Box */}
       <main className="relative z-10 w-full max-w-md mx-auto my-auto py-6 sm:py-8">
         <div
-          className="rounded-2xl border p-6 sm:p-8 shadow-sm space-y-6"
+          className="rounded-[1.75rem] border p-6 sm:p-8 shadow-[0_30px_60px_-30px_rgba(4,19,63,0.45)] space-y-6"
           style={{
             backgroundColor: 'var(--bg-surface)',
             borderColor: 'var(--border-subtle)',

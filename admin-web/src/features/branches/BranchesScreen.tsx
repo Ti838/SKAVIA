@@ -120,7 +120,7 @@ export default function BranchesPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Branches</h1>
+          <h1 className="font-heading text-3xl font-extrabold tracking-tight">Branches</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
             The eight SKAVIA branches and their managers.
           </p>
@@ -133,7 +133,7 @@ export default function BranchesPage() {
             style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
           >
             <Plus className="h-4 w-4" />
-            New Internal Branch
+            New branch
           </button>
         )}
       </div>
@@ -141,7 +141,7 @@ export default function BranchesPage() {
       {showCreate && canManage && (
         <form
           onSubmit={handleCreateBranch}
-          className="rounded-xl border p-5 grid grid-cols-1 md:grid-cols-3 gap-4"
+          className="rounded-2xl border p-5 grid grid-cols-1 md:grid-cols-3 gap-4"
           style={{
             backgroundColor: 'var(--bg-surface)',
             borderColor: 'var(--border-subtle)',
@@ -195,7 +195,7 @@ export default function BranchesPage() {
           {branches.map((b) => (
             <div
               key={b.branch_id}
-              className="rounded-xl border p-5 space-y-3"
+              className="rounded-2xl border p-5 space-y-3"
               style={{
                 backgroundColor: 'var(--bg-surface)',
                 borderColor: 'var(--border-subtle)',
@@ -203,7 +203,7 @@ export default function BranchesPage() {
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2.5">
-                  <div className="h-9 w-9 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-sky-400 flex items-center justify-center">
+                  <div className="h-9 w-9 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-[var(--brand-primary)] flex items-center justify-center">
                     <Building2 className="h-4 w-4" />
                   </div>
                   <div>
@@ -281,7 +281,7 @@ export default function BranchesPage() {
                     <button
                       type="button"
                       onClick={() => void handleToggleActive(b)}
-                      className="font-semibold text-blue-700 dark:text-sky-400 hover:underline"
+                      className="font-semibold text-[var(--brand-primary)] hover:underline"
                     >
                       {b.is_active ? 'Deactivate' : 'Activate'}
                     </button>

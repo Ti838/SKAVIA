@@ -363,7 +363,7 @@ export default function ReleasesScreen() {
       render: (r) => (
         <div>
           <div className="flex items-center gap-2">
-            <span className="rounded bg-slate-200 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider">
+            <span className="rounded bg-slate-200 dark:bg-slate-800 px-1.5 py-0.5 text-[11px] font-bold ">
               {r.platform}
             </span>
             <span className="font-semibold">v{r.version_name}</span>
@@ -371,7 +371,7 @@ export default function ReleasesScreen() {
               #{r.build_number}
             </span>
             {r.is_current && (
-              <span className="rounded-full bg-blue-600/15 text-blue-600 dark:text-sky-400 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider">
+              <span className="rounded-full bg-blue-600/15 text-[var(--brand-primary)] px-2 py-0.5 text-[11px] font-bold ">
                 Live
               </span>
             )}
@@ -437,7 +437,7 @@ export default function ReleasesScreen() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">App releases</h1>
+          <h1 className="font-heading text-3xl font-extrabold tracking-tight">App releases</h1>
           <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
             Publish new app versions to the website.
           </p>
@@ -467,11 +467,11 @@ export default function ReleasesScreen() {
 
       {githubRelease?.available && githubRelease.assetsByPlatform && (
         <div
-          className="rounded-xl border p-4 space-y-3"
+          className="rounded-2xl border p-4 space-y-3"
           style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
         >
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <p className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+            <p className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
               GitHub Release {githubRelease.tagName} Multi-Platform Assets Detected
             </p>
             <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
@@ -495,11 +495,11 @@ export default function ReleasesScreen() {
                     <div className="flex items-center justify-between gap-1">
                       <span className="font-bold uppercase">{plat}</span>
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                           isPublishedVersion
                             ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                             : asset
-                              ? 'bg-blue-500/15 text-blue-700 dark:text-blue-300'
+                              ? 'bg-blue-500/15 text-[var(--brand-primary)]'
                               : 'bg-slate-500/15 text-slate-600 dark:text-slate-400'
                         }`}
                       >
@@ -533,11 +533,11 @@ export default function ReleasesScreen() {
       {/* Centralized Release Control Center: Current Production vs Latest Eligible Build */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div
-          className="rounded-xl border p-5 space-y-3"
+          className="rounded-2xl border p-5 space-y-3"
           style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+            <span className="text-xs font-bold " style={{ color: 'var(--text-muted)' }}>
               Current Production Release (Android)
             </span>
             {currentStable ? <StatusBadge status={currentStable.status} /> : null}
@@ -568,15 +568,15 @@ export default function ReleasesScreen() {
         </div>
 
         <div
-          className="rounded-xl border p-5 space-y-3"
+          className="rounded-2xl border p-5 space-y-3"
           style={{
             backgroundColor: isGithubPending ? 'rgba(16, 185, 129, 0.06)' : 'var(--bg-surface)',
             borderColor: isGithubPending ? '#10b981' : 'var(--border-subtle)',
           }}
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-              Latest Eligible Build (GitHub + CI)
+            <span className="text-xs font-bold " style={{ color: 'var(--text-muted)' }}>
+              Latest build from GitHub
             </span>
             {githubRelease?.ciRun ? (
               <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full border" style={{ borderColor: 'var(--border-subtle)' }}>
@@ -683,13 +683,13 @@ export default function ReleasesScreen() {
 
       {/* Signing Certificate & Package Identity Pin Policy */}
       <div
-        className="rounded-xl border p-4 flex flex-wrap items-center justify-between gap-4"
+        className="rounded-2xl border p-4 flex flex-wrap items-center justify-between gap-4"
         style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
       >
         <div className="space-y-1 text-xs">
           <p className="font-semibold flex items-center gap-1.5">
             <KeyRound className="h-4 w-4 text-blue-600" />
-            <span>Android Package &amp; Signing Certificate Pin</span>
+            <span>Android app signature</span>
           </p>
           <p style={{ color: 'var(--text-secondary)' }}>
             Package ID:{' '}
@@ -717,13 +717,13 @@ export default function ReleasesScreen() {
       {editingPolicy && (
         <form
           onSubmit={handleSavePolicy}
-          className="rounded-xl border p-5 space-y-4"
+          className="rounded-2xl border p-5 space-y-4"
           style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
         >
           <h2 className="text-sm font-semibold">Update Signing Verification Policy</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider mb-1">
+              <label className="block text-xs font-semibold mb-1">
                 Expected Android Application ID
               </label>
               <input
@@ -736,7 +736,7 @@ export default function ReleasesScreen() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider mb-1">
+              <label className="block text-xs font-semibold mb-1">
                 Pinned Signing Certificate SHA-256 (64 hex chars, required)
               </label>
               <input
@@ -772,7 +772,7 @@ export default function ReleasesScreen() {
       )}
 
       {banner && (
-        <div className="rounded-xl border border-emerald-300 dark:border-emerald-800/70 bg-emerald-50 dark:bg-emerald-950/40 px-4 py-3 text-xs text-emerald-900 dark:text-emerald-200 flex items-center justify-between gap-2">
+        <div className="rounded-2xl border border-emerald-300 dark:border-emerald-800/70 bg-emerald-50 dark:bg-emerald-950/40 px-4 py-3 text-xs text-emerald-900 dark:text-emerald-200 flex items-center justify-between gap-2">
           <span className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             {banner}
@@ -791,8 +791,8 @@ export default function ReleasesScreen() {
             [
               ['releases', `Active Release (${activeReleases.length})`],
               ['publish', 'Publish New APK'],
-              ['analytics', 'Update Telemetry'],
-              ['readiness', 'Launch Readiness & Platforms'],
+              ['analytics', 'Update activity'],
+              ['readiness', 'Launch checklist'],
             ] as const
           ).map(([key, label]) => (
             <button

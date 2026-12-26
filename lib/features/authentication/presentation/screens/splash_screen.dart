@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../../app/theme/app_colors.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../core/constants/app_assets.dart';
 import '../../../../core/constants/app_constants.dart';
@@ -213,7 +214,7 @@ class _SplashScreenState extends State<SplashScreen>
 
     // Minimal, professional canvas background
     final backgroundColor = isDark ? const Color(0xFF05080F) : Colors.white;
-    final primaryTextColor = isDark ? Colors.white : const Color(0xFF0F172A);
+    final primaryTextColor = isDark ? Colors.white : AppColors.textDark;
     final secondaryTextColor = isDark
         ? const Color(0xFF94A3B8)
         : const Color(0xFF475569);
@@ -262,7 +263,7 @@ class _SplashScreenState extends State<SplashScreen>
                             color: isDark
                                 ? const Color(0xFF3898EC)
                                       .withValues(alpha: 0.12)
-                                : const Color(0xFF003399)
+                                : AppColors.primaryBlue
                                       .withValues(alpha: 0.08),
                             blurRadius: 32,
                             spreadRadius: 4,
@@ -280,7 +281,7 @@ class _SplashScreenState extends State<SplashScreen>
                             size: 48,
                             color: isDark
                                 ? Colors.white
-                                : const Color(0xFF003399),
+                                : AppColors.primaryBlue,
                           );
                         },
                       ),
@@ -294,7 +295,7 @@ class _SplashScreenState extends State<SplashScreen>
                         fontSize: 28,
                         fontWeight: FontWeight.w800,
                         color: primaryTextColor,
-                        letterSpacing: 4.0,
+                        letterSpacing: 1.0,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -304,12 +305,12 @@ class _SplashScreenState extends State<SplashScreen>
                       padding: const EdgeInsets.symmetric(horizontal: 32),
                       child: Text(
                         context.pick(
-                          'One Accountable Organization',
-                          'একটি দায়বদ্ধ প্রতিষ্ঠান',
+                          'Skilled help for home and business',
+                          'ঘর ও ব্যবসার কাজে দক্ষ মানুষ',
                         ),
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontSize: 12.5,
+                          fontSize: 14,
                           fontWeight: FontWeight.w500,
                           color: secondaryTextColor,
                           letterSpacing: 0.5,

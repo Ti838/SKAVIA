@@ -80,8 +80,8 @@ export function SmartphoneDeviceMockup({
         <div
           className={`absolute -inset-1.5 rounded-[54px] blur-xl transition-opacity duration-700 pointer-events-none ${
             t.dark
-              ? 'bg-gradient-to-tr from-[#003399]/40 via-[#15E7CA]/20 to-[#3898EC]/30 opacity-75 group-hover:opacity-100'
-              : 'bg-gradient-to-tr from-[#003399]/20 via-[#3898EC]/20 to-teal-400/20 opacity-60 group-hover:opacity-85'
+              ? 'bg-gradient-to-tr from-[#0134AB]/40 via-[#15E7CA]/20 to-[#3898EC]/30 opacity-75 group-hover:opacity-100'
+              : 'bg-gradient-to-tr from-[#0134AB]/20 via-[#3898EC]/20 to-teal-400/20 opacity-60 group-hover:opacity-85'
           }`}
         />
 
@@ -188,7 +188,7 @@ export function SmartphoneDeviceMockup({
                     </div>
 
                     <div className="flex items-center gap-2.5 pt-1">
-                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#003399] to-[#0A1633] flex items-center justify-center text-white font-bold text-sm shrink-0 border border-white/10">
+                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0134AB] to-[#0A1633] flex items-center justify-center text-white font-bold text-sm shrink-0 border border-white/10">
                         MR
                       </div>
                       <div className="min-w-0 flex-1">
@@ -224,7 +224,7 @@ export function SmartphoneDeviceMockup({
                   <div
                     className={`rounded-2xl border p-3 text-center space-y-1.5 ${
                       phoneDark
-                        ? 'bg-gradient-to-br from-[#003399]/20 to-[#0E1424] border-blue-500/30'
+                        ? 'bg-gradient-to-br from-[#0134AB]/20 to-[#0E1424] border-blue-500/30'
                         : 'bg-gradient-to-br from-blue-50 to-white border-blue-200'
                     }`}
                   >

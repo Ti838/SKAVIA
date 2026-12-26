@@ -52,7 +52,7 @@ export function PayoutRefundQueues({
         </h2>
         {payoutRequests.length === 0 ? (
           <div
-            className="rounded-xl border p-5 text-xs"
+            className="rounded-2xl border p-5 text-xs"
             style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
           >
             No specialist payout requests in queue.
@@ -62,7 +62,7 @@ export function PayoutRefundQueues({
             {payoutRequests.map((p) => (
               <div
                 key={p.payout_id}
-                className="rounded-xl border p-4 flex flex-wrap items-center justify-between gap-3"
+                className="rounded-2xl border p-4 flex flex-wrap items-center justify-between gap-3"
                 style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
               >
                 <div>
@@ -156,7 +156,7 @@ export function PayoutRefundQueues({
         </h2>
         {refundRequests.length === 0 ? (
           <div
-            className="rounded-xl border p-5 text-xs"
+            className="rounded-2xl border p-5 text-xs"
             style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
           >
             No customer refund requests queued.
@@ -166,7 +166,7 @@ export function PayoutRefundQueues({
             {refundRequests.map((r) => (
               <div
                 key={r.refund_id}
-                className="rounded-xl border p-4 flex flex-wrap items-center justify-between gap-3"
+                className="rounded-2xl border p-4 flex flex-wrap items-center justify-between gap-3"
                 style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
               >
                 <div>

@@ -53,7 +53,7 @@ export function ConfirmModal({
       aria-label={title}
     >
       <div
-        className="w-full max-w-md rounded-xl border p-6 shadow-xl"
+        className="w-full max-w-md rounded-2xl border p-6 shadow-xl"
         style={{
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-subtle)',
@@ -78,7 +78,7 @@ export function ConfirmModal({
         {requireReason && (
           <div className="mt-4">
             <label
-              className="block text-xs font-semibold uppercase tracking-wider mb-1.5"
+              className="block text-xs font-semibold mb-1.5"
               style={{ color: 'var(--text-secondary)' }}
             >
               {reasonLabel} (min 5 chars)

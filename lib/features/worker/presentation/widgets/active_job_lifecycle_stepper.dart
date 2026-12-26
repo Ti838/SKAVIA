@@ -92,7 +92,7 @@ class ActiveJobLifecycleStepper extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          context.pick('Dispatch Status', 'কাজের অবস্থা'),
+          context.pick('Progress', 'কাজের অবস্থা'),
           style: AppTypography.titleMedium.copyWith(
             fontWeight: FontWeight.w800,
             color: colorScheme.onSurface,

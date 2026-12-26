@@ -75,6 +75,8 @@ class _PopularServicesSectionState extends State<PopularServicesSection> {
     final isBn = context.isBengali;
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
 
+    if (!_loading && _categories.isEmpty) return const SizedBox.shrink();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

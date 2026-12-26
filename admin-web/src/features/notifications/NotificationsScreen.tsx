@@ -94,7 +94,7 @@ export default function NotificationsScreen() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
+          <h1 className="font-heading text-3xl font-extrabold tracking-tight flex items-center gap-2">
             <Bell className="h-6 w-6 text-blue-600" />
             Notifications
           </h1>
@@ -115,7 +115,7 @@ export default function NotificationsScreen() {
 
       {error && <ErrorPanel message={error} />}
       {statusMessage && (
-        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+        <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs font-medium text-emerald-700 dark:text-emerald-300">
           {statusMessage}
         </div>
       )}
@@ -124,10 +124,10 @@ export default function NotificationsScreen() {
         {canManage && (
           <form
             onSubmit={handleSendBroadcast}
-            className="lg:col-span-5 rounded-xl border p-5 space-y-3.5 h-fit"
+            className="lg:col-span-5 rounded-2xl border p-5 space-y-3.5 h-fit"
             style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
           >
-            <h2 className="text-base font-semibold">Compose Broadcast (Step-Up MFA)</h2>
+            <h2 className="text-base font-semibold">New notification</h2>
 
             <div>
               <label className="block text-xs font-semibold uppercase mb-1">Target Audience</label>
@@ -251,7 +251,7 @@ export default function NotificationsScreen() {
         )}
 
         <div className={canManage ? 'lg:col-span-7 space-y-3' : 'lg:col-span-12 space-y-3'}>
-          <h2 className="text-base font-semibold">Recent Notification Delivery Log</h2>
+          <h2 className="text-base font-semibold">Sent notifications</h2>
           {loading ? (
             <LoadingPanel />
           ) : notifications.length === 0 ? (
@@ -264,7 +264,7 @@ export default function NotificationsScreen() {
               {notifications.map((n) => (
                 <div
                   key={n.id}
-                  className="rounded-xl border p-4 space-y-1.5"
+                  className="rounded-2xl border p-4 space-y-1.5"
                   style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
                 >
                   <div className="flex items-start justify-between gap-2">

@@ -56,17 +56,17 @@ export function BusinessSolutionsScreen() {
         <div className="space-y-16 pb-16 sm:pb-24">
           {/* Hero */}
           <section className="relative px-4 sm:px-6 lg:px-8 py-16 sm:py-20 overflow-hidden">
-            <HeroAtmosphere dark={t.dark} variant="enterprise" />
+            <HeroAtmosphere art="BIZ" dark={t.dark} variant="enterprise" />
 
-            <div className="max-w-6xl mx-auto space-y-4 relative z-10">
-              <h1 className="font-heading font-bold text-3xl sm:text-5xl lg:text-5xl tracking-tight max-w-4xl text-white">
+            <div className="max-w-[76rem] mx-auto space-y-4 relative z-10">
+              <h1 className="font-heading font-extrabold text-[2.5rem] leading-[1.04] sm:text-6xl lg:text-[4.2rem] tracking-[-0.03em] max-w-4xl text-white">
                 Maintenance and projects
                 <span className="block mt-1 sm:mt-2 text-white">
                   for your business.
                 </span>
               </h1>
 
-              <p className="mt-4 text-base sm:text-lg leading-relaxed max-w-2xl text-blue-100">
+              <p className="mt-4 text-base sm:text-lg leading-relaxed max-w-2xl text-blue-50">
                 Tell us about your site. We plan the team, the stages and the price with you before work starts.
               </p>
 
@@ -76,7 +76,7 @@ export function BusinessSolutionsScreen() {
                     key={idx}
                     className={`inline-flex items-center gap-2 text-base text-white`}
                   >
-                    <CheckCircle2 className="h-5 w-5 text-[#15E7CA] shrink-0" />
+                    <CheckCircle2 className="h-5 w-5 text-[var(--brand-primary)] shrink-0" />
                     <span>{hl}</span>
                   </span>
                 ))}
@@ -85,7 +85,7 @@ export function BusinessSolutionsScreen() {
               <div className="pt-2 flex flex-wrap items-center gap-4">
                 <SakugaLink
                   href="/contact"
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-xs sm:text-sm font-semibold text-[#003399] bg-white hover:bg-blue-50 transition-all active:scale-[0.98]"
+                  className="inline-flex items-center gap-2 min-h-14 px-7 rounded-2xl text-base font-bold text-[#04133F] bg-[#15E7CA] hover:bg-white transition-all active:scale-[0.98]"
                 >
                   <Briefcase className="h-4 w-4" />
                   <span>Talk to us</span>
@@ -94,7 +94,7 @@ export function BusinessSolutionsScreen() {
 
                 <SakugaLink
                   href="/services-catalog"
-                  className={`inline-flex items-center gap-2 px-6 py-3 rounded-xl text-xs sm:text-sm font-semibold border transition-all active:scale-[0.98] border-white/40 text-white hover:bg-white/10`}
+                  className={`inline-flex items-center gap-2 min-h-14 px-7 rounded-2xl text-base font-bold transition-all active:scale-[0.98] bg-[#04133F]/55 text-white hover:bg-[#04133F]`}
                 >
                   <span>See services</span>
                 </SakugaLink>
@@ -104,13 +104,13 @@ export function BusinessSolutionsScreen() {
 
           {/* 4 Corporate Core Solutions */}
           <section className="px-4 sm:px-6 lg:px-8">
-            <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="max-w-[76rem] mx-auto grid grid-cols-1 md:grid-cols-2 gap-6">
               {corporateOfferings.map((offering) => {
                 const Icon = offering.icon;
                 return (
                   <div
                     key={offering.titleEn}
-                    className={`rounded-2xl border p-8 space-y-4 transition-all hover:border-[#15E7CA]/40 ${t.railBorder} ${t.cardBg} shadow-sm`}
+                    className={`rounded-3xl border p-8 space-y-4 transition-all hover:border-[#15E7CA]/40 ${t.railBorder} ${t.cardBg} shadow-sm`}
                   >
                     <div
                       className="h-12 w-12 rounded-2xl flex items-center justify-center"
@@ -123,7 +123,7 @@ export function BusinessSolutionsScreen() {
                       {offering.titleEn}
                     </h3>
 
-                    <p className={`text-xs sm:text-sm leading-relaxed ${t.textSecondary}`}>
+                    <p className={`text-base leading-relaxed ${t.textSecondary}`}>
                       {offering.descEn}
                     </p>
                   </div>
@@ -134,47 +134,44 @@ export function BusinessSolutionsScreen() {
 
           {/* Single Point of Contact & Milestone Escrow */}
           <section className="px-4 sm:px-6 lg:px-8">
-            <div className="max-w-6xl mx-auto">
-              <div className={`rounded-2xl border p-8 sm:p-12 space-y-8 ${t.railBorder} ${t.cardBg}`}>
+            <div className="max-w-[76rem] mx-auto">
+              <div className={`space-y-10`}>
                 <div className="max-w-2xl space-y-3">
-                  <span className="text-xs font-medium text-[var(--brand-primary)] font-semibold">
-                    One contact
-                  </span>
-                  <h2 className={`text-2xl sm:text-3xl font-extrabold ${t.textPrimary}`}>
+                  <h2 className={`font-heading text-3xl sm:text-[2.6rem] leading-[1.1] tracking-tight font-extrabold ${t.textPrimary}`}>
                     One team for every trade
                   </h2>
-                  <p className={`text-sm sm:text-base leading-relaxed ${t.textSecondary}`}>
+                  <p className={`text-lg leading-relaxed ${t.textSecondary}`}>
                     Instead of calling a separate electrician, AC technician and builder, you deal with one SKAVIA team leader who plans the work with you.
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-2">
-                  <div className={`rounded-2xl border p-5 space-y-2.5 ${t.railBorder} ${t.surfaceBg}`}>
-                    <FileText className="h-6 w-6 text-blue-500" />
-                    <h3 className={`font-bold text-sm ${t.textPrimary}`}>
+                  <div className={`rounded-3xl p-7 space-y-3 ${t.cardBg}`}>
+                    <FileText className="h-12 w-12 rounded-full bg-[linear-gradient(140deg,#0134AB,#0292D4)] p-3 text-white" aria-hidden="true" />
+                    <h3 className={`font-heading font-extrabold text-xl tracking-tight ${t.textPrimary}`}>
                       Pay by milestone
                     </h3>
-                    <p className={`text-xs leading-relaxed ${t.textSecondary}`}>
+                    <p className={`text-base leading-relaxed ${t.textSecondary}`}>
                       The work is split into stages. Each payment is released after you check that stage.
                     </p>
                   </div>
 
-                  <div className={`rounded-2xl border p-5 space-y-2.5 ${t.railBorder} ${t.surfaceBg}`}>
-                    <BadgeCheck className="h-6 w-6 text-teal-400" />
-                    <h3 className={`font-bold text-sm ${t.textPrimary}`}>
+                  <div className={`rounded-3xl p-7 space-y-3 ${t.cardBg}`}>
+                    <BadgeCheck className="h-12 w-12 rounded-full bg-[linear-gradient(140deg,#0134AB,#0292D4)] p-3 text-white" aria-hidden="true" />
+                    <h3 className={`font-heading font-extrabold text-xl tracking-tight ${t.textPrimary}`}>
                       Receipts for every payment
                     </h3>
-                    <p className={`text-xs leading-relaxed ${t.textSecondary}`}>
+                    <p className={`text-base leading-relaxed ${t.textSecondary}`}>
                       Each payment has a receipt in the app that you can download as a PDF.
                     </p>
                   </div>
 
-                  <div className={`rounded-2xl border p-5 space-y-2.5 ${t.railBorder} ${t.surfaceBg}`}>
-                    <Clock className="h-6 w-6 text-amber-500" />
-                    <h3 className={`font-bold text-sm ${t.textPrimary}`}>
+                  <div className={`rounded-3xl p-7 space-y-3 ${t.cardBg}`}>
+                    <Clock className="h-12 w-12 rounded-full bg-[linear-gradient(140deg,#0134AB,#0292D4)] p-3 text-white" aria-hidden="true" />
+                    <h3 className={`font-heading font-extrabold text-xl tracking-tight ${t.textPrimary}`}>
                       Response times in writing
                     </h3>
-                    <p className={`text-xs leading-relaxed ${t.textSecondary}`}>
+                    <p className={`text-base leading-relaxed ${t.textSecondary}`}>
                       If you need a fixed response time, we agree it in a contract before the work starts.
                     </p>
                   </div>
@@ -186,7 +183,7 @@ export function BusinessSolutionsScreen() {
           {/* CTA Banner */}
           <section className="px-4 sm:px-6 lg:px-8">
             <div className="max-w-4xl mx-auto text-center space-y-6">
-              <h2 className={`text-2xl sm:text-3xl font-extrabold ${t.textPrimary}`}>
+              <h2 className={`font-heading text-3xl sm:text-[2.6rem] leading-[1.1] tracking-tight font-extrabold ${t.textPrimary}`}>
                 Have a project in mind?
               </h2>
               <div className="flex flex-wrap items-center justify-center gap-4">

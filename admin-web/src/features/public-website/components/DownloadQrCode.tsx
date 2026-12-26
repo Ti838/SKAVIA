@@ -32,7 +32,7 @@ export function DownloadQrCode({
         type: 'svg',
         margin: 1,
         color: {
-          dark: '#003399',
+          dark: '#0134AB',
           light: '#FFFFFF',
         },
       },
@@ -129,7 +129,7 @@ export function DownloadQrCode({
           <div className="flex items-center justify-center sm:justify-start gap-1.5">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
             <span className="text-[10.5px] font-medium text-emerald-600 dark:text-emerald-400 font-bold">
-              Direct APK download
+              Android app
             </span>
           </div>
 
@@ -139,7 +139,7 @@ export function DownloadQrCode({
               <span>Scan to Download APK</span>
             </h3>
             <p className="text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed">
-              Point your smartphone camera or Google Lens to start direct APK download.
+              Point your phone camera at the code to download the app.
             </p>
           </div>
 

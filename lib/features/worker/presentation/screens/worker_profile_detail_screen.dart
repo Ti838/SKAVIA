@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../../../app/router/app_routes.dart';
@@ -167,10 +167,10 @@ class _WorkerProfileDetailScreenState extends State<WorkerProfileDetailScreen> {
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
 
     return Scaffold(
-      backgroundColor: tokens.sheetBg,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppAppBar(
         title: context.pick('Worker Profile', 'কর্মী প্রোফাইল'),
-        centerTitle: true,
+        centerTitle: false,
         actions: [
           if (UuidUtil.isValidUuid(widget.workerProfileId ?? ''))
             IconButton(

@@ -4,13 +4,13 @@ import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
-import '../../../ai_assistant/presentation/widgets/contextual_ai_card.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/skavia_badge.dart';
 import '../../../navigation/data/repositories/dashboard_repository.dart';
 import '../../../team_project/presentation/widgets/create_project_dialog.dart';
 import '../../../../core/localization/bilingual_text.dart';
+import 'home_quick_actions.dart';
 
 /// Role-specific operational dashboard for Business Client & Organization workspaces.
 /// Strictly renders real Supabase project & requirement counts with honest empty states.
@@ -46,115 +46,108 @@ class BusinessDashboardView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ContextualAiCard(
-          title: isBn ? 'এআই প্রজেক্ট পরিকল্পনা ও বিশ্লেষণ' : 'AI Project Planning & Insights',
-          subtitle: isBn
-              ? 'প্রজেক্টের পরিকল্পনা, বাজেট ও শাখার সক্ষমতা বিশ্লেষণ করুন'
-              : 'Plan projects, review budgets, or analyze branch capacity',
-          appContext: 'business',
-          workflowHint: 'business_project_planning',
-        ),
-        const SizedBox(height: 12),
-        // Operational Workspace Header Card (Clean White + Subtle Violet Role Badge)
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             color: tokens.cardBg,
-            borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
-            border: Border.all(color: tokens.border),
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: context.isDarkMode ? null : brandCardShadow,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SkaviaBadge(
-                label: isOrg ? l10n.roleOrganization : l10n.roleBusinessClient,
-                icon: isOrg
-                    ? Icons.apartment_rounded
-                    : Icons.business_center_outlined,
-                tone: SkaviaBadgeTone.violet,
-              ),
-              const SizedBox(height: 10),
               Text(
                 displayTitle,
                 style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
                   color: colorScheme.onSurface,
                 ),
               ),
-              const SizedBox(height: 4),
-              Text(
-                isBn
-                    ? '$currentLocationZone · সার্ভিস রিকোয়ারমেন্ট ও টিম সমন্বয়'
-                    : '$currentLocationZone · Service requirements & active assignments',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: tokens.secondaryText,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildMetricTile(
-                      context,
-                      label: l10n.businessActiveProjects,
-                      value: Formatters.toBengaliDigits(
-                        stats.activeProjectsCount,
-                      ),
-                      icon: Icons.folder_open_rounded,
-                      bg: colorScheme.secondaryContainer,
-                      fg: colorScheme.onSecondaryContainer,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _buildMetricTile(
-                      context,
-                      label: l10n.businessOpenRequirements,
-                      value: Formatters.toBengaliDigits(
-                        stats.openRequirementsCount,
-                      ),
-                      icon: Icons.assignment_outlined,
-                      bg: colorScheme.primaryContainer,
-                      fg: colorScheme.onPrimaryContainer,
-                    ),
-                  ),
-                ],
-              ),
               const SizedBox(height: 14),
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    child: AppButton(
-                      text: l10n.businessCreateRequirement,
-                      onPressed: () => Navigator.pushNamed(
-                        context,
-                        AppRoutes.postRequirement,
-                      ),
-                      height: 44,
+                    child: _figure(
+                      context,
+                      label: l10n.businessActiveProjects,
+                      value: stats.activeProjectsCount,
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 16),
                   Expanded(
-                    child: AppButton(
-                      text: isBn ? 'নতুন প্রজেক্ট' : 'Start Project',
-                      variant: AppButtonVariant.outline,
-                      onPressed: () => CreateProjectDialog.show(context),
-                      height: 44,
+                    child: _figure(
+                      context,
+                      label: l10n.businessOpenRequirements,
+                      value: stats.openRequirementsCount,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: onSelectServicesTab,
-                  icon: const Icon(Icons.explore_outlined, size: 17),
-                  label: Text(l10n.businessBrowseServices),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: AppButton(
+                  text: l10n.businessCreateRequirement,
+                  onPressed: () =>
+                      Navigator.pushNamed(context, AppRoutes.postRequirement),
                 ),
               ),
             ],
           ),
+        ),
+        const SizedBox(height: 16),
+        HomeActionGrid(
+          actions: [
+            HomeAction(
+              Icons.create_new_folder_rounded,
+              context.pick('New project', 'নতুন প্রজেক্ট'),
+              () => CreateProjectDialog.show(context),
+            ),
+            HomeAction(
+              Icons.folder_rounded,
+              context.pick('Projects', 'প্রজেক্ট'),
+              onOpenProjectsTab,
+            ),
+            HomeAction(
+              Icons.groups_rounded,
+              context.pick('Find a team', 'টিম খুঁজুন'),
+              () => Navigator.pushNamed(context, AppRoutes.teamDiscovery),
+            ),
+            HomeAction(
+              Icons.grid_view_rounded,
+              context.pick('Services', 'সার্ভিস'),
+              onSelectServicesTab,
+            ),
+            HomeAction(
+              Icons.event_note_rounded,
+              context.pick('Bookings', 'বুকিং'),
+              () => Navigator.pushNamed(context, AppRoutes.myBookings),
+            ),
+            HomeAction(
+              Icons.receipt_long_rounded,
+              context.pick('Payments', 'পেমেন্ট'),
+              () => Navigator.pushNamed(context, AppRoutes.transactionHistory),
+            ),
+            HomeAction(
+              Icons.auto_awesome_rounded,
+              context.pick('Plan with AI', 'AI দিয়ে প্ল্যান'),
+              () => Navigator.pushNamed(
+                context,
+                AppRoutes.skaviaAi,
+                arguments: {
+                  'appContext': 'business',
+                  'workflowHint': 'business_project_planning',
+                },
+              ),
+            ),
+            HomeAction(
+              Icons.support_agent_rounded,
+              context.pick('Get help', 'সাহায্য'),
+              () => Navigator.pushNamed(context, AppRoutes.supportFaq),
+            ),
+          ],
         ),
         const SizedBox(height: 20),
 
@@ -172,7 +165,7 @@ class BusinessDashboardView extends StatelessWidget {
             ),
             TextButton(
               onPressed: onOpenProjectsTab,
-              child: Text(isBn ? 'সব দেখুন' : 'View All'),
+              child: Text(isBn ? 'সব দেখুন' : 'See all'),
             ),
           ],
         ),
@@ -222,7 +215,9 @@ class BusinessDashboardView extends StatelessWidget {
                   ElevatedButton.icon(
                     onPressed: () => CreateProjectDialog.show(context),
                     icon: const Icon(Icons.add_rounded, size: 18),
-                    label: Text(isBn ? 'প্রথম প্রজেক্ট তৈরি করুন' : 'Create Project'),
+                    label: Text(
+                      isBn ? 'প্রথম প্রজেক্ট তৈরি করুন' : 'Create Project',
+                    ),
                   ),
                 ],
               ],
@@ -230,7 +225,9 @@ class BusinessDashboardView extends StatelessWidget {
           )
         else
           ...stats.projects.map((p) {
-            final title = p['title']?.toString() ?? context.pick('Untitled Project', 'নামহীন প্রজেক্ট');
+            final title =
+                p['title']?.toString() ??
+                context.pick('Untitled Project', 'নামহীন প্রজেক্ট');
             final status = p['status']?.toString() ?? 'Active';
             final budget = (p['total_budget'] as num?)?.toDouble() ?? 0.0;
             return Padding(
@@ -298,7 +295,7 @@ class BusinessDashboardView extends StatelessWidget {
                                   if (budget > 0) ...[
                                     const SizedBox(width: 8),
                                     Text(
-                                      '৳ ${Formatters.localizeDigits(budget.toStringAsFixed(0))}',
+                                      Formatters.formatCurrency(budget),
                                       style: theme.textTheme.labelMedium
                                           ?.copyWith(
                                             fontFeatures:
@@ -327,59 +324,33 @@ class BusinessDashboardView extends StatelessWidget {
     );
   }
 
-  Widget _buildMetricTile(
+  /// A large number with what it counts underneath.
+  Widget _figure(
     BuildContext context, {
     required String label,
-    required String value,
-    required IconData icon,
-    required Color bg,
-    required Color fg,
+    required int value,
   }) {
-    final theme = Theme.of(context);
-    final tokens = context.skavia;
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: tokens.subtleCardBg,
-        borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-        border: Border.all(color: tokens.border),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: bg,
-              borderRadius: BorderRadius.circular(AppDimensions.radiusSm),
-            ),
-            child: Icon(icon, size: 18, color: fg),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          Formatters.toBengaliDigits(value),
+          style: context.textTheme.headlineMedium?.copyWith(
+            fontWeight: FontWeight.w800,
+            height: 1.1,
+            fontFeatures: AppTypography.tabularFigures,
+            color: context.skavia.brandAccent,
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  value,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    fontFeatures: AppTypography.tabularFigures,
-                    color: theme.colorScheme.onSurface,
-                  ),
-                ),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: tokens.secondaryText,
-                  ),
-                ),
-              ],
-            ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: context.textTheme.bodySmall?.copyWith(
+            fontSize: 13,
+            color: context.skavia.secondaryText,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

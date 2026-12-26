@@ -101,7 +101,7 @@ function getPalette(): SakugaPalette {
   return {
     fill: '#FFFFFF',
     shade: '#BFDBFE',
-    line: '#003399',
+    line: '#0134AB',
     accent: '#3898EC',
     success: '#16A34A',
   };

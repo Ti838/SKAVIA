@@ -12,15 +12,15 @@ ThemeData buildDarkTheme({String languageCode = 'en'}) {
     languageCode: languageCode,
   );
 
-  const darkBg = Color(0xFF070A11);
-  const darkSurface = Color(0xFF0E1424);
-  const darkCard = Color(0xFF0E1424);
-  const darkSurfaceTinted = Color(0xFF141C30);
+  const darkBg = Color(0xFF030B24);
+  const darkSurface = Color(0xFF071538);
+  const darkCard = Color(0xFF071538);
+  const darkSurfaceTinted = Color(0xFF0D1F4C);
   const darkElevated = Color(0xFF1C2740);
-  const darkBorderSubtle = Color(0xFF192338);
+  const darkBorderSubtle = Color(0xFF1D3168);
   const darkBorderInteractive = Color(0xFF546C8D);
-  const darkPrimary = Color(0xFF4C86F0);
-  const darkOnPrimary = Color(0xFF070A11);
+  const darkPrimary = Color(0xFF6AA5FF);
+  const darkOnPrimary = Color(0xFF030B24);
 
   const colorScheme = ColorScheme(
     brightness: brightness,
@@ -28,12 +28,12 @@ ThemeData buildDarkTheme({String languageCode = 'en'}) {
     onPrimary: darkOnPrimary,
     primaryContainer: Color(0xFF0D2040),
     onPrimaryContainer: Color(0xFFDBEAFE),
-    secondary: Color(0xFF9D7BF2),
-    onSecondary: Color(0xFF070A11),
-    secondaryContainer: Color(0xFF241542),
-    onSecondaryContainer: Color(0xFFEDE9FE),
+    secondary: Color(0xFF4CC9E6),
+    onSecondary: Color(0xFF030B24),
+    secondaryContainer: Color(0xFF0A2F4F),
+    onSecondaryContainer: Color(0xFFD6F4FB),
     tertiary: Color(0xFF25C9B3),
-    onTertiary: Color(0xFF070A11),
+    onTertiary: Color(0xFF030B24),
     tertiaryContainer: Color(0xFF0B2E28),
     onTertiaryContainer: Color(0xFFCCFBF1),
     error: Color(0xFFF87171),

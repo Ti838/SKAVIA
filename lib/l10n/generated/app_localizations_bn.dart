@@ -705,7 +705,7 @@ class AppLocalizationsBn extends AppLocalizations {
   String get profileMyBookings => 'আমার বুকিং ও ইনভয়েস';
 
   @override
-  String get profileTurnkeyProjects => 'টার্নকি প্রজেক্টসমূহ';
+  String get profileTurnkeyProjects => 'প্রজেক্ট';
 
   @override
   String get profileTradeSkills => 'দক্ষতা ও ট্রেড সার্টিফিকেট';

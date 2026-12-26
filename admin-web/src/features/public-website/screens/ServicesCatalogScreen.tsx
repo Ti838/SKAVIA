@@ -74,15 +74,15 @@ export function ServicesCatalogScreen({
           {/* Header */}
           <section className="relative px-4 sm:px-6 lg:px-8 py-16 sm:py-20 overflow-hidden">
             <HeroAtmosphere dark={t.dark} variant="subpage" />
-            <div className="max-w-6xl mx-auto space-y-4 relative z-10">
-              <h1 className="font-heading font-bold text-3xl sm:text-5xl lg:text-5xl tracking-tight max-w-4xl text-white">
+            <div className="max-w-[76rem] mx-auto space-y-4 relative z-10">
+              <h1 className="font-heading font-extrabold text-[2.5rem] leading-[1.04] sm:text-6xl lg:text-[4.2rem] tracking-[-0.03em] max-w-4xl text-white">
                 Find a service
                 <span className="block mt-1 sm:mt-2 text-white">
                   by trade or branch
                 </span>
               </h1>
 
-              <p className="mt-4 text-base sm:text-lg max-w-2xl leading-relaxed text-blue-100">
+              <p className="mt-4 text-base sm:text-lg max-w-2xl leading-relaxed text-blue-50">
                 Search by the job you need done. The final price and timing are confirmed with you for each request.
               </p>
             </div>
@@ -90,7 +90,7 @@ export function ServicesCatalogScreen({
 
           {/* Controls: Search and Branch Filters */}
           <section className="px-4 sm:px-6 lg:px-8">
-            <div className="max-w-6xl mx-auto space-y-4">
+            <div className="max-w-[76rem] mx-auto space-y-4">
               {/* Search Bar */}
               <div className="relative max-w-xl mx-auto">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
@@ -145,7 +145,7 @@ export function ServicesCatalogScreen({
 
           {/* Service Cards Grid */}
           <section className="px-4 sm:px-6 lg:px-8">
-            <div className="max-w-6xl mx-auto">
+            <div className="max-w-[76rem] mx-auto">
               {filteredServices.length === 0 ? (
                 <div className={`text-center py-16 px-4 rounded-2xl border ${t.railBorder} ${t.cardBg}`}>
                   <p className={`text-base font-semibold ${t.textPrimary}`}>
@@ -174,13 +174,13 @@ export function ServicesCatalogScreen({
                   {filteredServices.map((service) => (
                     <div
                       key={service.slug}
-                      className={`rounded-2xl border p-6 flex flex-col justify-between transition-all hover:border-[#15E7CA]/40 hover:shadow-sm ${t.railBorder} ${t.cardBg}`}
+                      className={`rounded-3xl border p-6 flex flex-col justify-between transition-all hover:border-[#15E7CA]/40 hover:shadow-sm ${t.railBorder} ${t.cardBg}`}
                     >
                       <div className="space-y-4">
                         {/* Listing source */}
                         <div className="flex items-center justify-between gap-2">
                           <span
-                            className="inline-flex items-center gap-1 text-[11px] font-mono-code font-semibold px-2.5 py-0.5 rounded-full"
+                            className="inline-flex items-center gap-1 text-[11px] font-heading font-semibold px-2.5 py-0.5 rounded-full"
                             style={{
                               backgroundColor: service.branchCode === 'TECH' ? '#3898EC15' : '#15E7CA15',
                               color: service.branchCode === 'TECH' ? '#3898EC' : '#15E7CA',
@@ -190,7 +190,7 @@ export function ServicesCatalogScreen({
                             <span>{service.branchNameEn}</span>
                           </span>
 
-                          <span className="text-[11px] font-mono-code text-slate-400">Published listing</span>
+                          <span className="text-[11px] font-heading text-slate-400">Published listing</span>
                         </div>
 
                         {/* Title & Description */}
@@ -213,7 +213,7 @@ export function ServicesCatalogScreen({
                             <span className="text-[11px] font-medium text-slate-400">
                               {service.isPricePublic ? 'Published base price' : 'Price'}
                             </span>
-                            <span className="text-sm font-bold font-mono-code text-[var(--brand-primary)] dark:text-[#15E7CA]">
+                            <span className="text-sm font-bold font-heading text-[var(--brand-primary)] dark:text-[var(--brand-primary)]">
                               {service.priceRangeEn}
                             </span>
                           </div>
@@ -225,7 +225,7 @@ export function ServicesCatalogScreen({
                       <div className="pt-6 border-t mt-6 flex items-center justify-between gap-3" style={{ borderColor: 'var(--border-subtle)' }}>
                         <Link
                           href={`/services-catalog/${service.slug}`}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--brand-primary)] dark:text-[var(--brand-primary)] hover:underline"
+                          className="inline-flex items-center gap-1 text-base font-bold text-[var(--brand-primary)] dark:text-[var(--brand-primary)] hover:underline"
                         >
                           <span>Service details</span>
                           <ArrowRight className="h-3 w-3" />

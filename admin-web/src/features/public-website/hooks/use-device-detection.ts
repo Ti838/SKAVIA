@@ -380,11 +380,11 @@ export function evaluatePlatformRecommendation(params: {
     }
     return {
       verdictTone: 'info',
-      badgeLabel: 'Windows Build Not Yet Published',
+      badgeLabel: 'Coming soon',
       headline: `The Windows app is not available yet`,
       explanation:
         'You can use SKAVIA on an Android phone instead.',
-      actionHint: 'Switch to the Android tab / QR code for immediate mobile access, or check back once Windows is published.',
+      actionHint: 'Choose Android above to use SKAVIA on your phone.',
     };
   }
 
@@ -411,7 +411,7 @@ export function evaluatePlatformRecommendation(params: {
     }
     return {
       verdictTone: 'info',
-      badgeLabel: 'Linux Build Not Yet Published',
+      badgeLabel: 'Coming soon',
       headline: `The Linux app is not available yet`,
       explanation:
         'You can use SKAVIA on an Android phone instead.',
@@ -424,7 +424,7 @@ export function evaluatePlatformRecommendation(params: {
     if (!platDist?.published || !platDist.downloadUrl) {
       return {
         verdictTone: 'warning',
-        badgeLabel: 'Android Release Pending',
+        badgeLabel: 'Coming soon',
         headline: `${osFull} detected — No Android APK published yet`,
         explanation:
           'The Android app is not available to download yet.',

@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
-import '../../../../app/theme/app_dimensions.dart';
+import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/services/app_language_service.dart';
+import '../../../../shared/widgets/brand_surface.dart';
 import '../../../../core/localization/bilingual_text.dart';
 
 /// Trust, Turnkey Hub Banner, and Verified Safety widgets for Dashboard
@@ -51,35 +52,34 @@ class DashboardTrustSafetySection extends StatelessWidget {
     BuildContext context, {
     required IconData icon,
     required String title,
-    required Color color,
     required VoidCallback onTap,
   }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: color.withValues(alpha: 0.2)),
-        ),
-        child: Column(
-          children: [
-            Icon(icon, color: color, size: 18),
-            const SizedBox(height: 4),
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                color: color,
+    final tokens = context.skavia;
+    return Material(
+      color: tokens.cardBg,
+      borderRadius: BorderRadius.circular(18),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+          child: Column(
+            children: [
+              Icon(icon, color: tokens.brandAccent, size: 24),
+              const SizedBox(height: 6),
+              Text(
+                title,
+                style: context.textTheme.labelMedium?.copyWith(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: context.colorScheme.onSurface,
+                ),
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
               ),
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -90,85 +90,41 @@ class DashboardTrustSafetySection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Turnkey Business Solution Banner (SRS Section 2.3 & 3.1.I)
-        GestureDetector(
-          onTap: () => Navigator.pushNamed(context, AppRoutes.projectDashboard),
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [AppColors.primaryRoyal, AppColors.primarySky],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+        // One team for a whole fit-out
+        BrandSurface(
+          borderRadius: BorderRadius.circular(24),
+          ribbonWidth: 190,
+          ribbonTop: -34,
+          ribbonRight: -40,
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              onTap: () =>
+                  Navigator.pushNamed(context, AppRoutes.projectDashboard),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 72, 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      AppLanguageService.tr('turnkey_title'),
+                      style: context.textTheme.titleMedium?.copyWith(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      AppLanguageService.tr('turnkey_desc'),
+                      style: context.textTheme.bodySmall?.copyWith(
+                        color: Colors.white,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              borderRadius: BorderRadius.circular(AppDimensions.radius20),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.primarySky.withValues(alpha: 0.3),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.2),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.business_rounded,
-                    color: Colors.white,
-                    size: 22,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              AppLanguageService.tr('turnkey_title'),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 14,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          const Icon(
-                            Icons.stars_rounded,
-                            color: AppColors.accentPeach,
-                            size: 16,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        AppLanguageService.tr('turnkey_desc'),
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 11,
-                          height: 1.3,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
-                const Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  color: Colors.white,
-                  size: 14,
-                ),
-              ],
             ),
           ),
         ),
@@ -182,16 +138,15 @@ class DashboardTrustSafetySection extends StatelessWidget {
                 context,
                 icon: Icons.shield_rounded,
                 title: AppLanguageService.tr('nid_verified'),
-                color: AppColors.primaryRoyal,
                 onTap: () => _showTrustDialog(
                   context,
                   context.pick(
-                    'SKAVIA Trust & Verification',
-                    'SKAVIA নিরাপত্তা ও যাচাই',
+                    'How we check specialists',
+                    'আমরা যেভাবে কর্মী যাচাই করি',
                   ),
                   context.pick(
-                    'All skilled professionals undergo national NID identity checks, trade skill tests, and background verification before entering client premises.',
-                    'গ্রাহকের জায়গায় যাওয়ার আগে সব দক্ষ কর্মীর জাতীয় পরিচয়পত্র, কাজের দক্ষতা ও পূর্ব ইতিহাস যাচাই করা হয়।',
+                    'A Verified badge means our team has reviewed the national ID this person sent us. Look for it before you book.',
+                    'ভেরিফায়েড ব্যাজ মানে আমরা তাঁর জাতীয় পরিচয়পত্র যাচাই করেছি। বুক করার আগে প্রোফাইলে ব্যাজটি দেখে নিন।',
                   ),
                 ),
               ),
@@ -202,16 +157,15 @@ class DashboardTrustSafetySection extends StatelessWidget {
                 context,
                 icon: Icons.lock_outline_rounded,
                 title: AppLanguageService.tr('escrow_protected'),
-                color: AppColors.successGreen,
                 onTap: () => _showTrustDialog(
                   context,
                   context.pick(
-                    'Escrow Payment Security',
-                    'এসক্রো পেমেন্ট সুরক্ষা',
+                    'We hold your payment',
+                    'আপনার টাকা আমরা ধরে রাখি',
                   ),
                   context.pick(
-                    'Your payment is held safely in SKAVIA Escrow. Funds are released to the provider only after you confirm satisfactory completion with OTP.',
-                    'আপনার পেমেন্ট SKAVIA এসক্রোতে নিরাপদে থাকে। কাজ ঠিকমতো শেষ হয়েছে বলে আপনি কোড দিয়ে নিশ্চিত করার পরই সেবাদাতা টাকা পান।',
+                    'We hold your payment while the work is done. Check the work first, then share your completion code. That code releases the money to the specialist.',
+                    'কাজ চলার সময় আপনার টাকা আমাদের কাছে থাকে। আগে কাজ দেখে নিন, তারপর কাজ শেষের কোড দিন। ওই কোড দিলেই কর্মী টাকা পান।',
                   ),
                 ),
               ),
@@ -222,7 +176,6 @@ class DashboardTrustSafetySection extends StatelessWidget {
                 context,
                 icon: Icons.support_agent_rounded,
                 title: AppLanguageService.tr('helpline'),
-                color: AppColors.accentCoral,
                 onTap: onCallHelpline,
               ),
             ),

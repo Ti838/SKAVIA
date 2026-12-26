@@ -195,7 +195,7 @@ class _SubmitReviewScreenState extends State<SubmitReviewScreen> {
     final colorScheme = context.colorScheme;
 
     return Scaffold(
-      backgroundColor: tokens.sheetBg,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppAppBar(
         title: context.pick(
           'Rate & Review Specialist',

@@ -134,7 +134,7 @@ class _ProjectShowcaseScreenState extends State<ProjectShowcaseScreen> {
     final activeList = _selectedTab == 0 ? _myProjects : _exploreProjects;
 
     return Scaffold(
-      backgroundColor: tokens.sheetBg,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppAppBar(
         title: context.pick('Project Showcase', 'প্রজেক্ট শোকেস'),
       ),

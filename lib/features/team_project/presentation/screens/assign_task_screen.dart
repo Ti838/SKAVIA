@@ -127,8 +127,8 @@ class _AssignTaskScreenState extends State<AssignTaskScreen> {
     final colorScheme = context.colorScheme;
 
     return Scaffold(
-      backgroundColor: tokens.sheetBg,
-      appBar: AppAppBar(title: context.pick('Assign Deliverable / Task', 'টাস্ক দিন')),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      appBar: AppAppBar(title: context.pick('Assign a task', 'টাস্ক দিন')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(AppDimensions.paddingLarge),
         child: Form(
@@ -270,7 +270,7 @@ class _AssignTaskScreenState extends State<AssignTaskScreen> {
               ),
               const SizedBox(height: 32),
 
-              AppButton(text: context.pick('Confirm & Dispatch Task', 'নিশ্চিত করে টাস্ক পাঠান'), onPressed: _saveTask),
+              AppButton(text: context.pick('Assign task', 'নিশ্চিত করে টাস্ক পাঠান'), onPressed: _saveTask),
             ],
           ),
         ),

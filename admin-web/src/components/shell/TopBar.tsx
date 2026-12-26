@@ -124,7 +124,7 @@ export function TopBar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
                   }}
                 >
                   <option value="">
-                    {isBengali ? 'সকল স্ক্যাভিয়া শাখা (গ্লোবাল)' : 'All SKAVIA Branches (Global)'}
+                    {isBengali ? 'সব শাখা' : 'All branches'}
                   </option>
                   {availableBranches.map((b) => (
                     <option key={b.branch_id} value={b.branch_id}>
@@ -171,7 +171,7 @@ export function TopBar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
             <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
             <span className="hidden sm:inline">
               {session.isPrimarySuperAdmin
-                ? (isBengali ? 'সুপার অ্যাডমিন পোর্টাল' : 'SUPER ADMIN PORTAL')
+                ? (isBengali ? 'সুপার অ্যাডমিন পোর্টাল' : 'Super Admin')
                 : session.primaryRole === 'Company Admin'
                   ? (isBengali ? 'কোম্পানি অ্যাডমিন পোর্টাল' : 'COMPANY ADMIN PORTAL')
                   : session.primaryRole === 'Branch Manager'
@@ -192,7 +192,7 @@ export function TopBar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
           >
             <ShieldCheck className="h-3.5 w-3.5" />
             {stepUpActive
-              ? isBengali ? 'স্টেপ-আপ নিশ্চিত' : 'Step-Up Verified'
+              ? isBengali ? 'পরিচয় নিশ্চিত' : 'Identity confirmed'
               : isBengali ? 'স্টেপ-আপ যাচাই' : 'Verify Step-Up'}
           </button>
 

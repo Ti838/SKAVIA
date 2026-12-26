@@ -13,6 +13,7 @@ import {
   type FirebaseLoginResult,
 } from '@/lib/firebase-client';
 import { SkaviaBrandMark } from '@/components/brand/SkaviaBrandMark';
+import { HeroAtmosphere } from '@/features/public-website/components/HeroAtmosphere';
 import { VercelThemeToggle } from '@/components/theme/VercelThemeToggle';
 import { MfaChallengeForm } from '@/features/auth/MfaChallengeForm';
 import { PublicThemeProvider, usePublicTheme } from '@/features/public-website/components/PublicThemeProvider';
@@ -105,10 +106,9 @@ function StaffLoginContent() {
 
   return (
     <div className="relative flex min-h-screen flex-col justify-between overflow-hidden bg-[var(--bg-canvas)] p-4 text-[var(--text-primary)] transition-colors sm:p-6">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_50%_0%,rgba(0,51,153,0.12),transparent)]"
-      />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[23rem] overflow-hidden rounded-b-[2.5rem]">
+        <HeroAtmosphere dark={false} />
+      </div>
       <header className="relative z-10 mx-auto flex w-full max-w-5xl items-center justify-between gap-3 py-2 sm:py-4">
         <Link
           href="/"
@@ -117,7 +117,7 @@ function StaffLoginContent() {
           <ArrowLeft className="h-3.5 w-3.5 text-blue-600" />
           <span>{isBengali ? 'ওয়েবসাইটে ফিরুন' : 'Back to Website'}</span>
         </Link>
-        <Link href="/" aria-label="SKAVIA home" className="hidden items-center gap-2 sm:flex">
+        <Link href="/" aria-label="SKAVIA home" className="hidden items-center gap-2 rounded-full bg-white px-4 py-1.5 text-[#071433] sm:flex">
           <SkaviaBrandMark variant="emblem" size={26} />
           <span className="font-heading text-sm font-extrabold tracking-tight">SKAVIA</span>
         </Link>
@@ -144,15 +144,12 @@ function StaffLoginContent() {
       </header>
 
       <main className="relative z-10 mx-auto my-auto w-full max-w-md py-6 sm:py-8">
-        <section className="space-y-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-sm sm:p-8">
+        <section className="space-y-6 rounded-[1.75rem] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-[0_30px_60px_-30px_rgba(4,19,63,0.45)] sm:p-8">
           <div className="space-y-3 text-center">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-blue-500/20 bg-blue-600/10">
               <SkaviaBrandMark variant="emblem" size={32} />
             </div>
             <div className="space-y-1.5">
-              <span className="inline-flex rounded-full border border-blue-500/20 bg-blue-500/10 px-3 py-1 font-mono-code text-[11px] font-semibold text-blue-700 dark:text-blue-300">
-                {isBengali ? 'স্টাফ ও এইচআর প্রবেশ' : 'STAFF & HR ACCESS'}
-              </span>
               <h1 className="font-heading text-2xl font-extrabold tracking-tight">
                 {isBengali ? 'স্ক্যাভিয়া স্টাফ ও এইচআর পোর্টাল' : 'SKAVIA Staff & HR Portal'}
               </h1>

@@ -60,7 +60,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
         }).toList();
 
         return Scaffold(
-          backgroundColor: tokens.sheetBg,
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           appBar: AppAppBar(
             title: l10n.notificationsTitle,
             actions: [

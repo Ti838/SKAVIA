@@ -5,6 +5,7 @@ import type {
   PermissionKey,
   PermissionOverrideRecord,
 } from '@/lib/contracts';
+import { mustSucceed, userStatusFor } from '../must-succeed';
 import { getServerEnvConfig } from '../../config/env';
 import {
   AuthorizationError,
@@ -601,15 +602,15 @@ export class SupabaseIdentityStore {
       if (!role) throw new Error(`Role not found: ${String(input.roleName)}`);
       const adminRoleIds = (adminRoles ?? []).map((r) => r.role_id);
       if (adminRoleIds.length > 0) {
-        await this.db.from('user_roles').delete().eq('user_id', targetUserId).in('role_id', adminRoleIds);
+        await mustSucceed(this.db.from('user_roles').delete().eq('user_id', targetUserId).in('role_id', adminRoleIds), 'Could not change the role');
       }
-      await this.db.from('user_roles').insert({ user_id: targetUserId, role_id: role.role_id });
+      await mustSucceed(this.db.from('user_roles').insert({ user_id: targetUserId, role_id: role.role_id }), 'Could not change the role');
     }
 
-    const tasks: PromiseLike<unknown>[] = [];
+    const tasks: PromiseLike<{ error: { message: string } | null }>[] = [];
 
     if (Array.isArray(input.branchIds)) {
-      await this.db.from('admin_branch_assignments').delete().eq('user_id', targetUserId);
+      await mustSucceed(this.db.from('admin_branch_assignments').delete().eq('user_id', targetUserId), 'Could not change the branches');
       if (input.branchIds.length > 0) {
         tasks.push(
           this.db.from('admin_branch_assignments').insert(
@@ -637,7 +638,7 @@ export class SupabaseIdentityStore {
           400
         );
       }
-      await this.db.from('admin_workspace_assignments').delete().eq('user_id', targetUserId);
+      await mustSucceed(this.db.from('admin_workspace_assignments').delete().eq('user_id', targetUserId), 'Could not change the workspaces');
       if (workspaceKeys.length > 0) {
         tasks.push(this.db.from('admin_workspace_assignments').insert(
           workspaceKeys.map((workspaceKey) => ({
@@ -667,7 +668,7 @@ export class SupabaseIdentityStore {
 
     if (typeof input.suspendReason === 'string') {
       tasks.push(
-        this.db.from('users').update({ status: 'Deactivated', account_status: 'suspended' }).eq('user_id', targetUserId),
+        this.db.from('users').update({ status: userStatusFor('suspended'), account_status: 'suspended' }).eq('user_id', targetUserId),
         this.db
           .from('user_sessions')
           .update({ is_revoked: true, revoked_at: new Date().toISOString(), revoked_by: actorUserId })
@@ -678,7 +679,7 @@ export class SupabaseIdentityStore {
       tasks.push(this.db.from('users').update({ status: 'Active', account_status: 'active' }).eq('user_id', targetUserId));
     }
 
-    await Promise.all(tasks);
+    await Promise.all(tasks.map((task) => mustSucceed(task, 'Could not save every change to this admin')));
 
     const { data: prof } = await this.db
       .from('admin_profiles')

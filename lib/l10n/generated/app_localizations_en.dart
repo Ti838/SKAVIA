@@ -239,10 +239,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get headerDhakaZones => 'Dhaka Operating Zones';
 
   @override
-  String get authWelcomeBack => 'Welcome Back';
+  String get authWelcomeBack => 'Welcome back';
 
   @override
-  String get authSignInSubtitle => 'Sign in to your SKAVIA workspace';
+  String get authSignInSubtitle => 'Sign in to your account';
 
   @override
   String get authSignIn => 'Sign In';
@@ -417,7 +417,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get businessNoProjectsSubtitle =>
-      'Post a business requirement or turnkey project to assemble a verified team.';
+      'Post what you need, or start a project and build a team for it.';
 
   @override
   String workerAvailableIn(String location) {
@@ -714,7 +714,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileMyBookings => 'My Bookings & Invoices';
 
   @override
-  String get profileTurnkeyProjects => 'Turnkey Projects';
+  String get profileTurnkeyProjects => 'Projects';
 
   @override
   String get profileTradeSkills => 'Skills & Trade Certificates';
@@ -937,7 +937,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get projectsEmptySubtitle =>
-      'Your ongoing and completed turnkey projects will appear here.';
+      'Your current and finished projects will show here.';
 
   @override
   String get projectsStartNew => 'Start New Project';

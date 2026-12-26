@@ -142,15 +142,15 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">My account</h1>
+        <h1 className="font-heading text-3xl font-extrabold tracking-tight">My account</h1>
         <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
-          Enroll WebAuthn biometric passkeys (public-key cryptography only), manage recovery codes, and inspect active sessions.
+          Passkeys, recovery codes and the devices you are signed in on.
         </p>
       </div>
 
       {/* Identity Overview */}
       <section
-        className="rounded-xl border p-5 space-y-3"
+        className="rounded-2xl border p-5 space-y-3"
         style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -158,14 +158,13 @@ export default function SettingsPage() {
             <div className="flex items-center gap-2">
               <h2 className="text-base font-semibold">{session.fullName}</h2>
               {session.isPrimarySuperAdmin && (
-                <span className="rounded bg-indigo-100 dark:bg-indigo-950/70 px-2 py-0.5 text-[10px] font-bold text-indigo-800 dark:text-indigo-200">
-                  PRIMARY SUPER ADMIN
+                <span className="rounded bg-[var(--bg-surface-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--brand-primary)]">
+                  Owner
                 </span>
               )}
             </div>
             <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              {session.email} &middot; {session.primaryRole} &middot; Surface: {session.portalSurface} &middot; Permission v
-              {session.permissionVersion}
+              {session.email} &middot; {session.primaryRole}
             </p>
           </div>
           <button
@@ -175,14 +174,14 @@ export default function SettingsPage() {
             style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
           >
             <ShieldCheck className="h-4 w-4" />
-            Refresh Step-Up MFA
+            Confirm it is you
           </button>
         </div>
 
-        <div className="pt-2">
-          <p className="text-xs uppercase font-semibold mb-1.5" style={{ color: 'var(--text-muted)' }}>
-            Effective Permissions ({session.effectivePermissions.length})
-          </p>
+        <details className="pt-2">
+          <summary className="mb-2 cursor-pointer text-sm font-semibold text-[var(--brand-primary)]">
+            What you can do here ({session.effectivePermissions.length})
+          </summary>
           <div className="flex flex-wrap gap-1.5">
             {session.effectivePermissions.map((p) => (
               <span
@@ -194,24 +193,24 @@ export default function SettingsPage() {
               </span>
             ))}
           </div>
-        </div>
+        </details>
       </section>
 
       {error && <ErrorPanel message={error} onRetry={() => void loadSettingsData()} />}
 
       {/* WebAuthn / Biometric Passkey Manager */}
       <section
-        className="rounded-xl border p-5 space-y-4"
+        className="rounded-2xl border p-5 space-y-4"
         style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold flex items-center gap-2">
               <Fingerprint className="h-4 w-4 text-blue-600" />
-              WebAuthn / FIDO2 Biometric Passkeys
+              Passkeys
             </h2>
             <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
-              Uses device hardware biometrics (Touch ID, Windows Hello, Face ID). Zero raw biometric data leaves your device.
+              Sign in with your fingerprint, face or device PIN. It stays on your device.
             </p>
           </div>
         </div>
@@ -275,14 +274,14 @@ export default function SettingsPage() {
 
       {/* Single-Use Emergency Recovery Codes */}
       <section
-        className="rounded-xl border p-5 space-y-3"
+        className="rounded-2xl border p-5 space-y-3"
         style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold flex items-center gap-2">
               <KeyRound className="h-4 w-4 text-amber-600" />
-              Emergency Single-Use Recovery Codes
+              Recovery codes
             </h2>
             <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
               Remaining unused codes: <strong>{recoveryInfo.remainingCount}</strong>
@@ -303,7 +302,7 @@ export default function SettingsPage() {
         </div>
 
         {generatedCodes && (
-          <div className="rounded-xl border border-amber-300 dark:border-amber-800/70 bg-amber-50 dark:bg-amber-950/40 p-4 text-xs text-amber-950 dark:text-amber-100 space-y-2">
+          <div className="rounded-2xl border border-amber-300 dark:border-amber-800/70 bg-amber-50 dark:bg-amber-950/40 p-4 text-xs text-amber-950 dark:text-amber-100 space-y-2">
             <div className="flex items-center justify-between gap-2">
               <p className="font-bold">Store these one-time codes offline. They will never be shown again:</p>
               <button
@@ -339,7 +338,7 @@ export default function SettingsPage() {
             {sessions.map((s) => (
               <div
                 key={s.session_id}
-                className="rounded-xl border p-4 flex flex-wrap items-center justify-between gap-3"
+                className="rounded-2xl border p-4 flex flex-wrap items-center justify-between gap-3"
                 style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
               >
                 <div>

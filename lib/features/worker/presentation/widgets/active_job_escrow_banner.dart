@@ -4,6 +4,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../core/localization/bilingual_text.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../shared/widgets/brand_surface.dart';
 
 /// Escrow guaranteed payout card for ActiveJobScreen.
 class ActiveJobEscrowBanner extends StatelessWidget {
@@ -14,15 +15,18 @@ class ActiveJobEscrowBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppDimensions.paddingLarge,
+      padding: const EdgeInsets.fromLTRB(
+        AppDimensions.paddingLarge,
+        12,
+        AppDimensions.paddingLarge,
+        0,
       ),
-      child: Container(
-        padding: const EdgeInsets.all(AppDimensions.paddingMedium),
-        decoration: BoxDecoration(
-          color: AppColors.primaryBlue,
-          borderRadius: BorderRadius.circular(AppDimensions.radiusLarge),
-        ),
+      child: BrandSurface(
+        borderRadius: BorderRadius.circular(24),
+        ribbonWidth: 200,
+        ribbonTop: -50,
+        ribbonRight: -40,
+        padding: const EdgeInsets.all(18),
         child: Row(
           children: [
             Container(
@@ -44,10 +48,10 @@ class ActiveJobEscrowBanner extends StatelessWidget {
                 children: [
                   Text(
                     context.pick(
-                      'Guaranteed Escrow Payout',
-                      'এসক্রোতে সুরক্ষিত পাওনা',
+                      'Your payment for this job',
+                      'এই কাজের জন্য আপনার টাকা',
                     ),
-                    style: TextStyle(color: Colors.white70, fontSize: 12),
+                    style: TextStyle(color: Colors.white, fontSize: 13),
                   ),
                   const SizedBox(height: 2),
                   Wrap(
@@ -56,7 +60,7 @@ class ActiveJobEscrowBanner extends StatelessWidget {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
-                        '৳ ${Formatters.localizeDigits(agreedPrice.toStringAsFixed(0))}',
+                        Formatters.formatCurrency(agreedPrice),
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 22,
@@ -73,7 +77,7 @@ class ActiveJobEscrowBanner extends StatelessWidget {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
-                          context.pick('Secured', 'সুরক্ষিত'),
+                          context.pick('On hold', 'জমা আছে'),
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 11,

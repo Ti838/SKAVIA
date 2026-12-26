@@ -81,8 +81,8 @@
   "headerDetectGps": "Detect Real GPS Location",
   "headerDhakaZones": "Dhaka Operating Zones",
 
-  "authWelcomeBack": "Welcome Back",
-  "authSignInSubtitle": "Sign in to your SKAVIA workspace",
+  "authWelcomeBack": "Welcome back",
+  "authSignInSubtitle": "Sign in to your account",
   "authSignIn": "Sign In",
   "authSignUp": "Create Account",
   "authSignOut": "Sign Out",
@@ -140,7 +140,7 @@
   "businessBrowseServices": "Browse Services",
   "businessOpenProjects": "Manage Projects",
   "businessNoProjectsTitle": "No Active Projects Yet",
-  "businessNoProjectsSubtitle": "Post a business requirement or turnkey project to assemble a verified team.",
+  "businessNoProjectsSubtitle": "Post what you need, or start a project and build a team for it.",
 
   "workerAvailableIn": "Available in {location}",
   "@workerAvailableIn": {
@@ -263,7 +263,7 @@
   "profileEditPersonalDetails": "Edit Personal Details",
   "profileSavedAddresses": "Saved Addresses",
   "profileMyBookings": "My Bookings & Invoices",
-  "profileTurnkeyProjects": "Turnkey Projects",
+  "profileTurnkeyProjects": "Projects",
   "profileTradeSkills": "Skills & Trade Certificates",
   "profilePayoutAccount": "Payout Account (bKash / Nagad)",
   "profileSettings": "Settings",
@@ -343,7 +343,7 @@
   "projectsMyProjects": "My Projects",
   "projectsExplore": "Explore",
   "projectsEmptyTitle": "No Projects Yet",
-  "projectsEmptySubtitle": "Your ongoing and completed turnkey projects will appear here.",
+  "projectsEmptySubtitle": "Your current and finished projects will show here.",
   "projectsStartNew": "Start New Project",
   "teamsFindTitle": "Find Teams",
   "teamsEmptyTitle": "No Teams Registered Yet",

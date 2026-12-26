@@ -6,6 +6,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../../shared/widgets/app_app_bar.dart';
+import '../../../../shared/widgets/brand_surface.dart';
 import '../../../authentication/presentation/controllers/auth_controller.dart';
 import '../../data/datasources/review_remote_datasource.dart';
 import '../../data/models/review_model.dart';
@@ -122,7 +123,7 @@ class _WorkerReputationScreenState extends State<WorkerReputationScreen> {
     final dateFormat = DateFormat('dd MMM yyyy');
 
     return Scaffold(
-      backgroundColor: tokens.sheetBg,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppAppBar(
         title: context.pick('Reputation & Ratings', 'রেটিং ও সুনাম'),
         actions: [
@@ -141,23 +142,12 @@ class _WorkerReputationScreenState extends State<WorkerReputationScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // Hero Reputation Card
-                    Container(
+                    BrandSurface(
+                      borderRadius: BorderRadius.circular(24),
+                      ribbonWidth: 240,
+                      ribbonTop: -40,
+                      ribbonRight: -60,
                       padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        borderRadius: BorderRadius.circular(24),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.14),
-                            blurRadius: 16,
-                            offset: const Offset(0, 8),
-                          ),
-                        ],
-                      ),
                       child: Column(
                         children: [
                           Row(
@@ -222,7 +212,7 @@ class _WorkerReputationScreenState extends State<WorkerReputationScreen> {
                                   children: [
                                     const Icon(
                                       Icons.star_rounded,
-                                      color: AppColors.warningAmber,
+                                      color: Colors.white,
                                       size: 24,
                                     ),
                                     const SizedBox(width: 4),

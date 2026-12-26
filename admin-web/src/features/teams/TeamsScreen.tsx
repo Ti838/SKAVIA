@@ -162,7 +162,7 @@ export default function TeamsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Projects and teams</h1>
+        <h1 className="font-heading text-3xl font-extrabold tracking-tight">Projects and teams</h1>
         <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
           Build teams for larger projects and set milestones.
         </p>
@@ -188,7 +188,7 @@ export default function TeamsPage() {
               visibleProjects.map((p) => (
                 <div
                   key={p.project_id}
-                  className="rounded-xl border p-5 space-y-3"
+                  className="rounded-2xl border p-5 space-y-3"
                   style={{
                     backgroundColor: 'var(--bg-surface)',
                     borderColor: 'var(--border-subtle)',
@@ -248,7 +248,7 @@ export default function TeamsPage() {
                   {p.tasks.length > 0 && (
                     <div className="space-y-1.5 pt-1">
                       <p className="text-[11px] font-semibold uppercase" style={{ color: 'var(--text-muted)' }}>
-                        Tracked Tasks ({p.tasks.length})
+                        Tasks ({p.tasks.length})
                       </p>
                       <div className="space-y-1.5">
                         {p.tasks.map((task) => (
@@ -297,13 +297,13 @@ export default function TeamsPage() {
 
           <form
             onSubmit={handleAssembleTeam}
-            className="lg:col-span-5 rounded-xl border p-5 space-y-4 h-fit"
+            className="lg:col-span-5 rounded-2xl border p-5 space-y-4 h-fit"
             style={{
               backgroundColor: 'var(--bg-surface)',
               borderColor: 'var(--border-subtle)',
             }}
           >
-            <h2 className="text-base font-semibold">Assemble Delivery Squad</h2>
+            <h2 className="text-base font-semibold">Build a team</h2>
 
             <div>
               <label className="block text-xs font-semibold uppercase mb-1">Target Project</label>
@@ -331,7 +331,7 @@ export default function TeamsPage() {
                 minLength={3}
                 value={teamName}
                 onChange={(e) => setTeamName(e.target.value)}
-                placeholder="e.g. Dhaka HVAC Rapid Squad"
+                placeholder="e.g. Gulshan AC team"
                 className="w-full rounded-lg border px-3 py-2 text-sm"
                 style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-subtle)' }}
               />
@@ -457,13 +457,13 @@ export default function TeamsPage() {
 
             <div>
               <label className="block text-xs font-semibold uppercase mb-1">
-                Initial Milestone Task (Optional)
+                First task (optional)
               </label>
               <input
                 type="text"
                 value={taskTitle}
                 onChange={(e) => setTaskTitle(e.target.value)}
-                placeholder="e.g. Site safety inspection & BOM signoff"
+                placeholder="e.g. Visit the site and list the materials"
                 className="w-full rounded-lg border px-3 py-2 text-sm"
                 style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-subtle)' }}
               />
@@ -475,7 +475,7 @@ export default function TeamsPage() {
               className="w-full rounded-lg px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-50"
               style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
             >
-              {submitting ? 'Persisting Squad...' : 'Confirm & Assemble Team'}
+              {submitting ? 'Saving...' : 'Save team'}
             </button>
           </form>
         </div>

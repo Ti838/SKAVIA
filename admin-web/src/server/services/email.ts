@@ -367,7 +367,7 @@ export async function sendAdminInvitationEmail(params: {
   const subject = `Official SKAVIA Internal Admin Invitation (${params.roleName})`;
   const html = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
-      <div style="background: #003399; color: #ffffff; padding: 24px 28px;">
+      <div style="background: #0134AB; color: #ffffff; padding: 24px 28px;">
         <h1 style="margin: 0; font-size: 20px;">SKAVIA Operations &amp; Governance</h1>
         <p style="margin: 6px 0 0; font-size: 13px; color: #cbd5e1;">Official Internal Administrator Onboarding</p>
       </div>
@@ -383,7 +383,7 @@ export async function sendAdminInvitationEmail(params: {
         </div>
         <p>Complete your secure activation using your official invite link below. This link is single-use and bound to your email address:</p>
         <p style="margin: 24px 0;">
-          <a href="${escapeHtml(params.activationUrl)}" style="display: inline-block; background: #003399; color: #ffffff; text-decoration: none; font-weight: 600; padding: 12px 20px; border-radius: 8px;">Activate Admin Account</a>
+          <a href="${escapeHtml(params.activationUrl)}" style="display: inline-block; background: #0134AB; color: #ffffff; text-decoration: none; font-weight: 600; padding: 12px 20px; border-radius: 8px;">Activate Admin Account</a>
         </p>
         <p style="font-size: 12px; color: #64748b;">Security notice: SKAVIA will never email you passwords or raw credentials.</p>
       </div>
@@ -440,7 +440,7 @@ export async function sendStaffInvitationEmail(params: {
           <div><strong>Expires At:</strong> ${escapeHtml(new Date(params.expiresAt).toUTCString())}</div>
         </div>
         <p style="margin: 24px 0;">
-          <a href="${escapeHtml(params.activationUrl)}" style="display: inline-block; background: #003399; color: #ffffff; text-decoration: none; font-weight: 600; padding: 12px 20px; border-radius: 8px;">Complete Staff Onboarding</a>
+          <a href="${escapeHtml(params.activationUrl)}" style="display: inline-block; background: #0134AB; color: #ffffff; text-decoration: none; font-weight: 600; padding: 12px 20px; border-radius: 8px;">Complete Staff Onboarding</a>
         </p>
       </div>
     </div>
@@ -470,7 +470,7 @@ export async function sendPaymentReceiptEmail(params: {
   const subject = `SKAVIA Official Payment Receipt ${params.receiptNumber}`;
   const html = `
     <div style="font-family: sans-serif; max-width: 560px; margin: 0 auto; border: 1px solid #cbd5e1; border-radius: 12px; padding: 24px;">
-      <h2 style="margin-top: 0; color: #003399;">Official Payment Receipt</h2>
+      <h2 style="margin-top: 0; color: #0134AB;">Official Payment Receipt</h2>
       <p>Hello <strong>${escapeHtml(params.customerName)}</strong>,</p>
       <p>Your verified payment has been recorded.</p>
       <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px; font-size: 13px;">
@@ -535,7 +535,7 @@ export async function sendSupportTicketNotificationEmail(params: {
   const subject = `[${params.ticketNumber}] SKAVIA Support Update (${params.status})`;
   const html = `
     <div style="font-family: sans-serif; max-width: 560px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px;">
-      <h2 style="margin-top: 0; color: #003399;">Support Ticket ${escapeHtml(params.ticketNumber)}</h2>
+      <h2 style="margin-top: 0; color: #0134AB;">Support Ticket ${escapeHtml(params.ticketNumber)}</h2>
       <p>Hello <strong>${escapeHtml(params.recipientName)}</strong>,</p>
       <p><strong>Status:</strong> ${escapeHtml(params.status)}</p>
       <p>${escapeHtml(params.summary)}</p>
@@ -564,7 +564,7 @@ export async function sendRecruitmentUpdateEmail(params: {
   const subject = `SKAVIA Careers Update — ${params.jobTitle} (${params.status})`;
   const html = `
     <div style="font-family: sans-serif; max-width: 560px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px;">
-      <h2 style="margin-top: 0; color: #003399;">SKAVIA Recruitment Update</h2>
+      <h2 style="margin-top: 0; color: #0134AB;">SKAVIA Recruitment Update</h2>
       <p>Hello <strong>${escapeHtml(params.applicantName)}</strong>,</p>
       <p>Position: <strong>${escapeHtml(params.jobTitle)}</strong><br/>Status: <strong>${escapeHtml(params.status)}</strong></p>
       <p>${escapeHtml(params.message)}</p>
@@ -628,7 +628,7 @@ export async function sendUserOtpEmail(params: {
     : '';
   const html = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 560px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
-      <div style="background: #003399; color: #ffffff; padding: 20px 24px;">
+      <div style="background: #0134AB; color: #ffffff; padding: 20px 24px;">
         <h1 style="margin: 0; font-size: 18px;">SKAVIA Verification</h1>
         <p style="margin: 4px 0 0; font-size: 12px; color: #cbd5e1;">One-Time Passcode (OTP)</p>
       </div>
@@ -637,7 +637,7 @@ export async function sendUserOtpEmail(params: {
         ${phoneLine}
         <p>Use the 6-digit verification code below to complete your sign-in:</p>
         <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 16px; margin: 18px 0; text-align: center;">
-          <span style="font-size: 30px; font-weight: 800; letter-spacing: 6px; color: #003399;">${escapeHtml(params.otp)}</span>
+          <span style="font-size: 30px; font-weight: 800; letter-spacing: 6px; color: #0134AB;">${escapeHtml(params.otp)}</span>
         </div>
         <p style="font-size: 13px; color: #475569;">This code expires in <strong>5 minutes</strong>. Never share this code with anyone.</p>
       </div>
@@ -673,7 +673,7 @@ function buildBrandedServiceHtml(params: {
   rows: Array<{ label: string; value: string }>;
   footerNote?: string;
 }): string {
-  const accent = params.accentHex ?? '#003399';
+  const accent = params.accentHex ?? '#0134AB';
   const rowsHtml = params.rows
     .map(
       (r) =>
@@ -723,7 +723,7 @@ export async function sendBookingLifecycleEmail(params: {
       ? '#059669'
       : params.action === 'cancel'
         ? '#b91c1c'
-        : '#003399';
+        : '#0134AB';
   const heading = titleMap[params.action];
   const shortRef = params.bookingId.slice(0, 8).toUpperCase();
   const rows: Array<{ label: string; value: string }> = [

@@ -199,7 +199,7 @@ class _TeamDiscoveryScreenState extends State<TeamDiscoveryScreen> {
     final visibleTeams = _filteredTeams;
 
     return Scaffold(
-      backgroundColor: tokens.sheetBg,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppAppBar(title: context.pick('Find Teams', 'টিম খুঁজুন')),
       body: SafeArea(
         child: Column(
@@ -333,7 +333,7 @@ class _TeamDiscoveryScreenState extends State<TeamDiscoveryScreen> {
                                       _selectedLocation != 'All Locations' ||
                                       _selectedAvailability != 'Any')
                                   ? context.pick('Try adjusting skills, location, or availability.', 'দক্ষতা, এলাকা বা সময় বদলে দেখুন।')
-                                  : context.pick('Multi-disciplinary and turnkey project teams will appear here once formed.', 'বিভিন্ন কাজের প্রজেক্ট টিম তৈরি হলে এখানে দেখা যাবে।'),
+                                  : context.pick('Project teams will show here once they are formed.', 'বিভিন্ন কাজের প্রজেক্ট টিম তৈরি হলে এখানে দেখা যাবে।'),
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontSize: 13,

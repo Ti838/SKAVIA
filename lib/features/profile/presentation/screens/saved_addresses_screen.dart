@@ -71,7 +71,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
 
         return Scaffold(
           appBar: AppAppBar(
-            title: context.pick('Saved Delivery Addresses', 'সংরক্ষিত ঠিকানা'),
+            title: context.pick('Saved addresses', 'সংরক্ষিত ঠিকানা'),
           ),
           body: SafeArea(
             child:
@@ -85,7 +85,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
                       'এখনও কোনো ঠিকানা সংরক্ষিত নেই',
                     ),
                     message: context.pick(
-                      'Add your home or office address to enable 1-tap service dispatch across Dhaka.',
+                      'Save your home or office address so you do not have to type it for every booking.',
                       'ঢাকায় এক চাপেই সার্ভিস পেতে বাসা বা অফিসের ঠিকানা যোগ করুন।',
                     ),
                     actionText: context.pick(

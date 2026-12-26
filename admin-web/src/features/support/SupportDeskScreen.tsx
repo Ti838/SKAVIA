@@ -112,9 +112,9 @@ export default function SupportDeskScreen() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <Headphones className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+          <Headphones className="h-5 w-5 text-[var(--brand-primary)]" />
           <div>
-            <h1 className="text-xl font-bold tracking-tight">Support</h1>
+            <h1 className="font-heading text-3xl font-extrabold tracking-tight">Support</h1>
             <p className="text-xs text-neutral-500 dark:text-neutral-400">
               Manage Customer &amp; Worker 6-stage helpline tickets, internal investigation notes, SLAs, and website contact inquiries.
             </p>
@@ -135,12 +135,12 @@ export default function SupportDeskScreen() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search ticket #, subject, user..."
-          className="rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface)] px-3 py-2 text-xs"
+          className="rounded-2xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface)] px-3 py-2 text-xs"
         />
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface)] px-3 py-2 text-xs"
+          className="rounded-2xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface)] px-3 py-2 text-xs"
         >
           <option value="">All Statuses</option>
           {STATUS_OPTIONS.map((st) => (
@@ -152,7 +152,7 @@ export default function SupportDeskScreen() {
         <select
           value={roleFilter}
           onChange={(e) => setRoleFilter(e.target.value)}
-          className="rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface)] px-3 py-2 text-xs"
+          className="rounded-2xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface)] px-3 py-2 text-xs"
         >
           <option value="">All Requesters</option>
           <option value="customer">Customer</option>
@@ -161,7 +161,7 @@ export default function SupportDeskScreen() {
           <option value="team_leader">Team Leader</option>
           <option value="staff">Internal Staff</option>
         </select>
-        <div className="rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] px-3 py-2 text-xs flex items-center justify-between">
+        <div className="rounded-2xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] px-3 py-2 text-xs flex items-center justify-between">
           <span>{archivedTicketsOnly ? 'Archived' : 'Open / Escalated'}</span>
           <div className="flex items-center gap-2">
             <strong className="font-mono-code">
@@ -208,7 +208,7 @@ export default function SupportDeskScreen() {
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono-code text-xs font-bold px-2 py-0.5 rounded bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                          <span className="font-mono-code text-xs font-bold px-2 py-0.5 rounded bg-blue-500/10 text-[var(--brand-primary)]">
                             {t.ticket_number}
                           </span>
                           <span className="text-xs font-semibold uppercase px-2 py-0.5 rounded bg-neutral-100 dark:bg-[var(--bg-surface-subtle)]">
@@ -244,10 +244,10 @@ export default function SupportDeskScreen() {
                                 : 'bg-[var(--bg-surface-subtle)] dark:bg-[var(--bg-surface-subtle)]'
                             }`}
                           >
-                            <span className="font-semibold uppercase text-[10px]">
+                            <span className="font-semibold uppercase text-[11px]">
                               {m.sender_role} {m.is_internal_note ? '(Internal Note)' : ''}
                             </span>
-                            <span className="ml-2 text-[10px] opacity-60">{formatDateTime(m.created_at)}</span>
+                            <span className="ml-2 text-[11px] opacity-60">{formatDateTime(m.created_at)}</span>
                             <p className="mt-0.5">{m.body}</p>
                           </div>
                         ))}
@@ -261,7 +261,7 @@ export default function SupportDeskScreen() {
                             type="button"
                             disabled={busyId === t.ticket_id}
                             onClick={() => void archiveTicket(t.ticket_id, 'restore')}
-                            className="rounded-xl border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold"
+                            className="rounded-2xl border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold"
                           >
                             Restore Ticket
                           </button>
@@ -277,7 +277,7 @@ export default function SupportDeskScreen() {
                               ? 'Add private internal investigation note...'
                               : 'Send official support reply to user...'
                           }
-                          className="flex-1 min-w-[220px] rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-transparent px-3 py-1.5 text-xs"
+                          className="flex-1 min-w-[220px] rounded-2xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-transparent px-3 py-1.5 text-xs"
                         />
                         <label className="inline-flex items-center gap-1 text-[11px]">
                           <input
@@ -310,7 +310,7 @@ export default function SupportDeskScreen() {
                           value={t.status}
                           disabled={busyId === t.ticket_id}
                           onChange={(e) => void mutateTicket(t.ticket_id, { status: e.target.value })}
-                          className="rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-transparent px-2.5 py-1.5 text-xs"
+                          className="rounded-2xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] bg-transparent px-2.5 py-1.5 text-xs"
                         >
                           {STATUS_OPTIONS.map((st) => (
                             <option key={st} value={st}>
@@ -328,7 +328,7 @@ export default function SupportDeskScreen() {
                                 status: 'ASSIGNED',
                               })
                             }
-                            className="rounded-xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] px-2.5 py-1.5 text-xs font-semibold"
+                            className="rounded-2xl border border-[var(--border-subtle)] dark:border-[var(--border-subtle)] px-2.5 py-1.5 text-xs font-semibold"
                           >
                             Assign to Me
                           </button>
@@ -343,7 +343,7 @@ export default function SupportDeskScreen() {
                                 priority: 'Urgent',
                               })
                             }
-                            className="rounded-xl border border-red-500/40 text-red-600 dark:text-red-400 px-2.5 py-1.5 text-xs font-semibold"
+                            className="rounded-2xl border border-red-500/40 text-red-600 dark:text-red-400 px-2.5 py-1.5 text-xs font-semibold"
                           >
                             Escalate
                           </button>
@@ -353,7 +353,7 @@ export default function SupportDeskScreen() {
                             type="button"
                             disabled={busyId === t.ticket_id}
                             onClick={() => void archiveTicket(t.ticket_id, 'archive')}
-                            className="rounded-xl border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold"
+                            className="rounded-2xl border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold"
                           >
                             Archive Ticket
                           </button>

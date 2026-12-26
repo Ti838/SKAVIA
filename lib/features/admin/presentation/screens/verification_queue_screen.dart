@@ -63,7 +63,7 @@ class _VerificationQueueScreenState extends State<VerificationQueueScreen> {
     final colorScheme = context.colorScheme;
 
     return Scaffold(
-      backgroundColor: tokens.sheetBg,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppAppBar(
         title: 'Verification Review Queue',
         actions: [
