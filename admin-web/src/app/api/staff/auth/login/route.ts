@@ -29,7 +29,11 @@ export async function POST(req: Request) {
 
     if (!staff) {
       return NextResponse.json(
-        { error: 'Account does not have an active internal SKAVIA Staff profile.' },
+        {
+          error: verified.email
+            ? `${verified.email} is not registered as staff. Use the account your invitation was sent to, and open the invitation link first if you have not yet.`
+            : 'This account is not registered as staff.',
+        },
         { status: 403 }
       );
     }

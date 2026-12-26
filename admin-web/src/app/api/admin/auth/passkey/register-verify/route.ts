@@ -7,6 +7,7 @@ import {
   resolveWebAuthnRp,
   verifyPasskeyRegistration,
 } from '@/server/auth/webauthn';
+import { assertCanAddPasskey } from '@/server/auth/passkey-setup';
 import { withAdminRoute } from '@/server/http/guard';
 
 const RegisterVerifySchema = z.object({
@@ -19,7 +20,8 @@ const RegisterVerifySchema = z.object({
 });
 
 export async function POST(req: Request) {
-  return withAdminRoute(req, { requireStepUp: true }, async ({ session, repo, correlationId, ipAddress }) => {
+  return withAdminRoute(req, {}, async ({ session, repo, correlationId, ipAddress }) => {
+    await assertCanAddPasskey(session, repo);
     const input = RegisterVerifySchema.parse(await req.json());
     const challengeRec = await repo.consumeWebAuthnChallenge(input.challengeId, 'register');
     if (!challengeRec || challengeRec.user_id !== session.userId) {

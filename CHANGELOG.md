@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Assigned admins enter the portal with the Google account of their registered address. Money and account actions still ask for a passkey, and the owner's sign-in is unchanged.
+
+### Fixed
+- New admins could not get in: the portal asked for a code that could not be set up, and an invitation accepted with a new password always failed.
+
 ## [1.0.5] - 2026-12-26
 
 ### Fixed
