@@ -29,7 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The invoice PDF was saved where people could not open it. It now opens the share sheet.
 - The Terms and Privacy pages showed raw Markdown signs.
 - The website promised VAT invoices and 24/7 support, which SKAVIA does not offer. Several pages were rewritten in plain words.
-- A booking could not be cancelled while payment was due. Migration `20261227000004` must be applied to the database.
+- A booking could not be cancelled while payment was due. Migration `20261227000004`, applied on 2026-12-26.
 - Two Bengali cards on the specialist and business home screens showed question marks.
 - The profile menu opened the service list instead of bookings, and the feed instead of projects.
 - Screens that stayed in English when Bengali was chosen, including payment, worker, project, support and error text. Bengali text no longer mentions VAT or tax invoices.
@@ -38,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 - Migration `20261226000001` stops workers from marking their own certificates as verified. Applied on 2026-12-26.
 - Migration `20261227000002` makes two field guards work that never ran: chat participants and organization verification. Applied on 2026-12-26.
+- Migration `20261227000003` makes every new organization start as pending review. Applied on 2026-12-26.
 
 ### Changed
 - New home page, page headers and product video. Plain wording across the website, app and portals.
