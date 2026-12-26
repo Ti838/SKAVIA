@@ -1,4 +1,5 @@
 ﻿import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { execSync } from 'node:child_process';
@@ -6,7 +7,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(new URL('../../admin-web/package.json', import.meta.url));
 const { createClient } = require('@supabase/supabase-js');
 
-const outDir = process.argv[2] || `C:\\Users\\Hp\\skavia-backups\\snapshot-${new Date().toISOString().replace(/[:.]/g, '-')}`;
+const outDir = process.argv[2] || path.join(os.homedir(), 'skavia-backups', 'snapshot-' + new Date().toISOString().replace(/[:.]/g, '-'));
 fs.mkdirSync(outDir, { recursive: true });
 
 const raw = execSync('npx supabase projects api-keys --remote=mfsrvtvgjrwrwapkmlxg -o json', { encoding: 'utf8' });

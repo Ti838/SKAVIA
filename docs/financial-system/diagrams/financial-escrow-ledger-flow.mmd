@@ -1,7 +1,0 @@
-﻿flowchart LR
-    P["Payment Initiated (Pending)"] --> IPN["SSLCommerz IPN Verified (service_role)"]
-    IPN -->|"Debit 1010 / Credit 2010"| ESC["Escrow Held (SKV-INV + SKV-RCP issued)"]
-    ESC -->|"Job OTP Verified"| REL["Escrow Released"]
-    REL -->|"Debit 2010 / Credit 2020 + 4010"| PAYABLE["Worker Earnings Available"]
-    PAYABLE -->|"Maker-Checker + Manual Ref"| DISB["Payout Disbursed (Debit 2020 / Credit 1020 + SKV-PAY)"]
-    ESC -->|"Dispute Refund Approved + Gateway"| REF["Proportional Refund (Credit Note SKV-CRN + Reversal JE)"]

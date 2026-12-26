@@ -7,4 +7,4 @@ This repository includes third-party open-source components including:
 - Supabase PostgreSQL client libraries & Deno standard modules
 - Firebase SDKs (Auth, Core, Messaging, Storage)
 
-Refer to D:\SKAVIA\docs\project\third-party-licenses.md and root LICENSE for terms.
+Refer to docs/development-guidelines/third-party-licenses.md and root LICENSE for terms.

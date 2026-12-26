@@ -1,3 +1,0 @@
-﻿# SKAVIA — Database & Data Flow Audit (Phase 0)
-- **Schema:** 40 sequential migrations (`20261204000001` to `20261223000001`) in `supabase/migrations/`.
-- **Key Controls Verified in SQL:** RLS enabled on public tables, `SECURITY DEFINER` search_path pinning, `fn_protect_service_request_privileged_fields`, `booking_quotes` immutable quote history + `uq_booking_quotes_one_pending` + `fn_resolve_service_request_branch` (`CORP`->`BIZ` resolution), `get_admin_dashboard_metrics` single-round-trip RPC, and composite indexes (`idx_payments_status_branch`, `idx_service_requests_branch_status`, `idx_maker_checker_approvals_status_branch`, `idx_verifications_status_created`).

@@ -26,7 +26,7 @@ export const PLATFORM_TABS: Array<{
       {
         step: '02',
         title: 'Open Downloaded File',
-        desc: 'Locate "skavia-latest.apk" in your phone Files / Downloads folder once download finishes.',
+        desc: 'Find the SKAVIA .apk file in your phone's Files or Downloads folder when the download finishes.',
       },
       {
         step: '03',
