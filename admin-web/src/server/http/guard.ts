@@ -121,7 +121,7 @@ export function jsonErrorResponse(error: unknown, correlationId: string) {
     {
       error: {
         code: 'INTERNAL_ERROR',
-        message: 'Unexpected server error. Reference the correlationId in server logs.',
+        message: 'Something went wrong on our side. Try again in a moment.',
         correlationId,
       },
     },

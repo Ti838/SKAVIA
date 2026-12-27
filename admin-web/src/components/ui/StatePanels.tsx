@@ -42,7 +42,7 @@ export function ErrorPanel({
         <AlertOctagon className="h-5 w-5 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold">
-            Unable to load authoritative backend data{code ? ` (${code})` : ''}
+            This could not be loaded{code ? ` (${code})` : ''}
           </p>
           <p className="mt-1 text-sm text-red-900 dark:text-red-200">{message}</p>
           {correlationId && (

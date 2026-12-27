@@ -2,12 +2,9 @@ import type { ReactNode } from 'react';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { AuthorizationError } from '@/server/auth/rbac';
-import {
-  ADMIN_SESSION_COOKIE,
-  resolveVerifiedAdminSession,
-} from '@/server/auth/session';
+import { ADMIN_SESSION_COOKIE } from '@/server/auth/session';
+import { getPageSession } from '@/server/auth/portal-guard';
 import { ServerConfigError } from '@/server/config/env';
-import { getAdminRepository } from '@/server/db/store-factory';
 import { SessionProvider } from '@/components/shell/SessionProvider';
 import { AdminShell } from '@/components/shell/AdminShell';
 
@@ -24,8 +21,7 @@ export default async function PortalLayout({
   }
 
   try {
-    const repo = getAdminRepository();
-    const session = await resolveVerifiedAdminSession(repo);
+    const session = await getPageSession();
 
     return (
       <SessionProvider initialSession={session}>

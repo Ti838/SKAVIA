@@ -1,0 +1,12 @@
+#!/usr/bin/env node
+// Sends every select in the app, the portal and the functions to the live API with limit=0, using the app's public key.
+// Reports columns and joins the API refuses. Permission errors are expected and ignored. Reads no rows.
+const fs = require('fs'), cp = require('child_process'); process.chdir(require('path').resolve(__dirname, '..'));
+const cfg = fs.readFileSync('lib/app/config/app_config.dart', 'utf8'); const url = cfg.match(/https:\/\/[a-z0-9]+\.supabase\.co/)[0]; const key = (cfg.match(/eyJ[A-Za-z0-9_.-]+/) || cfg.match(/sb_publishable_[A-Za-z0-9_-]+/))[0];
+const names = Object.fromEntries([...fs.readFileSync('lib/core/constants/database_tables.dart', 'utf8').matchAll(/String (\w+)\s*=\s*'([a-z_]+)'/g)].map(m => [m[1], m[2]]));
+const files = cp.execSync('git ls-files lib admin-web/src supabase/functions', { encoding: 'utf8' }).trim().split('\n').filter(f => /\.(dart|ts|tsx)$/.test(f)); const jobs = [];
+for (const f of files) { const s = fs.readFileSync(f, 'utf8'); const consts = Object.fromEntries([...s.matchAll(/const (\w+)(?:: string)? =\s*((?:'[^']*'\s*\+?\s*|`[^`$]*`)+);/g)].map(m => [m[1], [...m[2].matchAll(/'([^']*)'|`([^`]*)`/g)].map(x => x[1] ?? x[2]).join('')]));
+  for (const m of s.matchAll(/\.from\(\s*(?:DatabaseTables\.(\w+)|['"]([a-z_]+)['"])\s*,?\s*\)([\s\S]{0,260}?)\.select\(\s*((?:(?:'[^']*'|"[^"]*"|`[^`$]*`)\s*\+?\s*)+|\w+)/g)) { if (/\.from\(/.test(m[3])) continue; const t = m[2] || names[m[1]]; let sel = /^\w+$/.test(m[4].trim()) ? consts[m[4].trim()] : [...m[4].matchAll(/'([^']*)'|"([^"]*)"|`([^`]*)`/g)].map(x => x[1] ?? x[2] ?? x[3]).join(''); if (!t || !sel) continue; jobs.push({ f, l: s.slice(0, m.index).split('\n').length, t, sel: sel.replace(/\s+/g, '') }); } }
+(async () => { const h = { apikey: key, ...(key.startsWith('eyJ') ? { Authorization: 'Bearer ' + key } : {}) }; let ok = 0; const bad = []; const q = [...jobs];
+  await Promise.all(Array.from({ length: 6 }, async () => { while (q.length) { const j = q.shift(); const r = await fetch(`${url}/rest/v1/${j.t}?select=${encodeURIComponent(j.sel)}&limit=0`, { headers: h }); const b = r.ok ? {} : await r.json(); if (['PGRST200', 'PGRST201', 'PGRST205', '42703', '42P01', 'PGRST100'].includes(b.code)) bad.push([j, b]); else ok++; } }));
+  console.log('queries', jobs.length, 'fine', ok, 'broken', bad.length); for (const [j, b] of bad) console.log(`${j.f}:${j.l} ${j.t} | ${b.code} ${b.message}`, Array.isArray(b.details) ? '\n     ' + b.details.map(d => d.relationship).join('\n     ') : ''); process.exit(bad.length ? 1 : 0); })();

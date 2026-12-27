@@ -77,7 +77,7 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
             'service_request_id, client_id, branch_id, status, negotiation_status, estimated_price, scheduled_at, agreed_price, '
             'service_notes, created_at, '
             'requirements(title, location), '
-            'users(full_name)',
+            'users!service_requests_client_id_fkey(full_name)',
           )
           .inFilter('status', ['Requested', 'AwaitingPayment'])
           .eq('worker_profile_id', workerProfileId)
