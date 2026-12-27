@@ -2,6 +2,8 @@
 
 Vercel builds `admin-web` and deploys every push to `main`. The live address is https://skavia-bd.vercel.app. Merging to `main` is a production change.
 
+The server runs in Tokyo (`hnd1`, set in `admin-web/vercel.json`) because the database is there. Another region makes every page slow.
+
 ## Before merging
 
 1. The CI checks on the pull request pass.

@@ -1,6 +1,6 @@
 # Database migrations
 
-There are 49 migrations. They run in the order of their names.
+There are 50 migrations. They run in the order of their names.
 
 ## Rules
 
@@ -9,7 +9,8 @@ There are 49 migrations. They run in the order of their names.
 3. Write it so that running it twice does no harm: `IF NOT EXISTS`, `CREATE OR REPLACE`.
 4. Turn on row-level security for each new table and add its policies in the same file.
 5. Set `search_path` on every `SECURITY DEFINER` function, and revoke `EXECUTE` from people who should not call it.
-6. Never put accounts, sample people or secrets in a migration or in `seed.sql`.
+6. Do not add a second way to join two tables, such as another foreign key to `users` or a table whose primary key is two foreign keys. The API then refuses the join. Run `node scripts/check-live-joins.cjs` after each change to the live database.
+7. Never put accounts, sample people or secrets in a migration or in `seed.sql`.
 
 ## Add a migration
 
@@ -75,5 +76,6 @@ There is no automatic rollback. To undo a change, write a new migration that rev
 | `20261227000004` | cancel while payment is due |
 | `20261227000005` | push every notification |
 | `20261228000001` | categories for every branch |
+| `20261228000002` | one link between workers and users |
 
 `seed.sql` adds roles, permissions, branches, categories and the 15% rule. `scripts/reset_test_data.sql` clears a **test** database and refuses to run unless a session setting allows it.

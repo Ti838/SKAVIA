@@ -34,6 +34,7 @@ Lint allows no warnings. `test:e2e` needs `npm run build` first.
 | Command | Checks |
 | --- | --- |
 | `node scripts/check-release-consistency.mjs` | Version, changelog, Android settings, workflows |
+| `node scripts/check-live-joins.cjs` | Every query of the app and portal is accepted by the live API. Reads no rows |
 | `node scripts/check-query-columns.cjs` | Columns used by the app exist in the migrations |
 
 ## What automated tests do not prove
