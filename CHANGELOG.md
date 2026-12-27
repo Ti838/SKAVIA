@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.7] - 2026-12-27
+
+### Fixed
+- People stay signed in when the app is closed. The start screen used to send them back to the sign-in page.
+- A worker's saved profile shows again when it is opened for editing.
+- Signing out finishes and clears what was stored for that person.
+- Lists that show a worker's name load again in the app and the portal, and a worker sees new booking requests. Needs migration `20261228000002`.
+- The HR page and the top bar of the portals are no longer cut off.
+
+### Changed
+- The website and portals run next to the database, so pages open faster.
+
 ## [1.0.6] - 2026-12-27
 
 ### Added

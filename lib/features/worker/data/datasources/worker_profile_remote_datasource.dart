@@ -116,7 +116,7 @@ abstract class _WorkerProfileRemoteDataSourceBase {
       if (response == null) return null;
       final mapped = Map<String, dynamic>.from(response);
 
-      final currentUserId = client.auth.currentSession?.user.id;
+      final currentUserId = currentAppUserId();
       if (currentUserId == userId) {
         try {
           final privateProfile = await client.rpc('get_my_private_profile');

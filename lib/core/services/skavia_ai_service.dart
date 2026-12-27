@@ -6,7 +6,6 @@ import 'package:http/http.dart' as http;
 
 import '../../app/config/app_config.dart';
 import '../localization/bilingual_text.dart';
-import '../utils/supabase_guard.dart';
 import 'skavia_ai_fallback_engine.dart';
 
 /// Advisory AI client routing prompts through Supabase's analyze-requirement Edge Function.
@@ -159,11 +158,6 @@ class SkaviaAiService {
         }
       }
     } catch (_) {}
-    final sbClient = tryGetSupabaseClient();
-    final sbToken = sbClient?.auth.currentSession?.accessToken;
-    if (sbToken != null && sbToken.trim().isNotEmpty) {
-      return sbToken.trim();
-    }
     return null;
   }
 

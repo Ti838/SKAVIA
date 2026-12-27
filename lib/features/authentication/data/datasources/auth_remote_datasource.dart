@@ -37,8 +37,6 @@ abstract class _AuthRemoteDataSourceBase {
 
   fb.User? get currentFirebaseUser => _firebaseAuth?.currentUser;
 
-  Session? get currentSupabaseSession => _supabase?.auth.currentSession;
-
   fb.FirebaseAuth _requireFirebaseAuth() {
     final auth = _firebaseAuth;
     if (auth == null) {

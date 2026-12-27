@@ -23,14 +23,6 @@ mixin _MainScaffoldScreenStateAccount on _MainScaffoldScreenStateBase {
       final fbUid = FirebaseAuth.instance.currentUser?.uid;
       if (fbUid != null && fbUid.isNotEmpty) return fbUid;
     } catch (_) {}
-    try {
-      final suUid = tryGetSupabaseClient()?.auth.currentUser?.id;
-      if (suUid != null && suUid.isNotEmpty) return suUid;
-    } catch (_) {}
-    try {
-      final sessionUid = tryGetSupabaseClient()?.auth.currentSession?.user.id;
-      if (sessionUid != null && sessionUid.isNotEmpty) return sessionUid;
-    } catch (_) {}
     return null;
   }
 

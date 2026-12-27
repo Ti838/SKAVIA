@@ -294,7 +294,6 @@ class LocationService {
       }
       final client = tryGetSupabaseClient();
       if (client == null) return;
-      resolvedUserId ??= client.auth.currentUser?.id;
 
       if (resolvedUserId != null && resolvedUserId.isNotEmpty) {
         await client
