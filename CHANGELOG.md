@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- On computers the home header starts on the same line as the page below it.
+- The name on the start screen stays clear of the logo when a phone is turned sideways.
+- The welcome page keeps its points and buttons together on tablets and computers.
+
+### Changed
+- Release notes are written in plain English and Bengali.
+
 ## [1.0.7] - 2026-12-27
 
 ### Fixed

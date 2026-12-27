@@ -91,9 +91,11 @@ class _WorkerDashboardViewState extends State<WorkerDashboardView> {
           ribbonWidth: 330,
           ribbonTop: -40,
           ribbonRight: -90,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [?widget.topBar, _buildEarnings(context)],
+          child: ReadableWidth(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [?widget.topBar, _buildEarnings(context)],
+            ),
           ),
         ),
         ReadableWidth(

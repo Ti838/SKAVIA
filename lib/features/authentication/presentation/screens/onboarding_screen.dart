@@ -114,6 +114,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final isSmallScreen = constraints.maxHeight < 680;
+              // On tablets and computers the points and buttons stay together.
+              final isRoomy =
+                  AuthSplitLayout.isWide(context) ||
+                  (constraints.maxWidth >= 600 && constraints.maxHeight >= 700);
 
               return SingleChildScrollView(
                 physics: const ClampingScrollPhysics(),
@@ -129,7 +133,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           if (AuthSplitLayout.isWide(context))
-                            const SizedBox(height: 64)
+                            const SizedBox.shrink()
                           else
                             BrandSurface(
                               borderRadius: const BorderRadius.vertical(
@@ -170,6 +174,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                 horizontal: 24,
                               ),
                               child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
                                 crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
                                   const SizedBox(height: 26),
@@ -192,7 +197,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                         : 'Check the work before you confirm it',
                                   ),
 
-                                  const Spacer(),
+                                  if (!isRoomy) const Spacer(),
                                   const SizedBox(height: 24),
                                   AppButton(
                                     text: isBn

@@ -130,7 +130,10 @@ class BrandOverlapHeader extends StatelessWidget {
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            header,
+            // Same width as the page below, so both start on one line.
+            ReadableWidth(
+              child: SizedBox(width: double.infinity, child: header),
+            ),
             ReadableWidth(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),

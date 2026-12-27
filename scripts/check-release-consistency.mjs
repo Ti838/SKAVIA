@@ -40,6 +40,10 @@ if (versionName && !changelog.includes(versionName)) {
   errors.push(`CHANGELOG.md does not document current Flutter release version ${versionName}`);
 }
 
+if (versionName && !fs.existsSync(path.join(root, `docs/release-notes/${versionName}.md`))) {
+  errors.push(`Write docs/release-notes/${versionName}.md in plain words. People read it before they update.`);
+}
+
 const requiredWorkflows = [
   '.github/workflows/ci.yml',
   '.github/workflows/build-android-release.yml',
