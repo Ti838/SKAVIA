@@ -19,7 +19,7 @@ Releases up to 1.0.5 use older names such as `SKAVIA-Android-Universal.apk`.
 
 ## Make a release
 
-1. Set the version in `pubspec.yaml` and describe it in `CHANGELOG.md`.
+1. Set the version in `pubspec.yaml` and describe it in `CHANGELOG.md`. Write `docs/release-notes/X.Y.Z.md` for the people who use the app: a few short lines in English and Bengali, without technical terms.
 2. Run `node scripts/check-release-consistency.mjs` and the tests.
 3. Merge to `main`.
 4. On GitHub, open **Actions → Build SKAVIA Signed Android APK & AAB → Run workflow**. Leave **publish** off for a trial build.

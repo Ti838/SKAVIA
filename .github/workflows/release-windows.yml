@@ -165,7 +165,8 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/') || inputs.publish_github_release == true
         with:
           tag_name: ${{ steps.meta.outputs.release_tag }}
-          name: SKAVIA ${{ steps.meta.outputs.channel }} Release v${{ steps.meta.outputs.version }} (Build #${{ steps.meta.outputs.build_num }})
+          name: SKAVIA ${{ steps.meta.outputs.version }}
+          body_path: docs/release-notes/${{ steps.meta.outputs.version }}.md
           files: |
             dist-windows/SKAVIA-Windows-x64-Setup.exe
             dist-windows/SKAVIA-Windows-x64-Setup.exe.sha256

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -247,8 +248,14 @@ class _SplashScreenState extends State<SplashScreen>
                 ),
               ),
             ),
-            Align(
-              alignment: const Alignment(0, 0.42),
+            // Below the middle, and never closer than the logo's edge, so the
+            // name stays clear of the logo when the phone is turned.
+            Positioned(
+              left: 0,
+              right: 0,
+              top:
+                  MediaQuery.sizeOf(context).height / 2 +
+                  math.max(72, MediaQuery.sizeOf(context).height * 0.17),
               child: FadeTransition(
                 opacity: _fadeAnimation,
                 child: ScaleTransition(
