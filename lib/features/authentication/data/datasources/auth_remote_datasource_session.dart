@@ -181,9 +181,6 @@ mixin _AuthRemoteDataSourceSession on _AuthRemoteDataSourceBase {
       futures.add(_firebaseAuth!.signOut());
     }
     futures.add(_googleSignIn.signOut().catchError((_) => null));
-    if (_supabase != null) {
-      futures.add(_supabase!.auth.signOut().catchError((_) {}));
-    }
     await Future.wait(futures);
   }
 }

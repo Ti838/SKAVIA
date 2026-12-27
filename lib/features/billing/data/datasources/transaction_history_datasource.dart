@@ -1,4 +1,3 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/storage/local_cache_service.dart';
@@ -76,11 +75,7 @@ class TransactionHistoryRemoteDataSource {
     : _supabase = supabase ?? tryGetSupabaseClient();
 
   String? resolveUserId() {
-    try {
-      final uid = FirebaseAuth.instance.currentUser?.uid;
-      if (uid != null && uid.isNotEmpty) return uid;
-    } catch (_) {}
-    return _supabase?.auth.currentUser?.id;
+    return currentAppUserId();
   }
 
   List<TransactionHistoryEntry> getCachedHistory(String userId) {

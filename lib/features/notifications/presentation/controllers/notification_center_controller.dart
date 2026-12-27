@@ -126,10 +126,7 @@ class NotificationCenterController extends ChangeNotifier {
     final client = tryGetSupabaseClient();
     if (client == null) return;
     try {
-      if (FirebaseAuth.instance.currentUser == null &&
-          client.auth.currentUser == null) {
-        return;
-      }
+      if (FirebaseAuth.instance.currentUser == null) return;
     } catch (_) {
       return;
     }

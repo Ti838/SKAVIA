@@ -47,10 +47,13 @@ class LiveJobFeedDataSource {
     }
 
     if (isLiked) {
-      await client.from('post_likes').upsert({
-        'requirement_id': requirementId,
-        'user_id': userId,
-      }, onConflict: 'requirement_id,user_id');
+      await client
+          .from('post_likes')
+          .upsert(
+            {'requirement_id': requirementId, 'user_id': userId},
+            onConflict: 'requirement_id,user_id',
+            ignoreDuplicates: true,
+          );
     } else {
       await client
           .from('post_likes')

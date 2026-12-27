@@ -155,9 +155,7 @@ class _AvatarPickerSheetState extends State<AvatarPickerSheet> {
 
     final effectiveUid = (widget.userId != null && widget.userId!.isNotEmpty)
         ? widget.userId
-        : (FirebaseAuth.instance.currentUser?.uid ??
-              tryGetSupabaseClient()?.auth.currentUser?.id ??
-              tryGetSupabaseClient()?.auth.currentSession?.user.id);
+        : currentAppUserId();
 
     if (effectiveUid != null && effectiveUid.isNotEmpty) {
       final supabase = tryGetSupabaseClient();

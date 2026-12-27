@@ -114,7 +114,6 @@ class RemoteStorageDataSource {
     try {
       currentUid = FirebaseAuth.instance.currentUser?.uid;
     } catch (_) {}
-    currentUid ??= _supabase?.auth.currentUser?.id;
     if (currentUid == null || currentUid.isEmpty) {
       return const StorageUploadResult(
         errorMessage: 'Sign in required before uploading files.',

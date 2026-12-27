@@ -74,14 +74,6 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
       final fbUid = FirebaseAuth.instance.currentUser?.uid;
       if (fbUid != null && fbUid.isNotEmpty) return fbUid;
     } catch (_) {}
-    try {
-      final spUid = tryGetSupabaseClient()?.auth.currentUser?.id;
-      if (spUid != null && spUid.isNotEmpty) return spUid;
-    } catch (_) {}
-    try {
-      final sessionUid = tryGetSupabaseClient()?.auth.currentSession?.user.id;
-      if (sessionUid != null && sessionUid.isNotEmpty) return sessionUid;
-    } catch (_) {}
     return null;
   }
 

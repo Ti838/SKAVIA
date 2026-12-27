@@ -5,7 +5,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../app/config/app_config.dart';
 import '../../../app/router/app_routes.dart';
@@ -178,13 +177,6 @@ class AppUpdateService {
           currentUserIdReader?.call() ?? FirebaseAuth.instance.currentUser?.uid;
     } catch (_) {
       uid = null;
-    }
-    if (uid == null || uid.isEmpty) {
-      try {
-        uid = Supabase.instance.client.auth.currentUser?.id;
-      } catch (_) {
-        uid = null;
-      }
     }
 
     if (uid != null && uid.isNotEmpty) {

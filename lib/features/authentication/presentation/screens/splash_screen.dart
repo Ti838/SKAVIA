@@ -94,18 +94,11 @@ class _SplashScreenState extends State<SplashScreen>
         } catch (_) {}
       }
       final firebaseUser = firebaseAuth.currentUser;
-      final sbClient = tryGetSupabaseClient();
-      final supabaseSession = sbClient?.auth.currentSession;
-      final supabaseUser = sbClient?.auth.currentUser;
-
-      if (firebaseUser != null ||
-          supabaseSession != null ||
-          supabaseUser != null) {
-        final uid =
-            firebaseUser?.uid ?? supabaseSession?.user.id ?? supabaseUser?.id;
+      if (firebaseUser != null) {
+        final uid = firebaseUser.uid;
         String? activeMode;
 
-        if (uid != null && uid.isNotEmpty) {
+        if (uid.isNotEmpty) {
           // Priority 1: User-scoped in-memory cache (0ms latency!)
           activeMode = LocalCacheService.instance
               .get('${AppConstants.userModeStorageKey}_$uid')
@@ -163,7 +156,7 @@ class _SplashScreenState extends State<SplashScreen>
           final resolvedMode = activeMode == 'client'
               ? 'customer'
               : (activeMode == 'enterprise' ? 'business' : activeMode);
-          if (uid != null && uid.isNotEmpty) {
+          if (uid.isNotEmpty) {
             LocalCacheService.instance.put(
               '${AppConstants.userModeStorageKey}_$uid',
               resolvedMode,
@@ -181,8 +174,12 @@ class _SplashScreenState extends State<SplashScreen>
       } else {
         targetRoute = AppRoutes.onboarding;
       }
-    } catch (_) {
-      targetRoute = AppRoutes.onboarding;
+    } catch (e) {
+      debugPrint('[Splash] Could not read the saved role: $e');
+      // A failure here must never look like a sign-out.
+      final signedIn = currentAppUserId() != null;
+      isReturningUser = signedIn;
+      targetRoute = signedIn ? AppRoutes.appShell : AppRoutes.onboarding;
     }
 
     // 3. Instagram/Facebook launch timing:

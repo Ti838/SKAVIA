@@ -1,4 +1,3 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/network/network_connectivity_service.dart';
@@ -15,13 +14,7 @@ class ComplaintRemoteDataSource {
     : _supabase = supabase ?? tryGetSupabaseClient();
 
   String resolveUserId() {
-    try {
-      final uid = FirebaseAuth.instance.currentUser?.uid;
-      if (uid != null && uid.isNotEmpty) return uid;
-    } catch (_) {}
-    final supaUid = _supabase?.auth.currentUser?.id;
-    if (supaUid != null && supaUid.isNotEmpty) return supaUid;
-    return '';
+    return currentAppUserId() ?? '';
   }
 
   List<Map<String, dynamic>> getCachedComplaints(String userId) {
