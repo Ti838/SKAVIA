@@ -22,6 +22,7 @@ class CatalogController extends ChangeNotifier {
   String? _selectedCategoryId = 'all';
   String _searchQuery = '';
   CatalogViewMode _viewMode = CatalogViewMode.services;
+  bool _viewModeChosen = false;
   bool _availableOnly = false;
   bool _verifiedOnly = false;
   double _minRating = 0.0;
@@ -100,18 +101,10 @@ class CatalogController extends ChangeNotifier {
       final fetchedCategories = await _dataSource.getCategories(
         branchId: _selectedBranchId == 'all' ? null : _selectedBranchId,
       );
-      final fetchedServices = await _fetchServicesForCurrentFilters(
-        fetchedCategories,
-      );
-      final fetchedSpecialists = _viewMode == CatalogViewMode.specialists
-          ? await _fetchSpecialistsForCurrentFilters()
-          : const <SpecialistSearchResult>[];
-
       if (seq != _requestSequence) return;
       _branches = fetchedBranches;
       _categories = fetchedCategories;
-      _services = fetchedServices;
-      _specialists = fetchedSpecialists;
+      await _loadResults(seq);
     } catch (e) {
       if (seq != _requestSequence) return;
       _errorMessage = pickText(
@@ -182,6 +175,22 @@ class CatalogController extends ChangeNotifier {
     );
   }
 
+  /// Loads the list on screen. Workers set their own service and price, so when
+  /// there is no published service to show, the workers are shown instead,
+  /// unless the person chose the service list.
+  Future<void> _loadResults(int seq) async {
+    if (_viewMode == CatalogViewMode.services) {
+      final services = await _fetchServicesForCurrentFilters(_categories);
+      if (seq != _requestSequence) return;
+      _services = services;
+      if (services.isNotEmpty || _viewModeChosen) return;
+      _viewMode = CatalogViewMode.specialists;
+    }
+    final specialists = await _fetchSpecialistsForCurrentFilters();
+    if (seq != _requestSequence) return;
+    _specialists = specialists;
+  }
+
   Future<void> _reloadFilteredResults() async {
     final seq = ++_requestSequence;
     _isLoading = true;
@@ -189,15 +198,7 @@ class CatalogController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      if (_viewMode == CatalogViewMode.services) {
-        final fetched = await _fetchServicesForCurrentFilters(_categories);
-        if (seq != _requestSequence) return;
-        _services = fetched;
-      } else {
-        final fetched = await _fetchSpecialistsForCurrentFilters();
-        if (seq != _requestSequence) return;
-        _specialists = fetched;
-      }
+      await _loadResults(seq);
     } catch (_) {
       if (seq != _requestSequence) return;
       _errorMessage = pickText(
@@ -213,6 +214,7 @@ class CatalogController extends ChangeNotifier {
   }
 
   Future<void> setViewMode(CatalogViewMode mode) async {
+    _viewModeChosen = true;
     if (_viewMode == mode) return;
     _viewMode = mode;
     await _reloadFilteredResults();
@@ -234,17 +236,7 @@ class CatalogController extends ChangeNotifier {
       );
       if (seq != _requestSequence) return;
       _categories = fetchedCategories;
-      if (_viewMode == CatalogViewMode.services) {
-        final fetched = await _fetchServicesForCurrentFilters(
-          fetchedCategories,
-        );
-        if (seq != _requestSequence) return;
-        _services = fetched;
-      } else {
-        final fetched = await _fetchSpecialistsForCurrentFilters();
-        if (seq != _requestSequence) return;
-        _specialists = fetched;
-      }
+      await _loadResults(seq);
     } catch (_) {
       if (seq != _requestSequence) return;
       _errorMessage = pickText(

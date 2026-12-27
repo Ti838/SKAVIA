@@ -136,7 +136,8 @@ void main() {
 
         expect(controller.branches.length, 8);
         expect(controller.categories.length, 8);
-        expect(controller.viewMode, CatalogViewMode.services);
+        // The source has no service, so the workers are shown.
+        expect(controller.viewMode, CatalogViewMode.specialists);
         expect(controller.hasActiveFilter, isFalse);
 
         await controller.setViewMode(CatalogViewMode.specialists);
