@@ -50,6 +50,18 @@ class CategoryListTile extends StatelessWidget {
       case 'home_repair_service_rounded':
       case 'appliances':
         return Icons.home_repair_service_rounded;
+      case 'business_center':
+        return Icons.business_center_rounded;
+      case 'agriculture':
+        return Icons.agriculture_rounded;
+      case 'local_shipping':
+        return Icons.local_shipping_rounded;
+      case 'devices':
+        return Icons.devices_rounded;
+      case 'construction':
+        return Icons.construction_rounded;
+      case 'celebration':
+        return Icons.celebration_rounded;
       default:
         return Icons.handyman_rounded;
     }

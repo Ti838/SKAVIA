@@ -18,6 +18,7 @@ import '../widgets/worker_skills_selector.dart';
 import '../widgets/worker_verification_section.dart';
 import '../../../../core/utils/user_error_text.dart';
 import '../../../../core/localization/bilingual_text.dart';
+import '../../../../core/services/app_language_service.dart';
 
 part 'worker_edit_profile_screen_data.dart';
 part 'worker_edit_profile_screen_certificates.dart';
@@ -255,8 +256,14 @@ class _WorkerEditProfileScreenState extends _WorkerEditProfileScreenStateBase
                               return DropdownMenuItem<String>(
                                 value: cat['category_id']?.toString(),
                                 child: Text(
-                                  cat['name']?.toString() ??
-                                      context.pick('Category', 'সার্ভিসের ধরন'),
+                                  AppLanguageService.getCategoryName(
+                                    cat['slug']?.toString() ?? '',
+                                    cat['name']?.toString() ??
+                                        context.pick(
+                                          'Category',
+                                          'সার্ভিসের ধরন',
+                                        ),
+                                  ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               );

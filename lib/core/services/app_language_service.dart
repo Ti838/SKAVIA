@@ -317,10 +317,22 @@ class AppLanguageService {
     return roleText;
   }
 
+  static const Map<String, String> _categoryNamesBn = {
+    'carpentry': 'কাঠের কাজ ও আসবাব',
+    'office-setup': 'অফিস সাজানো ও রক্ষণাবেক্ষণ',
+    'farm-irrigation': 'সেচ ও কৃষি যন্ত্রপাতি',
+    'moving-loading': 'মালামাল স্থানান্তর ও লোডিং',
+    'phone-computer-repair': 'ফোন ও কম্পিউটার মেরামত',
+    'masonry-tiles': 'রাজমিস্ত্রি, টাইলস ও ওয়াটারপ্রুফিং',
+    'event-setup': 'অনুষ্ঠানের সাজসজ্জা, সাউন্ড ও আলো',
+  };
+
   /// Helper to localize trade category names
   static String getCategoryName(String slug, String defaultName) {
     if (!isBengali) return defaultName;
     final normalized = slug.toLowerCase();
+    final exact = _categoryNamesBn[normalized];
+    if (exact != null) return exact;
     if (normalized.contains('elec')) return 'ইলেকট্রিক্যাল ও পাওয়ার';
     if (normalized.contains('plumb')) return 'প্লাম্বিং ও স্যানিটারি';
     if (normalized.contains('ac') ||

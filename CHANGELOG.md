@@ -9,13 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.6] - 2026-12-27
+
+### Added
+- A category with skills for Business, Agriculture, Logistics, Digital, Construction and Events, so workers in all eight branches can choose one. Needs migration `20261228000001`.
+
 ### Changed
+- The service page shows workers when no service is published. Workers set their own service and price.
 - Android release files are named `SKAVIA-vX.Y.Z-<type>-release`, with one checksum file. The duplicate universal APK is gone.
 - Large screens and server modules are split into smaller files. Nothing changes for people who use SKAVIA.
 - The documentation is rewritten from the current code. Old audit reports are removed.
 - Assigned admins enter the portal with the Google account of their registered address. Money and account actions still ask for a passkey, and the owner's sign-in is unchanged.
 
 ### Fixed
+- Carpentry was named automobile mechanics in Bengali.
 - New admins could not get in: the portal asked for a code that could not be set up, and an invitation accepted with a new password always failed.
 
 ### Security
