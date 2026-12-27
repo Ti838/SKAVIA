@@ -85,7 +85,7 @@ export function TopBar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
           borderColor: 'var(--border-subtle)',
         }}
       >
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex flex-1 items-center gap-2 sm:gap-3 min-w-0">
           <button
             type="button"
             onClick={onOpenMobileNav}
@@ -96,8 +96,8 @@ export function TopBar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
             <Menu className="h-4 w-4" />
           </button>
 
-          <div className="flex items-center gap-2 min-w-0">
-            <Building2 className="h-4 w-4 shrink-0 text-blue-700 dark:text-sky-400" />
+          <div className="flex flex-1 items-center gap-2 min-w-0">
+            <Building2 className="hidden sm:block h-4 w-4 shrink-0 text-blue-700 dark:text-sky-400" />
             {session.branchScoped ? (
               <span
                 data-testid="branch-scope-indicator"
@@ -107,7 +107,7 @@ export function TopBar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
                 {session.assignedBranches.map((b) => b.name).join(', ') || (isBengali ? 'অনর্ধারিত' : 'Unassigned')}
               </span>
             ) : (
-              <div className="flex items-center gap-2">
+              <div className="flex flex-1 items-center min-w-0">
                 <label htmlFor="branch-scope-select" className="sr-only">
                   SKAVIA Branch Context
                 </label>
@@ -116,7 +116,7 @@ export function TopBar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
                   data-testid="branch-scope-select"
                   value={selectedBranchId}
                   onChange={(e) => setSelectedBranchId(e.target.value)}
-                  className="max-w-[100px] sm:max-w-[175px] xl:max-w-[240px] truncate rounded-lg border px-2 sm:px-2.5 py-1.5 text-xs font-semibold outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full min-w-0 max-w-[240px] truncate rounded-lg border px-2 sm:px-2.5 py-1.5 text-xs font-semibold outline-none focus:ring-2 focus:ring-blue-500"
                   style={{
                     backgroundColor: 'var(--bg-canvas)',
                     borderColor: 'var(--border-subtle)',
@@ -141,6 +141,7 @@ export function TopBar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}
+            aria-label={isBengali ? 'অনুসন্ধান' : 'Search'}
             className="hidden sm:inline-flex items-center gap-2 whitespace-nowrap shrink-0 rounded-lg border px-3 py-1.5 text-xs transition hover:border-blue-400"
             style={{
               backgroundColor: 'var(--bg-canvas)',
@@ -149,8 +150,8 @@ export function TopBar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
             }}
           >
             <Search className="h-3.5 w-3.5" />
-            <span>{isBengali ? 'অনুসন্ধান...' : 'Search...'}</span>
-            <kbd className="whitespace-nowrap shrink-0 rounded bg-[var(--bg-surface-subtle)] px-1.5 py-0.5 text-[10px] font-mono-code text-[var(--text-secondary)]">
+            <span className="hidden xl:inline">{isBengali ? 'অনুসন্ধান...' : 'Search...'}</span>
+            <kbd className="hidden xl:inline whitespace-nowrap shrink-0 rounded bg-[var(--bg-surface-subtle)] px-1.5 py-0.5 text-[10px] font-mono-code text-[var(--text-secondary)]">
               Ctrl K
             </kbd>
           </button>
@@ -166,7 +167,7 @@ export function TopBar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
                     ? (isBengali ? 'ব্রাঞ্চ ম্যানেজার পোর্টাল' : 'Branch Manager Portal')
                     : (isBengali ? 'অ্যাডমিন পোর্টাল' : 'Admin Portal')
             }
-            className="hidden sm:inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-full border border-blue-500/20 bg-blue-500/10 px-2.5 py-1.5 text-[10px] font-semibold text-blue-800 dark:text-blue-200"
+            className="hidden xl:inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-full border border-blue-500/20 bg-blue-500/10 px-2.5 py-1.5 text-[10px] font-semibold text-blue-800 dark:text-blue-200"
           >
             <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
             <span className="hidden sm:inline">
@@ -191,9 +192,11 @@ export function TopBar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
             }`}
           >
             <ShieldCheck className="h-3.5 w-3.5" />
-            {stepUpActive
-              ? isBengali ? 'পরিচয় নিশ্চিত' : 'Identity confirmed'
-              : isBengali ? 'স্টেপ-আপ যাচাই' : 'Verify Step-Up'}
+            <span className="hidden xl:inline">
+              {stepUpActive
+                ? isBengali ? 'পরিচয় নিশ্চিত' : 'Identity confirmed'
+                : isBengali ? 'স্টেপ-আপ যাচাই' : 'Verify Step-Up'}
+            </span>
           </button>
 
 
