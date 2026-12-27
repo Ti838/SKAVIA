@@ -7,6 +7,8 @@ import { getAdminRepository } from '@/server/db/store-factory';
 import { SessionProvider } from '@/components/shell/SessionProvider';
 import { AdminShell } from '@/components/shell/AdminShell';
 
+export const dynamic = 'force-dynamic';
+
 export default async function HrPortalPage() {
   try {
     const actor = await resolveHrActor(false);
