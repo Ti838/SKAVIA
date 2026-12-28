@@ -11,6 +11,7 @@ import '../../../navigation/data/repositories/dashboard_repository.dart';
 import '../../../team_project/presentation/widgets/create_project_dialog.dart';
 import '../../../../core/localization/bilingual_text.dart';
 import 'home_quick_actions.dart';
+import 'organization_profile_sheet.dart';
 
 /// Role-specific operational dashboard for Business Client & Organization workspaces.
 /// Strictly renders real Supabase project & requirement counts with honest empty states.
@@ -142,6 +143,15 @@ class BusinessDashboardView extends StatelessWidget {
                 },
               ),
             ),
+            if (isOrg)
+              HomeAction(
+                Icons.apartment_rounded,
+                context.pick('Organization', 'প্রতিষ্ঠান'),
+                () => OrganizationProfileSheet.show(
+                  context,
+                  initialCompanyName: stats.companyName,
+                ),
+              ),
             HomeAction(
               Icons.support_agent_rounded,
               context.pick('Get help', 'সাহায্য'),
