@@ -215,13 +215,7 @@ class _MainScaffoldScreenState extends _MainScaffoldScreenStateBase
           ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
       final modeStr = args?['initialMode']?.toString().toLowerCase();
       if (modeStr != null) {
-        if (modeStr == 'worker') {
-          _currentMode = AppRoleMode.worker;
-        } else if (modeStr == 'enterprise' || modeStr == 'business') {
-          _currentMode = AppRoleMode.enterprise;
-        } else {
-          _currentMode = AppRoleMode.customer;
-        }
+        _currentMode = AuthorizedRoleSummary.resolveAppRoleMode(modeStr);
       }
       _initializedFromArgs = true;
     }

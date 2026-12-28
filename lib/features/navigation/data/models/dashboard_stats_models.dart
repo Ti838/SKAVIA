@@ -1,3 +1,5 @@
+import '../../../../shared/enums/app_role_mode.dart';
+
 /// Aggregated dashboard data container for worker profile stats.
 class DashboardWorkerStats {
   final int completedJobs;
@@ -64,4 +66,38 @@ class AuthorizedRoleSummary {
     this.hasWorker = false,
     this.customerType,
   });
+
+  bool get isOrganization =>
+      customerType?.trim().toLowerCase() == 'organization';
+
+  /// Maps an [AppRoleMode] to its canonical persisted `users.active_mode` value,
+  /// preserving `organization` vs `business` for enterprise accounts.
+  String persistenceModeFor(
+    AppRoleMode mode, {
+    String? fallbackCustomerType,
+  }) {
+    switch (mode) {
+      case AppRoleMode.worker:
+        return 'worker';
+      case AppRoleMode.enterprise:
+        final isOrg =
+            isOrganization ||
+            fallbackCustomerType?.trim().toLowerCase() == 'organization';
+        return isOrg ? 'organization' : 'business';
+      case AppRoleMode.customer:
+        return 'customer';
+    }
+  }
+
+  /// Resolves a persisted `active_mode` string into an [AppRoleMode].
+  static AppRoleMode resolveAppRoleMode(String? modeStr) {
+    final normalized = modeStr?.trim().toLowerCase();
+    if (normalized == 'worker') return AppRoleMode.worker;
+    if (normalized == 'enterprise' ||
+        normalized == 'business' ||
+        normalized == 'organization') {
+      return AppRoleMode.enterprise;
+    }
+    return AppRoleMode.customer;
+  }
 }

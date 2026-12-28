@@ -76,9 +76,10 @@ mixin _MainScaffoldScreenStateAccount on _MainScaffoldScreenStateBase {
 
     final uid = _safeCurrentUserId();
     if (uid != null) {
-      final modeStr = mode == AppRoleMode.worker
-          ? 'worker'
-          : (mode == AppRoleMode.enterprise ? 'business' : 'customer');
+      final modeStr = _authorizedRoles.persistenceModeFor(
+        mode,
+        fallbackCustomerType: _businessStats.customerType,
+      );
       await _dashboardRepository.updateActiveMode(uid, modeStr);
     }
     await _loadDashboardData(respectLocalMode: true);

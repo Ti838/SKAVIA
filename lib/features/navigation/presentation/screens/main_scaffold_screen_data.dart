@@ -52,15 +52,9 @@ mixin _MainScaffoldScreenStateData
             }
             // Only apply remote active_mode if user didn't switch locally mid-flight
             if (!respectLocalMode && startRevision == _modeRevision) {
-              final modeStr = userRecord['active_mode']
-                  ?.toString()
-                  .toLowerCase();
-              if (modeStr == 'worker') {
-                _currentMode = AppRoleMode.worker;
-              } else if (modeStr == 'enterprise' || modeStr == 'business') {
-                _currentMode = AppRoleMode.enterprise;
-              } else if (modeStr == 'client' || modeStr == 'customer') {
-                _currentMode = AppRoleMode.customer;
+              final modeStr = userRecord['active_mode']?.toString();
+              if (modeStr != null && modeStr.trim().isNotEmpty) {
+                _currentMode = AuthorizedRoleSummary.resolveAppRoleMode(modeStr);
               }
             }
             if (userRecord['location'] != null &&
