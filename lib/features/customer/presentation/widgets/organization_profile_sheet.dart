@@ -8,8 +8,9 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/skavia_badge.dart';
 import '../../data/datasources/organization_remote_datasource.dart';
+import 'organization_members_panel.dart';
 
-/// Organization Profile & Members modal sheet (SRS FR-B05).
+/// Organization Profile, Members, Invitations & Authorized Reports modal sheet (SRS FR-B05).
 /// Kept strictly separate from Business Client single-entity workflows.
 class OrganizationProfileSheet extends StatefulWidget {
   final String? initialCompanyName;
@@ -52,7 +53,11 @@ class _OrganizationProfileSheetState extends State<OrganizationProfileSheet> {
 
   bool _isLoading = true;
   bool _isSaving = false;
+  int _selectedTab = 0; // 0: Profile, 1: Members & Invites, 2: Finance/Reports
   OrganizationProfileRecord? _org;
+  List<OrganizationInvitationRecord> _outgoingInvites = const [];
+  List<OrganizationInvitationRecord> _incomingInvites = const [];
+  OrganizationFinancialSummary _finance = const OrganizationFinancialSummary();
 
   String? get _uid => widget.userIdOverride ?? currentAppUserId();
 
@@ -80,10 +85,40 @@ class _OrganizationProfileSheetState extends State<OrganizationProfileSheet> {
       if (mounted) setState(() => _isLoading = false);
       return;
     }
-    final record = await _ds.fetchMyOrganization(uid);
+    final results = await Future.wait([
+      _ds.fetchMyOrganization(uid),
+      _ds.fetchMyPendingInvitations(),
+    ]);
+    final record = results[0] as OrganizationProfileRecord?;
+    final incoming = results[1] as List<OrganizationInvitationRecord>;
+
+    List<OrganizationInvitationRecord> outgoing = const [];
+    OrganizationFinancialSummary finance = const OrganizationFinancialSummary();
+    if (record != null) {
+      final callerIsAdminOrOwner =
+          record.ownerUserId == uid ||
+          record.members.any(
+            (m) =>
+                m.userId == uid &&
+                m.status == 'Active' &&
+                (m.orgRole == 'Owner' || m.orgRole == 'Admin'),
+          );
+      if (callerIsAdminOrOwner) {
+        final adminRes = await Future.wait([
+          _ds.fetchOrgInvitations(record.organizationId),
+          _ds.fetchFinancialSummary(record.organizationId),
+        ]);
+        outgoing = adminRes[0] as List<OrganizationInvitationRecord>;
+        finance = adminRes[1] as OrganizationFinancialSummary;
+      }
+    }
+
     if (!mounted) return;
     setState(() {
       _org = record;
+      _incomingInvites = incoming;
+      _outgoingInvites = outgoing;
+      _finance = finance;
       if (record != null) {
         _nameCtrl.text = record.name;
         _legalCtrl.text = record.legalName ?? '';
@@ -97,7 +132,19 @@ class _OrganizationProfileSheetState extends State<OrganizationProfileSheet> {
 
   Future<void> _saveProfile() async {
     final uid = _uid;
-    if (uid == null || uid.isEmpty || _nameCtrl.text.trim().isEmpty) return;
+    if (uid == null || uid.isEmpty || _nameCtrl.text.trim().length < 2) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            context.pick(
+              'Enter a valid organization name (at least 2 characters).',
+              'কমপক্ষে ২ অক্ষরের সঠিক প্রতিষ্ঠানের নাম লিখুন।',
+            ),
+          ),
+        ),
+      );
+      return;
+    }
     setState(() => _isSaving = true);
     final ok = await _ds.saveOrganizationProfile(
       userId: uid,
@@ -137,18 +184,38 @@ class _OrganizationProfileSheetState extends State<OrganizationProfileSheet> {
     }
   }
 
+  int _completedFieldsCount() {
+    int count = 0;
+    if (_nameCtrl.text.trim().isNotEmpty) count++;
+    if (_legalCtrl.text.trim().isNotEmpty) count++;
+    if (_licenseCtrl.text.trim().isNotEmpty) count++;
+    if (_taxBinCtrl.text.trim().isNotEmpty) count++;
+    if (_addressCtrl.text.trim().isNotEmpty) count++;
+    return count;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final tokens = context.skavia;
     final uid = _uid;
     final isOwner = _org == null || _org!.ownerUserId == uid;
+    final isAdminOrOwner =
+        isOwner ||
+        (_org?.members.any(
+              (m) =>
+                  m.userId == uid &&
+                  m.status == 'Active' &&
+                  (m.orgRole == 'Owner' || m.orgRole == 'Admin'),
+            ) ??
+            false);
     final verif = _org?.verificationStatus ?? 'Pending';
     final verifTone = verif == 'Verified'
         ? SkaviaBadgeTone.verified
         : (verif == 'Rejected' || verif == 'Suspended'
               ? SkaviaBadgeTone.error
               : SkaviaBadgeTone.warning);
+    final completeness = _completedFieldsCount();
 
     return SafeArea(
       top: false,
@@ -167,7 +234,7 @@ class _OrganizationProfileSheetState extends State<OrganizationProfileSheet> {
               children: [
                 Expanded(
                   child: Text(
-                    context.pick('Organization Profile', 'প্রতিষ্ঠানের প্রোফাইল'),
+                    context.pick('Organization Workspace', 'প্রতিষ্ঠানের ওয়ার্কস্পেস'),
                     style: theme.textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w800,
                     ),
@@ -179,12 +246,40 @@ class _OrganizationProfileSheetState extends State<OrganizationProfileSheet> {
             const SizedBox(height: 4),
             Text(
               context.pick(
-                'Manage institutional profile details and review active members.',
-                'প্রতিষ্ঠানের নিবন্ধিত তথ্য ও সক্রিয় সদস্যদের তালিকা দেখুন।',
+                'Profile completeness: $completeness/5 fields',
+                'প্রোফাইল সম্পূর্ণতা: $completeness/৫টি তথ্য',
               ),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: tokens.secondaryText,
               ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                ChoiceChip(
+                  label: Text(context.pick('Profile', 'প্রোফাইল')),
+                  selected: _selectedTab == 0,
+                  onSelected: (_) => setState(() => _selectedTab = 0),
+                ),
+                ChoiceChip(
+                  label: Text(
+                    context.pick(
+                      'Members (${_org?.members.length ?? 0})',
+                      'সদস্য (${_org?.members.length ?? 0})',
+                    ),
+                  ),
+                  selected: _selectedTab == 1,
+                  onSelected: (_) => setState(() => _selectedTab = 1),
+                ),
+                if (_finance.authorized)
+                  ChoiceChip(
+                    label: Text(context.pick('Reports', 'রিপোর্ট')),
+                    selected: _selectedTab == 2,
+                    onSelected: (_) => setState(() => _selectedTab = 2),
+                  ),
+              ],
             ),
             const SizedBox(height: 16),
             if (_isLoading)
@@ -192,7 +287,7 @@ class _OrganizationProfileSheetState extends State<OrganizationProfileSheet> {
                 padding: EdgeInsets.symmetric(vertical: 24),
                 child: Center(child: CircularProgressIndicator()),
               )
-            else ...[
+            else if (_selectedTab == 0) ...[
               AppTextField(
                 controller: _nameCtrl,
                 enabled: isOwner,
@@ -239,85 +334,61 @@ class _OrganizationProfileSheetState extends State<OrganizationProfileSheet> {
                   ),
                 ),
               ],
-              const SizedBox(height: 20),
-              Text(
-                context.pick('Organization Members', 'প্রতিষ্ঠানের সদস্যবৃন্দ'),
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
+            ] else if (_selectedTab == 1) ...[
+              OrganizationMembersPanel(
+                org: _org,
+                currentUserId: uid,
+                isOwner: isOwner,
+                isAdminOrOwner: isAdminOrOwner,
+                outgoingInvitations: _outgoingInvites,
+                incomingInvitations: _incomingInvites,
+                dataSource: _ds,
+                onRefresh: _loadOrganization,
+              ),
+            ] else if (_selectedTab == 2 && _finance.authorized) ...[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: tokens.cardBg,
+                  borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
+                  border: Border.all(color: tokens.border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.pick('Organization Financial Summary', 'প্রতিষ্ঠানের আর্থিক সারসংক্ষেপ'),
+                      style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 10),
+                    _metricRow(context, context.pick('Projects', 'প্রজেক্ট'), '${_finance.projectCount}'),
+                    _metricRow(context, context.pick('Total Budget', 'মোট বাজেট'), '৳ ${_finance.totalBudget.toStringAsFixed(0)}'),
+                    _metricRow(context, context.pick('Paid / Escrow', 'পরিশোধিত / এসক্রো'), '৳ ${_finance.paidTotal.toStringAsFixed(0)}'),
+                    _metricRow(context, context.pick('Worker Pool (85%)', 'কারিগর পুল (৮৫%)'), '৳ ${_finance.workerPoolTotal.toStringAsFixed(0)}'),
+                    _metricRow(context, context.pick('SKAVIA Fee (15% · 0% surcharge)', 'SKAVIA ফি (১৫% · ০% সারচার্জ)'), '৳ ${_finance.skaviaFeeTotal.toStringAsFixed(0)}'),
+                  ],
                 ),
               ),
-              const SizedBox(height: 8),
-              if (_org == null || _org!.members.isEmpty)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: tokens.cardBg,
-                    borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-                    border: Border.all(color: tokens.border),
-                  ),
-                  child: Text(
-                    context.pick(
-                      'Save the organization profile to register your Owner seat.',
-                      'আপনার ওনার (Owner) সিট নিবন্ধন করতে প্রতিষ্ঠানের তথ্য সংরক্ষণ করুন।',
-                    ),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: tokens.secondaryText,
-                    ),
-                  ),
-                )
-              else
-                ..._org!.members.map(
-                  (m) => Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: tokens.cardBg,
-                        borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-                        border: Border.all(color: tokens.border),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.person_outline_rounded, size: 18),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  m.fullName,
-                                  style: theme.textTheme.bodyMedium?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                if (m.email != null && m.email!.isNotEmpty)
-                                  Text(
-                                    m.email!,
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: tokens.secondaryText,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                          SkaviaBadge(
-                            label: '${m.orgRole} · ${m.status}',
-                            tone: m.orgRole == 'Owner'
-                                ? SkaviaBadgeTone.primary
-                                : SkaviaBadgeTone.neutral,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
             ],
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _metricRow(BuildContext context, String label, String value) {
+    final theme = Theme.of(context);
+    final tokens = context.skavia;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(label, style: theme.textTheme.bodySmall?.copyWith(color: tokens.secondaryText)),
+          ),
+          Text(value, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
+        ],
       ),
     );
   }

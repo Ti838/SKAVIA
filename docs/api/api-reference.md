@@ -54,6 +54,8 @@ A route with several permissions checks the one that fits the action. Admin rout
 | PATCH | `/api/admin/branches/[id]` | Admin session | `branch.manage`, `branch.staff.assign` | Yes |
 | GET | `/api/admin/customers` | Admin session | `customer.view` |  |
 | PATCH | `/api/admin/customers/[id]` | Admin session | `customer.suspend`, `customer.update` |  |
+| GET | `/api/admin/organizations` | Admin session | `customer.view` |  |
+| PATCH | `/api/admin/organizations/[id]` | Admin session | `customer.suspend`, `customer.update` | Passkey / Step-up |
 | GET | `/api/admin/dashboard` | Admin session | `branch.analytics.view` |  |
 | GET | `/api/admin/disputes` | Admin session | `dispute.view` |  |
 | POST | `/api/admin/disputes/[id]/resolve` | Admin session | `dispute.resolve` | Yes |

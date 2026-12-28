@@ -11,12 +11,14 @@ import { SideDrawer } from '@/components/ui/SideDrawer';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import { ErrorPanel, LoadingPanel } from '@/components/ui/StatePanels';
+import OrganizationsGovernancePanel from './OrganizationsGovernancePanel';
 
 const CUSTOMER_TYPES = ['All', 'Individual', 'Business Client', 'Organization'] as const;
 
 export default function CustomersScreen() {
   const { session, selectedBranchId } = useAdminSession();
   const [customers, setCustomers] = useState<CustomerDirectoryDto[]>([]);
+  const [viewMode, setViewMode] = useState<'customers' | 'organizations'>('customers');
   const [customerType, setCustomerType] = useState<string>('All');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -144,9 +146,34 @@ export default function CustomersScreen() {
       <div>
         <h1 className="font-heading text-3xl font-extrabold tracking-tight">Customers</h1>
         <p className="text-sm mt-1" style={{ color: 'var(--text-secondary)' }}>
-          People and businesses who book with SKAVIA.
+          People, businesses, and organizations on SKAVIA.
         </p>
+        <div className="flex gap-2 mt-3">
+          <button
+            type="button"
+            onClick={() => setViewMode('customers')}
+            className={`rounded-lg px-3 py-1.5 text-xs font-semibold border transition ${
+              viewMode === 'customers' ? 'bg-blue-700 text-white border-blue-700' : ''
+            }`}
+          >
+            Customers Directory
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('organizations')}
+            className={`rounded-lg px-3 py-1.5 text-xs font-semibold border transition ${
+              viewMode === 'organizations' ? 'bg-blue-700 text-white border-blue-700' : ''
+            }`}
+          >
+            Organization Governance
+          </button>
+        </div>
       </div>
+
+      {viewMode === 'organizations' ? (
+        <OrganizationsGovernancePanel />
+      ) : (
+        <>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-1.5">
@@ -319,7 +346,8 @@ export default function CustomersScreen() {
         onCancel={() => setConfirmSuspend(null)}
         onConfirm={(reason) => void handleAccountStatusChange(reason)}
       />
+        </>
+      )}
     </div>
   );
 }
-

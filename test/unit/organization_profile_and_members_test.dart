@@ -10,11 +10,32 @@ import 'package:skavia/l10n/generated/app_localizations.dart';
 
 class _FakeOrgDataSource extends OrganizationRemoteDataSource {
   final OrganizationProfileRecord? record;
-  _FakeOrgDataSource(this.record);
+  final List<OrganizationInvitationRecord> outgoing;
+  final OrganizationFinancialSummary finance;
+
+  _FakeOrgDataSource(
+    this.record, {
+    this.outgoing = const [],
+    this.finance = const OrganizationFinancialSummary(),
+  });
 
   @override
   Future<OrganizationProfileRecord?> fetchMyOrganization(String userId) async =>
       record;
+
+  @override
+  Future<List<OrganizationInvitationRecord>> fetchOrgInvitations(
+    String organizationId,
+  ) async => outgoing;
+
+  @override
+  Future<List<OrganizationInvitationRecord>> fetchMyPendingInvitations() async =>
+      const [];
+
+  @override
+  Future<OrganizationFinancialSummary> fetchFinancialSummary(
+    String organizationId,
+  ) async => finance;
 }
 
 Widget _wrap(Widget child, {ThemeData? theme}) {
@@ -33,7 +54,7 @@ Widget _wrap(Widget child, {ThemeData? theme}) {
 }
 
 void main() {
-  group('Organization Profile & Members (FR-B05)', () {
+  group('Organization End-to-End System (FR-B05)', () {
     test('OrganizationRemoteDataSource fails closed when offline', () async {
       final ds = OrganizationRemoteDataSource();
       expect(await ds.fetchMyOrganization('user-1'), isNull);
@@ -41,6 +62,44 @@ void main() {
         await ds.saveOrganizationProfile(userId: 'user-1', name: 'Acme Org'),
         isFalse,
       );
+      expect(
+        (await ds.inviteMember(
+          organizationId: 'org-1',
+          email: 'a@b.com',
+          orgRole: 'Member',
+        ))['success'],
+        isFalse,
+      );
+      expect(
+        (await ds.respondToInvitation(
+          invitationId: 'inv-1',
+          action: 'accept',
+        ))['success'],
+        isFalse,
+      );
+      expect(
+        (await ds.changeMemberRole(
+          organizationId: 'org-1',
+          memberId: 'm-1',
+          newRole: 'Manager',
+        ))['success'],
+        isFalse,
+      );
+      expect(
+        (await ds.removeMember(
+          organizationId: 'org-1',
+          memberId: 'm-1',
+        ))['success'],
+        isFalse,
+      );
+      expect(
+        (await ds.transferOwnership(
+          organizationId: 'org-1',
+          newOwnerUserId: 'u-2',
+        ))['success'],
+        isFalse,
+      );
+      expect((await ds.fetchFinancialSummary('org-1')).authorized, isFalse);
     });
 
     testWidgets(
@@ -79,7 +138,7 @@ void main() {
     );
 
     testWidgets(
-      'OrganizationProfileSheet renders cleanly at 320dp in Light & Dark modes',
+      'OrganizationProfileSheet renders Profile, Members/Invites & Reports cleanly at 320dp',
       (tester) async {
         const fakeRecord = OrganizationProfileRecord(
           organizationId: 'org-1',
@@ -104,16 +163,38 @@ void main() {
             ),
           ],
         );
+        const fakeFinance = OrganizationFinancialSummary(
+          authorized: true,
+          projectCount: 3,
+          totalBudget: 150000,
+          paidTotal: 100000,
+          skaviaFeeTotal: 15000,
+          workerPoolTotal: 85000,
+        );
+        const fakeOutgoing = [
+          OrganizationInvitationRecord(
+            invitationId: 'inv-1',
+            organizationId: 'org-1',
+            inviteeEmail: 'new.manager@example.com',
+            orgRole: 'Manager',
+            status: 'Pending',
+          ),
+        ];
 
         for (final theme in [AppTheme.lightTheme, AppTheme.darkTheme]) {
-          tester.view.physicalSize = const Size(320, 640);
+          tester.view.physicalSize = const Size(320, 720);
           tester.view.devicePixelRatio = 1.0;
           addTearDown(() => tester.view.resetPhysicalSize());
 
           await tester.pumpWidget(
             _wrap(
               OrganizationProfileSheet(
-                dataSource: _FakeOrgDataSource(fakeRecord),
+                key: ValueKey(theme.brightness),
+                dataSource: _FakeOrgDataSource(
+                  fakeRecord,
+                  outgoing: fakeOutgoing,
+                  finance: fakeFinance,
+                ),
                 userIdOverride: 'owner-1',
               ),
               theme: theme,
@@ -121,13 +202,60 @@ void main() {
           );
           await tester.pumpAndSettle();
 
+          expect(find.text('Save Organization'), findsOneWidget);
+
+          // Switch to Members tab
+          await tester.tap(find.text('Members (2)'));
+          await tester.pumpAndSettle();
           expect(find.text('Tariq Islam'), findsOneWidget);
           expect(find.text('Nadia Rahman'), findsOneWidget);
-          expect(find.text('Owner · Active'), findsOneWidget);
-          expect(find.text('Admin · Active'), findsOneWidget);
-          expect(find.text('Save Organization'), findsOneWidget);
+          expect(find.text('new.manager@example.com'), findsOneWidget);
+          expect(find.text('Send Invitation'), findsOneWidget);
+
+          // Switch to Reports tab (authorized for Owner)
+          await tester.tap(find.text('Reports'));
+          await tester.pumpAndSettle();
+          expect(find.text('Organization Financial Summary'), findsOneWidget);
+          expect(find.text('৳ 85000'), findsOneWidget);
+          expect(find.text('৳ 15000'), findsOneWidget);
           expect(tester.takeException(), isNull);
         }
+      },
+    );
+
+    testWidgets(
+      'OrganizationProfileSheet hides Owner Save & Reports from unauthorized Member',
+      (tester) async {
+        const fakeRecord = OrganizationProfileRecord(
+          organizationId: 'org-1',
+          ownerUserId: 'owner-1',
+          name: 'SKAVIA Partner Org',
+          members: [
+            OrganizationMemberRecord(
+              memberId: 'm-3',
+              userId: 'member-1',
+              orgRole: 'Member',
+              status: 'Active',
+              fullName: 'Member User',
+            ),
+          ],
+        );
+
+        await tester.pumpWidget(
+          _wrap(
+            OrganizationProfileSheet(
+              dataSource: _FakeOrgDataSource(fakeRecord),
+              userIdOverride: 'member-1',
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Save Organization'), findsNothing);
+        expect(find.text('Reports'), findsNothing);
+        await tester.tap(find.text('Members (1)'));
+        await tester.pumpAndSettle();
+        expect(find.text('Send Invitation'), findsNothing);
       },
     );
   });
