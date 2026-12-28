@@ -158,12 +158,12 @@ class _SplashScreenState extends State<SplashScreen>
               ? 'customer'
               : (activeMode == 'enterprise' ? 'business' : activeMode);
           if (uid.isNotEmpty) {
-            LocalCacheService.instance.put(
+            await LocalCacheService.instance.putPersisted(
               '${AppConstants.userModeStorageKey}_$uid',
               resolvedMode,
             );
           }
-          LocalCacheService.instance.put(
+          await LocalCacheService.instance.putPersisted(
             AppConstants.userModeStorageKey,
             resolvedMode,
           );

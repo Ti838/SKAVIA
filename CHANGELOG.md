@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.8] - 2026-12-28
+
+### Cold-Start Session Persistence & Map Tile Resilience
+- Hardened `AppBootstrap` and `SplashScreen` against transient `null` Firebase `authStateChanges()` emissions and immediate disk flushing of `activeMode` so clearing the app from recents no longer forces re-login.
+- Updated `SkaviaMapTiles` (`com.example.skavia` user-agent) and `RadarMapCanvas` to automatically switch to OpenStreetMap fallback tiles on tile errors, plus safe `MapController.move` post-frame handling.
+
 ## [Unreleased]
 
 ### Fixed

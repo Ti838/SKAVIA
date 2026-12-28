@@ -109,6 +109,14 @@ abstract class AppBootstrap {
         onTimeout: () => firebaseAuth.currentUser,
       );
       if (firebaseAuth.currentUser == null) {
+        try {
+          await firebaseAuth
+              .authStateChanges()
+              .firstWhere((u) => u != null)
+              .timeout(const Duration(milliseconds: 1200));
+        } catch (_) {}
+      }
+      if (firebaseAuth.currentUser == null) {
         await AuthRemoteDataSource().restoreDesktopSessionIfAvailable().timeout(
           const Duration(seconds: 8),
         );
@@ -190,7 +198,7 @@ abstract class AppBootstrap {
           );
         } else {
           unawaited(
-            Future<void>.delayed(const Duration(milliseconds: 350), () {
+            Future<void>.delayed(const Duration(milliseconds: 1200), () {
               if (FirebaseAuth.instance.currentUser != null) return;
               unawaited(FcmPushService.instance.deactivateCurrentSession());
               RemoteStorageDataSource.clearSignedUrlCache();
