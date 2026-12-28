@@ -61,4 +61,10 @@ void main() {
     );
     expect(ipApprox.isReliableGps, isFalse);
   });
+
+  test('LocationService.stopLiveGpsTracking resets tracking indicator cleanly', () async {
+    LocationService.isTrackingActiveNotifier.value = true;
+    await LocationService.stopLiveGpsTracking();
+    expect(LocationService.isTrackingActiveNotifier.value, isFalse);
+  });
 }

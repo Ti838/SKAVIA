@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -38,6 +39,64 @@ class LocationResult {
 }
 
 class LocationService {
+  static final ValueNotifier<LocationResult?> liveGpsNotifier =
+      ValueNotifier<LocationResult?>(null);
+  static final ValueNotifier<bool> isTrackingActiveNotifier =
+      ValueNotifier<bool>(false);
+  static StreamSubscription<Position>? _gpsStreamSub;
+
+  /// Explicit opt-in live foreground GPS tracking using native GNSS/GPS.
+  static Future<bool> startLiveGpsTracking({int distanceFilterMeters = 15}) async {
+    try {
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) return false;
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        return false;
+      }
+      await stopLiveGpsTracking();
+      isTrackingActiveNotifier.value = true;
+      _gpsStreamSub = Geolocator.getPositionStream(
+        locationSettings: LocationSettings(
+          accuracy: LocationAccuracy.high,
+          distanceFilter: distanceFilterMeters,
+        ),
+      ).listen(
+        (pos) {
+          liveGpsNotifier.value = LocationResult(
+            formattedAddress: liveGpsNotifier.value?.formattedAddress ?? 'Live GPS Fix',
+            zone: liveGpsNotifier.value?.zone ?? 'Dhaka',
+            latitude: pos.latitude,
+            longitude: pos.longitude,
+            isFromGps: true,
+            accuracyMeters: pos.accuracy,
+            altitudeMeters: pos.altitude,
+            heading: pos.heading,
+            speedMps: pos.speed,
+            recordedAt: pos.timestamp,
+          );
+        },
+        onError: (_) {
+          stopLiveGpsTracking();
+        },
+      );
+      return true;
+    } catch (_) {
+      await stopLiveGpsTracking();
+      return false;
+    }
+  }
+
+  /// Explicitly stops live GPS tracking and releases native location stream.
+  static Future<void> stopLiveGpsTracking() async {
+    await _gpsStreamSub?.cancel();
+    _gpsStreamSub = null;
+    isTrackingActiveNotifier.value = false;
+  }
   static const List<String> dhakaZones = [
     'Dhanmondi',
     'Gulshan',
