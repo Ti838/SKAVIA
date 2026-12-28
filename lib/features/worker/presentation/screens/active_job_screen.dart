@@ -7,6 +7,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/services/location_service.dart';
 import '../../../../core/storage/local_cache_service.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/utils/uuid_util.dart';
@@ -60,10 +61,67 @@ class ActiveJobScreen extends StatefulWidget {
 class _ActiveJobScreenState extends State<ActiveJobScreen> {
   // 0: Accepted, 1: On The Way, 2: In Progress, 3: Completed
   int _jobPhase = 0;
+  bool _isSharingArrivalGps = false;
+  LocationResult? _liveLocation;
+
+  @override
+  void dispose() {
+    LocationService.liveGpsNotifier.removeListener(_onGpsUpdate);
+    if (_isSharingArrivalGps) {
+      LocationService.stopLiveGpsTracking();
+    }
+    super.dispose();
+  }
+
+  void _onGpsUpdate() {
+    final loc = LocationService.liveGpsNotifier.value;
+    if (loc == null || !mounted) return;
+    setState(() => _liveLocation = loc);
+    if (_isSharingArrivalGps && loc.isFromGps) {
+      LocationService.syncLocationToSupabase(
+        loc.formattedAddress,
+        latitude: loc.latitude,
+        longitude: loc.longitude,
+        isFromGps: true,
+      );
+    }
+  }
+
+  Future<void> _toggleArrivalGpsSharing() async {
+    if (_isSharingArrivalGps) {
+      await LocationService.stopLiveGpsTracking();
+      if (mounted) setState(() => _isSharingArrivalGps = false);
+      return;
+    }
+    final started = await LocationService.startLiveGpsTracking(distanceFilterMeters: 15);
+    if (!mounted) return;
+    if (started) {
+      setState(() {
+        _isSharingArrivalGps = true;
+        _liveLocation = LocationService.liveGpsNotifier.value ?? _liveLocation;
+      });
+      final initial = await LocationService.getRealTimeLocation();
+      if (mounted && initial.isFromGps) {
+        setState(() => _liveLocation = initial);
+      }
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            pickText(
+              'Enable device GPS and location permission to share live arrival.',
+              'লাইভ আগমন শেয়ার করতে ডিভাইস জিপিএস ও অনুমতি চালু করুন।',
+            ),
+          ),
+        ),
+      );
+    }
+  }
 
   @override
   void initState() {
     super.initState();
+    LocationService.liveGpsNotifier.addListener(_onGpsUpdate);
     final statusLower = widget.initialStatus.trim().toLowerCase();
     if (statusLower == 'completed') {
       _jobPhase = 3;
@@ -153,7 +211,13 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
       serviceRequestId: widget.requestId,
       expectedOtp: widget.expectedOtp,
       onOtpVerified: () async {
-        setState(() => _jobPhase = 3);
+        if (_isSharingArrivalGps) {
+          await LocationService.stopLiveGpsTracking();
+        }
+        setState(() {
+          _jobPhase = 3;
+          _isSharingArrivalGps = false;
+        });
         if (!UuidUtil.isValidUuid(widget.requestId)) {
           await _persistPhase(3, 'Completed');
         } else {
@@ -300,6 +364,75 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
                   children: [
                     BookingScheduleCard(bookingId: widget.requestId),
                     const SizedBox(height: 12),
+                    if (_jobPhase == 1 || _jobPhase == 2) ...[
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: tokens.cardBg,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: _isSharingArrivalGps
+                                ? tokens.success
+                                : tokens.border,
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                  _isSharingArrivalGps
+                                      ? Icons.my_location_rounded
+                                      : Icons.gps_fixed_rounded,
+                                  size: 18,
+                                  color: _isSharingArrivalGps
+                                      ? tokens.success
+                                      : tokens.brandAccent,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    _isSharingArrivalGps
+                                        ? context.pick(
+                                            'Live Arrival GPS Active',
+                                            'লাইভ আগমন জিপিএস চালু',
+                                          )
+                                        : context.pick(
+                                            'Share Live Arrival GPS',
+                                            'লাইভ আগমন জিপিএস শেয়ার করুন',
+                                          ),
+                                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                Switch.adaptive(
+                                  value: _isSharingArrivalGps,
+                                  onChanged: (_) => _toggleArrivalGpsSharing(),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              _isSharingArrivalGps
+                                  ? LocationService.formatGpsStatusLabel(
+                                      _liveLocation,
+                                      isBn: context.isBengali,
+                                    )
+                                  : context.pick(
+                                      'Opt-in only. Stops automatically when the job is completed.',
+                                      'আপনার সম্মতিতে শেয়ার হবে। কাজ শেষ হলে স্বয়ংক্রিয়ভাবে বন্ধ হবে।',
+                                    ),
+                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: tokens.secondaryText,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                     ActiveJobClientCard(
                       jobTitle: widget.jobTitle,
                       clientName: widget.clientName,

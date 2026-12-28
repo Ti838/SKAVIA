@@ -11,6 +11,7 @@ import '../../../../app/router/app_routes.dart';
 import '../../../../core/constants/app_assets.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/services/session_lifecycle_service.dart';
 import '../../../../core/storage/local_cache_service.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../../shared/widgets/brand_surface.dart';
@@ -93,6 +94,14 @@ class _SplashScreenState extends State<SplashScreen>
               .firstWhere((u) => u != null)
               .timeout(const Duration(milliseconds: 1200));
         } catch (_) {}
+      }
+      if (SessionLifecycleService.instance.state ==
+          SessionLifecycleState.sessionRevoked) {
+        await firebaseAuth.signOut();
+        if (mounted) {
+          Navigator.of(context).pushReplacementNamed(AppRoutes.login);
+        }
+        return;
       }
       final firebaseUser = firebaseAuth.currentUser;
       if (firebaseUser != null) {

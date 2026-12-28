@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../core/extensions/context_extensions.dart';
+import '../../core/services/location_service.dart';
 import '../models/radar_technician.dart';
 import 'radar_map_controls.dart';
 import 'skavia_map_tiles.dart';
@@ -21,6 +22,9 @@ class RadarMapCanvas extends StatefulWidget {
   final String locationZone;
   final bool isLiveGps;
   final double? gpsAccuracyMeters;
+  final DateTime? gpsRecordedAt;
+  final bool isLiveTrackingActive;
+  final VoidCallback? onToggleLiveTracking;
   final bool isBn;
   final bool isLocatingUser;
   final bool isLoadingTechnicians;
@@ -42,6 +46,9 @@ class RadarMapCanvas extends StatefulWidget {
     required this.locationZone,
     this.isLiveGps = false,
     this.gpsAccuracyMeters,
+    this.gpsRecordedAt,
+    this.isLiveTrackingActive = false,
+    this.onToggleLiveTracking,
     required this.isBn,
     required this.isLocatingUser,
     required this.isLoadingTechnicians,
@@ -314,6 +321,75 @@ class _RadarMapCanvasState extends State<RadarMapCanvas> {
                   ],
                 ),
               ),
+              if (widget.onToggleLiveTracking != null) ...[
+                const SizedBox(height: 6),
+                GestureDetector(
+                  onTap: widget.onToggleLiveTracking,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: widget.isLiveTrackingActive
+                          ? AppColors.successGreen.withValues(alpha: 0.14)
+                          : tokens.cardBg.withValues(alpha: 0.92),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: widget.isLiveTrackingActive
+                            ? AppColors.successGreen
+                            : tokens.border,
+                      ),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Colors.black12,
+                          blurRadius: 4,
+                          offset: Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          widget.isLiveTrackingActive
+                              ? Icons.my_location_rounded
+                              : (widget.isLiveGps
+                                    ? Icons.gps_fixed_rounded
+                                    : Icons.gps_not_fixed_rounded),
+                          size: 13,
+                          color: widget.isLiveTrackingActive
+                              ? AppColors.successGreen
+                              : (widget.isLiveGps
+                                    ? colorScheme.primary
+                                    : tokens.mutedText),
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          widget.isLiveTrackingActive
+                              ? (widget.isBn
+                                    ? 'লাইভ ট্র্যাকিং ${widget.gpsAccuracyMeters != null ? "±${widget.gpsAccuracyMeters!.round()}m" : ""} • ${LocationService.formatLastUpdated(widget.gpsRecordedAt, isBn: true)} (থামান)'
+                                    : 'Live GPS ${widget.gpsAccuracyMeters != null ? "±${widget.gpsAccuracyMeters!.round()}m" : ""} • ${LocationService.formatLastUpdated(widget.gpsRecordedAt, isBn: false)} (Stop)')
+                              : (widget.isLiveGps
+                                    ? (widget.isBn
+                                          ? 'জিপিএস ${widget.gpsAccuracyMeters != null ? "±${widget.gpsAccuracyMeters!.round()}m" : ""} • লাইভ চালু করুন'
+                                          : 'GPS ${widget.gpsAccuracyMeters != null ? "±${widget.gpsAccuracyMeters!.round()}m" : ""} • Start Live')
+                                    : (widget.isBn
+                                          ? 'আনুমানিক • লাইভ জিপিএস চালু করুন'
+                                          : 'Approximate • Enable Live GPS')),
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: widget.isLiveTrackingActive
+                                ? AppColors.successGreen
+                                : colorScheme.onSurface,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 6),
               GestureDetector(
                 onTap: () => _cycleMapStyle(context),

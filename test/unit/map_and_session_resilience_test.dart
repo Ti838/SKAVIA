@@ -67,4 +67,31 @@ void main() {
     await LocationService.stopLiveGpsTracking();
     expect(LocationService.isTrackingActiveNotifier.value, isFalse);
   });
+
+  test('LocationService.formatGpsStatusLabel formats accuracy, freshness, and approximate fallback', () {
+    final gpsNow = LocationResult(
+      formattedAddress: 'Banani, Dhaka',
+      zone: 'Banani',
+      latitude: 23.7937,
+      longitude: 90.4066,
+      isFromGps: true,
+      accuracyMeters: 12.4,
+      recordedAt: DateTime.now(),
+    );
+    expect(LocationService.formatGpsStatusLabel(gpsNow), contains('Live GPS'));
+    expect(LocationService.formatGpsStatusLabel(gpsNow), contains('±12m'));
+    expect(LocationService.formatGpsStatusLabel(gpsNow), contains('Just now'));
+
+    const approx = LocationResult(
+      formattedAddress: 'Dhaka, Bangladesh',
+      zone: 'Dhaka',
+      latitude: 23.8103,
+      longitude: 90.4125,
+      isFromGps: false,
+    );
+    expect(
+      LocationService.formatGpsStatusLabel(approx),
+      equals('Approximate Area (GPS unavailable)'),
+    );
+  });
 }

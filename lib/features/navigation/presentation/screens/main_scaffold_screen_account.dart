@@ -61,6 +61,10 @@ mixin _MainScaffoldScreenStateAccount on _MainScaffoldScreenStateBase {
 
   /// Switch between authorized Customer, Enterprise and Worker modes without race conditions.
   Future<void> _switchMode(AppRoleMode mode) async {
+    if (!_authorizedModeSet.contains(mode)) {
+      _handleSetupRole(mode);
+      return;
+    }
     _modeRevision++;
     setState(() {
       _currentMode = mode;

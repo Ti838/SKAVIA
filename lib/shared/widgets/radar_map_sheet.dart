@@ -74,6 +74,9 @@ class _RadarMapSheetState extends State<RadarMapSheet> {
   bool _isLocatingUser = false;
   bool _isLiveGps = false;
   double? _gpsAccuracyMeters;
+  DateTime? _gpsRecordedAt;
+  bool _isLiveTrackingActive = false;
+  bool _startedLiveTrackingHere = false;
   double _currentZoom = 13.5;
 
   // Custom User Map Tap Pin & Reverse Geocode State
@@ -91,8 +94,67 @@ class _RadarMapSheetState extends State<RadarMapSheet> {
     _mapController = MapController();
     _userPosition = SkaviaMapTiles.resolveZoneCoordinates(widget.locationZone);
     _selectedTech = null;
+    _isLiveTrackingActive = LocationService.isTrackingActiveNotifier.value;
+    LocationService.liveGpsNotifier.addListener(_onLiveGpsUpdate);
+    LocationService.isTrackingActiveNotifier.addListener(_onTrackingStateChanged);
     _fetchRealUserLocation();
     _fetchRemoteTechnicians();
+  }
+
+  @override
+  void dispose() {
+    LocationService.liveGpsNotifier.removeListener(_onLiveGpsUpdate);
+    LocationService.isTrackingActiveNotifier.removeListener(_onTrackingStateChanged);
+    if (_startedLiveTrackingHere) {
+      LocationService.stopLiveGpsTracking();
+    }
+    _mapController.dispose();
+    super.dispose();
+  }
+
+  void _onTrackingStateChanged() {
+    if (!mounted) return;
+    setState(() {
+      _isLiveTrackingActive = LocationService.isTrackingActiveNotifier.value;
+    });
+  }
+
+  void _onLiveGpsUpdate() {
+    final loc = LocationService.liveGpsNotifier.value;
+    if (loc == null || !mounted) return;
+    final nextPos = LatLng(loc.latitude, loc.longitude);
+    setState(() {
+      _userPosition = nextPos;
+      _isLiveGps = loc.isFromGps;
+      _gpsAccuracyMeters = loc.accuracyMeters;
+      _gpsRecordedAt = loc.recordedAt ?? DateTime.now();
+    });
+    _safeMoveMap(nextPos, _currentZoom);
+  }
+
+  Future<void> _toggleLiveGpsTracking() async {
+    if (_isLiveTrackingActive) {
+      _startedLiveTrackingHere = false;
+      await LocationService.stopLiveGpsTracking();
+      return;
+    }
+    final started = await LocationService.startLiveGpsTracking();
+    if (!mounted) return;
+    if (started) {
+      _startedLiveTrackingHere = true;
+      await _fetchRealUserLocation(forceMove: true);
+    } else {
+      final isBn = AppLanguageService.isBengali;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isBn
+                ? 'ডিভাইস জিপিএস চালু নেই বা লোকেশন অনুমতি পাওয়া যায়নি।'
+                : 'Device GPS is disabled or location permission was denied.',
+          ),
+        ),
+      );
+    }
   }
 
   static (IconData, Color) _tradeVisuals(String title) {
@@ -256,6 +318,7 @@ class _RadarMapSheetState extends State<RadarMapSheet> {
           _userPosition = nextPos;
           _isLiveGps = loc.isFromGps;
           _gpsAccuracyMeters = loc.accuracyMeters;
+          _gpsRecordedAt = loc.recordedAt;
           _isLocatingUser = false;
         });
         _safeMoveMap(nextPos, _currentZoom);
@@ -403,6 +466,9 @@ class _RadarMapSheetState extends State<RadarMapSheet> {
               locationZone: widget.locationZone,
                         isLiveGps: _isLiveGps,
                         gpsAccuracyMeters: _gpsAccuracyMeters,
+                        gpsRecordedAt: _gpsRecordedAt,
+                        isLiveTrackingActive: _isLiveTrackingActive,
+                        onToggleLiveTracking: _toggleLiveGpsTracking,
               isBn: isBn,
               isLocatingUser: _isLocatingUser,
               isLoadingTechnicians: _isLoadingTechnicians,

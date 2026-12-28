@@ -97,6 +97,35 @@ class LocationService {
     _gpsStreamSub = null;
     isTrackingActiveNotifier.value = false;
   }
+
+  /// Formats a human-readable freshness label for a GPS timestamp.
+  static String formatLastUpdated(DateTime? recordedAt, {bool isBn = false}) {
+    if (recordedAt == null) return isBn ? 'সময় অজানা' : 'Time unknown';
+    final diff = DateTime.now().difference(recordedAt.toLocal());
+    if (diff.inSeconds < 15) return isBn ? 'এইমাত্র' : 'Just now';
+    if (diff.inMinutes < 1) return isBn ? '${diff.inSeconds}সে আগে' : '${diff.inSeconds}s ago';
+    if (diff.inMinutes < 60) return isBn ? '${diff.inMinutes}মি আগে' : '${diff.inMinutes}m ago';
+    final local = recordedAt.toLocal();
+    final hh = local.hour.toString().padLeft(2, '0');
+    final mm = local.minute.toString().padLeft(2, '0');
+    return '$hh:$mm';
+  }
+
+  /// Formats measured GPS accuracy and freshness without claiming exact certainty.
+  static String formatGpsStatusLabel(LocationResult? loc, {bool isBn = false}) {
+    if (loc == null || !loc.isFromGps) {
+      return isBn
+          ? 'আনুমানিক এলাকা (জিপিএস নেই)'
+          : 'Approximate Area (GPS unavailable)';
+    }
+    final acc = loc.accuracyMeters != null
+        ? '±${loc.accuracyMeters!.round()}m'
+        : (isBn ? 'জিপিএস' : 'GPS');
+    final freshness = formatLastUpdated(loc.recordedAt, isBn: isBn);
+    return isBn
+        ? 'লাইভ জিপিএস ($acc • $freshness)'
+        : 'Live GPS ($acc • $freshness)';
+  }
   static const List<String> dhakaZones = [
     'Dhanmondi',
     'Gulshan',
@@ -176,7 +205,12 @@ class LocationService {
       );
 
       // Sync real location to Supabase user profile
-      await syncLocationToSupabase(result.formattedAddress);
+      await syncLocationToSupabase(
+        result.formattedAddress,
+        latitude: result.latitude,
+        longitude: result.longitude,
+        isFromGps: true,
+      );
 
       return result;
     } catch (e) {
@@ -361,6 +395,9 @@ class LocationService {
   static Future<void> syncLocationToSupabase(
     String locationString, {
     String? userId,
+    double? latitude,
+    double? longitude,
+    bool isFromGps = false,
   }) async {
     try {
       String? resolvedUserId = userId;
@@ -375,7 +412,7 @@ class LocationService {
       if (resolvedUserId != null && resolvedUserId.isNotEmpty) {
         await client
             .from('users')
-            .update({'location': locationString})
+            .update({if (isFromGps && latitude != null && longitude != null) ...{'latitude': latitude, 'longitude': longitude}, 'location': locationString})
             .eq('user_id', resolvedUserId);
       }
     } catch (e) {
