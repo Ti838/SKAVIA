@@ -14,6 +14,11 @@ class LocationResult {
   final double latitude;
   final double longitude;
   final bool isFromGps;
+  final double? accuracyMeters;
+  final double? altitudeMeters;
+  final double? heading;
+  final double? speedMps;
+  final DateTime? recordedAt;
 
   const LocationResult({
     required this.formattedAddress,
@@ -21,7 +26,15 @@ class LocationResult {
     required this.latitude,
     required this.longitude,
     required this.isFromGps,
+    this.accuracyMeters,
+    this.altitudeMeters,
+    this.heading,
+    this.speedMps,
+    this.recordedAt,
   });
+
+  bool get isReliableGps =>
+      isFromGps && (accuracyMeters == null || accuracyMeters! <= 150.0);
 }
 
 class LocationService {
@@ -96,6 +109,11 @@ class LocationService {
         latitude: position.latitude,
         longitude: position.longitude,
         isFromGps: true,
+        accuracyMeters: position.accuracy,
+        altitudeMeters: position.altitude,
+        heading: position.heading,
+        speedMps: position.speed,
+        recordedAt: position.timestamp,
       );
 
       // Sync real location to Supabase user profile

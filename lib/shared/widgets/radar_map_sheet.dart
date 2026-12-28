@@ -72,6 +72,8 @@ class _RadarMapSheetState extends State<RadarMapSheet> {
     90.3742,
   ); // Default Dhanmondi, Dhaka
   bool _isLocatingUser = false;
+  bool _isLiveGps = false;
+  double? _gpsAccuracyMeters;
   double _currentZoom = 13.5;
 
   // Custom User Map Tap Pin & Reverse Geocode State
@@ -252,6 +254,8 @@ class _RadarMapSheetState extends State<RadarMapSheet> {
         final nextPos = LatLng(loc.latitude, loc.longitude);
         setState(() {
           _userPosition = nextPos;
+          _isLiveGps = loc.isFromGps;
+          _gpsAccuracyMeters = loc.accuracyMeters;
           _isLocatingUser = false;
         });
         _safeMoveMap(nextPos, _currentZoom);
@@ -397,6 +401,8 @@ class _RadarMapSheetState extends State<RadarMapSheet> {
               filteredTechnicians: visibleTechs,
               selectedTech: activeSelectedTech,
               locationZone: widget.locationZone,
+                        isLiveGps: _isLiveGps,
+                        gpsAccuracyMeters: _gpsAccuracyMeters,
               isBn: isBn,
               isLocatingUser: _isLocatingUser,
               isLoadingTechnicians: _isLoadingTechnicians,

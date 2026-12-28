@@ -19,6 +19,8 @@ class RadarMapCanvas extends StatefulWidget {
   final List<RadarTechnician> filteredTechnicians;
   final RadarTechnician? selectedTech;
   final String locationZone;
+  final bool isLiveGps;
+  final double? gpsAccuracyMeters;
   final bool isBn;
   final bool isLocatingUser;
   final bool isLoadingTechnicians;
@@ -38,6 +40,8 @@ class RadarMapCanvas extends StatefulWidget {
     required this.filteredTechnicians,
     required this.selectedTech,
     required this.locationZone,
+    this.isLiveGps = false,
+    this.gpsAccuracyMeters,
     required this.isBn,
     required this.isLocatingUser,
     required this.isLoadingTechnicians,
@@ -155,8 +159,8 @@ class _RadarMapCanvasState extends State<RadarMapCanvas> {
                         SnackBar(
                           content: Text(
                             widget.isBn
-                                ? 'আপনার আসল জিপিএস লোকেশন: ${widget.locationZone}'
-                                : 'Your Live GPS Location: ${widget.locationZone}',
+                                ? (widget.isLiveGps ? 'লাইভ জিপিএস (${widget.gpsAccuracyMeters != null ? '±${widget.gpsAccuracyMeters!.round()}m' : ''}): ${widget.locationZone}' : 'আনুমানিক এলাকা (জিপিএস নেই): ${widget.locationZone}')
+                                : (widget.isLiveGps ? 'Live GPS (${widget.gpsAccuracyMeters != null ? '±${widget.gpsAccuracyMeters!.round()}m' : ''}): ${widget.locationZone}' : 'Approximate Area (GPS unavailable): ${widget.locationZone}'),
                           ),
                           duration: const Duration(seconds: 2),
                         ),

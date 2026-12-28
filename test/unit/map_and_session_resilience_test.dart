@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skavia/app/theme/app_theme.dart';
+import 'package:skavia/core/services/location_service.dart';
 import 'package:skavia/shared/widgets/radar_map_sheet.dart';
 import 'package:skavia/shared/widgets/skavia_map_tiles.dart';
 
@@ -39,4 +40,25 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  test('LocationResult tracks GPS accuracy and distinguishes approximate fallback', () {
+    const gps = LocationResult(
+      formattedAddress: 'Gulshan 2, Dhaka',
+      zone: 'Gulshan',
+      latitude: 23.7925,
+      longitude: 90.4078,
+      isFromGps: true,
+      accuracyMeters: 14.5,
+    );
+    expect(gps.isReliableGps, isTrue);
+
+    const ipApprox = LocationResult(
+      formattedAddress: 'Dhaka, Bangladesh',
+      zone: 'Dhaka',
+      latitude: 23.7808,
+      longitude: 90.4071,
+      isFromGps: false,
+    );
+    expect(ipApprox.isReliableGps, isFalse);
+  });
 }
