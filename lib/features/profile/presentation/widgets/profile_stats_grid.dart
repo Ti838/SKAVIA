@@ -71,12 +71,12 @@ class ProfileStatsGrid extends StatelessWidget {
                   children: [
                     _buildStatColumn(
                       context,
-                      Formatters.toBengaliDigits(stats.servicesCount),
+                      isBn ? Formatters.toBengaliDigits(stats.servicesCount) : '${stats.servicesCount}',
                       l10n.profileServicesStat,
                     ),
                     _buildStatColumn(
                       context,
-                      Formatters.toBengaliDigits(stats.projectsCount),
+                      isBn ? Formatters.toBengaliDigits(stats.projectsCount) : '${stats.projectsCount}',
                       l10n.profileProjectsStat,
                     ),
                     _buildStatColumn(
@@ -93,7 +93,7 @@ class ProfileStatsGrid extends StatelessWidget {
                     Expanded(
                       child: _buildStatColumn(
                         context,
-                        Formatters.toBengaliDigits(stats.servicesCount),
+                        isBn ? Formatters.toBengaliDigits(stats.servicesCount) : '${stats.servicesCount}',
                         l10n.profileServicesStat,
                       ),
                     ),
@@ -101,7 +101,7 @@ class ProfileStatsGrid extends StatelessWidget {
                     Expanded(
                       child: _buildStatColumn(
                         context,
-                        Formatters.toBengaliDigits(stats.projectsCount),
+                        isBn ? Formatters.toBengaliDigits(stats.projectsCount) : '${stats.projectsCount}',
                         l10n.profileProjectsStat,
                       ),
                     ),
