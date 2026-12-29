@@ -159,7 +159,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.center,
                                       children: [
-                                        const BrandLockup(),
+                                        const Flexible(
+                                          child: FittedBox(
+                                            fit: BoxFit.scaleDown,
+                                            alignment: Alignment.centerLeft,
+                                            child: BrandLockup(),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
                                         Semantics(
                                           button: true,
                                           label: isBn
