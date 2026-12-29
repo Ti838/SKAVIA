@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skavia/app/theme/app_theme.dart';
-import 'package:skavia/features/customer/data/datasources/organization_remote_datasource.dart';
+import 'package:skavia/features/organization/data/datasources/organization_remote_datasource.dart';
 import 'package:skavia/features/customer/presentation/widgets/business_dashboard_view.dart';
-import 'package:skavia/features/customer/presentation/widgets/organization_profile_sheet.dart';
+import 'package:skavia/features/organization/presentation/widgets/organization_profile_sheet.dart';
 import 'package:skavia/features/navigation/data/models/dashboard_stats_models.dart';
 import 'package:skavia/l10n/generated/app_localizations.dart';
 
