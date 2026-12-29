@@ -15,6 +15,8 @@
 
 > **Give people the universal APK only.** Flutter adds 1000, 2000 or 4000 to the build number of the smaller APKs. For build 9 they become 1009, 2009 and 4009. A phone with one of them sees no in-app update, and Android refuses to install the universal APK over it.
 
+Build numbers start at 2021, because an arm64 APK was published as build 2017. Keep counting up from the number in `pubspec.yaml`.
+
 Releases up to 1.0.5 use older names such as `SKAVIA-Android-Universal.apk`.
 
 ## Make a release

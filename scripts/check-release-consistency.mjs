@@ -44,6 +44,11 @@ if (versionName && !fs.existsSync(path.join(root, `docs/release-notes/${versionN
   errors.push(`Write docs/release-notes/${versionName}.md in plain words. People read it before they update.`);
 }
 
+// A split APK of build 17 was published as 2017. Android and the portal refuse a lower number after it.
+if (buildNumber && Number(buildNumber) < 2021) {
+  errors.push('pubspec.yaml build number must be 2021 or higher');
+}
+
 const requiredWorkflows = [
   '.github/workflows/ci.yml',
   '.github/workflows/build-android-release.yml',

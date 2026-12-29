@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.17] - 2026-12-29
+
+### Fixed
+- The build number is 2021, above the 2017 of the published arm64 APK of 1.0.13, so every phone can be offered this update.
+
 ## [1.0.16] - 2026-12-29
 
 ### Fixed
