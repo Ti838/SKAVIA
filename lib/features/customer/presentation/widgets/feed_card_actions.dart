@@ -142,31 +142,32 @@ class FeedCardActions extends StatelessWidget {
               ],
             ),
 
-            // Apply / Bid Action Button
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: tokens.brandAccent,
-                foregroundColor: tokens.onBrandAccent,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 7,
+            // Apply / Bid Action Button (Worker-only — hidden in Client mode & on own posts)
+            if (onApply != null)
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: tokens.brandAccent,
+                  foregroundColor: tokens.onBrandAccent,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 7,
+                  ),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  elevation: 0,
                 ),
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+                onPressed: onApply,
+                child: Text(
+                  isBn ? 'আবেদন' : 'Apply / Bid',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 11,
+                  ),
                 ),
-                elevation: 0,
               ),
-              onPressed: onApply,
-              child: Text(
-                isBn ? 'আবেদন' : 'Apply / Bid',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 11,
-                ),
-              ),
-            ),
           ],
         ),
       ),

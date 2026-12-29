@@ -17,7 +17,6 @@ import 'business_dashboard_view.dart';
 import 'dashboard_trust_safety_section.dart';
 import 'featured_workers_section.dart';
 import 'job_requirement_feed_card.dart';
-import 'live_job_bid_sheet.dart';
 import 'my_requirements_sheet.dart';
 import 'popular_services_section.dart';
 import '../../../../app/theme/skavia_surface_tokens.dart';
@@ -397,7 +396,6 @@ class CustomerDashboardView extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 12),
               child: JobRequirementFeedCard(
                 job: job,
-                onApply: () => LiveJobBidSheet.show(context, job),
                 onMessage: onOpenChat,
               ),
             ),

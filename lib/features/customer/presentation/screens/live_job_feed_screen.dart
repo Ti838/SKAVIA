@@ -393,11 +393,19 @@ class _LiveJobFeedScreenState extends State<LiveJobFeedScreen> {
                   sliver: SliverList(
                     delegate: SliverChildBuilderDelegate((context, index) {
                       final job = filtered[index];
+                      final isWorkerMode =
+                          profile?.role.trim().toLowerCase() == 'worker';
+                      final isOwnPost =
+                          user != null &&
+                          job.submittedBy != null &&
+                          job.submittedBy == user.uid;
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 12),
                         child: JobRequirementFeedCard(
                           job: job,
-                          onApply: () => _showBidBottomSheet(job),
+                          onApply: (isWorkerMode && !isOwnPost)
+                              ? () => _showBidBottomSheet(job)
+                              : null,
                           onJobUpdated: (updated) {
                             setState(() {
                               final idx = _jobs.indexWhere(
