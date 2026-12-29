@@ -82,6 +82,17 @@ mixin _BookingConfirmationScreenStateActions
       return;
     }
 
+    if (_resolvedWorkerUserId != null && _resolvedWorkerUserId == user.uid) {
+      UiFeedbackHelper.showError(
+        context,
+        pickText(
+          'You cannot book your own specialist profile.',
+          'আপনি নিজের বিশেষজ্ঞ প্রোফাইল বুক করতে পারবেন না।',
+        ),
+      );
+      return;
+    }
+
     if (!UuidUtil.isValidUuid(widget.workerProfileId)) {
       UiFeedbackHelper.showError(
         context,

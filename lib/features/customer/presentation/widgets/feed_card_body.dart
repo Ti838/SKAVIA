@@ -45,8 +45,12 @@ class FeedCardBody extends StatelessWidget {
       ],
     );
 
+    final sameBudget = job.budgetMin == job.budgetMax;
+    final budgetText = sameBudget
+        ? Formatters.formatCurrency(job.budgetMax)
+        : '${Formatters.formatCurrency(job.budgetMin)} - ${Formatters.formatCurrency(job.budgetMax)}';
     final budgetLabel = Text(
-      '৳ ${Formatters.localizeDigits(job.budgetMin.toStringAsFixed(0))} - ৳ ${Formatters.localizeDigits(job.budgetMax.toStringAsFixed(0))}',
+      budgetText,
       style: TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w900,

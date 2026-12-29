@@ -122,7 +122,7 @@ class CatalogServiceCard extends StatelessWidget {
                     const SizedBox(width: 12),
                     Text(
                       service.basePrice > 0
-                          ? '৳ ${Formatters.localizeDigits(service.basePrice.toStringAsFixed(0))}'
+                          ? Formatters.formatCurrency(service.basePrice)
                           : (isBn ? 'আলোচনা সাপেক্ষে' : 'Custom Quote'),
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w800,

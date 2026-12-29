@@ -34,7 +34,7 @@ class JobRequirementItem {
     required this.urgency,
     required this.timeAgo,
     required this.clientName,
-    this.isVerifiedClient = true,
+    this.isVerifiedClient = false,
     this.likesCount = 0,
     this.isLikedByMe = false,
     this.commentsCount = 0,

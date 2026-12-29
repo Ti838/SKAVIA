@@ -28,7 +28,12 @@ class ActiveBookingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isBn = context.isBengali;
     final status = booking['status']?.toString() ?? 'In Progress';
-    final notes = booking['service_notes']?.toString() ?? 'Service in Progress';
+    final rawNotes = booking['service_notes']?.toString() ?? 'Service in Progress';
+    final notes = rawNotes
+        .replaceFirst(RegExp(r'^\s*Addr:\s*', caseSensitive: false), '')
+        .replaceAll(RegExp(r'\s*\|\s*Notes:\s*', caseSensitive: false), ' · ')
+        .trim();
+    final canShowOtp = status == 'Accepted' || status == 'In Progress';
     final price = (booking['agreed_price'] as num?)?.toDouble() ?? 0.0;
     final worker = booking['worker_profiles'];
     final techName =
@@ -151,17 +156,26 @@ class ActiveBookingCard extends StatelessWidget {
                             vertical: 10,
                           ),
                         ),
-                        icon: const Icon(Icons.key_rounded, size: 16),
+                        icon: Icon(
+                          canShowOtp
+                              ? Icons.key_rounded
+                              : Icons.chat_bubble_outline_rounded,
+                          size: 16,
+                        ),
                         label: Text(
-                          isBn ? 'কাজ শেষের কোড' : 'Completion code',
+                          canShowOtp
+                              ? (isBn ? 'কাজ শেষের কোড' : 'Completion code')
+                              : (isBn
+                                    ? 'দাম ঠিক করতে চ্যাট করুন'
+                                    : 'Message to agree price'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontWeight: FontWeight.w800,
                             fontSize: 12,
                           ),
                         ),
-                        onPressed: onViewOtp,
+                        onPressed: canShowOtp ? onViewOtp : onOpenChat,
                       ),
                     ),
                     const SizedBox(width: 10),
