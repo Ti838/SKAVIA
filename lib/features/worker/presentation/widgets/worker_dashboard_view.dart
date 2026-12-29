@@ -442,14 +442,24 @@ class _WorkerDashboardViewState extends State<WorkerDashboardView> {
     final colorScheme = theme.colorScheme;
     final tokens = context.skavia;
     final reqId = job['service_request_id']?.toString() ?? '';
-    final title =
-        job['title']?.toString() ?? context.pick('Active Job', 'চলমান কাজ');
+    final rawNotes = (job['service_notes']?.toString() ?? '')
+        .replaceFirst(RegExp(r'^\s*Addr:\s*', caseSensitive: false), '')
+        .replaceAll(RegExp(r'\s*\|\s*Notes:\s*', caseSensitive: false), ' · ')
+        .trim();
+    final rawTitle = job['title']?.toString().trim() ?? '';
+    final title = rawTitle.isNotEmpty
+        ? rawTitle
+        : (rawNotes.isNotEmpty
+              ? rawNotes
+              : context.pick('Active Job', 'চলমান কাজ'));
     final clientName =
-        job['client_name']?.toString() ?? context.pick('Client', 'গ্রাহক');
-    final location = job['location']?.toString() ?? 'Dhaka';
+        job['client_name']?.toString().trim().isNotEmpty == true
+        ? job['client_name']!.toString().trim()
+        : context.pick('Client', 'গ্রাহক');
+    final location = (job['location']?.toString() ?? '').trim();
     final status = job['status']?.toString() ?? 'Accepted';
     final price = (job['agreed_price'] as num?)?.toDouble() ?? 0.0;
-    final notes = job['service_notes']?.toString() ?? '';
+    final notes = rawNotes;
 
     return Material(
       color: colorScheme.primaryContainer.withValues(alpha: 0.55),
@@ -506,7 +516,9 @@ class _WorkerDashboardViewState extends State<WorkerDashboardView> {
                       ),
                     ),
                     Text(
-                      '$clientName · $location',
+                      location.isNotEmpty
+                          ? '$clientName · $location'
+                          : clientName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(

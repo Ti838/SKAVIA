@@ -97,7 +97,9 @@ class BusinessDashboardView extends StatelessWidget {
                   Expanded(
                     child: _figure(
                       context,
-                      label: l10n.businessActiveProjects,
+                      label: !isBn && stats.activeProjectsCount == 1
+                          ? 'Active Project'
+                          : l10n.businessActiveProjects,
                       value: stats.activeProjectsCount,
                     ),
                   ),
@@ -105,7 +107,9 @@ class BusinessDashboardView extends StatelessWidget {
                   Expanded(
                     child: _figure(
                       context,
-                      label: l10n.businessOpenRequirements,
+                      label: !isBn && stats.openRequirementsCount == 1
+                          ? 'Open Requirement'
+                          : l10n.businessOpenRequirements,
                       value: stats.openRequirementsCount,
                     ),
                   ),
