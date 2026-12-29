@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.13] - 2026-12-29
+
+### Added
+- Top-right frosted-glass `বাং / EN` language toggle pill on `OnboardingScreen` with `320dp 2.0x` overflow protection and safe bottom padding.
+- Direct `open_company_desk_conversation()` RPC (`20261229000006`) connecting Business Client and Organization workspaces directly to SKAVIA Company Desk chat.
+
+### Fixed
+- Localized stat digits by active language in `BusinessDashboardView` and `ProfileStatsGrid`.
+- Kept `Get help` routed to Help Center while `Talk to SKAVIA Company` and `Company desk` open real Company Desk chat.
+
 ## [1.0.12] - 2026-12-29
 
 ### Added
