@@ -325,17 +325,14 @@ class ChatRemoteDataSource {
           'and(participant_one.eq.$currentUserId,participant_two.eq.$otherUserId),'
           'and(participant_one.eq.$otherUserId,participant_two.eq.$currentUserId)',
         );
-    if (validServiceRequestId != null) {
-      existingQuery = existingQuery.eq(
-        'service_request_id',
-        validServiceRequestId,
-      );
-    }
     if (validProjectId != null) {
       existingQuery = existingQuery.eq('project_id', validProjectId);
+    } else {
+      // Keep a single canonical 1-to-1 conversation per user pair.
+      existingQuery = existingQuery.isFilter('project_id', null);
     }
     final existing = await existingQuery
-        .order('created_at', ascending: false)
+        .order('last_message_at', ascending: false)
         .limit(1)
         .maybeSingle();
 
