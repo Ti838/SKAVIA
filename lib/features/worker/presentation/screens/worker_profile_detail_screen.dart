@@ -426,6 +426,46 @@ class _WorkerProfileDetailScreenState
                     ),
                   );
 
+                  String? signedInUid;
+                  try {
+                    signedInUid = FirebaseAuth.instance.currentUser?.uid;
+                  } catch (_) {}
+                  final isOwnWorkerProfile =
+                      signedInUid != null &&
+                      signedInUid.isNotEmpty &&
+                      _workerUserId != null &&
+                      _workerUserId == signedInUid;
+                  if (isOwnWorkerProfile) {
+                    return SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () => Navigator.pushNamed(
+                          context,
+                          AppRoutes.workerProfile,
+                          arguments: {'isEdit': true},
+                        ),
+                        icon: const Icon(Icons.edit_outlined, size: 18),
+                        label: Text(
+                          context.pick(
+                            'This is your profile — Edit Specialist Profile',
+                            'এটি আপনার প্রোফাইল — বিশেষজ্ঞ প্রোফাইল এডিট করুন',
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 13,
+                            horizontal: 14,
+                          ),
+                          side: BorderSide(color: tokens.border, width: 1.2),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(24),
+                          ),
+                        ),
+                      ),
+                    );
+                  }
+
                   if (stackVertically) {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,

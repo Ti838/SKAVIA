@@ -11,6 +11,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../shared/widgets/brand_surface.dart';
 import '../../../customer/presentation/widgets/home_quick_actions.dart';
+import '../../../customer/presentation/widgets/post_composer_sheet.dart';
 
 export 'worker_incoming_requests_list.dart';
 export 'worker_stat_cards.dart';
@@ -198,6 +199,14 @@ class _WorkerDashboardViewState extends State<WorkerDashboardView> {
                       Icons.travel_explore_rounded,
                       context.pick('Find jobs', 'কাজ খুঁজুন'),
                       () => Navigator.pushNamed(context, AppRoutes.liveJobFeed),
+                    ),
+                    HomeAction(
+                      Icons.campaign_rounded,
+                      context.pick('Post service', 'কাজের পোস্ট'),
+                      () => PostComposerSheet.show(
+                        context,
+                        initialPostType: 'Professional Update',
+                      ),
                     ),
                     HomeAction(
                       Icons.calendar_month_rounded,
