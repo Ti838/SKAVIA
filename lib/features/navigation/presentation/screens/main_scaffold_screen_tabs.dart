@@ -186,9 +186,10 @@ mixin _MainScaffoldScreenStateTabs
                       key: ValueKey('tab3_feed'),
                       isTab: true,
                     )
-                  : const ProjectDashboardScreen(
-                      key: ValueKey('tab3_projects'),
+                  : ProjectDashboardScreen(
+                      key: ValueKey('tab3_projects_${isWorker ? 'worker' : 'owner'}'),
                       isTab: true,
+                      isWorkerMode: isWorker,
                     ))
             : const SizedBox.shrink(),
 

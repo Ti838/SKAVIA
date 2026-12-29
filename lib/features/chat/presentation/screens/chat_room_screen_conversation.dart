@@ -32,7 +32,7 @@ mixin _ChatRoomScreenStateConversation on _ChatRoomScreenStateBase {
   }
 
   Future<void> _resolveLinkedBookingContext() async {
-    if (_serviceRequestId != null) return;
+    if (widget.isCompanyDesk || _serviceRequestId != null) return;
     final client = tryGetSupabaseClient();
     if (client == null || !UuidUtil.isValidUuid(_conversationId)) return;
     try {
@@ -73,7 +73,8 @@ mixin _ChatRoomScreenStateConversation on _ChatRoomScreenStateBase {
       if (!mounted) return;
       setState(() {
         _conversationId = conv.conversationId;
-        if (_serviceRequestId == null &&
+        if (!widget.isCompanyDesk &&
+            _serviceRequestId == null &&
             UuidUtil.isValidUuid(conv.serviceRequestId)) {
           _serviceRequestId = conv.serviceRequestId;
           _quotesStream = _quoteDataSource.watchQuotesForBooking(

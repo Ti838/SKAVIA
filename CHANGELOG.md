@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.15] - 2026-12-29
+
+### Fixed
+- Fixed LocationService Supabase sync error (PGRST204: missing latitude/longitude columns on users) so location updates persist cleanly.
+- Hidden owner-only project actions (Fund Milestone Escrow, Add Member) when viewing Projects in Worker mode.
+- Fixed IncomingRequestsScreen redundant nested AppBar top spacing, formatted ISO scheduled_at timestamps, stripped raw Addr: prefix on IncomingRequestCard, and improved dark-mode contrast on Chat & Propose Quote.
+- Isolated SKAVIA Company Desk chat header from personal booking banners when the Company Admin is also a booking counterparty.
+- Fixed singular/plural English labels (1 Year, 1 Specialist Found), formatted project budget currency (৳ 50,000), and removed duplicate + Add CTA on ProjectOverviewTabView.
 ## [1.0.14] - 2026-12-29
 
 ### Fixed

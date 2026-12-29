@@ -145,6 +145,41 @@ mixin _ChatRoomScreenStateQuotes
   }
 
   Widget _buildNegotiationBanner(BuildContext context) {
+    if (widget.isCompanyDesk) {
+      final tokens = context.skavia;
+      final colorScheme = context.colorScheme;
+      final isBn = context.isBengali;
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: tokens.cardBg,
+          border: Border(bottom: BorderSide(color: tokens.border)),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              Icons.support_agent_rounded,
+              size: 18,
+              color: tokens.brandAccent,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                isBn
+                    ? 'SKAVIA কোম্পানি ডেস্কের সাথে সরাসরি আলোচনা'
+                    : 'Direct negotiation with SKAVIA Company Desk',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: colorScheme.onSurface,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
     final summary = _bookingSummary;
     if (summary == null) return const SizedBox.shrink();
 

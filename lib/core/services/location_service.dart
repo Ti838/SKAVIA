@@ -412,7 +412,7 @@ class LocationService {
       if (resolvedUserId != null && resolvedUserId.isNotEmpty) {
         await client
             .from('users')
-            .update({if (isFromGps && latitude != null && longitude != null) ...{'latitude': latitude, 'longitude': longitude}, 'location': locationString})
+            .update({'location': locationString})
             .eq('user_id', resolvedUserId);
       }
     } catch (e) {

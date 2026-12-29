@@ -10,7 +10,7 @@ class ProjectOverviewTabView extends StatelessWidget {
   final double budget;
   final double progressPercent;
   final List<Map<String, dynamic>> teamMembers;
-  final VoidCallback onAddMember;
+  final VoidCallback? onAddMember;
   final VoidCallback? onFundMilestone;
 
   const ProjectOverviewTabView({
@@ -18,7 +18,7 @@ class ProjectOverviewTabView extends StatelessWidget {
     required this.budget,
     this.progressPercent = 0.60,
     required this.teamMembers,
-    required this.onAddMember,
+    this.onAddMember,
     this.onFundMilestone,
   });
 
@@ -81,25 +81,7 @@ class ProjectOverviewTabView extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
-              InkWell(
-                onTap: onAddMember,
-                borderRadius: BorderRadius.circular(8),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 2,
-                  ),
-                  child: Text(
-                    context.pick('+ Add', '+ যোগ করুন'),
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: tokens.brandAccent,
-                    ),
-                  ),
-                ),
-              ),
+
             ],
           ),
           const SizedBox(height: 12),
@@ -111,10 +93,11 @@ class ProjectOverviewTabView extends StatelessWidget {
           ),
           const SizedBox(height: 18),
 
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: onAddMember,
+          if (onAddMember != null)
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: onAddMember,
               icon: const Icon(Icons.add, size: 18),
               label: Text(
                 context.pick('Add Member', 'সদস্য যোগ করুন'),

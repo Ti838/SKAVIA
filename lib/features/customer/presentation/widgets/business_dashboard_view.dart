@@ -406,6 +406,7 @@ class BusinessDashboardView extends StatelessWidget {
               'otherParticipantName': companyName,
               'otherParticipantAvatar': '',
               'otherParticipantId': companyUid,
+              'isCompanyDesk': true,
             },
           );
           return;

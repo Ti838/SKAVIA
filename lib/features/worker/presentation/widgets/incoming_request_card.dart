@@ -28,6 +28,17 @@ class IncomingRequestCard extends StatelessWidget {
     final colorScheme = context.colorScheme;
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
     final price = (request['agreed_price'] as num?)?.toDouble();
+    final rawScheduled = request['scheduled_at']?.toString().trim() ?? '';
+    final parsedScheduled = DateTime.tryParse(rawScheduled);
+    final scheduledLabel = parsedScheduled != null
+        ? Formatters.formatDateTime(parsedScheduled.toLocal())
+        : (rawScheduled.isNotEmpty
+              ? rawScheduled
+              : context.pick('Schedule not set', 'সময় ঠিক হয়নি'));
+    final cleanNotes = (request['service_notes']?.toString() ?? '')
+        .replaceFirst(RegExp(r'^\s*Addr:\s*', caseSensitive: false), '')
+        .replaceAll(RegExp(r'\s*\|\s*Notes:\s*', caseSensitive: false), ' · ')
+        .trim();
 
     return Container(
       margin: const EdgeInsets.only(bottom: AppDimensions.paddingMedium),
@@ -129,8 +140,7 @@ class IncomingRequestCard extends StatelessWidget {
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
-                  request['scheduled_at']?.toString() ??
-                      context.pick('Schedule not set', 'সময় ঠিক হয়নি'),
+                  scheduledLabel,
                   style: AppTypography.caption.copyWith(
                     color: colorScheme.onSurface,
                   ),
@@ -140,8 +150,7 @@ class IncomingRequestCard extends StatelessWidget {
           ),
           const SizedBox(height: AppDimensions.paddingMedium),
 
-          if (request['service_notes'] != null &&
-              request['service_notes'].toString().isNotEmpty) ...[
+          if (cleanNotes.isNotEmpty) ...[
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(10),
@@ -152,8 +161,8 @@ class IncomingRequestCard extends StatelessWidget {
               ),
               child: Text(
                 context.pick(
-                  'Note: ${request['service_notes']}',
-                  'নোট: ${request['service_notes']}',
+                  'Note: $cleanNotes',
+                  'নোট: $cleanNotes',
                 ),
                 style: AppTypography.bodySmall.copyWith(
                   fontStyle: FontStyle.italic,
@@ -178,8 +187,8 @@ class IncomingRequestCard extends StatelessWidget {
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.primaryRoyal,
-                  side: const BorderSide(color: AppColors.primaryRoyal),
+                  foregroundColor: tokens.brandAccent,
+                  side: BorderSide(color: tokens.brandAccent.withValues(alpha: 0.75)),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
                   ),

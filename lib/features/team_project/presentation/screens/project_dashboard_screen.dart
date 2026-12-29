@@ -34,12 +34,14 @@ class ProjectDashboardScreen extends StatefulWidget {
   final String? projectId;
   final String projectTitle;
   final bool isTab;
+  final bool isWorkerMode;
 
   const ProjectDashboardScreen({
     super.key,
     this.projectId,
     this.projectTitle = 'Projects',
     this.isTab = false,
+    this.isWorkerMode = false,
   });
 
   @override

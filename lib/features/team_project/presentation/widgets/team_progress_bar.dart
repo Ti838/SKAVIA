@@ -78,8 +78,8 @@ class TeamProgressBar extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               context.pick(
-                'Budget: ৳ ${budget.toStringAsFixed(0)}',
-                'বাজেট: ৳ ${Formatters.toBengaliDigits(budget.toStringAsFixed(0))}',
+                'Budget: ${Formatters.formatCurrency(budget, useBnDigits: false)}',
+                'বাজেট: ${Formatters.formatCurrency(budget, useBnDigits: true)}',
               ),
               style: TextStyle(
                 fontSize: 12,

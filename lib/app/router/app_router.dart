@@ -265,6 +265,7 @@ abstract class AppRouter {
             otherParticipantAvatar: args?['otherParticipantAvatar'] as String?,
             otherParticipantId: args?['otherParticipantId'] as String? ?? '',
             serviceRequestId: args?['serviceRequestId'] as String?,
+            isCompanyDesk: args?['isCompanyDesk'] as bool? ?? false,
           ),
         );
 

@@ -45,6 +45,7 @@ class ChatRoomScreen extends StatefulWidget {
   final String? otherParticipantAvatar;
   final String otherParticipantId;
   final String? serviceRequestId;
+  final bool isCompanyDesk;
 
   const ChatRoomScreen({
     super.key,
@@ -53,6 +54,7 @@ class ChatRoomScreen extends StatefulWidget {
     this.otherParticipantAvatar,
     required this.otherParticipantId,
     this.serviceRequestId,
+    this.isCompanyDesk = false,
   });
 
   @override
@@ -117,7 +119,8 @@ class _ChatRoomScreenState extends _ChatRoomScreenStateBase
     super.initState();
     _currentUserId = _authController.user?.uid ?? '';
     _conversationId = widget.conversationId.trim();
-    _serviceRequestId = UuidUtil.isValidUuid(widget.serviceRequestId)
+    _serviceRequestId = !widget.isCompanyDesk &&
+            UuidUtil.isValidUuid(widget.serviceRequestId)
         ? widget.serviceRequestId!.trim()
         : null;
 
@@ -134,7 +137,9 @@ class _ChatRoomScreenState extends _ChatRoomScreenStateBase
     if (UuidUtil.isValidUuid(_conversationId)) {
       _messagesStream = _chatDataSource.getMessagesStream(_conversationId);
       _markRead();
-      unawaited(_resolveLinkedBookingContext());
+      if (!widget.isCompanyDesk) {
+        unawaited(_resolveLinkedBookingContext());
+      }
     } else if (_currentUserId.isNotEmpty &&
         widget.otherParticipantId.trim().isNotEmpty) {
       _isResolvingConversation = true;

@@ -260,6 +260,8 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
     return Scaffold(
       backgroundColor: tokens.canvasBg,
       appBar: AppBar(
+        primary: !widget.isTab,
+        toolbarHeight: widget.isTab ? 48 : null,
         backgroundColor: Theme.of(context).colorScheme.surface,
         elevation: 0,
         centerTitle: false,
