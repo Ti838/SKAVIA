@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.10] - 2026-12-29
+
+### Fixed
+- Enabled server-backed revocable session-resume tokens across all non-web platforms (Android/iOS/Windows/Linux) with SplashScreen fallback restore and server-side revocation on sign-out.
+- Fixed `RoleSelectionScreen` save failures by calling `ensureSessionClaimsReady()` with retry and applying migration `20261229000003_allow_organization_active_mode.sql`.
+- Excluded the signed-in user's own `user_id` from all 6 customer worker-discovery queries (`featured_workers_section`, `quick_booking_sheet`, `matching_controller`, `radar_map_sheet`, `catalog_remote_datasource`, `dashboard_repository`).
+
+### Changed
+- Extracted `lib/features/organization/` from `lib/features/customer/` for cleaner separation of concerns.
+
 ## [1.0.9] - 2026-12-29
 
 ### Added
