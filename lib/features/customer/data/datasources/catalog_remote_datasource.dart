@@ -162,6 +162,10 @@ class CatalogRemoteDataSource {
       dbQuery = dbQuery.eq('category_id', dbCatUuid);
     }
 
+    final selfUserId = currentAppUserId()?.trim();
+    if (selfUserId != null && selfUserId.isNotEmpty) {
+      dbQuery = dbQuery.neq('user_id', selfUserId);
+    }
     if (availableOnly) {
       dbQuery = dbQuery.eq('is_available', true);
     }

@@ -49,29 +49,41 @@ class _FeaturedWorkersSectionState extends State<FeaturedWorkersSection> {
     });
 
     try {
+      // Exclude the signed-in user so a dual-role Customer/Worker never sees
+      // their own specialist listing when browsing workers to hire.
+      final selfUserId = currentAppUserId()?.trim();
+
       // Query RLS-safe public marketplace projection first (avoids cross-user
       // public.users RLS blocks), with fallback to worker_profiles.
       List<dynamic> response;
       try {
-        response = await client
+        var pubQuery = client
             .from(DatabaseTables.marketplacePublicProfiles)
             .select(
               'worker_profile_id, user_id, display_name, avatar_url, title, '
               'location, expected_rate, rating_average, completed_jobs, '
               'verification_status',
             )
-            .eq('is_available', true)
+            .eq('is_available', true);
+        if (selfUserId != null && selfUserId.isNotEmpty) {
+          pubQuery = pubQuery.neq('user_id', selfUserId);
+        }
+        response = await pubQuery
             .order('completed_jobs', ascending: false)
             .limit(3);
       } catch (_) {
-        response = await client
+        var fallbackQuery = client
             .from(DatabaseTables.workerProfiles)
             .select(
               'worker_profile_id, user_id, title, location, expected_rate, '
               'rating_average, total_reviews, completed_jobs, verification_status, '
               'users(full_name, avatar_url)',
             )
-            .eq('is_available', true)
+            .eq('is_available', true);
+        if (selfUserId != null && selfUserId.isNotEmpty) {
+          fallbackQuery = fallbackQuery.neq('user_id', selfUserId);
+        }
+        response = await fallbackQuery
             .order('completed_jobs', ascending: false)
             .limit(3);
       }

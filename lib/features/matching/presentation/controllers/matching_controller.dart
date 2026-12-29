@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/constants/database_tables.dart';
 import '../../../../core/utils/category_resolver.dart';
+import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/utils/uuid_util.dart';
 import '../../domain/entities/match_result_entity.dart';
 import '../../domain/services/matching_scoring_engine.dart';
@@ -89,6 +90,7 @@ class MatchingController extends ChangeNotifier {
           client,
           categoryId,
         );
+        final selfUserId = currentAppUserId()?.trim();
         var profilesQuery = client
             .from('marketplace_public_profiles')
             .select(
@@ -98,6 +100,9 @@ class MatchingController extends ChangeNotifier {
               'total_reviews, completed_jobs, is_available',
             )
             .eq('is_available', true);
+        if (selfUserId != null && selfUserId.isNotEmpty) {
+          profilesQuery = profilesQuery.neq('user_id', selfUserId);
+        }
         if (resolvedCategoryUuid != null && resolvedCategoryUuid.isNotEmpty) {
           profilesQuery = profilesQuery.eq('category_id', resolvedCategoryUuid);
         }

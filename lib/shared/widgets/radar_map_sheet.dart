@@ -208,13 +208,17 @@ class _RadarMapSheetState extends State<RadarMapSheet> {
       });
     }
     try {
-      final res = await client
+      final selfUserId = currentAppUserId()?.trim();
+      var query = client
           .from('marketplace_public_profiles')
           .select(
-            'worker_profile_id, display_name, title, expected_rate, rating_average, completed_jobs, location, working_area, verification_status',
+            'worker_profile_id, user_id, display_name, title, expected_rate, rating_average, completed_jobs, location, working_area, verification_status',
           )
-          .eq('is_available', true)
-          .limit(30);
+          .eq('is_available', true);
+      if (selfUserId != null && selfUserId.isNotEmpty) {
+        query = query.neq('user_id', selfUserId);
+      }
+      final res = await query.limit(30);
 
       if (mounted) {
         final List<RadarTechnician> remote = [];

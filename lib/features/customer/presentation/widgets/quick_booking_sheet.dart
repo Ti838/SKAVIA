@@ -95,22 +95,37 @@ class QuickBookingSheet extends StatelessWidget {
         categoryId,
       );
 
+      final selfUserId =
+          (currentUserId != null && currentUserId!.trim().isNotEmpty)
+          ? currentUserId!.trim()
+          : currentAppUserId()?.trim();
+
       Map<String, dynamic>? candidate;
       if (catUuid != null) {
-        candidate = await client
+        var catQuery = client
             .from('marketplace_public_profiles')
-            .select('worker_profile_id, title, expected_rate, full_name')
+            .select(
+              'worker_profile_id, user_id, title, expected_rate, full_name',
+            )
             .eq('category_id', catUuid)
-            .eq('is_available', true)
-            .limit(1)
-            .maybeSingle();
+            .eq('is_available', true);
+        if (selfUserId != null && selfUserId.isNotEmpty) {
+          catQuery = catQuery.neq('user_id', selfUserId);
+        }
+        candidate = await catQuery.limit(1).maybeSingle();
       }
-      candidate ??= await client
-          .from('marketplace_public_profiles')
-          .select('worker_profile_id, title, expected_rate, full_name')
-          .eq('is_available', true)
-          .limit(1)
-          .maybeSingle();
+      if (candidate == null) {
+        var anyQuery = client
+            .from('marketplace_public_profiles')
+            .select(
+              'worker_profile_id, user_id, title, expected_rate, full_name',
+            )
+            .eq('is_available', true);
+        if (selfUserId != null && selfUserId.isNotEmpty) {
+          anyQuery = anyQuery.neq('user_id', selfUserId);
+        }
+        candidate = await anyQuery.limit(1).maybeSingle();
+      }
 
       final wpId = candidate?['worker_profile_id']?.toString();
       if (wpId == null || wpId.isEmpty) {

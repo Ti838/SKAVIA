@@ -227,10 +227,7 @@ class AuthRemoteDataSource extends _AuthRemoteDataSourceBase
   static const String _desktopSessionTokenKey =
       'desktop_session_resume_token_v1';
 
-  static bool get _isDesktopSessionPlatform =>
-      !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.windows ||
-          defaultTargetPlatform == TargetPlatform.linux);
+  static bool get _supportsServerResumeSession => !kIsWeb;
 
   static const String _googleWebClientId =
       '691596725478-qf8kcvtltvjh8mio4su339jh9iqp24s1.apps.googleusercontent.com';

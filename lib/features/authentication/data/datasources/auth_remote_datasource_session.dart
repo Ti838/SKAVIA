@@ -5,7 +5,7 @@ mixin _AuthRemoteDataSourceSession on _AuthRemoteDataSourceBase {
   /// Restores a persisted Windows/Linux desktop session via Supabase-backed
   /// revocable session token when Firebase C++ SDK starts without disk persistence.
   Future<bool> restoreDesktopSessionIfAvailable() async {
-    if (!AuthRemoteDataSource._isDesktopSessionPlatform) return false;
+    if (!AuthRemoteDataSource._supportsServerResumeSession) return false;
     final auth = _firebaseAuth;
     if (auth == null) return false;
     if (auth.currentUser != null) return true;
@@ -61,7 +61,12 @@ mixin _AuthRemoteDataSourceSession on _AuthRemoteDataSourceBase {
     if (user == null) return false;
     try {
       final currentToken = await user.getIdToken();
-      if (AuthRemoteDataSource.jwtHasAuthenticatedRole(currentToken)) {
+      final existingResume = await SecureStorageService().read(
+        key: AuthRemoteDataSource._desktopSessionTokenKey,
+      );
+      if (AuthRemoteDataSource.jwtHasAuthenticatedRole(currentToken) &&
+          (!AuthRemoteDataSource._supportsServerResumeSession ||
+              (existingResume != null && existingResume.trim().length >= 32))) {
         return true;
       }
       await _callFirebaseAuthSync(
@@ -109,6 +114,10 @@ mixin _AuthRemoteDataSourceSession on _AuthRemoteDataSourceBase {
             if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
             if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
             'primaryRole': primaryRole,
+            if (AuthRemoteDataSource._supportsServerResumeSession) ...{
+              'issueDesktopSession': true,
+              'deviceOs': defaultTargetPlatform.name,
+            },
           }),
         )
         .timeout(AppConfig.receiveTimeout);
@@ -124,6 +133,15 @@ mixin _AuthRemoteDataSourceSession on _AuthRemoteDataSourceBase {
           decoded['error']?.toString() ??
           'HTTP ${response.statusCode} while syncing session';
       throw Exception('Account sync failed: $detail');
+    }
+
+    final resumeToken = decoded['desktopSessionToken']?.toString().trim() ?? '';
+    if (AuthRemoteDataSource._supportsServerResumeSession &&
+        resumeToken.length >= 32) {
+      await SecureStorageService().write(
+        key: AuthRemoteDataSource._desktopSessionTokenKey,
+        value: resumeToken,
+      );
     }
 
     if (decoded['claimsUpdated'] == true ||
@@ -172,11 +190,36 @@ mixin _AuthRemoteDataSourceSession on _AuthRemoteDataSourceBase {
     AuthRemoteDataSource.latestDeliveryChannel = null;
     AuthRemoteDataSource.latestTargetEmail = null;
     AuthRemoteDataSource.latestTargetPhone = null;
+    String? savedResumeToken;
+    try {
+      savedResumeToken = await SecureStorageService().read(
+        key: AuthRemoteDataSource._desktopSessionTokenKey,
+      );
+    } catch (_) {}
+
     final futures = <Future<void>>[
       SecureStorageService()
           .delete(key: AuthRemoteDataSource._desktopSessionTokenKey)
           .catchError((_) {}),
     ];
+    if (savedResumeToken != null && savedResumeToken.trim().length >= 32) {
+      futures.add(
+        http
+            .post(
+              Uri.parse(AppConfig.firebaseSyncUrl),
+              headers: {
+                'Content-Type': 'application/json',
+                'apikey': AppConfig.supabaseAnonKey,
+              },
+              body: jsonEncode({
+                'mode': 'revoke_desktop_session',
+                'desktopSessionToken': savedResumeToken.trim(),
+              }),
+            )
+            .timeout(const Duration(seconds: 4))
+            .then<void>((_) {}, onError: (_, _) {}),
+      );
+    }
     if (_firebaseAuth != null) {
       futures.add(_firebaseAuth!.signOut());
     }

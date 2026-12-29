@@ -12,6 +12,7 @@ import '../../../../core/constants/app_assets.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/services/session_lifecycle_service.dart';
+import '../../data/datasources/auth_remote_datasource.dart';
 import '../../../../core/storage/local_cache_service.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../../shared/widgets/brand_surface.dart';
@@ -102,6 +103,13 @@ class _SplashScreenState extends State<SplashScreen>
           Navigator.of(context).pushReplacementNamed(AppRoutes.login);
         }
         return;
+      }
+      if (firebaseAuth.currentUser == null) {
+        try {
+          await AuthRemoteDataSource()
+              .restoreDesktopSessionIfAvailable()
+              .timeout(const Duration(seconds: 6));
+        } catch (_) {}
       }
       final firebaseUser = firebaseAuth.currentUser;
       if (firebaseUser != null) {
