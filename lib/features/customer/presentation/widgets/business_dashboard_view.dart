@@ -138,8 +138,10 @@ class BusinessDashboardView extends StatelessWidget {
                 context,
                 AppRoutes.skaviaAi,
                 arguments: {
-                  'appContext': 'business',
-                  'workflowHint': 'business_project_planning',
+                  'appContext': isOrg ? 'organization' : 'business',
+                  'workflowHint': isOrg
+                      ? 'organization_project_planning'
+                      : 'business_project_planning',
                 },
               ),
             ),

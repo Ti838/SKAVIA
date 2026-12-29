@@ -7,6 +7,7 @@ import '../../../../core/localization/bilingual_text.dart';
 import '../../../../shared/enums/app_role_mode.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../customer/presentation/widgets/my_requirements_sheet.dart';
+import '../../../organization/presentation/widgets/organization_profile_sheet.dart';
 import '../controllers/profile_controller.dart';
 
 class _MenuItem {
@@ -128,6 +129,12 @@ class ProfileMenuSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final isWorker = currentMode == AppRoleMode.worker;
+    final isOrganization =
+        currentMode == AppRoleMode.enterprise &&
+        (profileController.profile?.customerType
+                .toLowerCase()
+                .contains('org') ??
+            false);
     final userId = profileController.profile?.id ?? '';
 
     void open(String route, {Object? arguments}) =>
@@ -221,6 +228,22 @@ class ProfileMenuSection extends StatelessWidget {
             ],
           ),
         _group(context, context.pick('Projects and teams', 'প্রজেক্ট ও টিম'), [
+          if (isOrganization)
+            _MenuItem(
+              Icons.apartment_rounded,
+              context.pick(
+                'Organization profile & members',
+                'প্রতিষ্ঠানের প্রোফাইল ও সদস্য',
+              ),
+              () => OrganizationProfileSheet.show(
+                context,
+                initialCompanyName: profileController.profile?.companyName,
+              ),
+              subtitle: context.pick(
+                'Members, invitations, roles and reports',
+                'সদস্য, আমন্ত্রণ, ভূমিকা ও রিপোর্ট',
+              ),
+            ),
           _MenuItem(
             Icons.folder_outlined,
             context.pick('Current project', 'চলমান প্রজেক্ট'),
