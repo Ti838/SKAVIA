@@ -164,6 +164,12 @@ abstract class AppLocalizations {
   /// **'Business'**
   String get roleBusinessShort;
 
+  /// No description provided for @roleOrganizationShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization'**
+  String get roleOrganizationShort;
+
   /// No description provided for @roleWorkerShort.
   ///
   /// In en, this message translates to:
@@ -181,6 +187,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Business Mode'**
   String get roleBusinessMode;
+
+  /// No description provided for @roleOrganizationMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization Mode'**
+  String get roleOrganizationMode;
 
   /// No description provided for @roleWorkerMode.
   ///
@@ -899,8 +911,98 @@ abstract class AppLocalizations {
   /// No description provided for @businessNoProjectsSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Post what you need, or start a project and build a team for it.'**
+  /// **'Submit your requirement and SKAVIA Company will coordinate a verified team and proposal for you.'**
   String get businessNoProjectsSubtitle;
+
+  /// No description provided for @companyDeskAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Talk to SKAVIA Company'**
+  String get companyDeskAction;
+
+  /// No description provided for @companyDeskSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct project proposal, team & SLA coordination'**
+  String get companyDeskSubtitle;
+
+  /// No description provided for @businessRequestSolution.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit Solution Request'**
+  String get businessRequestSolution;
+
+  /// No description provided for @organizationRequestSolution.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit Institutional Request'**
+  String get organizationRequestSolution;
+
+  /// No description provided for @businessManagedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Projects and teams are coordinated directly with SKAVIA Company.'**
+  String get businessManagedNote;
+
+  /// No description provided for @organizationManagedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Institutional projects, members and approvals are coordinated directly with SKAVIA Company.'**
+  String get organizationManagedNote;
+
+  /// No description provided for @businessActionNewProject.
+  ///
+  /// In en, this message translates to:
+  /// **'New project'**
+  String get businessActionNewProject;
+
+  /// No description provided for @businessActionProjects.
+  ///
+  /// In en, this message translates to:
+  /// **'Projects'**
+  String get businessActionProjects;
+
+  /// No description provided for @businessActionFindTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Request team'**
+  String get businessActionFindTeam;
+
+  /// No description provided for @businessActionServices.
+  ///
+  /// In en, this message translates to:
+  /// **'Services'**
+  String get businessActionServices;
+
+  /// No description provided for @businessActionBookings.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookings'**
+  String get businessActionBookings;
+
+  /// No description provided for @businessActionPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoices'**
+  String get businessActionPayments;
+
+  /// No description provided for @businessActionPlanAi.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan with AI'**
+  String get businessActionPlanAi;
+
+  /// No description provided for @businessActionOrganization.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization'**
+  String get businessActionOrganization;
+
+  /// No description provided for @businessActionHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Company desk'**
+  String get businessActionHelp;
 
   /// No description provided for @workerAvailableIn.
   ///

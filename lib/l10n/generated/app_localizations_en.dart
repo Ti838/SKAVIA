@@ -43,6 +43,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get roleBusinessShort => 'Business';
 
   @override
+  String get roleOrganizationShort => 'Organization';
+
+  @override
   String get roleWorkerShort => 'Worker';
 
   @override
@@ -50,6 +53,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get roleBusinessMode => 'Business Mode';
+
+  @override
+  String get roleOrganizationMode => 'Organization Mode';
 
   @override
   String get roleWorkerMode => 'Worker Mode';
@@ -417,7 +423,55 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get businessNoProjectsSubtitle =>
-      'Post what you need, or start a project and build a team for it.';
+      'Submit your requirement and SKAVIA Company will coordinate a verified team and proposal for you.';
+
+  @override
+  String get companyDeskAction => 'Talk to SKAVIA Company';
+
+  @override
+  String get companyDeskSubtitle =>
+      'Direct project proposal, team & SLA coordination';
+
+  @override
+  String get businessRequestSolution => 'Submit Solution Request';
+
+  @override
+  String get organizationRequestSolution => 'Submit Institutional Request';
+
+  @override
+  String get businessManagedNote =>
+      'Projects and teams are coordinated directly with SKAVIA Company.';
+
+  @override
+  String get organizationManagedNote =>
+      'Institutional projects, members and approvals are coordinated directly with SKAVIA Company.';
+
+  @override
+  String get businessActionNewProject => 'New project';
+
+  @override
+  String get businessActionProjects => 'Projects';
+
+  @override
+  String get businessActionFindTeam => 'Request team';
+
+  @override
+  String get businessActionServices => 'Services';
+
+  @override
+  String get businessActionBookings => 'Bookings';
+
+  @override
+  String get businessActionPayments => 'Invoices';
+
+  @override
+  String get businessActionPlanAi => 'Plan with AI';
+
+  @override
+  String get businessActionOrganization => 'Organization';
+
+  @override
+  String get businessActionHelp => 'Company desk';
 
   @override
   String workerAvailableIn(String location) {

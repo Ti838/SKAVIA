@@ -58,11 +58,34 @@ class BusinessDashboardView extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              SkaviaBadge(
+                label: isOrg
+                    ? l10n.roleOrganization
+                    : l10n.roleBusinessClient,
+                tone: isOrg
+                    ? SkaviaBadgeTone.primary
+                    : SkaviaBadgeTone.verified,
+                icon: isOrg
+                    ? Icons.apartment_rounded
+                    : Icons.business_center_rounded,
+                compact: true,
+              ),
+              const SizedBox(height: 10),
               Text(
                 displayTitle,
                 style: theme.textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.w800,
                   color: colorScheme.onSurface,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                isOrg
+                    ? l10n.organizationManagedNote
+                    : l10n.businessManagedNote,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: tokens.secondaryText,
+                  height: 1.35,
                 ),
               ),
               const SizedBox(height: 14),
@@ -90,9 +113,22 @@ class BusinessDashboardView extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 child: AppButton(
-                  text: l10n.businessCreateRequirement,
+                  text: isOrg
+                      ? l10n.organizationRequestSolution
+                      : l10n.businessRequestSolution,
                   onPressed: () =>
                       Navigator.pushNamed(context, AppRoutes.postRequirement),
+                ),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: AppButton(
+                  text: l10n.companyDeskAction,
+                  icon: const Icon(Icons.support_agent_rounded, size: 18),
+                  variant: AppButtonVariant.outline,
+                  onPressed: () =>
+                      Navigator.pushNamed(context, AppRoutes.supportFaq),
                 ),
               ),
             ],
@@ -103,37 +139,37 @@ class BusinessDashboardView extends StatelessWidget {
           actions: [
             HomeAction(
               Icons.create_new_folder_rounded,
-              context.pick('New project', 'নতুন প্রজেক্ট'),
+              l10n.businessActionNewProject,
               () => CreateProjectDialog.show(context),
             ),
             HomeAction(
               Icons.folder_rounded,
-              context.pick('Projects', 'প্রজেক্ট'),
+              l10n.businessActionProjects,
               onOpenProjectsTab,
             ),
             HomeAction(
               Icons.groups_rounded,
-              context.pick('Find a team', 'টিম খুঁজুন'),
+              l10n.businessActionFindTeam,
               () => Navigator.pushNamed(context, AppRoutes.teamDiscovery),
             ),
             HomeAction(
               Icons.grid_view_rounded,
-              context.pick('Services', 'সার্ভিস'),
+              l10n.businessActionServices,
               onSelectServicesTab,
             ),
             HomeAction(
               Icons.event_note_rounded,
-              context.pick('Bookings', 'বুকিং'),
+              l10n.businessActionBookings,
               () => Navigator.pushNamed(context, AppRoutes.myBookings),
             ),
             HomeAction(
               Icons.receipt_long_rounded,
-              context.pick('Payments', 'পেমেন্ট'),
+              l10n.businessActionPayments,
               () => Navigator.pushNamed(context, AppRoutes.transactionHistory),
             ),
             HomeAction(
               Icons.auto_awesome_rounded,
-              context.pick('Plan with AI', 'AI দিয়ে প্ল্যান'),
+              l10n.businessActionPlanAi,
               () => Navigator.pushNamed(
                 context,
                 AppRoutes.skaviaAi,
@@ -148,7 +184,7 @@ class BusinessDashboardView extends StatelessWidget {
             if (isOrg)
               HomeAction(
                 Icons.apartment_rounded,
-                context.pick('Organization', 'প্রতিষ্ঠান'),
+                l10n.businessActionOrganization,
                 () => OrganizationProfileSheet.show(
                   context,
                   initialCompanyName: stats.companyName,
@@ -156,7 +192,7 @@ class BusinessDashboardView extends StatelessWidget {
               ),
             HomeAction(
               Icons.support_agent_rounded,
-              context.pick('Get help', 'সাহায্য'),
+              l10n.businessActionHelp,
               () => Navigator.pushNamed(context, AppRoutes.supportFaq),
             ),
           ],

@@ -57,14 +57,17 @@ class DashboardTopAppBar extends StatelessWidget {
     AppRoleMode.customer => l10n.roleClientShort,
     AppRoleMode.enterprise =>
       customerTypeLabel?.toLowerCase().contains('org') == true
-          ? l10n.roleOrganization
+          ? l10n.roleOrganizationShort
           : l10n.roleBusinessShort,
     AppRoleMode.worker => l10n.roleWorkerShort,
   };
 
   IconData get _roleIcon => switch (currentMode) {
     AppRoleMode.customer => Icons.person_rounded,
-    AppRoleMode.enterprise => Icons.business_center_rounded,
+    AppRoleMode.enterprise =>
+      customerTypeLabel?.toLowerCase().contains('org') == true
+          ? Icons.apartment_rounded
+          : Icons.business_center_rounded,
     AppRoleMode.worker => Icons.handyman_rounded,
   };
 

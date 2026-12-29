@@ -133,7 +133,7 @@ void main() {
             ),
           ),
         );
-        expect(find.byIcon(Icons.apartment_rounded), findsOneWidget);
+        expect(find.byIcon(Icons.apartment_rounded), findsNWidgets(2));
       },
     );
 

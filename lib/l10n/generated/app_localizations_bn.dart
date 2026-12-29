@@ -43,6 +43,9 @@ class AppLocalizationsBn extends AppLocalizations {
   String get roleBusinessShort => 'বিজনেস';
 
   @override
+  String get roleOrganizationShort => 'প্রতিষ্ঠান';
+
+  @override
   String get roleWorkerShort => 'কর্মী';
 
   @override
@@ -50,6 +53,9 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get roleBusinessMode => 'বিজনেস মোড';
+
+  @override
+  String get roleOrganizationMode => 'প্রতিষ্ঠান মোড';
 
   @override
   String get roleWorkerMode => 'কর্মী মোড';
@@ -416,7 +422,55 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get businessNoProjectsSubtitle =>
-      'যাচাইকৃত টিম গঠন করতে ব্যবসায়িক চাহিদা বা টার্নকি প্রজেক্ট পোস্ট করুন।';
+      'আপনার চাহিদা জমা দিন — SKAVIA কোম্পানি সরাসরি যাচাইকৃত টিম ও প্রস্তাব সমন্বয় করবে।';
+
+  @override
+  String get companyDeskAction => 'SKAVIA কোম্পানির সাথে কথা বলুন';
+
+  @override
+  String get companyDeskSubtitle =>
+      'প্রজেক্ট প্রস্তাব, টিম ও SLA সমন্বয়ের জন্য সরাসরি যোগাযোগ';
+
+  @override
+  String get businessRequestSolution => 'সমাধানের অনুরোধ পাঠান';
+
+  @override
+  String get organizationRequestSolution => 'প্রাতিষ্ঠানিক অনুরোধ পাঠান';
+
+  @override
+  String get businessManagedNote =>
+      'প্রজেক্ট ও টিম সরাসরি SKAVIA কোম্পানির সাথে সমন্বয় করা হয়।';
+
+  @override
+  String get organizationManagedNote =>
+      'প্রাতিষ্ঠানিক প্রজেক্ট, সদস্য ও অনুমোদন সরাসরি SKAVIA কোম্পানির সাথে সমন্বয় করা হয়।';
+
+  @override
+  String get businessActionNewProject => 'নতুন প্রজেক্ট';
+
+  @override
+  String get businessActionProjects => 'প্রজেক্ট';
+
+  @override
+  String get businessActionFindTeam => 'টিম অনুরোধ';
+
+  @override
+  String get businessActionServices => 'সার্ভিস';
+
+  @override
+  String get businessActionBookings => 'বুকিং';
+
+  @override
+  String get businessActionPayments => 'ইনভয়েস';
+
+  @override
+  String get businessActionPlanAi => 'AI দিয়ে প্ল্যান';
+
+  @override
+  String get businessActionOrganization => 'প্রতিষ্ঠান';
+
+  @override
+  String get businessActionHelp => 'কোম্পানি ডেস্ক';
 
   @override
   String workerAvailableIn(String location) {
