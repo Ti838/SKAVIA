@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.11] - 2026-12-29
+
+### Added
+- Company-First workspace cards for Business Client and Organization with Entity Badge, direct `Talk to SKAVIA Company` CTA, and unified EN/BN ARB localization keys.
+- Direct `Organization profile & members` entry in Profile menu strictly for Organization accounts.
+
+### Fixed
+- Merged duplicate 1-to-1 conversations into a single canonical thread per user pair (`20261229000004`) and updated `chat_remote_datasource.dart`.
+- Restored missing `complete_user_onboarding_for_app` RPC in production (`20261229000005`).
+- Removed Worker `Apply / Bid` button leaks from Client dashboard, Client Feed mode, and own posts.
+- Distinct top-bar icon and label (`roleOrganizationShort`) for Organization vs Business Client.
+
 ## [1.0.10] - 2026-12-29
 
 ### Fixed
