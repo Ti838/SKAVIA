@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.14] - 2026-12-29
+
+### Fixed
+- Stripped raw `Addr:` prefix on `ActiveBookingCard` and showed `Message to agree price` while `Requested`.
+- Shortened `FeedComposerPromptCard` labels (`Post Job`, `Request`, `Update`) and formatted single budgets cleanly (`৳ 5,000`).
+- Changed `RequirementItem.isVerifiedClient` default from `true` to `false`.
+- Removed trailing middle dot on Worker `Active Job` card and added singular/plural English stat labels on `ProfileStatsGrid` and `BusinessDashboardView`.
+- Added comma currency formatting on `CatalogServiceCard` and fast client-side self-booking check on `BookingConfirmationScreen`.
+
 ## [1.0.13] - 2026-12-29
 
 ### Added
