@@ -85,6 +85,13 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
     setState(() => _isSaving = true);
 
     final userId = _resolveCurrentUserId();
+    final dbActiveMode = selectedRole == 'worker'
+        ? 'worker'
+        : (selectedRole == 'business'
+              ? (_corporateSubtype == 'Organization'
+                    ? 'organization'
+                    : 'business')
+              : 'customer');
 
     try {
       final client = tryGetSupabaseClient();
@@ -95,13 +102,6 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
       }
 
       final fbUser = FirebaseAuth.instance.currentUser;
-      final dbActiveMode = selectedRole == 'worker'
-          ? 'worker'
-          : (selectedRole == 'business'
-                ? (_corporateSubtype == 'Organization'
-                      ? 'organization'
-                      : 'business')
-                : 'customer');
 
       // Ensure Firebase custom claim `role: "authenticated"` is present before RPC.
       await AuthRemoteDataSource().ensureSessionClaimsReady();
