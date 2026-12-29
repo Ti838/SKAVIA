@@ -12,6 +12,7 @@ import '../../../../core/utils/supabase_guard.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../profile/presentation/controllers/profile_controller.dart';
 import '../widgets/role_option_card.dart';
+import '../../data/datasources/auth_remote_datasource.dart';
 import '../../../../core/utils/user_error_text.dart';
 import '../../../../core/localization/bilingual_text.dart';
 
@@ -102,36 +103,57 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
                       : 'business')
                 : 'customer');
 
-      final rpcRes = await client.rpc(
-        'complete_user_onboarding_for_app',
-        params: {
-          'p_role_mode': dbActiveMode,
-          'p_full_name': fbUser?.displayName ?? 'SKAVIA User',
-          'p_phone': fbUser?.phoneNumber,
-        },
-      );
+      // Ensure Firebase custom claim `role: "authenticated"` is present before RPC.
+      await AuthRemoteDataSource().ensureSessionClaimsReady();
+
+      final rpcParams = {
+        'p_role_mode': dbActiveMode,
+        'p_full_name': fbUser?.displayName ?? 'SKAVIA User',
+        'p_phone': fbUser?.phoneNumber,
+      };
+      dynamic rpcRes;
+      try {
+        rpcRes = await client.rpc(
+          'complete_user_onboarding_for_app',
+          params: rpcParams,
+        );
+      } catch (firstErr) {
+        debugPrint('[RoleSelection] First RPC attempt failed, refreshing token: $firstErr');
+        await fbUser?.getIdToken(true);
+        await AuthRemoteDataSource().ensureSessionClaimsReady();
+        rpcRes = await client.rpc(
+          'complete_user_onboarding_for_app',
+          params: rpcParams,
+        );
+      }
       if (rpcRes is! Map || rpcRes['success'] != true) {
-        throw StateError('The server did not complete role onboarding.');
+        final serverErr = (rpcRes is Map ? rpcRes['error']?.toString() : null) ?? '';
+        throw StateError(
+          serverErr.isNotEmpty
+              ? serverErr
+              : 'The server did not complete role onboarding.',
+        );
       }
 
       // Persist local cache strictly after database persistence succeeds
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(AppConstants.userModeStorageKey, selectedRole);
+      await prefs.setString(AppConstants.userModeStorageKey, dbActiveMode);
       await LocalCacheService.instance.putPersisted(
         AppConstants.userModeStorageKey,
-        selectedRole,
+        dbActiveMode,
       );
       await prefs.setString(
         '${AppConstants.userModeStorageKey}_$userId',
-        selectedRole,
+        dbActiveMode,
       );
       await LocalCacheService.instance.putPersisted(
         '${AppConstants.userModeStorageKey}_$userId',
-        selectedRole,
+        dbActiveMode,
       );
 
       await ProfileController.shared.loadProfile(userId);
     } catch (e) {
+      debugPrint('[RoleSelection] save error: $e');
       if (mounted) {
         setState(() => _isSaving = false);
         ScaffoldMessenger.of(context).showSnackBar(
@@ -151,7 +173,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
 
     if (!mounted) return;
 
-    final targetMode = selectedRole;
+    final targetMode = dbActiveMode;
     Navigator.of(context).pushNamedAndRemoveUntil(
       AppRoutes.appShell,
       (route) => false,

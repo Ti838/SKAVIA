@@ -79,5 +79,6 @@ There is no automatic rollback. To undo a change, write a new migration that rev
 | `20261228000002` | one link between workers and users |
 | `20261229000001` | organization security and project access |
 | `20261229000002` | organization invitations and role rpcs |
+| `20261229000003` | allow organization active mode |
 
 `seed.sql` adds roles, permissions, branches, categories and the 15% rule. `scripts/reset_test_data.sql` clears a **test** database and refuses to run unless a session setting allows it.
