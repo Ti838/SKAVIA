@@ -5,6 +5,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../core/constants/app_assets.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/services/app_language_service.dart';
 import '../../../../core/storage/local_cache_service.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../navigation/data/repositories/dashboard_repository.dart';
@@ -152,8 +153,64 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    const BrandLockup(),
-                                    SizedBox(height: isSmallScreen ? 48 : 120),
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.center,
+                                      children: [
+                                        const BrandLockup(),
+                                        Semantics(
+                                          button: true,
+                                          label: isBn
+                                              ? 'Switch language to English'
+                                              : 'ভাষা বাংলায় পরিবর্তন করুন',
+                                          child: Material(
+                                            color: Colors.white.withValues(
+                                              alpha: 0.16,
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              20,
+                                            ),
+                                            child: InkWell(
+                                              borderRadius:
+                                                  BorderRadius.circular(20),
+                                              onTap: () => AppLanguageService
+                                                  .toggleLanguage(),
+                                              child: Padding(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 10,
+                                                      vertical: 6,
+                                                    ),
+                                                child: Row(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    const Icon(
+                                                      Icons.language_rounded,
+                                                      size: 14,
+                                                      color: Colors.white,
+                                                    ),
+                                                    const SizedBox(width: 5),
+                                                    Text(
+                                                      isBn ? 'EN' : 'বাং',
+                                                      style: const TextStyle(
+                                                        color: Colors.white,
+                                                        fontSize: 12.5,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    SizedBox(height: isSmallScreen ? 40 : 96),
                                     Text(
                                       isBn ? 'ঘর ও ব্যবসার কাজে দক্ষ মানুষ।' : 'Skilled help for your home and business.',
                                       style: theme.textTheme.displayLarge
@@ -396,6 +453,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                         ),
                                       ],
                                     ),
+                                  ),
+                                  SizedBox(
+                                    height:
+                                        MediaQuery.paddingOf(context).bottom +
+                                        12,
                                   ),
                                 ],
                               ),
