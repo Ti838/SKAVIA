@@ -164,7 +164,10 @@ class _UnifiedProfileViewState extends State<UnifiedProfileView> {
                 onOpenSettings: widget.onOpenSettings,
               ),
               const SizedBox(height: 20),
-              ProfileStatsGrid(stats: stats),
+              ProfileStatsGrid(
+                stats: stats,
+                isWorkerMode: widget.currentMode == AppRoleMode.worker,
+              ),
               const SizedBox(height: 16),
               ProfileCompletionBannerCard(
                 result: completionResult,

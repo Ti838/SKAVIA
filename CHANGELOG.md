@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.16] - 2026-12-29
+
+### Fixed
+- Scoped Worker Profile primary stat to completed worker jobs (Job Done / Jobs Done, BN: সম্পন্ন কাজ) instead of unified customer bookings count.
+- Tightened vertical spacing on WorkerDashboardView so both rows of quick actions clear the bottom navigation bar cleanly.
 ## [1.0.15] - 2026-12-29
 
 ### Fixed

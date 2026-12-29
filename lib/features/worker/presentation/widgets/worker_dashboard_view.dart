@@ -101,7 +101,7 @@ class _WorkerDashboardViewState extends State<WorkerDashboardView> {
         ),
         ReadableWidth(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -180,12 +180,12 @@ class _WorkerDashboardViewState extends State<WorkerDashboardView> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 10),
 
                 // 2. Active Assigned Job Card (lets worker resume accepted/in-progress jobs anytime)
                 if (widget.activeJob != null) ...[
                   _buildActiveJobCard(context, widget.activeJob!, isBn),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 10),
                 ],
 
                 HomeActionGrid(

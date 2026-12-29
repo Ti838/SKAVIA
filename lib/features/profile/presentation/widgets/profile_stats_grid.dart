@@ -8,8 +8,13 @@ import '../../data/models/profile_stats_model.dart';
 /// Real Profile Activity Stats Card displaying services, projects, and verified rating.
 class ProfileStatsGrid extends StatelessWidget {
   final ProfileStatsModel stats;
+  final bool isWorkerMode;
 
-  const ProfileStatsGrid({super.key, required this.stats});
+  const ProfileStatsGrid({
+    super.key,
+    required this.stats,
+    this.isWorkerMode = false,
+  });
 
   Widget _buildStatColumn(BuildContext context, String value, String label) {
     final colorScheme = Theme.of(context).colorScheme;
@@ -51,6 +56,10 @@ class ProfileStatsGrid extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact = constraints.maxWidth < 300 || textScale > 1.45;
+        final primaryCount = isWorkerMode ? stats.completedJobs : stats.servicesCount;
+        final primaryLabel = isWorkerMode
+            ? (isBn ? 'সম্পন্ন কাজ' : (primaryCount == 1 ? 'Job Done' : 'Jobs Done'))
+            : (!isBn && primaryCount == 1 ? 'Service' : l10n.profileServicesStat);
         final ratingDisplay = stats.hasVerifiedRating
             ? stats.ratingAverage.toStringAsFixed(1)
             : '—';
@@ -71,8 +80,8 @@ class ProfileStatsGrid extends StatelessWidget {
                   children: [
                     _buildStatColumn(
                       context,
-                      isBn ? Formatters.toBengaliDigits(stats.servicesCount) : '${stats.servicesCount}',
-                      !isBn && stats.servicesCount == 1 ? 'Service' : l10n.profileServicesStat,
+                      isBn ? Formatters.toBengaliDigits(primaryCount) : '$primaryCount',
+                      primaryLabel,
                     ),
                     _buildStatColumn(
                       context,
@@ -93,8 +102,8 @@ class ProfileStatsGrid extends StatelessWidget {
                     Expanded(
                       child: _buildStatColumn(
                         context,
-                        isBn ? Formatters.toBengaliDigits(stats.servicesCount) : '${stats.servicesCount}',
-                        !isBn && stats.servicesCount == 1 ? 'Service' : l10n.profileServicesStat,
+                        isBn ? Formatters.toBengaliDigits(primaryCount) : '$primaryCount',
+                        primaryLabel,
                       ),
                     ),
                     Container(height: 32, width: 1, color: tokens.border),
