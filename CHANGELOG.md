@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.12] - 2026-12-29
+
+### Added
+- `Post service` action on `WorkerDashboardView` allowing Workers to publish availability updates directly via `PostComposerSheet`.
+
+### Fixed
+- Replaced `Message` and `Hire` buttons on `WorkerProfileDetailScreen` with `Edit Specialist Profile` when viewing your own specialist profile.
+
 ## [1.0.11] - 2026-12-29
 
 ### Added
