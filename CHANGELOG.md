@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.9] - 2026-12-29
+
+### Added
+- Opt-in live GPS tracking pill on `RadarMapSheet` / `RadarMapCanvas` with accuracy in meters and last-update timestamp.
+- Opt-in live arrival GPS sharing switch on `ActiveJobScreen` with automatic cleanup on completion or exit.
+- Complete Organization workspace (`OrganizationRemoteDataSource`, `OrganizationProfileSheet`, `OrganizationMembersPanel`) with profile completeness, member roster, invitations, role management, ownership transfer, and authorized financial summary.
+- Additive Supabase migrations `20261229000001` and `20261229000002` (live on production).
+
+### Fixed
+- Preserved `organization` vs `business` `users.active_mode` across role switches and cold-start restoration.
+- Guarded `_switchMode` against unauthorized role switches and added explicit `sessionRevoked` handling in `SplashScreen`.
+
 ## [1.0.8] - 2026-12-28
 
 ### Cold-Start Session Persistence & Map Tile Resilience
