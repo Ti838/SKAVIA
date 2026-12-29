@@ -48,31 +48,31 @@ export function HomeHero() {
         alt=""
         className="pointer-events-none absolute -right-[42%] top-[31rem] -z-10 w-[150%] max-w-none sm:-right-[12%] sm:top-[14rem] sm:w-[92%] lg:-right-[5%] lg:-top-[7rem] lg:w-[62%] xl:right-0 xl:w-[56rem]"
       />
-      <div className={`${WRAP} grid lg:min-h-[44rem] lg:grid-cols-[1.08fr_1fr] lg:gap-6`}>
-        <div className="pb-10 pt-14 sm:pt-20 lg:self-center lg:py-24">
-          <h1 className="max-w-[13ch] font-heading text-[2.75rem] font-extrabold leading-[1.02] tracking-[-0.03em] sm:text-6xl lg:text-[4.6rem]">
+      <div className={`${WRAP} grid lg:min-h-[calc(100svh-4rem)] lg:max-h-[45rem] lg:grid-cols-[1.08fr_1fr] lg:items-center lg:gap-8`}>
+        <div className="pb-8 pt-10 sm:pt-14 lg:self-center lg:py-8 xl:py-12">
+          <h1 className="max-w-[13ch] font-heading text-[2.45rem] font-extrabold leading-[1.03] tracking-[-0.03em] sm:text-5xl lg:text-[clamp(2.85rem,4.7vw,4.35rem)]">
             Skilled help for your home and business.
           </h1>
-          <p className="mt-6 max-w-[34rem] text-lg leading-relaxed text-blue-50 sm:text-xl">
+          <p className="mt-4 max-w-[32rem] text-base leading-relaxed text-blue-50 sm:mt-5 sm:text-lg lg:text-[1.125rem]">
             Tell us the job and agree the price. Your payment is released only after you have checked the work.
           </p>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <div className="mt-6 flex flex-col gap-3 sm:mt-7 sm:flex-row">
             <SakugaLink
               href="/download"
-              className="inline-flex min-h-14 items-center justify-center rounded-2xl bg-[#15E7CA] px-8 text-base font-bold text-[#04133F] shadow-[0_14px_30px_-12px_rgba(4,19,63,0.7)] transition-colors hover:bg-white"
+              className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-[#15E7CA] px-7 text-base font-bold text-[#04133F] shadow-[0_14px_30px_-12px_rgba(4,19,63,0.7)] transition-colors hover:bg-white sm:min-h-[3.25rem] sm:px-8"
             >
               Get the app
             </SakugaLink>
             <button
               type="button"
               onClick={() => setStoryOpen(true)}
-              className="inline-flex min-h-14 items-center justify-center gap-3 rounded-2xl bg-[#04133F]/55 px-7 text-base font-bold text-white transition-colors hover:bg-[#04133F]"
+              className="inline-flex min-h-12 items-center justify-center gap-3 rounded-2xl bg-[#04133F]/55 px-6 text-base font-bold text-white transition-colors hover:bg-[#04133F] sm:min-h-[3.25rem] sm:px-7"
             >
               <Play className="h-4 w-4 fill-current" aria-hidden="true" />
               Watch how it works
             </button>
           </div>
-          <ul className="mt-8 flex flex-wrap gap-x-7 gap-y-2.5 text-[15px] font-medium text-blue-50">
+          <ul className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium text-blue-50 sm:mt-6 sm:text-[15px]">
             {['Price agreed before work', 'Pay with bKash, Nagad or card', '8 service branches'].map((t) => (
               <li key={t} className="flex items-center gap-2">
                 <Check className="h-4 w-4 text-[#15E7CA]" strokeWidth={3.5} aria-hidden="true" />
@@ -82,20 +82,20 @@ export function HomeHero() {
           </ul>
         </div>
 
-        <div className="relative mx-auto h-[30rem] w-[316px] sm:h-[34rem] lg:mr-14 lg:h-auto lg:self-end">
+        <div className="relative mx-auto h-[30rem] w-[316px] sm:h-[33rem] lg:mr-10 lg:mt-4 lg:h-[min(calc(100svh-5.75rem),37rem)] lg:self-end">
           <div
             role="img"
             aria-label="Example of the SKAVIA app home screen, with service shortcuts and a booking on the way"
-            className="lg:-mb-10 lg:mt-16"
+            className="lg:absolute lg:bottom-0 lg:left-0 lg:origin-bottom lg:scale-[0.78] xl:scale-[0.86] 2xl:scale-[0.9]"
           >
             <Phone>
               <HomeScreen />
             </Phone>
           </div>
-          <div className="absolute -left-10 top-[23rem] hidden w-60 rounded-2xl bg-white p-4 text-[#071433] shadow-[0_24px_50px_-16px_rgba(1,14,60,0.6)] sm:-left-52 sm:block lg:top-[24rem]">
+          <div className="absolute -left-10 bottom-10 hidden w-56 rounded-2xl bg-white p-3.5 text-[#071433] shadow-[0_24px_50px_-16px_rgba(1,14,60,0.6)] sm:-left-48 sm:block lg:bottom-8 lg:-left-36 lg:w-56 xl:-left-44 xl:w-60 xl:p-4">
             <p className="text-xs font-semibold text-[#52607F]">Price offer from Rahim</p>
-            <p className="mt-0.5 font-heading text-3xl font-extrabold">৳1,500</p>
-            <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-[#006B62]">
+            <p className="mt-0.5 font-heading text-2xl font-extrabold xl:text-3xl">৳1,500</p>
+            <p className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-[#006B62]">
               <Lock className="h-3.5 w-3.5" aria-hidden="true" /> Held until you confirm
             </p>
           </div>
