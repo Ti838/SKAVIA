@@ -1,11 +1,11 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimensions.dart';
-import '../../../../core/constants/app_constants.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/services/location_service.dart';
 import '../../../../core/storage/local_cache_service.dart';
@@ -14,7 +14,9 @@ import '../../../../core/utils/uuid_util.dart';
 import '../../../chat/data/datasources/chat_remote_datasource.dart';
 import '../../../chat/presentation/screens/chat_room_screen.dart';
 import '../../../customer/presentation/widgets/booking_schedule_card.dart';
+import '../../../navigation/data/repositories/dashboard_repository.dart';
 import '../../data/datasources/worker_remote_datasource.dart';
+import '../../domain/active_job_state.dart';
 import '../widgets/active_job_action_button.dart';
 import '../widgets/active_job_client_card.dart';
 import '../widgets/active_job_escrow_banner.dart';
@@ -64,8 +66,72 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
   bool _isSharingArrivalGps = false;
   LocationResult? _liveLocation;
 
+  late double _agreedPrice = widget.agreedPrice;
+  String? _paymentStatus;
+
+  /// Set when the booking was cancelled or declined while this screen was open.
+  bool _isClosed = false;
+  RealtimeChannel? _bookingChannel;
+
+  /// Reads the stored booking, so reopening the screen or a change made by the
+  /// customer shows the true step, price and payment.
+  Future<void> _loadBooking() async {
+    if (!UuidUtil.isValidUuid(widget.requestId)) return;
+    final client = tryGetSupabaseClient();
+    if (client == null) return;
+    try {
+      final row = await client
+          .from('service_requests')
+          .select()
+          .eq('service_request_id', widget.requestId)
+          .maybeSingle();
+      if (row == null || !mounted) return;
+      final status = row['status']?.toString() ?? '';
+      final cached = LocalCacheService.instance.get(
+        'active_job_phase_${widget.requestId}',
+      );
+      setState(() {
+        _isClosed = status == 'Cancelled' || status == 'Rejected';
+        _paymentStatus = row['payment_status']?.toString();
+        final price = (row['agreed_price'] as num?)?.toDouble();
+        if (price != null && price > 0) _agreedPrice = price;
+        _jobPhase = activeJobPhase(
+          status: status,
+          onTheWay: row['en_route_at'] != null,
+          cachedPhase: cached is int ? cached : null,
+        );
+      });
+    } catch (e) {
+      debugPrint('[ActiveJobScreen] booking load notice: $e');
+    }
+  }
+
+  void _subscribeToBooking() {
+    if (!UuidUtil.isValidUuid(widget.requestId)) return;
+    final client = tryGetSupabaseClient();
+    if (client == null) return;
+    _bookingChannel = client
+        .channel('active_job_${widget.requestId}')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.update,
+          schema: 'public',
+          table: 'service_requests',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'service_request_id',
+            value: widget.requestId,
+          ),
+          callback: (_) {
+            if (mounted) _loadBooking();
+          },
+        )
+        .subscribe();
+  }
+
   @override
   void dispose() {
+    final channel = _bookingChannel;
+    if (channel != null) tryGetSupabaseClient()?.removeChannel(channel);
     LocationService.liveGpsNotifier.removeListener(_onGpsUpdate);
     if (_isSharingArrivalGps) {
       LocationService.stopLiveGpsTracking();
@@ -124,21 +190,16 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
   void initState() {
     super.initState();
     LocationService.liveGpsNotifier.addListener(_onGpsUpdate);
-    final statusLower = widget.initialStatus.trim().toLowerCase();
-    if (statusLower == 'completed') {
-      _jobPhase = 3;
-    } else if (statusLower == 'in progress') {
-      _jobPhase = 2;
-    } else if (statusLower == 'on the way') {
-      _jobPhase = 1;
-    } else {
-      final cached = LocalCacheService.instance.get(
-        'active_job_phase_${widget.requestId}',
-      );
-      if (cached is int && cached >= 0 && cached <= 3) {
-        _jobPhase = cached;
-      }
-    }
+    final cached = LocalCacheService.instance.get(
+      'active_job_phase_${widget.requestId}',
+    );
+    _jobPhase = activeJobPhase(
+      status: widget.initialStatus,
+      onTheWay: false,
+      cachedPhase: cached is int ? cached : null,
+    );
+    _loadBooking();
+    _subscribeToBooking();
   }
 
   Future<bool> _persistPhase(int phase, String remoteStatus) async {
@@ -173,9 +234,35 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
     return true;
   }
 
+  /// Records that the specialist set out. This does not start the work.
+  Future<bool> _markOnTheWay() async {
+    if (UuidUtil.isValidUuid(widget.requestId)) {
+      final res = await WorkerRemoteDataSource().markOnTheWay(widget.requestId);
+      if (res['success'] != true) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                localizedOrNull(res['error']) ??
+                    pickText(
+                      'Could not update the booking.',
+                      'বুকিং আপডেট করা যায়নি।',
+                    ),
+              ),
+              backgroundColor: AppColors.error,
+            ),
+          );
+        }
+        return false;
+      }
+    }
+    LocalCacheService.instance.put('active_job_phase_${widget.requestId}', 1);
+    return true;
+  }
+
   Future<void> _nextPhase() async {
     if (_jobPhase == 0) {
-      final ok = await _persistPhase(1, 'In Progress');
+      final ok = await _markOnTheWay();
       if (!ok || !mounted) return;
       setState(() => _jobPhase = 1);
       ScaffoldMessenger.of(context).showSnackBar(
@@ -234,6 +321,7 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
   }
 
   void _showSuccessCelebration() {
+    final share = Formatters.formatCurrency(workerShare(_agreedPrice));
     final tokens = context.skavia;
     final colorScheme = context.colorScheme;
     final successMarkColor = context.isDarkMode
@@ -275,8 +363,8 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
             const SizedBox(height: 8),
             Text(
               pickText(
-                '৳ ${widget.agreedPrice.toStringAsFixed(0)} completion verified for escrow settlement.',
-                'এসক্রো থেকে ৳ ${Formatters.toBengaliDigits(widget.agreedPrice.toStringAsFixed(0))} পাওয়ার জন্য কাজ শেষ হওয়া যাচাই হয়েছে।',
+                'The job is verified as complete. Your share is $share.',
+                'কাজ শেষ হওয়া যাচাই হয়েছে। আপনার অংশ $share।',
               ),
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 14, color: tokens.secondaryText),
@@ -349,7 +437,10 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
       ),
       body: Column(
         children: [
-          ActiveJobEscrowBanner(agreedPrice: widget.agreedPrice),
+          ActiveJobEscrowBanner(
+            agreedPrice: _agreedPrice,
+            paymentStatus: _paymentStatus,
+          ),
           const SizedBox(height: AppDimensions.paddingSmall),
 
           Expanded(
@@ -440,9 +531,31 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
                       clientName: widget.clientName,
                       location: widget.location,
                       onCallClient: () async {
-                        final phone = widget.clientPhone?.isNotEmpty == true
-                            ? widget.clientPhone!
-                            : AppConstants.supportHelpline;
+                        var phone = widget.clientPhone?.trim() ?? '';
+                        if (phone.isEmpty &&
+                            UuidUtil.isValidUuid(widget.requestId)) {
+                          phone =
+                              await DashboardRepository()
+                                  .getBookingContactPhone(
+                                    widget.requestId,
+                                    otherPartyId: widget.clientId,
+                                  ) ??
+                              '';
+                        }
+                        if (!context.mounted) return;
+                        if (phone.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                context.pick(
+                                  'This client has no phone number. Send a message instead.',
+                                  'এই গ্রাহকের ফোন নম্বর নেই। মেসেজ পাঠান।',
+                                ),
+                              ),
+                            ),
+                          );
+                          return;
+                        }
                         final uri = Uri.parse('tel:$phone');
                         if (await canLaunchUrl(uri)) {
                           await launchUrl(uri);
@@ -450,15 +563,10 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text(
-                                widget.clientPhone?.isNotEmpty == true
-                                    ? context.pick(
-                                        'Dialer unavailable. Dial $phone directly.',
-                                        'ফোন অ্যাপ খোলা যায়নি। সরাসরি $phone নম্বরে কল করুন।',
-                                      )
-                                    : context.pick(
-                                        'Client phone not provided. Dialing SKAVIA Support: $phone',
-                                        'গ্রাহকের ফোন নম্বর দেওয়া নেই। SKAVIA সাপোর্টে কল করা হচ্ছে: $phone',
-                                      ),
+                                context.pick(
+                                  'Dialer unavailable. Dial $phone directly.',
+                                  'ফোন অ্যাপ খোলা যায়নি। সরাসরি $phone নম্বরে কল করুন।',
+                                ),
                               ),
                             ),
                           );
@@ -531,10 +639,22 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
 
                     const SizedBox(height: AppDimensions.paddingXLarge),
 
-                    ActiveJobActionButton(
-                      jobPhase: _jobPhase,
-                      onNextPhase: _nextPhase,
-                    ),
+                    if (_isClosed)
+                      Text(
+                        context.pick(
+                          'This booking was cancelled.',
+                          'এই বুকিং বাতিল হয়েছে।',
+                        ),
+                        style: const TextStyle(
+                          color: AppColors.error,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      )
+                    else
+                      ActiveJobActionButton(
+                        jobPhase: _jobPhase,
+                        onNextPhase: _nextPhase,
+                      ),
 
                     const SizedBox(height: AppDimensions.paddingLarge),
                   ],

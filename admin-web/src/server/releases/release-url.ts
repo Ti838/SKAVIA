@@ -69,3 +69,16 @@ export function assertTrustedReleaseUrl(rawUrl: string): URL {
     403
   );
 }
+
+/**
+ * The tag of the newest release when it has no Android file yet, else null.
+ * `releases` is newest first. The file is usually still uploading.
+ */
+export function newestTagWithoutApk(
+  releases: Array<{ tag_name?: string; assets?: Array<{ name?: string }> }>
+): string | null {
+  const newest = releases[0];
+  if (!newest?.tag_name) return null;
+  const hasApk = (newest.assets ?? []).some((a) => a.name?.toLowerCase().endsWith('.apk'));
+  return hasApk ? null : newest.tag_name;
+}

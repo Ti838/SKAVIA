@@ -14,6 +14,8 @@ import '../../../../shared/widgets/user_avatar.dart';
 import '../../../chat/data/datasources/chat_remote_datasource.dart';
 import '../../../chat/presentation/screens/chat_room_screen.dart';
 import '../../data/datasources/project_remote_datasource.dart';
+import '../../domain/entities/project_permissions.dart';
+import '../../../../core/utils/user_error_text.dart';
 import '../../../../core/localization/bilingual_text.dart';
 
 /// Screen listing team members, their roles, certifications, and project workload.
@@ -35,6 +37,7 @@ class TeamRosterScreen extends StatefulWidget {
 class _TeamRosterScreenState extends State<TeamRosterScreen> {
   bool _isLoading = true;
   List<Map<String, dynamic>> _members = [];
+  ProjectPermissions _permissions = ProjectPermissions.none;
 
   @override
   void initState() {
@@ -44,42 +47,42 @@ class _TeamRosterScreenState extends State<TeamRosterScreen> {
 
   Future<void> _loadTeamMembers() async {
     final client = tryGetSupabaseClient();
-    if (client == null) {
+    if (client == null || !UuidUtil.isValidUuid(widget.projectId)) {
       if (mounted) setState(() => _isLoading = false);
       return;
     }
 
     try {
-      final hasProjectUuid = UuidUtil.isValidUuid(widget.projectId);
-      final selectCols = hasProjectUuid
-          ? 'team_member_id, role_in_team, is_team_leader, allocation_type, allocation_value, '
-                'teams!inner(project_id), '
-                'worker_profiles(user_id, title, rating_average, total_reviews, completed_jobs, verification_status, users(full_name, avatar_url))'
-          : 'team_member_id, role_in_team, is_team_leader, allocation_type, allocation_value, '
-                'worker_profiles(user_id, title, rating_average, total_reviews, completed_jobs, verification_status, users(full_name, avatar_url))';
+      final permissions = await ProjectRemoteDataSource().fetchPermissions(
+        widget.projectId,
+        currentAppUserId(),
+      );
+      if (mounted) setState(() => _permissions = permissions);
 
-      var query = client.from(DatabaseTables.teamMembers).select(selectCols);
-      if (hasProjectUuid) {
-        query = query.eq('teams.project_id', widget.projectId);
-      }
-      final res = await query.limit(25);
+      final res = await client
+          .from(DatabaseTables.teamMembers)
+          .select(
+            'team_member_id, role_in_team, is_team_leader, allocation_type, allocation_value, '
+            'teams!inner(project_id), '
+            'worker_profiles(user_id, title, rating_average, total_reviews, completed_jobs, verification_status, users(full_name, avatar_url))',
+          )
+          .eq('teams.project_id', widget.projectId)
+          .limit(25);
 
       final taskCountByMember = <String, int>{};
-      if (hasProjectUuid) {
-        try {
-          final taskRows = await client
-              .from('tasks')
-              .select('assigned_team_member_id, status')
-              .eq('project_id', widget.projectId);
-          for (final t in (taskRows as List)) {
-            final tmId = t['assigned_team_member_id']?.toString() ?? '';
-            final st = t['status']?.toString() ?? '';
-            if (tmId.isNotEmpty && st != 'Verified' && st != 'Completed') {
-              taskCountByMember[tmId] = (taskCountByMember[tmId] ?? 0) + 1;
-            }
+      try {
+        final taskRows = await client
+            .from('tasks')
+            .select('assigned_team_member_id, status')
+            .eq('project_id', widget.projectId);
+        for (final t in (taskRows as List)) {
+          final tmId = t['assigned_team_member_id']?.toString() ?? '';
+          final st = t['status']?.toString() ?? '';
+          if (tmId.isNotEmpty && st != 'Verified' && st != 'Completed') {
+            taskCountByMember[tmId] = (taskCountByMember[tmId] ?? 0) + 1;
           }
-        } catch (_) {}
-      }
+        }
+      } catch (_) {}
 
       if (mounted) {
         setState(() {
@@ -111,6 +114,7 @@ class _TeamRosterScreenState extends State<TeamRosterScreen> {
               'trade': trade,
               'activeTasks': taskCountByMember[tmId] ?? 0,
               'isVerified': isVerified,
+              'isLeader': m['is_team_leader'] == true,
               'rating': reviews > 0 ? rawRating : 0.0,
             };
           }).toList();
@@ -135,13 +139,26 @@ class _TeamRosterScreenState extends State<TeamRosterScreen> {
     }
     final client = tryGetSupabaseClient();
     if (client == null) return;
-    final rows = await client
-        .from(DatabaseTables.workerProfiles)
-        .select('worker_profile_id, title, rating_average, users(full_name)')
-        .eq('is_available', true)
-        .limit(20);
+    final List<Map<String, dynamic>> candidates;
+    try {
+      final rows = await client
+          .from('marketplace_public_profiles')
+          .select('worker_profile_id, title, full_name, verification_status')
+          .eq('is_available', true)
+          // Descending puts 'Verified' ahead of the other statuses.
+          .order('verification_status', ascending: false)
+          .limit(20);
+      candidates = List<Map<String, dynamic>>.from(rows as List);
+    } catch (e) {
+      if (mounted) UiFeedbackHelper.showError(context, userErrorText(e));
+      return;
+    }
     if (!mounted) return;
-    final candidates = List<Map<String, dynamic>>.from(rows as List);
+    candidates.sort(
+      (a, b) =>
+          (b['verification_status'] == 'Verified' ? 1 : 0) -
+          (a['verification_status'] == 'Verified' ? 1 : 0),
+    );
 
     await showModalBottomSheet<void>(
       context: context,
@@ -155,10 +172,7 @@ class _TeamRosterScreenState extends State<TeamRosterScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              pickText(
-                'Add Verified Specialist to Team',
-                'টিমে যাচাইকৃত বিশেষজ্ঞ যোগ করুন',
-              ),
+              pickText('Add Specialist to Team', 'টিমে বিশেষজ্ঞ যোগ করুন'),
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 12),
@@ -168,8 +182,8 @@ class _TeamRosterScreenState extends State<TeamRosterScreen> {
                 child: Center(
                   child: Text(
                     pickText(
-                      'No available verified specialists found yet.',
-                      'এখনও কোনো যাচাইকৃত বিশেষজ্ঞ পাওয়া যায়নি।',
+                      'No available specialists found yet.',
+                      'এখনও কোনো বিশেষজ্ঞ পাওয়া যায়নি।',
                     ),
                   ),
                 ),
@@ -182,35 +196,42 @@ class _TeamRosterScreenState extends State<TeamRosterScreen> {
                   itemBuilder: (ctx, i) {
                     final c = candidates[i];
                     final wpId = c['worker_profile_id']?.toString() ?? '';
-                    final name =
-                        (c['users'] as Map?)?['full_name']?.toString() ??
-                        'Specialist';
+                    final name = c['full_name']?.toString() ?? 'Specialist';
                     final trade = c['title']?.toString() ?? 'Trade Specialist';
+                    final verified = c['verification_status'] == 'Verified';
                     return ListTile(
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
                       title: Text(name),
-                      subtitle: Text(trade),
+                      subtitle: Text(
+                        '$trade • ${verified ? pickText('Verified', 'যাচাইকৃত') : pickText('Not verified', 'যাচাই হয়নি')}',
+                      ),
                       trailing: FilledButton(
                         onPressed: () async {
-                          final ok = await ProjectRemoteDataSource()
+                          final error = await ProjectRemoteDataSource()
                               .addTeamMemberToProject(
                                 projectId: widget.projectId,
                                 workerProfileId: wpId,
                                 roleInTeam: trade,
                               );
                           if (ctx.mounted) Navigator.pop(ctx);
-                          if (ok && mounted) {
-                            UiFeedbackHelper.showSuccess(
+                          if (!mounted) return;
+                          if (error != null) {
+                            UiFeedbackHelper.showError(
                               context,
-                              pickText(
-                                '$name added to team roster.',
-                                '$name টিমে যোগ হয়েছেন।',
-                              ),
+                              localizedText(error),
                             );
-                            await _loadTeamMembers();
+                            return;
                           }
+                          UiFeedbackHelper.showSuccess(
+                            context,
+                            pickText(
+                              '$name added to team roster.',
+                              '$name টিমে যোগ হয়েছেন।',
+                            ),
+                          );
+                          await _loadTeamMembers();
                         },
                         child: Text(pickText('Assign', 'যোগ করুন')),
                       ),
@@ -224,6 +245,33 @@ class _TeamRosterScreenState extends State<TeamRosterScreen> {
     );
   }
 
+  Future<void> _makeLeader(Map<String, dynamic> member) async {
+    final res = await ProjectRemoteDataSource().setTeamLeader(
+      projectId: widget.projectId,
+      teamMemberId: member['teamMemberId']?.toString() ?? '',
+    );
+    if (!mounted) return;
+    if (res['success'] == true) {
+      UiFeedbackHelper.showSuccess(
+        context,
+        pickText(
+          '${member['name']} is now the Team Leader.',
+          '${member['name']} এখন টিম লিডার।',
+        ),
+      );
+      await _loadTeamMembers();
+    } else {
+      UiFeedbackHelper.showError(
+        context,
+        localizedOrNull(res['error']) ??
+            pickText(
+              'Could not set the Team Leader.',
+              'টিম লিডার ঠিক করা যায়নি।',
+            ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.skavia;
@@ -235,15 +283,16 @@ class _TeamRosterScreenState extends State<TeamRosterScreen> {
       appBar: AppAppBar(
         title: context.pick('Team Roster', 'টিমের তালিকা'),
         actions: [
-          IconButton(
-            icon: Icon(
-              Icons.person_add_alt_1_rounded,
-              size: 22,
-              color: colorScheme.onSurface,
+          if (_permissions.canAddMember)
+            IconButton(
+              icon: Icon(
+                Icons.person_add_alt_1_rounded,
+                size: 22,
+                color: colorScheme.onSurface,
+              ),
+              tooltip: context.pick('Assign Specialist', 'বিশেষজ্ঞ যোগ করুন'),
+              onPressed: _openInviteSpecialistSheet,
             ),
-            tooltip: context.pick('Assign Specialist', 'বিশেষজ্ঞ যোগ করুন'),
-            onPressed: _openInviteSpecialistSheet,
-          ),
         ],
       ),
       body: _isLoading
@@ -395,6 +444,28 @@ class _TeamRosterScreenState extends State<TeamRosterScreen> {
                                 color: tokens.mutedText,
                               ),
                             ),
+                            if (member['isLeader'] == true)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 4),
+                                child: Text(
+                                  context.pick('Team Leader', 'টিম লিডার'),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: tokens.brandAccent,
+                                  ),
+                                ),
+                              )
+                            else if (_permissions.canAssignLeader)
+                              TextButton(
+                                onPressed: () => _makeLeader(member),
+                                child: Text(
+                                  context.pick(
+                                    'Make Team Leader',
+                                    'টিম লিডার করুন',
+                                  ),
+                                ),
+                              ),
                           ],
                         ),
                       ),

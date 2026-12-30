@@ -14,6 +14,7 @@ import '../../../authentication/presentation/controllers/auth_controller.dart';
 import '../../data/datasources/catalog_remote_datasource.dart';
 import '../../data/models/category_model.dart';
 import '../../domain/entities/requirement_entity.dart';
+import '../../domain/requirement_post_rules.dart';
 import '../controllers/post_requirement_controller.dart';
 import '../widgets/post_requirement_ai_button.dart';
 import '../widgets/post_requirement_category_picker.dart';
@@ -95,6 +96,10 @@ abstract class _PostRequirementScreenStateBase
 
   List<String> _candidateSkills = const [];
 
+  /// The photo marker of an edited post, kept out of the text field and put
+  /// back when saving.
+  String _descriptionMediaMarker = '';
+
   bool get _isEditMode => widget.existingRequirement != null;
 }
 
@@ -108,7 +113,9 @@ class _PostRequirementScreenState extends _PostRequirementScreenStateBase
     final existing = widget.existingRequirement;
     if (existing != null) {
       _titleController.text = existing.title;
-      _descriptionController.text = existing.description;
+      final parts = RequirementPostRules.splitDescription(existing.description);
+      _descriptionMediaMarker = parts.marker;
+      _descriptionController.text = parts.text;
       _budgetController.text = existing.budget.toStringAsFixed(0);
       _selectedCategory = existing.categoryId;
       _locationController.text = existing.location;

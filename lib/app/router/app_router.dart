@@ -1,3 +1,6 @@
+import '../../core/utils/supabase_guard.dart';
+import '../../features/customer/presentation/widgets/my_requirements_sheet.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../features/admin/presentation/screens/admin_dashboard_screen.dart';
@@ -328,6 +331,15 @@ abstract class AppRouter {
       case AppRoutes.myJobs:
         return _page(settings, (_) => const MyBookingsScreen(asWorker: true));
 
+      case AppRoutes.myRequirements:
+        return _page(
+          settings,
+          (_) => Scaffold(
+            appBar: AppBar(),
+            body: MyRequirementsSheet(clientId: currentAppUserId() ?? ''),
+          ),
+        );
+
       case AppRoutes.savedWorkers:
         return _page(settings, (_) => const SavedWorkersScreen());
 
@@ -540,6 +552,8 @@ abstract class AppRouter {
           (_) => SubmitComplaintScreen(
             serviceRequestId: args?['serviceRequestId'] as String?,
             projectId: args?['projectId'] as String?,
+            initialCategory: args?['initialCategory'] as String?,
+            initialDescription: args?['initialDescription'] as String?,
           ),
         );
 

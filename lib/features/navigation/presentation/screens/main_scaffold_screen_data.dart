@@ -10,6 +10,7 @@ mixin _MainScaffoldScreenStateData
     if (uid == null) return;
     final startRevision = _modeRevision;
 
+    final failuresBefore = _dashboardRepository.loadFailures;
     try {
       final results = await Future.wait([
         _dashboardRepository.getActiveClientBooking(uid),
@@ -73,7 +74,10 @@ mixin _MainScaffoldScreenStateData
           _liveJobRequests = workerStats.incomingRequests;
           _activeWorkerJob = workerStats.activeJob;
           _liveRequirements = liveReqs;
-          _dashboardLoadError = null;
+          _dashboardLoadError =
+              _dashboardRepository.loadFailures == failuresBefore
+              ? null
+              : 'partial';
           _hasUnreadNotifications =
               hasUnread ||
               NotificationCenterController.instance.unreadCount > 0;

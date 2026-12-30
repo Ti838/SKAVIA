@@ -260,14 +260,25 @@ export function useFinancialDocuments({
     setError(null);
     setNotice(null);
     try {
-      await apiFetch(`/api/admin/finance/documents/${emailDocId}`, {
-        method: 'POST',
-        body: JSON.stringify({ action: 'email', recipientEmail: emailTo.trim(), recipientName: emailName.trim() }),
-      });
+      const { emailResult } = await apiFetch<{ emailResult: { status: string; error?: string | null } }>(
+        `/api/admin/finance/documents/${emailDocId}`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ action: 'email', recipientEmail: emailTo.trim(), recipientName: emailName.trim() }),
+        }
+      );
+      if (emailResult.status !== 'Sent') {
+        setError(
+          emailResult.status === 'NotConfigured'
+            ? 'Nothing was sent: email is not set up on the server. Download the PDF and send it yourself.'
+            : `Nothing was sent: ${emailResult.error ?? emailResult.status}.`
+        );
+        return;
+      }
       setEmailDocId(null);
       setEmailTo('');
       setEmailName('');
-      setNotice('Official PDF document queued for email delivery.');
+      setNotice('The PDF was emailed.');
     } catch (err) {
       setError(err instanceof AdminApiError ? err.message : 'Failed sending document email.');
     } finally {

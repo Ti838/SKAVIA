@@ -185,13 +185,16 @@ class ProfileRemoteDataSource {
 
       final projFuture = () async {
         try {
+          // Row security returns only projects this account takes part in.
           final rows = await client
               .from(DatabaseTables.projects)
-              .select('project_id')
-              .eq('client_id', userId);
-          return (rows as List).length;
+              .select('client_id');
+          final own = (rows as List)
+              .where((row) => row['client_id'] == userId)
+              .length;
+          return (own: own, joined: rows.length - own);
         } catch (_) {
-          return 0;
+          return (own: 0, joined: 0);
         }
       }();
 
@@ -199,28 +202,16 @@ class ProfileRemoteDataSource {
         try {
           final wp = await client
               .from(DatabaseTables.workerProfiles)
-              .select(
-                'worker_profile_id, rating_average, total_reviews, completed_jobs',
-              )
+              .select('rating_average, total_reviews, completed_jobs')
               .eq('user_id', userId)
               .maybeSingle();
           if (wp == null) return null;
-          int workerServices = 0;
-          final wpId = wp['worker_profile_id']?.toString();
-          if (wpId != null && wpId.isNotEmpty) {
-            final workerReqs = await client
-                .from(DatabaseTables.serviceRequests)
-                .select('service_request_id')
-                .eq('worker_profile_id', wpId);
-            workerServices = (workerReqs as List).length;
-          }
           final totalReviews = (wp['total_reviews'] as num?)?.toInt() ?? 0;
           final rawRating = (wp['rating_average'] as num?)?.toDouble() ?? 0.0;
           return (
             ratingAverage: totalReviews > 0 ? rawRating : 0.0,
             reviewCount: totalReviews,
             completedJobs: (wp['completed_jobs'] as num?)?.toInt() ?? 0,
-            workerServices: workerServices,
           );
         } catch (_) {
           return null;
@@ -233,32 +224,27 @@ class ProfileRemoteDataSource {
         workerFuture,
       ]);
 
-      int servicesCount = results[0] as int;
-      final projectsCount = results[1] as int;
+      // Client counts only; the worker view shows completed jobs instead.
+      final servicesCount = results[0] as int;
+      final projects = results[1] as ({int own, int joined});
+      final projectsCount = projects.own;
       double ratingAverage = 0.0;
       int reviewCount = 0;
       int completedJobs = 0;
 
       final workerMetrics =
           results[2]
-              as ({
-                double ratingAverage,
-                int reviewCount,
-                int completedJobs,
-                int workerServices,
-              })?;
+              as ({double ratingAverage, int reviewCount, int completedJobs})?;
       if (workerMetrics != null) {
         ratingAverage = workerMetrics.ratingAverage;
         reviewCount = workerMetrics.reviewCount;
         completedJobs = workerMetrics.completedJobs;
-        if (workerMetrics.workerServices > servicesCount) {
-          servicesCount = workerMetrics.workerServices;
-        }
       }
 
       final stats = ProfileStatsModel(
         servicesCount: servicesCount,
         projectsCount: projectsCount,
+        joinedProjectsCount: projects.joined,
         ratingAverage: ratingAverage,
         reviewCount: reviewCount,
         completedJobs: completedJobs,

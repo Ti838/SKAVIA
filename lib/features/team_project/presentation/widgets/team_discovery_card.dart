@@ -66,10 +66,14 @@ class TeamDiscoveryCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      context.pick(
-                        '${team['membersCount']} members • ${team['projectsCount']} projects • ${team['location']}',
-                        '${Formatters.toBengaliDigits(team['membersCount'])} জন সদস্য • ${Formatters.toBengaliDigits(team['projectsCount'])}টি প্রজেক্ট • ${team['location']}',
-                      ),
+                      [
+                        context.pick(
+                          '${team['membersCount']} members • ${team['completedJobs']} jobs done',
+                          '${Formatters.toBengaliDigits(team['membersCount'])} জন সদস্য • ${Formatters.toBengaliDigits(team['completedJobs'])}টি কাজ শেষ',
+                        ),
+                        if ('${team['location']}'.isNotEmpty)
+                          '${team['location']}',
+                      ].join(' • '),
                       style: TextStyle(
                         fontSize: 12,
                         color: tokens.mutedText,
@@ -82,29 +86,32 @@ class TeamDiscoveryCard extends StatelessWidget {
                       runSpacing: 4,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.star_rounded,
-                              color: Color(0xFFF59E0B),
-                              size: 16,
-                            ),
-                            const SizedBox(width: 3),
-                            Flexible(
-                              child: Text(
-                                '${team['rating']} (${team['reviews']})',
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: colorScheme.onSurface,
+                        if ((team['reviews'] as int? ?? 0) > 0)
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.star_rounded,
+                                color: Color(0xFFF59E0B),
+                                size: 16,
+                              ),
+                              const SizedBox(width: 3),
+                              Flexible(
+                                child: Text(
+                                  '${(team['rating'] as num).toStringAsFixed(1)} (${team['reviews']})',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: colorScheme.onSurface,
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
+                            ],
+                          ),
                         Text(
-                          '${team['availability']}',
+                          team['availability'] == 'Available'
+                              ? context.pick('Available', 'পাওয়া যাবে')
+                              : context.pick('Busy', 'ব্যস্ত'),
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
@@ -159,46 +166,40 @@ class TeamDiscoveryCard extends StatelessWidget {
               );
             }).toList(),
           ),
-          const SizedBox(height: 14),
-
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: () {
-                final projectId = (team['projectId'] as String?)?.trim() ?? '';
-                if (projectId.isNotEmpty) {
-                  Navigator.pushNamed(
-                    context,
-                    AppRoutes.projectDashboard,
-                    arguments: {
-                      'projectId': projectId,
-                      'projectTitle': '${team['name']} Workspace',
-                    },
-                  );
-                } else {
-                  Navigator.pushNamed(
-                    context,
-                    AppRoutes.teamRoster,
-                    arguments: {'teamId': team['id'], 'teamName': team['name']},
-                  );
-                }
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: tokens.brandAccent,
-                foregroundColor: tokens.onBrandAccent,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
+          // Only people on the project can open its workspace.
+          if ('${team['projectId'] ?? ''}'.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () => Navigator.pushNamed(
+                  context,
+                  AppRoutes.projectDashboard,
+                  arguments: {
+                    'projectId': '${team['projectId']}',
+                    'projectTitle': '${team['name']} Workspace',
+                  },
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: tokens.brandAccent,
+                  foregroundColor: tokens.onBrandAccent,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                ),
+                child: Text(
+                  context.pick(
+                    'Open Team Workspace',
+                    'টিমের কাজের জায়গা খুলুন',
+                  ),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
                 ),
               ),
-              child: Text(
-                context.pick('Open Team Workspace', 'টিমের কাজের জায়গা খুলুন'),
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-              ),
             ),
-          ),
+          ],
         ],
       ),
     );

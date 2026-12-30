@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimensions.dart';
@@ -35,17 +36,49 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
   int _selectedSegment = 0; // 0: Direct Requests, 1: Open Jobs Feed
   List<Map<String, dynamic>> _requests = [];
 
+  RealtimeChannel? _channel;
+
   @override
   void initState() {
     super.initState();
     _fetchIncomingRequests();
   }
 
-  Future<void> _fetchIncomingRequests() async {
-    setState(() {
-      _isLoading = true;
-      _hasError = false;
-    });
+  @override
+  void dispose() {
+    final channel = _channel;
+    if (channel != null) tryGetSupabaseClient()?.removeChannel(channel);
+    super.dispose();
+  }
+
+  /// Keeps the list current while the screen is open.
+  void _subscribe(SupabaseClient client, String workerProfileId) {
+    if (_channel != null || !mounted) return;
+    _channel = client
+        .channel('incoming_requests_$workerProfileId')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'service_requests',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'worker_profile_id',
+            value: workerProfileId,
+          ),
+          callback: (_) {
+            if (mounted) _fetchIncomingRequests(silent: true);
+          },
+        )
+        .subscribe();
+  }
+
+  Future<void> _fetchIncomingRequests({bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _isLoading = true;
+        _hasError = false;
+      });
+    }
 
     try {
       final user = FirebaseAuth.instance.currentUser;
@@ -70,6 +103,8 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
         _requests = [];
         return;
       }
+
+      _subscribe(client, workerProfileId);
 
       final res = await client
           .from('service_requests')
@@ -99,8 +134,11 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
       }).toList();
     } catch (e) {
       debugPrint('Error fetching requests: $e');
-      _requests = [];
-      _hasError = true;
+      // A background refresh that fails keeps the list already on screen.
+      if (!silent) {
+        _requests = [];
+        _hasError = true;
+      }
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }

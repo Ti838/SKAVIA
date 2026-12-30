@@ -164,15 +164,31 @@ mixin _BookingConfirmationScreenStateActions
       }
 
       if (!UuidUtil.isValidUuid(conversationId) && workerUserId.isNotEmpty) {
-        final conv = await ChatRemoteDataSource().getOrCreateConversation(
-          currentUserId: user.uid,
-          otherUserId: workerUserId,
-          serviceRequestId: requestId,
-        );
-        conversationId = conv.conversationId;
+        try {
+          final conv = await ChatRemoteDataSource().getOrCreateConversation(
+            currentUserId: user.uid,
+            otherUserId: workerUserId,
+            serviceRequestId: requestId,
+          );
+          conversationId = conv.conversationId;
+        } catch (e) {
+          // The booking is already saved; only its chat is missing.
+          debugPrint('Booking chat could not be opened: $e');
+        }
       }
 
       if (!mounted) return;
+      if (!UuidUtil.isValidUuid(conversationId)) {
+        UiFeedbackHelper.showSuccess(
+          context,
+          pickText(
+            'Booking request sent. Chat could not open yet; you can open it from My Bookings.',
+            'বুকিংয়ের অনুরোধ পাঠানো হয়েছে। চ্যাট এখন খোলা যায়নি; আমার বুকিং থেকে খুলতে পারবেন।',
+          ),
+        );
+        Navigator.of(context).pushReplacementNamed(AppRoutes.myBookings);
+        return;
+      }
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
           builder: (_) => ChatRoomScreen(

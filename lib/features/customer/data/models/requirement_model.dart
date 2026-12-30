@@ -1,3 +1,5 @@
+import '../../domain/requirement_post_rules.dart';
+
 class JobRequirementItem {
   final String id;
   final String title;
@@ -98,20 +100,15 @@ class JobRequirementItem {
   }
 
   factory JobRequirementItem.fromMap(Map<String, dynamic> map) {
-    final rawDesc = map['description']?.toString() ?? '';
-    String? parsedMediaUrl = map['media_url']?.toString();
-    var cleanDesc = rawDesc;
-    if (rawDesc.startsWith('[img]')) {
-      final closeIdx = rawDesc.indexOf('[/img]');
-      if (closeIdx != -1) {
-        parsedMediaUrl ??= rawDesc.substring(5, closeIdx).trim();
-        cleanDesc = rawDesc.substring(closeIdx + 6).trim();
-      }
-    }
+    final parts = RequirementPostRules.splitDescription(
+      map['description']?.toString() ?? '',
+    );
+    final parsedMediaUrl = map['media_url']?.toString() ?? parts.mediaUrl;
+    final cleanDesc = parts.text;
 
     return JobRequirementItem(
       id: map['id']?.toString() ?? map['requirement_id']?.toString() ?? '',
-      title: map['title']?.toString() ?? '',
+      title: RequirementPostRules.displayTitle(map['title']?.toString() ?? ''),
       category: map['category']?.toString() ?? 'General',
       categoryId: map['category_id']?.toString() ?? '',
       description: cleanDesc,

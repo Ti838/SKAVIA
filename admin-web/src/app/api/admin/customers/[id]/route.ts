@@ -3,6 +3,7 @@ import { CustomerUpdateSchema } from '@/lib/contracts';
 import { AuthorizationError, assertAuthorized } from '@/server/auth/rbac';
 import { recordAdminAudit } from '@/server/audit/logger';
 import { withAdminRoute } from '@/server/http/guard';
+import { assertMayChangeAccount } from '@/server/auth/protected-accounts';
 
 export async function PATCH(
   req: Request,
@@ -34,6 +35,7 @@ export async function PATCH(
       }
     }
 
+    await assertMayChangeAccount(repo, session.isPrimarySuperAdmin, { userId: id });
     const customer = await repo.updateCustomer(id, {
       fullName: input.fullName,
       location: input.location,

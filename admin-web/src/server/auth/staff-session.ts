@@ -169,6 +169,22 @@ export interface HrActorContext {
   staffPermissionKeys: StaffPermissionKey[];
 }
 
+/** Super Admin and Company Admin may invite staff; a Branch Manager keeps their own-branch invite. */
+export function canAdminInviteStaff(admin: {
+  isPrimarySuperAdmin: boolean;
+  primaryRole: string;
+  effectivePermissions: readonly string[];
+  assignedBranches: readonly unknown[];
+}): boolean {
+  if (admin.isPrimarySuperAdmin) return true;
+  if (admin.primaryRole === 'Company Admin') return admin.effectivePermissions.includes('hr.manage');
+  return (
+    admin.primaryRole === 'Branch Manager' &&
+    admin.assignedBranches.length === 1 &&
+    admin.effectivePermissions.includes('branch.staff.assign')
+  );
+}
+
 export async function resolveHrActor(requireManage = false): Promise<HrActorContext> {
   const cookieStore = await cookies();
   if (cookieStore.get(ADMIN_SESSION_COOKIE)?.value) {
@@ -188,17 +204,14 @@ export async function resolveHrActor(requireManage = false): Promise<HrActorCont
           403
         );
       }
-      const canInviteBranchStaff =
-        isBranchManager &&
-        branchIds.length === 1 &&
-        admin.effectivePermissions.includes('branch.staff.assign');
+      const canInvite = canAdminInviteStaff(admin);
       if (canView && hasWorkspace && (!requireManage || canManage)) {
         return {
           userId: admin.userId,
           fullName: admin.fullName,
           roleLabel: admin.isPrimarySuperAdmin ? 'Primary Super Admin' : admin.primaryRole,
           canManage,
-          canInviteStaff: canInviteBranchStaff,
+          canInviteStaff: canInvite,
           canManageDepartments: canManage && !isBranchManager,
           canManageRecruitment: canManage && !isBranchManager,
           canManageLeave: canManage,

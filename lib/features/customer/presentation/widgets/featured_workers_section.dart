@@ -137,7 +137,7 @@ class _FeaturedWorkersSectionState extends State<FeaturedWorkersSection> {
               ),
               onPressed:
                   widget.onSeeAll ??
-                  () => Navigator.pushNamed(context, AppRoutes.teamDiscovery),
+                  () => Navigator.pushNamed(context, AppRoutes.categoryCatalog),
               child: Text(l10n.commonSeeAll),
             ),
           ],

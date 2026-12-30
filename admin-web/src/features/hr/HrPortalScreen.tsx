@@ -49,6 +49,7 @@ export default function HrPortalScreen({
   embedded?: boolean;
 }) {
   const {
+    actor,
     data,
     loading,
     busy,
@@ -178,7 +179,8 @@ export default function HrPortalScreen({
                 void postHrAction(
                   { action: 'create_department', code: deptCode, name: deptName },
                   `Department ${deptName} created.`
-                ).then(() => {
+                ).then((saved) => {
+                  if (!saved) return;
                   setDeptCode('');
                   setDeptName('');
                 });
@@ -224,7 +226,8 @@ export default function HrPortalScreen({
                     status: 'Published',
                   },
                   `Job posting "${jobTitle}" published.`
-                ).then(() => {
+                ).then((saved) => {
+                  if (!saved) return;
                   setJobTitle('');
                   setJobDesc('');
                 });
@@ -289,7 +292,8 @@ export default function HrPortalScreen({
                       branchId: assignedBranchId,
                     },
                     `Staff onboarding invitation issued to ${inviteEmail}.`
-                  ).then(() => {
+                  ).then((saved) => {
+                    if (!saved) return;
                     setInviteName('');
                     setInviteEmail('');
                     setInviteDesignation('');
@@ -393,6 +397,40 @@ export default function HrPortalScreen({
               </form>
             )}
           </div>
+
+          {canInviteStaff && data.invitations.some((i) => ['Draft', 'Invited', 'Delivered', 'Opened'].includes(i.status)) && (
+            <section className="space-y-2">
+              <h2 className="text-base font-semibold">Open staff invitations</h2>
+              {data.invitations
+                .filter((i) => ['Draft', 'Invited', 'Delivered', 'Opened'].includes(i.status))
+                .map((invitation) => (
+                  <div
+                    key={invitation.invitation_id}
+                    className="rounded-2xl border border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface)] p-3.5 text-xs flex items-center justify-between gap-2"
+                  >
+                    <p>
+                      <span className="font-bold">{invitation.full_name}</span> &middot; {invitation.email} &middot; {invitation.staff_role}
+                    </p>
+                    {(actor?.portalRole === 'super_admin' || invitation.invited_by === actor?.userId) && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => {
+                          if (!window.confirm(`Revoke the invitation for ${invitation.email}?`)) return;
+                          void postHrAction(
+                            { action: 'revoke_staff_invitation', invitationId: invitation.invitation_id },
+                            'Invitation revoked.'
+                          );
+                        }}
+                        className="rounded-lg border border-red-500/40 text-red-600 dark:text-red-400 px-2 py-1 font-semibold"
+                      >
+                        Revoke
+                      </button>
+                    )}
+                  </div>
+                ))}
+            </section>
+          )}
 
           <section className="space-y-3">
             <h2 className="text-base font-semibold">
@@ -623,7 +661,7 @@ function StaffPermissionEditor({
   currentPermissions: StaffPermissionKey[];
   availablePermissions: readonly StaffPermissionKey[];
   busy: boolean;
-  onSave: (permissions: StaffPermissionKey[], reason: string) => Promise<void>;
+  onSave: (permissions: StaffPermissionKey[], reason: string) => Promise<boolean>;
 }) {
   const [selected, setSelected] = useState<StaffPermissionKey[]>(
     currentPermissions.filter((permission) => availablePermissions.includes(permission))
@@ -638,8 +676,7 @@ function StaffPermissionEditor({
     <form
       onSubmit={async (event) => {
         event.preventDefault();
-        await onSave(selected, reason.trim());
-        setReason('');
+        if (await onSave(selected, reason.trim())) setReason('');
       }}
       className="rounded-2xl border border-[var(--border-subtle)] bg-white dark:bg-[var(--bg-surface)] p-3 space-y-2 text-xs"
     >

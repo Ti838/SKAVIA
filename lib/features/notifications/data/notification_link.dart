@@ -11,7 +11,16 @@ class NotificationLink {
 
   const NotificationLink(this.category, this.route);
 
+  /// The screen a notification opens. A new proposal is stored with the job
+  /// feed as its route, but the customer has to see it on their own posts.
+  static String? routeFor(String type, String? storedRoute) {
+    if (type == 'job_bid') return AppRoutes.myRequirements;
+    final stored = storedRoute?.trim() ?? '';
+    return stored.isNotEmpty ? stored : forType(type).route;
+  }
+
   static NotificationLink forType(String type) => switch (type) {
+    'job_bid' => const NotificationLink('job_bid', AppRoutes.myRequirements),
     'booking_requested' => const NotificationLink(
       'booking',
       AppRoutes.incomingRequests,

@@ -259,7 +259,21 @@ class AiResultsView extends StatelessWidget {
                       },
                     );
                   } else {
-                    Navigator.pushNamed(context, AppRoutes.postRequirement);
+                    Navigator.pushNamed(
+                      context,
+                      AppRoutes.postRequirement,
+                      arguments: {
+                        'initialTitle': targetTitle,
+                        'initialDescription': [
+                          if (summaryText.isNotEmpty) summaryText,
+                          if (requiredSkills.isNotEmpty)
+                            context.pick(
+                              'Skills needed: ${requiredSkills.join(', ')}',
+                              'যে দক্ষতা লাগবে: ${requiredSkills.join(', ')}',
+                            ),
+                        ].join('\n\n'),
+                      },
+                    );
                   }
                 },
                 style: ElevatedButton.styleFrom(

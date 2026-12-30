@@ -259,7 +259,8 @@ export default function StaffPortalScreen({
                 void postStaffAction(
                   { action: 'submit_leave', leaveType, startDate, endDate, reason: leaveReason },
                   isBengali ? 'ছুটির আবেদন এইচআর অনুমোদনের জন্য পাঠানো হয়েছে।' : 'Leave request submitted for HR approval.'
-                ).then(() => {
+                ).then((saved) => {
+                  if (!saved) return;
                   setStartDate('');
                   setEndDate('');
                   setLeaveReason('');

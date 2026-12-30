@@ -26,6 +26,7 @@ export default function TeamsScreen() {
     loading,
     submitting,
     error,
+    workersDenied,
     projectQuery,
     setProjectQuery,
     workerQuery,
@@ -269,6 +270,11 @@ export default function TeamsScreen() {
                 className="max-h-52 overflow-y-auto rounded-lg border divide-y"
                 style={{ borderColor: 'var(--border-subtle)' }}
               >
+                {workersDenied && (
+                  <p className="p-2 text-xs" style={{ color: 'var(--text-muted)' }}>
+                    Choosing specialists needs the Verifications workspace. Ask the Super Admin for it.
+                  </p>
+                )}
                 {visibleWorkers.length === 0 && workerQuery.trim() !== '' && (
                   <NoSearchMatch query={workerQuery} />
                 )}

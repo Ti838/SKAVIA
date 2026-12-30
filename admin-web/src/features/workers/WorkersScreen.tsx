@@ -10,6 +10,7 @@ import { DataTable, type TableColumn } from '@/components/ui/DataTable';
 import { SideDrawer } from '@/components/ui/SideDrawer';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
+import { useRecordFromUrl } from '@/components/ui/use-record-from-url';
 import { ErrorPanel, LoadingPanel } from '@/components/ui/StatePanels';
 
 export default function WorkersScreen() {
@@ -50,6 +51,19 @@ export default function WorkersScreen() {
     void loadWorkers();
   }, [loadWorkers]);
 
+  useRecordFromUrl(async (id) => {
+    try {
+      const res = await apiFetch<{ workers: WorkerDirectoryDto[] }>(`/api/admin/workers?id=${encodeURIComponent(id)}`);
+      const found = res.workers.find((w) => w.worker_profile_id === id);
+      if (found) {
+        setSelected(found);
+        setAssignBranchId(found.branch_id || '');
+      }
+    } catch (err) {
+      setError(err instanceof AdminApiError ? err.message : 'Could not open that specialist.');
+    }
+  });
+
   async function handleSuspendAction(reason: string) {
     if (!selected || !modalAction) return;
     setMutating(true);
@@ -65,6 +79,7 @@ export default function WorkersScreen() {
       setModalAction(null);
       await loadWorkers();
     } catch (err) {
+      setModalAction(null);
       setError(err instanceof AdminApiError ? err.message : 'Worker update failed.');
     } finally {
       setMutating(false);
@@ -191,6 +206,7 @@ export default function WorkersScreen() {
           rows={workers}
           rowKey={(r) => r.worker_profile_id}
           onRowClick={(r) => {
+            setError(null);
             setSelected(r);
             setAssignBranchId(r.branch_id || '');
           }}
@@ -198,6 +214,7 @@ export default function WorkersScreen() {
       )}
 
       <SideDrawer
+        error={error}
         open={Boolean(selected)}
         title={selected?.full_name || 'Specialist'}
         subtitle={selected ? `${selected.title} · ${selected.branch_name || 'No branch'}` : undefined}

@@ -54,7 +54,7 @@ export class SupabaseHrStore {
       this.db
         .from('staff_invitations')
         .select(
-          'invitation_id, application_id, full_name, email, department_id, branch_id, designation, staff_role, employee_category, permission_keys, employment_type, status, delivery_status, delivery_error, expires_at, sent_at, opened_at, activated_at, revoked_at, created_at, departments(name)'
+          'invitation_id, application_id, full_name, email, department_id, branch_id, designation, staff_role, employee_category, permission_keys, employment_type, status, delivery_status, delivery_error, expires_at, sent_at, opened_at, activated_at, revoked_at, created_at, invited_by, departments(name)'
         )
         .order('created_at', { ascending: false })
         .limit(150),
@@ -171,6 +171,7 @@ export class SupabaseHrStore {
           sent_at: inv.sent_at ? String(inv.sent_at) : null,
           activated_at: inv.activated_at ? String(inv.activated_at) : null,
           created_at: String(inv.created_at),
+          invited_by: inv.invited_by ? String(inv.invited_by) : null,
         };
       }),
       staff: (staffRes.data ?? []).map((s) => {
@@ -451,6 +452,19 @@ export class SupabaseHrStore {
       emailStatus: emailResult.status,
       manualActivationUrl: emailResult.status !== 'Sent' ? activationUrl : undefined,
     };
+  }
+
+  /** Only an invitation that has not been used can be revoked. */
+  async revokeStaffInvitation(invitationId: string): Promise<boolean> {
+    const now = new Date().toISOString();
+    const { data, error } = await this.db
+      .from('staff_invitations')
+      .update({ status: 'Revoked', revoked_at: now, updated_at: now })
+      .eq('invitation_id', invitationId)
+      .in('status', ['Draft', 'Invited', 'Delivered', 'Opened'])
+      .select('invitation_id');
+    if (error) throw new Error(`Failed revoking staff invitation: ${error.message}`);
+    return (data ?? []).length > 0;
   }
 
   async replaceStaffPermissions(input: {

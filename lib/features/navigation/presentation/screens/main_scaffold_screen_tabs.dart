@@ -198,6 +198,7 @@ mixin _MainScaffoldScreenStateTabs
                       ),
                       isTab: true,
                       isWorkerMode: isWorker,
+                      isActive: _navIndex == 3,
                     ))
             : const SizedBox.shrink(),
 

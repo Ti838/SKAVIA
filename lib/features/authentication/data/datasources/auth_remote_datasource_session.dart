@@ -197,6 +197,12 @@ mixin _AuthRemoteDataSourceSession on _AuthRemoteDataSourceBase {
       );
     } catch (_) {}
 
+    // Needs the signed-in token, so it has to finish before Firebase signs out.
+    await FcmPushService.instance.deactivateCurrentSession().timeout(
+      const Duration(seconds: 4),
+      onTimeout: () {},
+    );
+
     final futures = <Future<void>>[
       SecureStorageService()
           .delete(key: AuthRemoteDataSource._desktopSessionTokenKey)

@@ -7,6 +7,7 @@ import {
 } from '@/server/auth/crypto-tokens';
 import { AuthorizationError, DEFAULT_ROLE_PERMISSION_TEMPLATES } from '@/server/auth/rbac';
 import { getServerEnvConfig } from '@/server/config/env';
+import { assertMayChangeAccount } from '@/server/auth/protected-accounts';
 import { withAdminRoute } from '@/server/http/guard';
 import { resolveActivationOrigin } from '@/server/http/origin';
 import { sendAdminInvitationEmail } from '@/server/services/email';
@@ -75,6 +76,7 @@ export async function POST(req: Request) {
           403
         );
       }
+      await assertMayChangeAccount(repo, session.isPrimarySuperAdmin, { email: input.email }, { includeCompanyAdmins: true });
       const ttlHours =
         typeof body.expiresInHours === 'number'
           ? input.expiresInHours

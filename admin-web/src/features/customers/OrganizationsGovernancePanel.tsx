@@ -188,6 +188,7 @@ export default function OrganizationsGovernancePanel() {
       )}
 
       <SideDrawer
+        error={error}
         open={Boolean(selected)}
         onClose={() => setSelected(null)}
         title={selected?.name ?? 'Organization'}

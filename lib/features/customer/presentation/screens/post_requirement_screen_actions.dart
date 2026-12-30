@@ -233,7 +233,9 @@ mixin _PostRequirementScreenStateActions on _PostRequirementScreenStateBase {
         existingRequirementId: widget.existingRequirement?.requirementId,
         clientId: user.uid,
         title: _titleController.text.trim(),
-        description: _descriptionController.text.trim(),
+        description: _descriptionMediaMarker.isEmpty
+            ? _descriptionController.text.trim()
+            : '$_descriptionMediaMarker\n${_descriptionController.text.trim()}',
         categoryId: _selectedCategory,
         location: _locationController.text.trim(),
         budget: budget,

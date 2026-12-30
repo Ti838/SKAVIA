@@ -29,13 +29,16 @@ export function ReleaseDetailDrawer({
   release,
   onClose,
   onRequestAction,
+  error,
 }: {
+  error?: string | null;
   release: AppReleaseDto | null;
   onClose: () => void;
   onRequestAction: (confirm: PendingReleaseConfirm) => void;
 }) {
   return (
     <SideDrawer
+      error={error}
       open={Boolean(release)}
       title={release ? `Release v${release.version_name} (#${release.build_number})` : ''}
       onClose={onClose}

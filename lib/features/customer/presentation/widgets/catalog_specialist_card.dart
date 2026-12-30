@@ -111,6 +111,14 @@ class CatalogSpecialistCard extends StatelessWidget {
                           ? SkaviaBadgeTone.success
                           : SkaviaBadgeTone.neutral,
                     ),
+                    if (specialist.acceptsUrgentJobs)
+                      SkaviaBadge(
+                        label: context.pick(
+                          'Takes urgent jobs',
+                          'জরুরি কাজ নেন',
+                        ),
+                        tone: SkaviaBadgeTone.primary,
+                      ),
                     if (specialist.totalReviews > 0)
                       SkaviaBadge(
                         label:

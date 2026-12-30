@@ -1,6 +1,7 @@
 import type { DisputeItem } from '../repository';
 import { mustSucceed } from '../must-succeed';
 import { sendDisputeResolutionEmail } from '@/server/services/email';
+import { AuthorizationError } from '@/server/auth/rbac';
 import { dispatchBestEffortUserEmail, firstJoined, type StoreDbClient } from './base';
 
 /** Disputes and their decisions, including a refund request when one is recommended. */
@@ -105,6 +106,30 @@ export class DisputesStore {
       .single();
     if (fetchErr || !disputeRow) throw new Error(fetchErr?.message ?? 'Dispute not found');
 
+    // A refund goes back through a recorded online payment. Cash has none, so say
+    // so before the dispute is closed instead of closing it with no refund.
+    if (input.noteType === 'RefundRecommendation' && input.recommendedRefundAmount) {
+      const srId = (firstJoined(disputeRow.complaints) as { service_request_id?: string | null } | null)
+        ?.service_request_id;
+      const { data: online } = srId
+        ? await this.db
+            .from('payments')
+            .select('payment_id')
+            .eq('service_request_id', srId)
+            .in('status', ['Completed', 'EscrowHeld'])
+            .or('gateway_name.is.null,gateway_name.neq."Cash on Completion"')
+            .limit(1)
+            .maybeSingle()
+        : { data: null };
+      if (!online) {
+        throw new AuthorizationError(
+          'NO_ONLINE_PAYMENT',
+          'This booking has no online payment, so no refund can be created (cash bookings are settled directly). Choose a Decision note instead.',
+          409
+        );
+      }
+    }
+
     const now = new Date().toISOString();
     const { error } = await this.db
       .from('disputes')
@@ -148,6 +173,7 @@ export class DisputesStore {
           .select('payment_id, total_amount, branch_id')
           .eq('service_request_id', srId)
           .in('status', ['Completed', 'EscrowHeld'])
+          .or('gateway_name.is.null,gateway_name.neq."Cash on Completion"')
           .order('created_at', { ascending: false })
           .limit(1)
           .maybeSingle();

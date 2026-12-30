@@ -20,7 +20,7 @@ export async function GET(req: Request) {
 
 const UpdateInquirySchema = z.object({
   inquiryId: z.guid(),
-  status: z.enum(['New', 'InReview', 'Responded', 'Closed']),
+  status: z.enum(['New', 'Reviewed', 'Closed']),
 });
 
 export async function PATCH(req: Request) {

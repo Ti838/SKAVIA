@@ -19,8 +19,15 @@ mixin _ProjectDashboardScreenStateMilestones
       return;
     }
 
+    // An unpaid milestone already has its price; the server charges that one.
+    final unpaid = unpaidMilestone(_milestones);
+    if (unpaid != null) {
+      _onFundSpecificMilestone(unpaid);
+      return;
+    }
+
     final controller = TextEditingController(
-      text: (_budget * 0.5).clamp(500.0, _budget).toStringAsFixed(0),
+      text: suggestedMilestoneAmount(_budget).toStringAsFixed(0),
     );
     showDialog(
       context: context,
@@ -68,22 +75,14 @@ mixin _ProjectDashboardScreenStateMilestones
               Navigator.pop(ctx);
               String? milestoneId;
               try {
-                final existingPending = _milestones.firstWhere(
-                  (m) => m['status']?.toString() == 'Pending',
-                  orElse: () => const {},
+                final nextSeq = _milestones.length + 1;
+                final created = await _projectRemote.createProjectMilestone(
+                  projectId: targetProjectId,
+                  sequenceNo: nextSeq,
+                  title: 'Milestone $nextSeq',
+                  grossAmount: amt,
                 );
-                if (existingPending['milestone_id'] != null) {
-                  milestoneId = existingPending['milestone_id'].toString();
-                } else {
-                  final nextSeq = _milestones.length + 1;
-                  final created = await _projectRemote.createProjectMilestone(
-                    projectId: targetProjectId,
-                    sequenceNo: nextSeq,
-                    title: 'Milestone $nextSeq',
-                    grossAmount: amt,
-                  );
-                  milestoneId = created['milestone_id']?.toString();
-                }
+                milestoneId = created['milestone_id']?.toString();
               } catch (e) {
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
@@ -203,6 +202,96 @@ mixin _ProjectDashboardScreenStateMilestones
         ),
       );
     }
+  }
+
+  Future<void> _onCompleteProject() async {
+    final projectId = _resolvedProjectId;
+    if (projectId == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          pickText(
+            'Mark project complete?',
+            'প্রজেক্ট শেষ হিসেবে চিহ্নিত করবেন?',
+          ),
+        ),
+        content: Text(
+          pickText(
+            'This closes the project. You can then rate a team member.',
+            'এতে প্রজেক্টটি বন্ধ হবে। এরপর টিমের একজন সদস্যকে রেটিং দিতে পারবেন।',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(pickText('Cancel', 'বাতিল')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(pickText('Complete', 'শেষ করুন')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final res = await _projectRemote.completeProject(projectId);
+    if (!mounted) return;
+    if (res['success'] == true) {
+      UiFeedbackHelper.showSuccess(
+        context,
+        pickText('Project completed.', 'প্রজেক্ট শেষ হয়েছে।'),
+      );
+      await _fetchRealProjectData();
+    } else {
+      UiFeedbackHelper.showError(
+        context,
+        localizedOrNull(res['error']) ??
+            pickText(
+              'Could not complete the project.',
+              'প্রজেক্ট শেষ করা যায়নি।',
+            ),
+      );
+    }
+  }
+
+  /// One review per project, for a member the client picks (leader first).
+  Future<void> _onReviewProject() async {
+    final projectId = _resolvedProjectId;
+    final members = [..._teamMembers]
+      ..sort(
+        (a, b) =>
+            (b['isLeader'] == true ? 1 : 0) - (a['isLeader'] == true ? 1 : 0),
+      );
+    if (projectId == null || members.isEmpty) return;
+    final member = members.length == 1
+        ? members.first
+        : await showDialog<Map<String, dynamic>>(
+            context: context,
+            builder: (ctx) => SimpleDialog(
+              title: Text(
+                pickText('Who do you want to rate?', 'কাকে রেটিং দেবেন?'),
+              ),
+              children: [
+                for (final m in members)
+                  SimpleDialogOption(
+                    onPressed: () => Navigator.pop(ctx, m),
+                    child: Text('${m['name']}'),
+                  ),
+              ],
+            ),
+          );
+    if (member == null || !mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => SubmitReviewScreen(
+          workerProfileId: member['workerProfileId']?.toString() ?? '',
+          workerName: member['name']?.toString() ?? 'Specialist',
+          projectId: projectId,
+        ),
+      ),
+    );
+    if (mounted) await _fetchRealProjectData();
   }
 
   void _onAddNewMilestone() {

@@ -211,7 +211,6 @@ const NAV_ITEM_DEFS: NavItemDef[] = [
   {
     key: 'navSettings',
     href: '/settings',
-    workspace: 'settings',
     icon: <Settings className="h-4 w-4" />,
     section: 'Governance',
   },

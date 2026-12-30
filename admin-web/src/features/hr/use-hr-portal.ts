@@ -10,6 +10,8 @@ import { type EmployeeCategory, type StaffPermissionKey } from '@/lib/contracts'
 export function useHrPortal() {
   const [data, setData] = useState<HrOverviewDto | null>(null);
 
+  const [actor, setActor] = useState<{ userId: string; portalRole: string } | null>(null);
+
   const [loading, setLoading] = useState(true);
 
   const [busy, setBusy] = useState(false);
@@ -55,14 +57,11 @@ export function useHrPortal() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch('/api/hr/overview', { cache: 'no-store' });
-      const body = (await res.json().catch(() => ({}))) as {
-        overview?: HrOverviewDto;
-        error?: string;
-      };
-      if (!res.ok || !body.overview) {
-        throw new Error(body.error || 'Unable to load HR portal.');
-      }
+      const body = await apiFetch<{
+        overview: HrOverviewDto;
+        actor: { userId: string; portalRole: string };
+      }>('/api/hr/overview', { cache: 'no-store' });
+      setActor(body.actor);
       setData(body.overview);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load HR overview.');
@@ -75,7 +74,8 @@ export function useHrPortal() {
     void loadOverview();
   }, [loadOverview]);
 
-  async function postHrAction(payload: Record<string, unknown>, successMsg: string) {
+  /** True only when saved, so a form keeps what was typed after a failure. */
+  async function postHrAction(payload: Record<string, unknown>, successMsg: string): Promise<boolean> {
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -92,8 +92,10 @@ export function useHrPortal() {
           : successMsg
       );
       await loadOverview();
+      return true;
     } catch (err) {
       setError(err instanceof AdminApiError ? err.message : err instanceof Error ? err.message : 'HR action failed.');
+      return false;
     } finally {
       setBusy(false);
     }
@@ -115,6 +117,7 @@ export function useHrPortal() {
   );
 
   return {
+    actor,
     data,
     loading,
     busy,

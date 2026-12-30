@@ -20,6 +20,14 @@ import '../../../../core/localization/bilingual_text.dart';
 /// Zero initial pre-selection enforces deliberate user choice and persists both
 /// active workspace mode (`customer` | `business` | `worker`) and SRS
 /// `customer_profiles.customer_type` (`Individual` | `Business Client` | `Organization`).
+/// The name to send with role onboarding; null leaves the stored one alone.
+String? onboardingFullName({String? storedName, String? providerName}) {
+  final stored = storedName?.trim() ?? '';
+  if (stored.isNotEmpty && stored != 'SKAVIA User') return null;
+  final provider = providerName?.trim() ?? '';
+  return provider.isEmpty ? null : provider;
+}
+
 class RoleSelectionScreen extends StatefulWidget {
   const RoleSelectionScreen({super.key});
 
@@ -106,9 +114,20 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
       // Ensure Firebase custom claim `role: "authenticated"` is present before RPC.
       await AuthRemoteDataSource().ensureSessionClaimsReady();
 
+      // A name already on the account is kept; the sign-in provider's name is
+      // only used to fill an empty one.
+      final stored = await client
+          .from('users')
+          .select('full_name')
+          .eq('user_id', userId)
+          .maybeSingle();
+
       final rpcParams = {
         'p_role_mode': dbActiveMode,
-        'p_full_name': fbUser?.displayName ?? 'SKAVIA User',
+        'p_full_name': onboardingFullName(
+          storedName: stored?['full_name']?.toString(),
+          providerName: fbUser?.displayName,
+        ),
         'p_phone': fbUser?.phoneNumber,
       };
       dynamic rpcRes;

@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../app/config/app_config.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/utils/uuid_util.dart';
+import '../../domain/entities/project_permissions.dart';
 import '../models/project_model.dart';
 import '../models/task_item_model.dart';
 
@@ -14,18 +15,26 @@ class ProjectRemoteDataSource {
 
   SupabaseClient? get _client => _injectedClient ?? tryGetSupabaseClient();
 
-  Future<List<ProjectModel>> getProjectsForUser(String userId) async {
+  /// Newest first. [memberOnly] (worker mode) keeps only the projects where the
+  /// user is on the team, not the ones they or their organization ordered.
+  Future<List<ProjectModel>> getProjectsForUser(
+    String userId, {
+    bool memberOnly = false,
+    bool throwOnError = false,
+  }) async {
     final client = _client;
     if (client == null || userId.isEmpty) return [];
     final byId = <String, ProjectModel>{};
     try {
-      final res = await client
-          .from('projects')
-          .select('*')
-          .eq('client_id', userId)
-          .order('created_at', ascending: false);
+      final List<dynamic> res = memberOnly
+          ? const []
+          : await client
+                .from('projects')
+                .select('*')
+                .eq('client_id', userId)
+                .order('created_at', ascending: false);
 
-      for (final r in (res as List).whereType<Map>()) {
+      for (final r in res.whereType<Map>()) {
         final model = ProjectModel.fromJson(Map<String, dynamic>.from(r));
         if (model.projectId.isNotEmpty) {
           byId[model.projectId] = model;
@@ -33,12 +42,14 @@ class ProjectRemoteDataSource {
       }
 
       // Projects of the organizations the user is an active member of.
-      final orgRows = await client
-          .from('organization_members')
-          .select('organization_id')
-          .eq('user_id', userId)
-          .eq('status', 'Active');
-      final orgIds = (orgRows as List)
+      final List<dynamic> orgRows = memberOnly
+          ? const []
+          : await client
+                .from('organization_members')
+                .select('organization_id')
+                .eq('user_id', userId)
+                .eq('status', 'Active');
+      final orgIds = orgRows
           .whereType<Map>()
           .map((r) => r['organization_id']?.toString() ?? '')
           .where((id) => id.isNotEmpty)
@@ -84,8 +95,80 @@ class ProjectRemoteDataSource {
       }
     } catch (e) {
       debugPrint('[ProjectRemoteDataSource] getProjectsForUser notice: $e');
+      if (throwOnError) rethrow;
     }
-    return byId.values.toList();
+    return byId.values.toList()
+      ..sort((a, b) => b.startDate.compareTo(a.startDate));
+  }
+
+  /// What [userId] may do in the project. Returns none when it cannot be read.
+  Future<ProjectPermissions> fetchPermissions(
+    String projectId,
+    String? userId,
+  ) async {
+    final client = _client;
+    if (client == null || userId == null || !UuidUtil.isValidUuid(projectId)) {
+      return ProjectPermissions.none;
+    }
+    try {
+      final project = await client
+          .from('projects')
+          .select('client_id, organization_id')
+          .eq('project_id', projectId)
+          .maybeSingle();
+      if (project == null) return ProjectPermissions.none;
+      final orgId = project['organization_id']?.toString();
+      String? orgRole;
+      if (orgId != null) {
+        final row = await client
+            .from('organization_members')
+            .select('org_role')
+            .eq('organization_id', orgId)
+            .eq('user_id', userId)
+            .eq('status', 'Active')
+            .maybeSingle();
+        orgRole = row?['org_role']?.toString();
+      }
+      return ProjectPermissions.resolve(
+        userId: userId,
+        clientId: project['client_id']?.toString(),
+        members: await fetchProjectTeamMembers(projectId),
+        orgRole: orgRole,
+      );
+    } catch (e) {
+      debugPrint('[ProjectRemoteDataSource] fetchPermissions notice: $e');
+      return ProjectPermissions.none;
+    }
+  }
+
+  Future<Map<String, dynamic>> setTeamLeader({
+    required String projectId,
+    required String teamMemberId,
+  }) => _projectRpc('set_project_team_leader', {
+    'p_project_id': projectId,
+    'p_team_member_id': teamMemberId,
+  });
+
+  Future<Map<String, dynamic>> completeProject(String projectId) =>
+      _projectRpc('complete_project', {'p_project_id': projectId});
+
+  Future<Map<String, dynamic>> _projectRpc(
+    String name,
+    Map<String, dynamic> params,
+  ) async {
+    final client = _client;
+    if (client == null) {
+      return {'success': false, 'error': 'Offline: no connection.'};
+    }
+    try {
+      final res = await client.rpc(name, params: params);
+      return res is Map
+          ? Map<String, dynamic>.from(res)
+          : {'success': false, 'error': 'Unexpected server response.'};
+    } catch (e) {
+      debugPrint('[ProjectRemoteDataSource] $name notice: $e');
+      return {'success': false, 'error': null};
+    }
   }
 
   Future<ProjectModel?> getProjectById(String projectId) async {
@@ -106,13 +189,14 @@ class ProjectRemoteDataSource {
     }
   }
 
-  Future<List<TaskItemModel>> getProjectTasks(String projectId) async {
+  /// Null when the tasks could not be loaded; empty means there are none.
+  Future<List<TaskItemModel>?> getProjectTasks(String projectId) async {
     final client = _client;
-    if (client == null || !UuidUtil.isValidUuid(projectId)) return [];
+    if (client == null || !UuidUtil.isValidUuid(projectId)) return null;
     try {
       final res = await client
           .from('tasks')
-          .select('*')
+          .select('*, team_members(worker_profiles(users(full_name)))')
           .eq('project_id', projectId)
           .order('created_at', ascending: true);
 
@@ -122,7 +206,7 @@ class ProjectRemoteDataSource {
           .toList();
     } catch (e) {
       debugPrint('[ProjectRemoteDataSource] getProjectTasks notice: $e');
-      return [];
+      return null;
     }
   }
 
@@ -132,6 +216,8 @@ class ProjectRemoteDataSource {
     String? description,
     String? assignedTeamMemberId,
     DateTime? deadline,
+    String priority = 'Medium',
+    double budgetWeight = 0,
   }) async {
     final client = _client;
     if (client == null || !UuidUtil.isValidUuid(projectId)) return null;
@@ -141,6 +227,8 @@ class ProjectRemoteDataSource {
       if (description != null && description.trim().isNotEmpty)
         'description': description.trim(),
       'status': 'Assigned',
+      'priority': priority,
+      if (budgetWeight > 0) 'budget_weight': budgetWeight,
       if (assignedTeamMemberId != null &&
           UuidUtil.isValidUuid(assignedTeamMemberId))
         'assigned_team_member_id': assignedTeamMemberId,
@@ -156,13 +244,18 @@ class ProjectRemoteDataSource {
     if (client == null || !UuidUtil.isValidUuid(taskId)) {
       throw StateError('Task status requires a live project connection.');
     }
-    await client
+    // Row-level security skips the row instead of failing, so ask for it back.
+    final updated = await client
         .from('tasks')
         .update({
           'status': newStatus,
           'updated_at': DateTime.now().toIso8601String(),
         })
-        .eq('task_id', taskId);
+        .eq('task_id', taskId)
+        .select('task_id');
+    if (updated.isEmpty) {
+      throw StateError('Task status was not changed.');
+    }
     return true;
   }
 
@@ -328,8 +421,9 @@ class ProjectRemoteDataSource {
     }
   }
 
-  /// Adds an authentic specialist (`worker_profile_id`) to a project's team in PostgreSQL.
-  Future<bool> addTeamMemberToProject({
+  /// Adds an authentic specialist (`worker_profile_id`) to a project's team in
+  /// PostgreSQL. Returns null on success, otherwise the reason.
+  Future<String?> addTeamMemberToProject({
     required String projectId,
     required String workerProfileId,
     required String roleInTeam,
@@ -339,25 +433,20 @@ class ProjectRemoteDataSource {
     if (client == null ||
         !UuidUtil.isValidUuid(projectId) ||
         !UuidUtil.isValidUuid(workerProfileId)) {
-      return false;
+      return 'Could not add the specialist.';
     }
 
     final cleanRole = roleInTeam.trim().isEmpty
         ? 'Specialist'
         : roleInTeam.trim();
-    final res = await client.rpc(
-      'add_project_team_member',
-      params: {
-        'p_project_id': projectId,
-        'p_worker_profile_id': workerProfileId,
-        'p_role_in_team': cleanRole,
-        'p_is_team_leader': isTeamLeader,
-      },
-    );
-    if (res is Map) {
-      return res['success'] == true;
-    }
-    return true;
+    final res = await _projectRpc('add_project_team_member', {
+      'p_project_id': projectId,
+      'p_worker_profile_id': workerProfileId,
+      'p_role_in_team': cleanRole,
+      'p_is_team_leader': isTeamLeader,
+    });
+    if (res['success'] == true) return null;
+    return res['error']?.toString() ?? 'Could not add the specialist.';
   }
 
   /// Computes canonical Phase 1 Decision 2 milestone split:

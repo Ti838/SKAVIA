@@ -16,6 +16,7 @@ export async function GET(req: Request) {
       branchFilter,
       verificationStatus,
       search,
+      workerProfileId: url.searchParams.get('id') || undefined,
     });
     return NextResponse.json({ workers });
   });

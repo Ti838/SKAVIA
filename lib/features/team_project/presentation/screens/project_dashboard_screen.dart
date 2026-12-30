@@ -10,8 +10,15 @@ import '../../../../core/storage/local_cache_service.dart';
 import '../../../../core/storage/remote_storage_datasource.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/utils/uuid_util.dart';
+import '../../../../core/utils/ui_feedback_helper.dart';
 import '../../../billing/presentation/screens/checkout_escrow_screen.dart';
 import '../../data/datasources/project_remote_datasource.dart';
+import '../../data/models/project_model.dart';
+import '../../domain/entities/project_permissions.dart';
+import '../../../reviews/presentation/screens/submit_review_screen.dart';
+
+import 'package:url_launcher/url_launcher.dart';
+
 import '../widgets/project_action_dialogs.dart';
 import '../widgets/project_members_tab_view.dart';
 import '../widgets/project_overview_tab_view.dart';
@@ -36,12 +43,16 @@ class ProjectDashboardScreen extends StatefulWidget {
   final bool isTab;
   final bool isWorkerMode;
 
+  /// False while this is a hidden tab; the data reloads when it is shown again.
+  final bool isActive;
+
   const ProjectDashboardScreen({
     super.key,
     this.projectId,
     this.projectTitle = 'Projects',
     this.isTab = false,
     this.isWorkerMode = false,
+    this.isActive = true,
   });
 
   @override
@@ -74,6 +85,15 @@ abstract class _ProjectDashboardScreenStateBase
 
   List<Map<String, dynamic>> _milestones = [];
 
+  /// The user's projects when no single project was asked for.
+  List<ProjectModel> _projects = [];
+
+  ProjectPermissions _permissions = ProjectPermissions.none;
+
+  String? _projectStatus;
+
+  bool _hasReview = false;
+
   final _projectRemote = ProjectRemoteDataSource();
 
   String? get _cacheKey {
@@ -100,6 +120,12 @@ class _ProjectDashboardScreenState extends _ProjectDashboardScreenStateBase
     super.initState();
     _title = widget.projectTitle;
     _fetchRealProjectData();
+  }
+
+  @override
+  void didUpdateWidget(ProjectDashboardScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isActive && !oldWidget.isActive) _fetchRealProjectData();
   }
 
   @override
@@ -166,6 +192,7 @@ class _ProjectDashboardScreenState extends _ProjectDashboardScreenStateBase
                       ],
                     ),
                   ),
+                if (_projects.length > 1) _buildProjectPicker(),
                 ProjectTopTabSelector(
                   selectedIndex: _selectedTopTab,
                   onTabSelected: (idx) => setState(() => _selectedTopTab = idx),

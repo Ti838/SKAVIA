@@ -110,21 +110,59 @@ mixin _ProjectDashboardScreenStateSections
             );
           },
         ),
-      IconButton(
-        tooltip: context.pick('Add Item', 'যোগ করুন'),
-        visualDensity: VisualDensity.compact,
-        constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-        padding: const EdgeInsets.all(6),
-        icon: Icon(Icons.add, color: colorScheme.onSurface, size: 22),
-        onPressed: () {
-          if (_selectedTopTab == 1) {
-            _onAddNewTask();
-          } else {
-            _onAddNewMember();
-          }
+      if (widget.isTab)
+        IconButton(
+          tooltip: context.pick('Refresh', 'রিফ্রেশ'),
+          visualDensity: VisualDensity.compact,
+          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+          padding: const EdgeInsets.all(6),
+          icon: Icon(Icons.refresh, color: colorScheme.onSurface, size: 21),
+          onPressed: _fetchRealProjectData,
+        ),
+      if (_selectedTopTab == 1
+          ? _permissions.canManageTasks
+          : _permissions.canAddMember)
+        IconButton(
+          tooltip: context.pick('Add Item', 'যোগ করুন'),
+          visualDensity: VisualDensity.compact,
+          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+          padding: const EdgeInsets.all(6),
+          icon: Icon(Icons.add, color: colorScheme.onSurface, size: 22),
+          onPressed: () {
+            if (_selectedTopTab == 1) {
+              _onAddNewTask();
+            } else {
+              _onAddNewMember();
+            }
+          },
+        ),
+    ];
+  }
+
+  Widget _buildProjectPicker() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+      child: DropdownButton<String>(
+        isExpanded: true,
+        value: _projects.any((p) => p.projectId == _resolvedProjectId)
+            ? _resolvedProjectId
+            : null,
+        items: [
+          for (final p in _projects)
+            DropdownMenuItem(
+              value: p.projectId,
+              child: Text(
+                p.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+        ],
+        onChanged: (id) {
+          if (id != null) _selectProject(id);
         },
       ),
-    ];
+    );
   }
 
   Widget _buildSelectedTabBody() {
@@ -134,9 +172,21 @@ mixin _ProjectDashboardScreenStateSections
           budget: _budget,
           progressPercent: _computeProgressPercent(),
           teamMembers: _teamMembers,
-          onAddMember: widget.isWorkerMode ? null : _onAddNewMember,
-          onFundMilestone: !widget.isWorkerMode && _budget > 0
+          onAddMember: _permissions.canAddMember ? _onAddNewMember : null,
+          onFundMilestone: _permissions.canManageMoney && _budget > 0
               ? _onFundMilestone
+              : null,
+          onCompleteProject:
+              _permissions.canManageMoney &&
+                  canCompleteProject(_projectStatus, _milestones)
+              ? _onCompleteProject
+              : null,
+          onReviewProject:
+              _permissions.isClient &&
+                  _projectStatus == 'Completed' &&
+                  !_hasReview &&
+                  _teamMembers.isNotEmpty
+              ? _onReviewProject
               : null,
         );
       case 1:
@@ -147,21 +197,31 @@ mixin _ProjectDashboardScreenStateSections
           onFilterChanged: (filter) =>
               setState(() => _selectedTaskFilter = filter),
           onToggleTaskStatus: _toggleTaskStatus,
-          onAddTask: _onAddNewTask,
-          onFundMilestoneItem: _onFundSpecificMilestone,
-          onSubmitMilestone: _onSubmitMilestone,
-          onApproveMilestone: _onApproveAndReleaseMilestone,
-          onAddMilestone: _resolvedProjectId != null
+          onAddTask: _permissions.canManageTasks ? _onAddNewTask : null,
+          onFundMilestoneItem: _permissions.canManageMoney
+              ? _onFundSpecificMilestone
+              : null,
+          onSubmitMilestone: _permissions.canSubmitMilestone
+              ? _onSubmitMilestone
+              : null,
+          onApproveMilestone: _permissions.canManageMoney
+              ? _onApproveAndReleaseMilestone
+              : null,
+          onAddMilestone:
+              _permissions.canManageMoney && _resolvedProjectId != null
               ? _onAddNewMilestone
               : null,
-          onSubmitTaskDeliverable: _onSubmitTaskDeliverable,
-          onReviewTask: _onReviewTask,
+          onSubmitTaskDeliverable: _permissions.canSubmitWork
+              ? _onSubmitTaskDeliverable
+              : null,
+          onReviewTask: _permissions.canReviewWork ? _onReviewTask : null,
+          onOpenProof: _openProof,
         );
       case 2:
       default:
         return ProjectMembersTabView(
           teamMembers: _teamMembers,
-          onAddMember: _onAddNewMember,
+          onAddMember: _permissions.canAddMember ? _onAddNewMember : null,
         );
     }
   }

@@ -4,6 +4,19 @@ part of 'project_dashboard_screen.dart';
 mixin _ProjectDashboardScreenStateTasks
     on _ProjectDashboardScreenStateBase, _ProjectDashboardScreenStateData {
   Future<void> _onAddNewTask() async {
+    final projectId = _resolvedProjectId ?? widget.projectId;
+    if (projectId == null ||
+        !UuidUtil.isValidUuid(projectId) ||
+        tryGetSupabaseClient() == null) {
+      UiFeedbackHelper.showInfo(
+        context,
+        pickText(
+          'Create or open a project before adding tasks.',
+          'টাস্ক যোগ করার আগে একটি প্রজেক্ট তৈরি করুন বা খুলুন।',
+        ),
+      );
+      return;
+    }
     ProjectActionDialogs.showAddTaskDialog(
       context,
       onTaskAdded: (text) async {
@@ -81,8 +94,35 @@ mixin _ProjectDashboardScreenStateTasks
         .then((_) => _fetchRealProjectData());
   }
 
+  Future<void> _openProof(String reference) async {
+    final url = await RemoteStorageDataSource.resolveDisplayUrl(reference);
+    final uri = url == null ? null : Uri.tryParse(url);
+    var opened = false;
+    if (uri != null) {
+      try {
+        opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      } catch (_) {}
+    }
+    if (!opened && mounted) {
+      UiFeedbackHelper.showError(
+        context,
+        pickText('Could not open the work proof.', 'কাজের প্রমাণ খোলা যায়নি।'),
+      );
+    }
+  }
+
   Future<void> _toggleTaskStatus(int index) async {
     if (index < 0 || index >= _tasks.length) return;
+    if (!_permissions.canManageTasks) {
+      UiFeedbackHelper.showInfo(
+        context,
+        pickText(
+          'Only the project owner or Team Leader can change task status.',
+          'শুধু প্রজেক্টের মালিক বা টিম লিডার টাস্কের অবস্থা বদলাতে পারেন।',
+        ),
+      );
+      return;
+    }
     final task = _tasks[index];
     final currentStatus = task['status'] as String? ?? 'Pending';
     final nextStatus = currentStatus == 'Completed'
@@ -95,13 +135,9 @@ mixin _ProjectDashboardScreenStateTasks
     _saveLocalState();
 
     final taskId = task['id']?.toString();
-    final client = tryGetSupabaseClient();
-    if (client != null && UuidUtil.isValidUuid(taskId)) {
+    if (tryGetSupabaseClient() != null && UuidUtil.isValidUuid(taskId)) {
       try {
-        await client
-            .from('tasks')
-            .update({'status': nextStatus})
-            .eq('task_id', taskId!);
+        await _projectRemote.updateTaskStatus(taskId!, nextStatus);
       } catch (e) {
         if (mounted) {
           setState(() {
@@ -128,6 +164,7 @@ mixin _ProjectDashboardScreenStateTasks
     final notesCtrl = TextEditingController();
     dynamic pickedFile;
     bool submitting = false;
+    String? uploadError;
 
     await showModalBottomSheet<void>(
       context: context,
@@ -195,6 +232,13 @@ mixin _ProjectDashboardScreenStateTasks
                         ),
                 ),
               ),
+              if (uploadError != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  uploadError!,
+                  style: TextStyle(color: Theme.of(ctx).colorScheme.error),
+                ),
+              ],
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: submitting
@@ -202,12 +246,16 @@ mixin _ProjectDashboardScreenStateTasks
                     : () async {
                         final notes = notesCtrl.text.trim();
                         if (notes.isEmpty) return;
-                        setSheetState(() => submitting = true);
+                        setSheetState(() {
+                          submitting = true;
+                          uploadError = null;
+                        });
                         String? attachmentUrl;
                         if (pickedFile != null) {
+                          // Under the project id, so the client can read it.
                           final deliverablePrefix =
-                              UuidUtil.isValidUuid(widget.projectId)
-                              ? '${widget.projectId}/deliverables'
+                              UuidUtil.isValidUuid(_resolvedProjectId)
+                              ? '$_resolvedProjectId/deliverables'
                               : 'deliverables';
                           final res = await RemoteStorageDataSource()
                               .uploadFileDetailed(
@@ -216,9 +264,20 @@ mixin _ProjectDashboardScreenStateTasks
                                     '$deliverablePrefix/task_${DateTime.now().millisecondsSinceEpoch}.jpg',
                                 bucket: StorageBuckets.projectFiles,
                               );
-                          if (res.isSuccess) {
-                            attachmentUrl = res.url;
+                          if (!res.isSuccess) {
+                            // Do not hand in work without the chosen photo.
+                            if (ctx.mounted) {
+                              setSheetState(() {
+                                submitting = false;
+                                uploadError = pickText(
+                                  'Photo upload failed. Nothing was submitted; try again.',
+                                  'ছবি আপলোড হয়নি। কিছুই জমা হয়নি, আবার চেষ্টা করুন।',
+                                );
+                              });
+                            }
+                            return;
                           }
+                          attachmentUrl = res.url;
                         }
                         final res = await _projectRemote.submitTaskDeliverable(
                           taskId: taskId,
@@ -293,6 +352,14 @@ mixin _ProjectDashboardScreenStateTasks
                   'Submission: ${task['submissionNotes']}',
                   'জমা দেওয়া নোট: ${task['submissionNotes']}',
                 ),
+              ),
+              const SizedBox(height: 12),
+            ],
+            if ((task['attachmentUrl']?.toString() ?? '').isNotEmpty) ...[
+              OutlinedButton.icon(
+                onPressed: () => _openProof(task['attachmentUrl'].toString()),
+                icon: const Icon(Icons.image_outlined),
+                label: Text(pickText('View work proof', 'কাজের প্রমাণ দেখুন')),
               ),
               const SizedBox(height: 12),
             ],

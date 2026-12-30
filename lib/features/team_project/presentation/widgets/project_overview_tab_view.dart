@@ -12,6 +12,8 @@ class ProjectOverviewTabView extends StatelessWidget {
   final List<Map<String, dynamic>> teamMembers;
   final VoidCallback? onAddMember;
   final VoidCallback? onFundMilestone;
+  final VoidCallback? onCompleteProject;
+  final VoidCallback? onReviewProject;
 
   const ProjectOverviewTabView({
     super.key,
@@ -20,6 +22,8 @@ class ProjectOverviewTabView extends StatelessWidget {
     required this.teamMembers,
     this.onAddMember,
     this.onFundMilestone,
+    this.onCompleteProject,
+    this.onReviewProject,
   });
 
   @override
@@ -59,6 +63,33 @@ class ProjectOverviewTabView extends StatelessWidget {
                     borderRadius: BorderRadius.circular(18),
                   ),
                 ),
+              ),
+            ),
+          ],
+          if (onCompleteProject != null) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: onCompleteProject,
+                icon: const Icon(Icons.task_alt_rounded, size: 18),
+                label: Text(
+                  context.pick(
+                    'Mark Project Complete',
+                    'প্রজেক্ট শেষ হিসেবে চিহ্নিত করুন',
+                  ),
+                ),
+              ),
+            ),
+          ],
+          if (onReviewProject != null) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: onReviewProject,
+                icon: const Icon(Icons.star_rounded, size: 18),
+                label: Text(context.pick('Rate the Team', 'টিমকে রেটিং দিন')),
               ),
             ),
           ],

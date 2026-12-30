@@ -3,6 +3,9 @@
 class ProfileStatsModel {
   final int servicesCount;
   final int projectsCount;
+
+  /// Projects this account works on for someone else.
+  final int joinedProjectsCount;
   final double ratingAverage;
   final int reviewCount;
   final int completedJobs;
@@ -10,6 +13,7 @@ class ProfileStatsModel {
   const ProfileStatsModel({
     this.servicesCount = 0,
     this.projectsCount = 0,
+    this.joinedProjectsCount = 0,
     this.ratingAverage = 0.0,
     this.reviewCount = 0,
     this.completedJobs = 0,
@@ -20,6 +24,7 @@ class ProfileStatsModel {
   Map<String, dynamic> toJson() => {
     'services_count': servicesCount,
     'projects_count': projectsCount,
+    'joined_projects_count': joinedProjectsCount,
     'rating_average': ratingAverage,
     'review_count': reviewCount,
     'completed_jobs': completedJobs,
@@ -31,6 +36,8 @@ class ProfileStatsModel {
     return ProfileStatsModel(
       servicesCount: (json['services_count'] as num?)?.toInt() ?? 0,
       projectsCount: (json['projects_count'] as num?)?.toInt() ?? 0,
+      joinedProjectsCount:
+          (json['joined_projects_count'] as num?)?.toInt() ?? 0,
       ratingAverage: rawRating,
       reviewCount: reviews,
       completedJobs: (json['completed_jobs'] as num?)?.toInt() ?? 0,

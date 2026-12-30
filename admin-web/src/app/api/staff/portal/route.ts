@@ -114,27 +114,36 @@ export async function POST(req: Request) {
     const now = new Date().toISOString();
 
     if (input.action === 'check_in') {
-      const { error } = await db.from('staff_attendance').upsert(
-        {
-          staff_id: staff.staffId,
-          work_date: today,
-          check_in_at: now,
-          status: input.status,
-          notes: input.notes ?? null,
-        },
-        { onConflict: 'staff_id,work_date' }
-      );
+      // Insert, not upsert: the first check-in of the day is the record.
+      const { error } = await db.from('staff_attendance').insert({
+        staff_id: staff.staffId,
+        work_date: today,
+        check_in_at: now,
+        status: input.status,
+        notes: input.notes ?? null,
+      });
+      if (error?.code === '23505') {
+        return NextResponse.json({ error: 'You have already checked in today.' }, { status: 409 });
+      }
       if (error) return NextResponse.json({ error: error.message }, { status: 400 });
       return NextResponse.json({ checkedIn: true, workDate: today });
     }
 
     if (input.action === 'check_out') {
-      const { error } = await db
+      const { data, error } = await db
         .from('staff_attendance')
         .update({ check_out_at: now })
         .eq('staff_id', staff.staffId)
-        .eq('work_date', today);
+        .eq('work_date', today)
+        .is('check_out_at', null)
+        .select('attendance_id');
       if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+      if (!data?.length) {
+        return NextResponse.json(
+          { error: 'There is no open check-in for today. Check in first, or you have already checked out.' },
+          { status: 409 }
+        );
+      }
       return NextResponse.json({ checkedOut: true, workDate: today });
     }
 

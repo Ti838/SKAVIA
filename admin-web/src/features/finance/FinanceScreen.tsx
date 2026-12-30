@@ -160,6 +160,7 @@ export default function FinanceScreen() {
             <ApprovalQueuePanel
               approvals={finance.approvals}
               currentUserId={session.userId}
+              isPrimarySuperAdmin={session.isPrimarySuperAdmin}
               effectivePermissions={session.effectivePermissions}
               canRequest={canRequest}
               canApprove={canApprove}

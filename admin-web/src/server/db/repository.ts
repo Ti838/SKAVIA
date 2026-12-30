@@ -246,7 +246,7 @@ export interface AdminRepository {
   updateBranch(branchId: string, patch: { name?: string; description?: string | null; isActive?: boolean; managerId?: string | null }): Promise<BranchSummary>;
 
   // Customers & Workers
-  listCustomers(filters: { branchFilter: string[] | null; customerType?: string; search?: string }): Promise<CustomerDirectoryItem[]>;
+  listCustomers(filters: { branchFilter: string[] | null; customerType?: string; search?: string; userId?: string }): Promise<CustomerDirectoryItem[]>;
   updateCustomer(customerId: string, patch: { fullName?: string; location?: string; accountStatus?: string }): Promise<CustomerDirectoryItem>;
   listWorkers(filters: { branchFilter: string[] | null; verificationStatus?: string; search?: string; workerProfileId?: string }): Promise<WorkerDirectoryItem[]>;
   updateWorker(workerProfileId: string, action: 'suspend' | 'reactivate' | 'assign_branch', branchId?: string): Promise<WorkerDirectoryItem>;
@@ -259,7 +259,7 @@ export interface AdminRepository {
 
   // Bookings & Turnkey Teams
   listBookings(filters: { branchFilter: string[] | null; status?: string; bookingId?: string }): Promise<BookingListItem[]>;
-  updateBooking(bookingId: string, patch: { action: 'assign_worker' | 'reschedule' | 'cancel' | 'complete'; workerProfileId?: string; scheduledAt?: string; reason: string; actorUserId: string }): Promise<BookingListItem>;
+  updateBooking(bookingId: string, patch: { action: 'assign_worker' | 'reschedule' | 'cancel'; workerProfileId?: string; scheduledAt?: string; reason: string; actorUserId: string }): Promise<BookingListItem>;
   listProjects(branchFilter: string[] | null): Promise<ProjectSummaryItem[]>;
   updateProjectTaskStatus(input: { taskId: string; status: string; revisionNotes?: string }): Promise<void>;
   listNotifications(limit?: number): Promise<AdminNotificationRecord[]>;
@@ -307,6 +307,7 @@ export interface AdminRepository {
     reviewNotes?: string;
     actorUserId: string;
   }): Promise<JobApplicationItem>;
+  revokeStaffInvitation(invitationId: string): Promise<boolean>;
   createStaffInvitation(input: {
     applicationId?: string | null;
     fullName: string;

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { AdminPermissionUpdateSchema } from '@/lib/contracts';
+import { AdminPermissionUpdateSchema, INVITABLE_ROLE_WORKSPACE_CEILINGS } from '@/lib/contracts';
 import {
   assertAuthorized,
   assertNotPrimarySuperAdminMutation,
@@ -37,6 +37,18 @@ export async function PATCH(
         targetUserId: id,
         disallowSelfAction: true,
       });
+
+      const role = input.roleName ?? targetIdentity.roles[0];
+      if (input.workspaceKeys && role && role !== 'Super Admin') {
+        const allowed = INVITABLE_ROLE_WORKSPACE_CEILINGS[role];
+        if (input.workspaceKeys.some((key) => !allowed.includes(key))) {
+          throw new AuthorizationError(
+            'INVITATION_WORKSPACE_ESCALATION',
+            'This role cannot be assigned Super Admin-only workspaces.',
+            403
+          );
+        }
+      }
 
       const updated = await repo.updateAdminPermissions(id, input, session.userId);
 

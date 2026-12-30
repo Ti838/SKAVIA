@@ -9,7 +9,7 @@ mixin _WorkerProfileRemoteDataSourceAvailability
       try {
         final wp = await client
             .from(DatabaseTables.workerProfiles)
-            .select('worker_profile_id, is_available')
+            .select()
             .eq('user_id', userId)
             .maybeSingle();
 
@@ -24,6 +24,7 @@ mixin _WorkerProfileRemoteDataSourceAvailability
 
           return {
             'available': wp['is_available'] ?? true,
+            'emergency': ?wp['accepts_urgent_jobs'],
             'slots': WorkerProfileRemoteDataSource.slotsWithDayNames(slotRows),
           };
         }
@@ -92,5 +93,11 @@ mixin _WorkerProfileRemoteDataSourceAvailability
     if (insertRows.isNotEmpty) {
       await client.from(DatabaseTables.availabilitySlots).insert(insertRows);
     }
+
+    // Saved last: a failure here is reported without losing the schedule.
+    await client
+        .from(DatabaseTables.workerProfiles)
+        .update({'accepts_urgent_jobs': emergencyEnabled})
+        .eq('worker_profile_id', wpId);
   }
 }

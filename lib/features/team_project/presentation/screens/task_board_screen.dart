@@ -4,9 +4,11 @@ import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/storage/local_cache_service.dart';
+import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/utils/ui_feedback_helper.dart';
 import '../../data/datasources/project_remote_datasource.dart';
 import '../../data/models/task_item_model.dart';
+import '../../domain/entities/project_permissions.dart';
 import 'assign_task_screen.dart';
 import '../../../../core/localization/bilingual_text.dart';
 import '../../../../core/utils/formatters.dart';
@@ -55,11 +57,18 @@ class _TaskBoardScreenState extends State<TaskBoardScreen>
     _syncFromRemote();
   }
 
+  ProjectPermissions _permissions = ProjectPermissions.none;
+
   Future<void> _syncFromRemote() async {
-    final remote = await ProjectRemoteDataSource().getProjectTasks(
+    final dataSource = ProjectRemoteDataSource();
+    final permissions = await dataSource.fetchPermissions(
       widget.projectId,
+      currentAppUserId(),
     );
-    if (!mounted || remote.isEmpty) return;
+    if (mounted) setState(() => _permissions = permissions);
+    final remote = await dataSource.getProjectTasks(widget.projectId);
+    // Null means the load failed: keep the cached board. An empty list is real.
+    if (!mounted || remote == null) return;
     setState(() {
       _tasks
         ..clear()
@@ -178,24 +187,26 @@ class _TaskBoardScreenState extends State<TaskBoardScreen>
           onPressed: () => Navigator.of(context).pop(),
         ),
         actions: [
-          IconButton(
-            icon: Icon(
-              Icons.add_task_rounded,
-              size: 22,
-              color: colorScheme.onSurface,
+          if (_permissions.canManageTasks)
+            IconButton(
+              icon: Icon(
+                Icons.add_task_rounded,
+                size: 22,
+                color: colorScheme.onSurface,
+              ),
+              onPressed: () async {
+                final newTask = await Navigator.of(context).push<TaskItemModel>(
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        AssignTaskScreen(projectId: widget.projectId),
+                  ),
+                );
+                if (newTask != null && mounted) {
+                  setState(() => _tasks.add(newTask));
+                  _saveTasksLocally();
+                }
+              },
             ),
-            onPressed: () async {
-              final newTask = await Navigator.of(context).push<TaskItemModel>(
-                MaterialPageRoute(
-                  builder: (_) => AssignTaskScreen(projectId: widget.projectId),
-                ),
-              );
-              if (newTask != null && mounted) {
-                setState(() => _tasks.add(newTask));
-                _saveTasksLocally();
-              }
-            },
-          ),
         ],
         bottom: TabBar(
           controller: _tabController,
@@ -408,7 +419,7 @@ class _TaskBoardScreenState extends State<TaskBoardScreen>
                         ),
                       ],
                     ),
-                    if (status != 'Done')
+                    if (status != 'Done' && _permissions.canManageTasks)
                       TextButton.icon(
                         icon: Icon(
                           Icons.arrow_forward_rounded,
@@ -429,7 +440,7 @@ class _TaskBoardScreenState extends State<TaskBoardScreen>
                         ),
                         onPressed: () => _advanceTask(task),
                       )
-                    else
+                    else if (status == 'Done')
                       Icon(
                         Icons.check_circle_rounded,
                         color: tokens.success,

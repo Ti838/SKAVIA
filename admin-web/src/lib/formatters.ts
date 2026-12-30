@@ -111,3 +111,18 @@ export function compareSemver(
   }
   return 0;
 }
+
+/** A datetime-local field has no time zone; the server needs one. */
+export function localInputToIso(value: string | null | undefined): string | undefined {
+  if (!value) return undefined;
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
+}
+
+/** The reverse: a stored instant as the viewer's local date and time, for datetime-local. */
+export function isoToLocalInput(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}

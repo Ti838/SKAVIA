@@ -142,9 +142,13 @@ export async function POST(req: Request) {
       assertAuthorized(session, { permission: 'service.manage' });
     }
 
-    const isPublishingAnApprovedPrice = input.type === 'service' && input.isPublished === true &&
+    const isPublishingAnApprovedPrice = input.type === 'service' && input.isPublished === true && !existingService?.is_published &&
       (input.isPricePublic ?? existingService?.is_price_public ?? false);
-    if (input.type === 'service' && (input.basePrice !== undefined || input.isPricePublic === true || isPublishingAnApprovedPrice)) {
+    // Saving the price a service already has is not a pricing change.
+    const changesPrice = input.type === 'service' &&
+      ((input.basePrice !== undefined && input.basePrice !== existingService?.base_price) ||
+        (input.isPricePublic === true && !existingService?.is_price_public));
+    if (changesPrice || isPublishingAnApprovedPrice) {
       assertAuthorized(session, {
         permission: 'pricing.manage',
         requireStepUp: true,

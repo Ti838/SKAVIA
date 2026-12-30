@@ -40,7 +40,8 @@ export const VerificationDecisionSchema = z.object({
 });
 
 export const BookingActionSchema = z.object({
-  action: z.enum(['assign_worker', 'reschedule', 'cancel', 'complete']),
+  // No 'complete': only the customer's completion code can complete a booking.
+  action: z.enum(['assign_worker', 'reschedule', 'cancel']),
   workerProfileId: z.guid().optional(),
   scheduledAt: z.string().datetime().optional(),
   reason: z.string().trim().min(5).max(500),

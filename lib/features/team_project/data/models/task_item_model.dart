@@ -50,7 +50,11 @@ class TaskItemModel {
       priority: json['priority']?.toString() ?? 'Medium',
       assignedWorkerId: (json['assigned_team_member_id'] ?? json['assigned_to'])
           ?.toString(),
-      assignedWorkerName: json['assigned_worker_name']?.toString(),
+      // Saved name, or the one joined through the assigned team member.
+      assignedWorkerName:
+          (json['assigned_worker_name'] ??
+                  json['team_members']?['worker_profiles']?['users']?['full_name'])
+              ?.toString(),
       deadline: rawDate != null ? DateTime.tryParse(rawDate.toString()) : null,
       budgetWeight: (json['budget_weight'] as num?)?.toDouble() ?? 0.0,
       submissionNotes: json['submission_notes']?.toString(),

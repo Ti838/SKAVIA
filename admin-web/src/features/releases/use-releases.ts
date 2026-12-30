@@ -65,7 +65,10 @@ export function useReleases() {
     aabAsset?: { fileName: string; url: string; fileSizeBytes: number | null } | null;
     ciRun?: { runId: number; runNumber: number; status: string; conclusion: string | null; headBranch: string; headSha: string; createdAt: string; htmlUrl: string } | null;
     pendingPermanentAsset?: boolean;
+    missingAndroidTag?: string | null;
   } | null>(null);
+
+  const [missingAndroidTag, setMissingAndroidTag] = useState<string | null>(null);
 
   const [confirmPublishLatest, setConfirmPublishLatest] = useState(false);
 
@@ -104,6 +107,7 @@ export function useReleases() {
         throw res.reason;
       }
 
+      setMissingAndroidTag(ghRes.status === 'fulfilled' ? ghRes.value?.missingAndroidTag ?? null : null);
       if (ghRes.status === 'fulfilled' && ghRes.value?.available) {
         setGithubRelease(ghRes.value);
       } else {
@@ -374,6 +378,7 @@ export function useReleases() {
     loading,
     error,
     githubRelease,
+    missingAndroidTag,
     confirmPublishLatest,
     setConfirmPublishLatest,
     oneStepPublishing,

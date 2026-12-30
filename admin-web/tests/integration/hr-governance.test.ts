@@ -46,7 +46,7 @@ describe('HR staff invitation governance', () => {
     expect(response.status).toBe(403);
     expect(await response.json()).toMatchObject({
       error: {
-        message: 'A Branch Manager with staff assignment access is required to invite branch staff.',
+        message: 'Only a Super Admin, Company Admin or Branch Manager with staff access can invite staff.',
       },
     });
     expect(createInvitation).not.toHaveBeenCalled();
@@ -89,6 +89,61 @@ describe('HR staff invitation governance', () => {
         invitedBy: TEST_IDS.users.branchManagerTech,
       })
     );
+  });
+
+  const actAs = (portalRole: 'super_admin' | 'company_admin', userId: string) =>
+    resolveHrActor.mockResolvedValue({
+      userId,
+      fullName: 'Admin',
+      roleLabel: 'Admin',
+      canManage: true,
+      canInviteStaff: true,
+      portalRole,
+      scopeBranchIds: null,
+      stepUpExpiresAt: new Date(Date.now() + 5 * 60_000).toISOString(),
+      staffPermissionKeys: [],
+    });
+
+  const post = (body: Record<string, unknown>) =>
+    hrOverviewPost(
+      new Request('http://localhost:3001/api/hr/overview', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+    );
+
+  const invite = (email: string) => ({
+    action: 'invite_staff',
+    fullName: 'New Person',
+    email,
+    designation: 'HR Manager',
+    employeeCategory: 'HR and Recruitment',
+    permissionKeys: ['staff.self', 'hr.directory.view'],
+    staffRole: 'HR Manager',
+  });
+
+  it('lets a Company Admin invite any staff role, but never a higher account', async () => {
+    actAs('company_admin', TEST_IDS.users.companyAdmin);
+    expect((await post(invite('hr.lead@skavia.com'))).status).toBe(201);
+    expect((await post(invite('superadmin@skavia.com'))).status).toBe(403);
+  });
+
+  it('lets the Super Admin revoke any staff invitation and others only their own', async () => {
+    actAs('super_admin', TEST_IDS.users.superAdmin);
+    const bySuper = (await (await post(invite('one@skavia.com'))).json()) as {
+      invitation: { invitation_id: string };
+    };
+    actAs('company_admin', TEST_IDS.users.companyAdmin);
+    const byCompany = (await (await post(invite('two@skavia.com'))).json()) as {
+      invitation: { invitation_id: string };
+    };
+    const revoke = (invitationId: string) => post({ action: 'revoke_staff_invitation', invitationId });
+
+    expect((await revoke(bySuper.invitation.invitation_id)).status).toBe(403);
+    actAs('super_admin', TEST_IDS.users.superAdmin);
+    expect((await revoke(byCompany.invitation.invitation_id)).status).toBe(200);
+    expect((await revoke(byCompany.invitation.invitation_id)).status).toBe(409);
   });
 
   it('blocks a Branch Manager from assigning an elevated internal role', async () => {

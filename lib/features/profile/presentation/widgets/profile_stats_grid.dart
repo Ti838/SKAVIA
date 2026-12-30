@@ -66,6 +66,9 @@ class ProfileStatsGrid extends StatelessWidget {
             : (!isBn && primaryCount == 1
                   ? 'Service'
                   : l10n.profileServicesStat);
+        final projectCount = isWorkerMode
+            ? stats.joinedProjectsCount
+            : stats.projectsCount;
         final ratingDisplay = stats.hasVerifiedRating
             ? stats.ratingAverage.toStringAsFixed(1)
             : '—';
@@ -94,9 +97,9 @@ class ProfileStatsGrid extends StatelessWidget {
                     _buildStatColumn(
                       context,
                       isBn
-                          ? Formatters.toBengaliDigits(stats.projectsCount)
-                          : '${stats.projectsCount}',
-                      !isBn && stats.projectsCount == 1
+                          ? Formatters.toBengaliDigits(projectCount)
+                          : '$projectCount',
+                      !isBn && projectCount == 1
                           ? 'Project'
                           : l10n.profileProjectsStat,
                     ),
@@ -125,9 +128,9 @@ class ProfileStatsGrid extends StatelessWidget {
                       child: _buildStatColumn(
                         context,
                         isBn
-                            ? Formatters.toBengaliDigits(stats.projectsCount)
-                            : '${stats.projectsCount}',
-                        !isBn && stats.projectsCount == 1
+                            ? Formatters.toBengaliDigits(projectCount)
+                            : '$projectCount',
+                        !isBn && projectCount == 1
                             ? 'Project'
                             : l10n.profileProjectsStat,
                       ),

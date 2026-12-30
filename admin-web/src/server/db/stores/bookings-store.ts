@@ -1,5 +1,7 @@
 import type { BookingListItem, BookingQuoteHistoryItem } from '../repository';
 import { mustSucceed } from '../must-succeed';
+import { AuthorizationError } from '@/server/auth/rbac';
+import { isClosedBooking } from '@/lib/booking-status';
 import { sendBookingLifecycleEmail } from '@/server/services/email';
 import { dispatchBestEffortUserEmail, firstJoined, type StoreDbClient } from './base';
 
@@ -138,7 +140,7 @@ export class BookingsStore {
   async updateBooking(
     bookingId: string,
     patch: {
-      action: 'assign_worker' | 'reschedule' | 'cancel' | 'complete';
+      action: 'assign_worker' | 'reschedule' | 'cancel';
       workerProfileId?: string;
       scheduledAt?: string;
       reason: string;
@@ -153,30 +155,26 @@ export class BookingsStore {
       .maybeSingle();
     if (existingErr || !existingSr) throw new Error('Booking not found');
 
+    if (patch.action !== 'cancel' && isClosedBooking(existingSr.status)) {
+      throw new AuthorizationError('BOOKING_CLOSED', `A ${existingSr.status} booking cannot be changed.`, 409);
+    }
+
     const update: Record<string, unknown> = { updated_at: now };
     if (patch.action === 'assign_worker') {
       if (!patch.workerProfileId) throw new Error('workerProfileId is required');
       update.worker_profile_id = patch.workerProfileId;
-      update.status = 'Accepted';
+      // A new specialist never skips the price or payment step.
+      if (existingSr.status === 'In Progress') update.status = 'Accepted';
     } else if (patch.action === 'reschedule') {
       if (!patch.scheduledAt) throw new Error('scheduledAt is required');
       update.scheduled_at = patch.scheduledAt;
     } else if (patch.action === 'cancel') {
       if (existingSr.status === 'Completed') {
-        throw new Error('Completed bookings cannot be cancelled; open a dispute or refund instead.');
+        throw new AuthorizationError('BOOKING_CLOSED', 'Completed bookings cannot be cancelled; open a dispute or refund instead.', 409);
       }
       update.status = 'Cancelled';
       update.cancellation_reason = patch.reason;
       update.cancelled_by = patch.actorUserId;
-    } else if (patch.action === 'complete') {
-      update.status = 'Completed';
-      update.completed_at = now;
-      if (existingSr.payment_status === 'EscrowHeld') {
-        update.escrow_status = 'Released';
-        update.payment_status = 'Released';
-      } else if (existingSr.payment_status === 'CashPending') {
-        update.payment_status = 'Paid';
-      }
     }
 
     const { error } = await this.db

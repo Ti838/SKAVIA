@@ -10,6 +10,7 @@ import {
 } from '@/lib/contracts';
 import { AdminApiError, apiFetch } from '@/lib/api-client';
 import type { AdminAccountDto, AdminInvitationDto, BranchSummary } from '@/lib/types';
+import { buildAdminUpdate, workspaceUpdate } from './admin-update';
 import { useAdminSession } from '@/components/shell/SessionProvider';
 
 /** What AdminsScreen knows and does; the screen itself only lays it out. */
@@ -50,7 +51,9 @@ export function useAdmins() {
   // Edit drawer state
   const [editRole, setEditRole] = useState<AdminRoleName>('Branch Manager');
 
-  const [ovPermission, setOvPermission] = useState<PermissionKey>('branch.view');
+  const [ovPermission, setOvPermission] = useState<PermissionKey | ''>('');
+
+  const [ovExpiresDays, setOvExpiresDays] = useState('');
 
   const [ovEffect, setOvEffect] = useState<'ALLOW' | 'DENY'>('DENY');
 
@@ -143,6 +146,18 @@ export function useAdmins() {
   async function handleSaveOverride(e: React.FormEvent) {
     e.preventDefault();
     if (!selected) return;
+    const patch = buildAdminUpdate({
+      currentRole: selected.roles[0],
+      role: editRole,
+      permissionKey: ovPermission,
+      effect: ovEffect,
+      reason: ovReason,
+      expiresDays: ovExpiresDays,
+    });
+    if (!patch) {
+      setError('Choose a different role or a permission to change.');
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
@@ -150,17 +165,11 @@ export function useAdmins() {
         `/api/admin/admins/${selected.user_id}`,
         {
           method: 'PATCH',
-          body: JSON.stringify({
-            roleName: editRole,
-            override: {
-              permissionKey: ovPermission,
-              effect: ovEffect,
-              reason: ovReason.trim(),
-            },
-          }),
+          body: JSON.stringify(patch),
         }
       );
       setSelected(res.admin);
+      setOvPermission('');
       setOvReason('');
       await loadData();
     } catch (err) {
@@ -205,8 +214,7 @@ export function useAdmins() {
         `/api/admin/admins/${selected.user_id}`,
         {
           method: 'PATCH',
-          body: JSON.stringify({ workspaceKeys, defaultWorkspace: defaultWorkspace || null }),
-        }
+          body: JSON.stringify(workspaceUpdate(editRole, workspaceKeys, defaultWorkspace)),        }
       );
       setSelected(res.admin);
       await loadData();
@@ -242,6 +250,8 @@ export function useAdmins() {
     setOvEffect,
     ovReason,
     setOvReason,
+    ovExpiresDays,
+    setOvExpiresDays,
     workspaceKeys,
     setWorkspaceKeys,
     defaultWorkspace,

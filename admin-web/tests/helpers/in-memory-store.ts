@@ -1072,7 +1072,7 @@ export class InMemoryAdminRepository implements AdminRepository {
     });
   }
 
-  async updateBooking(bookingId: string, patch: { action: 'assign_worker' | 'reschedule' | 'cancel' | 'complete'; workerProfileId?: string; scheduledAt?: string; reason: string; actorUserId: string }) {
+  async updateBooking(bookingId: string, patch: { action: 'assign_worker' | 'reschedule' | 'cancel'; workerProfileId?: string; scheduledAt?: string; reason: string; actorUserId: string }) {
     const b = this.bookings.find((x) => x.service_request_id === bookingId);
     if (!b) throw new Error('Booking not found');
     if (patch.action === 'assign_worker' && patch.workerProfileId) {
@@ -1084,7 +1084,6 @@ export class InMemoryAdminRepository implements AdminRepository {
       b.status = 'Canceled';
       b.cancellation_reason = patch.reason;
     }
-    if (patch.action === 'complete') b.status = 'Completed';
     if (patch.action === 'reschedule' && patch.scheduledAt) b.scheduled_at = patch.scheduledAt;
     return b;
   }
@@ -2711,6 +2710,13 @@ export class InMemoryAdminRepository implements AdminRepository {
     return updated;
   }
 
+  async revokeStaffInvitation(invitationId: string): Promise<boolean> {
+    const invitation = this.hrInvitations.find((item) => item.invitation_id === invitationId);
+    if (!invitation || !['Draft', 'Invited', 'Delivered', 'Opened'].includes(invitation.status)) return false;
+    invitation.status = 'Revoked';
+    return true;
+  }
+
   async createStaffInvitation(input: {
     applicationId?: string | null;
     fullName: string;
@@ -2747,6 +2753,7 @@ export class InMemoryAdminRepository implements AdminRepository {
       sent_at: null,
       activated_at: null,
       created_at: new Date().toISOString(),
+      invited_by: input.invitedBy,
     };
     this.hrInvitations.unshift(row);
     return { invitation: row, emailStatus: 'NotConfigured', manualActivationUrl: `${input.activationOrigin}/staff-activate?token=test` };

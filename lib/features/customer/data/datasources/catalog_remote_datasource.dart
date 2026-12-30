@@ -140,9 +140,7 @@ class CatalogRemoteDataSource {
     var dbQuery = client
         .from(DatabaseTables.workerProfiles)
         .select(
-          'worker_profile_id, user_id, branch_id, category_id, title, bio, working_area, '
-          'expected_rate, years_experience, rating_average, total_reviews, completed_jobs, '
-          'verification_status, is_available, '
+          '*, '
           'users(full_name, avatar_url), '
           'branches(code, name), '
           'categories(name), '
@@ -258,6 +256,7 @@ class CatalogRemoteDataSource {
               (row['verification_status']?.toString() ?? '').toLowerCase() ==
               'verified',
           isAvailable: row['is_available'] == true,
+          acceptsUrgentJobs: row['accepts_urgent_jobs'] == true,
           skills: skillNames,
         ),
       );

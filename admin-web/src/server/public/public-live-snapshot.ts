@@ -10,6 +10,7 @@ import {
   type PublicServiceDetail,
 } from '@/features/public-website/data/services-catalog-data';
 import { DEFAULT_PLATFORM_FEE } from '@/lib/commission';
+import { REAL_SPECIALIST_FILTER } from '@/lib/worker-placeholder';
 
 export interface PublicLiveSnapshot {
   branches: DbBranchRow[];
@@ -114,11 +115,13 @@ async function loadPublicLiveSnapshot(): Promise<PublicLiveSnapshot> {
         .maybeSingle(),
       supabase
         .from('worker_profiles')
-        .select('worker_profile_id', { count: 'exact', head: true }),
+        .select('worker_profile_id', { count: 'exact', head: true })
+        .or(REAL_SPECIALIST_FILTER),
       supabase
         .from('worker_profiles')
         .select('worker_profile_id', { count: 'exact', head: true })
-        .eq('verification_status', 'Verified'),
+        .eq('verification_status', 'Verified')
+        .or(REAL_SPECIALIST_FILTER),
       supabase
         .from('service_requests')
         .select('service_request_id', { count: 'exact', head: true })

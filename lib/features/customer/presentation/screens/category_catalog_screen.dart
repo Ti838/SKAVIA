@@ -23,8 +23,10 @@ class CategoryCatalogScreen extends StatefulWidget {
   final String? initialCategoryId;
   final String? initialSearchQuery;
   final bool isTab;
+  final CatalogViewMode? initialViewMode;
 
   const CategoryCatalogScreen({
+    this.initialViewMode,
     super.key,
     this.initialCategoryId,
     this.initialSearchQuery,
@@ -50,6 +52,7 @@ class _CategoryCatalogScreenState extends State<CategoryCatalogScreen> {
     _controller = CatalogController(
       initialCategoryId: widget.initialCategoryId,
       initialSearchQuery: initialQuery,
+      initialViewMode: widget.initialViewMode,
     );
   }
 

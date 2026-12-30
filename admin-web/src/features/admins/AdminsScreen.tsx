@@ -49,6 +49,8 @@ export default function AdminsScreen() {
     setOvEffect,
     ovReason,
     setOvReason,
+    ovExpiresDays,
+    setOvExpiresDays,
     workspaceKeys,
     setWorkspaceKeys,
     defaultWorkspace,
@@ -205,7 +207,7 @@ export default function AdminsScreen() {
               Approve
             </button>
           )}
-          {!archivedInvitationsOnly && r.status !== 'Active' && r.status !== 'Revoked' && (
+          {!archivedInvitationsOnly && !['Active', 'Revoked', 'PendingApproval', 'SetupInProgress'].includes(r.status) && (
             <button
               type="button"
               disabled={submitting}
@@ -369,6 +371,9 @@ export default function AdminsScreen() {
           searchLabel="Search admins"
           rowKey={(r) => r.user_id}
           onRowClick={isPrimarySuperAdmin ? (r) => {
+            setError(null);
+            setOvPermission('');
+            setOvReason('');
             setSelected(r);
             setWorkspaceKeys(r.assignedWorkspaces ?? []);
             setDefaultWorkspace(r.defaultWorkspace ?? '');
@@ -394,6 +399,9 @@ export default function AdminsScreen() {
         selected={isPrimarySuperAdmin ? selected : null}
         currentUserId={session.userId}
         submitting={submitting}
+        error={error}
+        ovExpiresDays={ovExpiresDays}
+        onChangeOvExpiresDays={setOvExpiresDays}
         editRole={editRole}
         ovPermission={ovPermission}
         ovEffect={ovEffect}

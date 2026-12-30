@@ -22,6 +22,10 @@ class DashboardRepository {
 
   SupabaseClient? get _client => _injectedClient ?? tryGetSupabaseClient();
 
+  /// Goes up each time a home query fails. The queries answer with empty data,
+  /// so the screen compares this to tell "nothing there" from "not loaded".
+  int loadFailures = 0;
+
   Future<String?> _getServiceRequestContactPhone(
     SupabaseClient client,
     String requestId, {
@@ -112,6 +116,7 @@ class DashboardRepository {
       }
       return booking;
     } catch (e) {
+      loadFailures++;
       debugPrint('[DashboardRepository] getActiveClientBooking error: $e');
       return null;
     }
@@ -154,10 +159,13 @@ class DashboardRepository {
             mode,
           );
           await prefs.setString(AppConstants.userModeStorageKey, mode);
-        } catch (_) {}
+        } catch (_) {
+          loadFailures++;
+        }
       }
       return res;
     } catch (e) {
+      loadFailures++;
       debugPrint('[DashboardRepository] getUserProfileRecord error: $e');
       return null;
     }
@@ -190,6 +198,7 @@ class DashboardRepository {
         if (name == 'Individual Customer') hasCustomer = true;
       }
     } catch (e) {
+      loadFailures++;
       debugPrint(
         '[DashboardRepository] getAuthorizedRoles user_roles error: $e',
       );
@@ -211,6 +220,7 @@ class DashboardRepository {
         }
       }
     } catch (e) {
+      loadFailures++;
       debugPrint(
         '[DashboardRepository] getAuthorizedRoles customer_profiles error: $e',
       );
@@ -232,6 +242,7 @@ class DashboardRepository {
         }
       }
     } catch (e) {
+      loadFailures++;
       debugPrint(
         '[DashboardRepository] getAuthorizedRoles worker_profiles error: $e',
       );
@@ -265,17 +276,20 @@ class DashboardRepository {
         customerType = cust['customer_type']?.toString() ?? customerType;
         companyName = cust['company_name']?.toString();
       }
-    } catch (_) {}
+    } catch (_) {
+      loadFailures++;
+    }
 
     try {
       final projRes = await client
           .from('projects')
           .select('project_id, title, status, total_budget, created_at')
           .eq('client_id', userId)
-          .order('created_at', ascending: false)
-          .limit(5);
+          .order('created_at', ascending: false);
       projects = List<Map<String, dynamic>>.from(projRes);
-    } catch (_) {}
+    } catch (_) {
+      loadFailures++;
+    }
 
     try {
       final reqRes = await client
@@ -285,7 +299,9 @@ class DashboardRepository {
           .eq('status', 'Open')
           .not('title', 'like', RequirementPostRules.updateTitlePattern);
       openReqCount = (reqRes as List).length;
-    } catch (_) {}
+    } catch (_) {
+      loadFailures++;
+    }
 
     return DashboardBusinessStats(
       customerType: customerType,
@@ -294,7 +310,8 @@ class DashboardRepository {
           .where((p) => (p['status']?.toString() ?? '') != 'Completed')
           .length,
       openRequirementsCount: openReqCount,
-      projects: projects,
+      // The count above covers every project; the home lists the newest five.
+      projects: projects.take(5).toList(),
     );
   }
 
@@ -340,7 +357,9 @@ class DashboardRepository {
         for (final row in earningsRes) {
           earningsSum += (row['amount'] as num?)?.toDouble() ?? 0.0;
         }
-      } catch (_) {}
+      } catch (_) {
+        loadFailures++;
+      }
 
       List<Map<String, dynamic>> requests = [];
       try {
@@ -366,6 +385,7 @@ class DashboardRepository {
           return normalized;
         }).toList();
       } catch (e) {
+        loadFailures++;
         debugPrint('[DashboardRepository] incoming requests notice: $e');
       }
 
@@ -398,7 +418,9 @@ class DashboardRepository {
             'client_phone': clientPhone,
           };
         }
-      } catch (_) {}
+      } catch (_) {
+        loadFailures++;
+      }
 
       return DashboardWorkerStats(
         completedJobs: jobs,
@@ -411,6 +433,7 @@ class DashboardRepository {
         activeJob: activeJob,
       );
     } catch (e) {
+      loadFailures++;
       debugPrint('[DashboardRepository] getWorkerStats error: $e');
       return DashboardWorkerStats.empty();
     }
@@ -463,7 +486,9 @@ class DashboardRepository {
             title: row['title']?.toString() ?? 'Requirement',
             category: catName,
             categoryId: rawCatId,
-            description: row['description']?.toString() ?? '',
+            description: RequirementPostRules.splitDescription(
+              row['description']?.toString() ?? '',
+            ).text,
             location: row['location']?.toString() ?? '',
             budgetMin: budget,
             budgetMax: budget,
@@ -478,6 +503,7 @@ class DashboardRepository {
       }
       return items;
     } catch (e) {
+      loadFailures++;
       debugPrint('[DashboardRepository] getOpenRequirements error: $e');
       return [];
     }
@@ -567,6 +593,7 @@ class DashboardRepository {
       final rows = await query.limit(100);
       return (rows as List).length;
     } catch (e) {
+      loadFailures++;
       debugPrint('[DashboardRepository] getAvailableSpecialistCount error: $e');
       return 0;
     }
