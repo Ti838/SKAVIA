@@ -72,6 +72,7 @@ export default function ReleasesScreen() {
     loading,
     error,
     githubRelease,
+    missingAndroidTag,
     confirmPublishLatest,
     setConfirmPublishLatest,
     oneStepPublishing,
@@ -314,6 +315,11 @@ export default function ReleasesScreen() {
               </span>
             ) : null}
           </div>
+          {missingAndroidTag && (
+            <p role="status" className="text-xs font-semibold text-amber-600 dark:text-amber-400">
+              {missingAndroidTag} is on GitHub but has no Android file yet. Wait for the build to finish, then refresh.
+            </p>
+          )}
           {githubRelease?.available ? (
             <>
               <div className="flex flex-wrap items-baseline gap-2">
@@ -349,7 +355,7 @@ export default function ReleasesScreen() {
                     <Sparkles className="h-4 w-4" />
                     <span>{oneStepPublishing ? 'Publishing...' : 'Publish Latest Release'}</span>
                   </button>
-                ) : (
+                ) : missingAndroidTag ? null : (
                   <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
                     Current production is already up to date with {githubRelease.tagName || `v${githubRelease.versionName}`}.
                   </span>
@@ -624,6 +630,7 @@ export default function ReleasesScreen() {
       )}
 
       <ReleaseDetailDrawer
+        error={error}
         release={selectedRelease}
         onClose={() => setSelectedRelease(null)}
         onRequestAction={setPendingConfirm}

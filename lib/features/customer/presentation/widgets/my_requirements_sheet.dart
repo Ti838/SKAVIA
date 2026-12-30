@@ -4,6 +4,7 @@ import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/utils/category_resolver.dart';
+import '../../../../shared/dialogs/confirmation_dialog.dart';
 import '../../../../shared/empty_states/empty_data_view.dart';
 import '../../../../shared/widgets/skavia_badge.dart';
 import '../../data/datasources/customer_remote_datasource.dart';
@@ -63,6 +64,18 @@ class _MyRequirementsSheetState extends State<MyRequirementsSheet> {
   }
 
   Future<void> _cancelRequirement(RequirementEntity req) async {
+    final confirmed = await ConfirmationDialog.show(
+      context,
+      title: pickText('Cancel this post?', 'পোস্টটি বাতিল করবেন?'),
+      message: pickText(
+        '"${req.title}" will close and specialists can no longer send proposals.',
+        '"${req.title}" বন্ধ হয়ে যাবে এবং বিশেষজ্ঞরা আর প্রস্তাব পাঠাতে পারবেন না।',
+      ),
+      confirmText: pickText('Cancel Post', 'পোস্ট বাতিল করুন'),
+      cancelText: pickText('Keep Post', 'পোস্ট রাখুন'),
+      isDestructive: true,
+    );
+    if (confirmed != true || !mounted) return;
     try {
       await _dataSource.cancelRequirement(
         requirementId: req.requirementId,

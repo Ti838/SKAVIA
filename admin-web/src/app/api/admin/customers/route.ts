@@ -16,6 +16,7 @@ export async function GET(req: Request) {
       branchFilter,
       customerType,
       search,
+      userId: url.searchParams.get('id') || undefined,
     });
     return NextResponse.json({ customers });
   });

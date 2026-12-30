@@ -5,6 +5,7 @@ import { formatBdt } from '@/lib/formatters';
 import { KpiCard } from '@/components/ui/KpiCard';
 import { ErrorPanel, LoadingPanel } from '@/components/ui/StatePanels';
 import { ApprovalQueuePanel } from './components/ApprovalQueuePanel';
+import { CashCommissionPanel } from './components/CashCommissionPanel';
 import { FinanceAuditRecordsSection } from './components/FinanceAuditRecordsSection';
 import { FinancialEcosystemPanel } from './components/FinancialEcosystemPanel';
 import { MakerRequestForm } from './components/MakerRequestForm';
@@ -160,6 +161,7 @@ export default function FinanceScreen() {
             <ApprovalQueuePanel
               approvals={finance.approvals}
               currentUserId={session.userId}
+              isPrimarySuperAdmin={session.isPrimarySuperAdmin}
               effectivePermissions={session.effectivePermissions}
               canRequest={canRequest}
               canApprove={canApprove}
@@ -197,6 +199,14 @@ export default function FinanceScreen() {
               void archiveFinanceRequest(reqType, id, action)
             }
           />
+
+          {(session.isPrimarySuperAdmin || session.assignedWorkspaces.includes('payments')) &&
+            session.effectivePermissions.includes('payment.view') && (
+              <CashCommissionPanel
+                selectedBranchId={selectedBranchId || null}
+                canRecord={session.effectivePermissions.includes('payout.approve')}
+              />
+            )}
 
           <FinanceAuditRecordsSection finance={finance} />
 

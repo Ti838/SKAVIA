@@ -1,5 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../app/config/app_config.dart';
+import '../../../../core/localization/bilingual_text.dart';
 import '../../../../core/storage/local_cache_service.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/constants/database_tables.dart';
@@ -92,6 +94,47 @@ class TransactionHistoryRemoteDataSource {
     return const [];
   }
 
+  /// History lines for completed cash bookings. The customer pays the agreed
+  /// price with no surcharge; the platform fee comes out of the worker's share.
+  static List<TransactionHistoryEntry> cashEntries(
+    Iterable<Map<dynamic, dynamic>> rows, {
+    required String userId,
+    Set<String?> settledBookingIds = const {},
+  }) => [
+    for (final row in rows)
+      if (!settledBookingIds.contains(row['service_request_id']?.toString()))
+        _cashEntry(row, isClient: row['client_id'] == userId),
+  ];
+
+  static TransactionHistoryEntry _cashEntry(
+    Map<dynamic, dynamic> row, {
+    required bool isClient,
+  }) {
+    final id = row['service_request_id']?.toString() ?? '';
+    final total = (row['agreed_price'] as num?)?.toDouble() ?? 0.0;
+    final fee = total * AppConfig.skaviaPlatformFeePercent;
+    return TransactionHistoryEntry(
+      paymentId: id,
+      invoiceNumber:
+          'CASH-${id.substring(0, id.length >= 6 ? 6 : id.length).toUpperCase()}',
+      clientName: isClient ? pickText('You', 'আপনি') : 'SKAVIA Client',
+      serviceTitle: isClient
+          ? pickText('Cash payment for a job', 'কাজের নগদ পেমেন্ট')
+          : pickText('Cash received for a job', 'কাজের নগদ টাকা পাওয়া'),
+      paymentMethod: 'Cash',
+      transactionId: id,
+      status: 'Completed',
+      baseAmount: total - fee,
+      platformFee: fee,
+      totalAmount: total,
+      paidAt:
+          DateTime.tryParse(
+            (row['completed_at'] ?? row['updated_at'])?.toString() ?? '',
+          ) ??
+          DateTime.now(),
+    );
+  }
+
   /// Fetches payment history + invoices + gateway transactions in 2 batched round trips instead of N+1.
   Future<List<TransactionHistoryEntry>> fetchHistory(String userId) async {
     final client = _supabase;
@@ -113,15 +156,6 @@ class TransactionHistoryRemoteDataSource {
           .whereType<Map>()
           .map((r) => Map<String, dynamic>.from(r))
           .toList();
-
-      if (payments.isEmpty) {
-        LocalCacheService.instance.put(
-          '$_cachePrefix$userId',
-          const <Map<String, dynamic>>[],
-          ttl: const Duration(days: 3),
-        );
-        return const [];
-      }
 
       final paymentIds = payments
           .map((p) => p['payment_id']?.toString() ?? '')
@@ -240,6 +274,38 @@ class TransactionHistoryRemoteDataSource {
           .maybeSingle();
 
       final wpId = wp?['worker_profile_id']?.toString();
+
+      // Cash never goes through the gateway, so finished cash jobs have no
+      // settled payment row. They are read from the bookings themselves.
+      final settled = {
+        for (final p in payments)
+          if (const ['Completed', 'EscrowHeld'].contains(p['status']))
+            p['service_request_id']?.toString(),
+      };
+      try {
+        final cashRows = await client
+            .from(DatabaseTables.serviceRequests)
+            .select(
+              'service_request_id, client_id, worker_profile_id, agreed_price, completed_at, updated_at',
+            )
+            .eq('status', 'Completed')
+            .eq('payment_status', 'Paid')
+            .or(
+              wpId == null || wpId.isEmpty
+                  ? 'client_id.eq.$userId'
+                  : 'client_id.eq.$userId,worker_profile_id.eq.$wpId',
+            )
+            .order('completed_at', ascending: false)
+            .limit(40);
+        loaded.addAll(
+          cashEntries(
+            (cashRows as List).whereType<Map>(),
+            userId: userId,
+            settledBookingIds: settled,
+          ),
+        );
+      } catch (_) {}
+
       if (wpId != null && wpId.isNotEmpty) {
         try {
           final payoutRows = await client

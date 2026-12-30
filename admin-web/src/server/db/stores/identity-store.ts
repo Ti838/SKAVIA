@@ -654,6 +654,8 @@ export class SupabaseIdentityStore {
 
     if (input.override && typeof input.override === 'object') {
       const ov = input.override as { permissionKey: string; effect: string; reason: string; expiresAt?: string | null };
+      // One override per permission: DENY always wins, so an old DENY would otherwise never go away.
+      await mustSucceed(this.db.from('user_permission_overrides').delete().eq('user_id', targetUserId).eq('permission_key', ov.permissionKey), 'Could not replace the old permission override');
       tasks.push(
         this.db.from('user_permission_overrides').insert({
           user_id: targetUserId,

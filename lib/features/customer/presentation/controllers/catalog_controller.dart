@@ -38,6 +38,7 @@ class CatalogController extends ChangeNotifier {
     String? initialBranchId,
     String? initialCategoryId,
     String? initialSearchQuery,
+    CatalogViewMode? initialViewMode,
   }) : _dataSource = dataSource ?? CatalogRemoteDataSource() {
     if (initialBranchId != null && initialBranchId.isNotEmpty) {
       _selectedBranchId = initialBranchId;
@@ -47,6 +48,10 @@ class CatalogController extends ChangeNotifier {
     }
     if (initialSearchQuery != null && initialSearchQuery.trim().isNotEmpty) {
       _searchQuery = initialSearchQuery.trim();
+    }
+    if (initialViewMode != null) {
+      _viewMode = initialViewMode;
+      _viewModeChosen = true;
     }
     initCatalog();
   }

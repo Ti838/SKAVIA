@@ -97,19 +97,22 @@ class FcmPushService {
   }
 
   String _resolveTargetRoute(RemoteMessage message) {
-    final route = message.data['action_route']?.toString().trim() ?? '';
-    if (route.isNotEmpty) return route;
     final typeStr = (message.data['type'] ?? message.data['category'] ?? '')
         .toString()
         .toLowerCase();
+    final route = NotificationLink.routeFor(
+      typeStr,
+      message.data['action_route']?.toString(),
+    );
+    if (route != null) return route;
     if (typeStr.contains('chat') || typeStr.contains('message')) {
       return AppRoutes.chatList;
     }
-    if (typeStr.contains('update') || typeStr.contains('release')) {
+    // `booking_update` is a booking, not an app update.
+    if (typeStr.contains('app_update') || typeStr.contains('release')) {
       return AppRoutes.appUpdate;
     }
-    return NotificationLink.forType(typeStr).route ??
-        AppRoutes.notificationCenter;
+    return AppRoutes.notificationCenter;
   }
 
   void _handleMessageTap(RemoteMessage message) {
@@ -164,20 +167,30 @@ class FcmPushService {
     }
   }
 
+  /// Stops push for the account that is leaving. Call it before signing out:
+  /// afterwards the server refuses the update.
   Future<void> deactivateCurrentSession() async {
     final uid = _activeUserId;
     _activeUserId = null;
     if (uid == null || uid.isEmpty) return;
     try {
-      final token = await FirebaseMessaging.instance.getToken();
+      final messaging = FirebaseMessaging.instance;
+      final token = await messaging.getToken();
       final client = tryGetSupabaseClient();
       if (client != null && token != null && token.isNotEmpty) {
-        await client
-            .from(DatabaseTables.fcmTokens)
-            .update({'is_active': false})
-            .eq('user_id', uid)
-            .eq('device_token', token);
+        try {
+          await client
+              .from(DatabaseTables.fcmTokens)
+              .update({'is_active': false})
+              .eq('user_id', uid)
+              .eq('device_token', token);
+        } catch (e) {
+          debugPrint('[FcmPushService deactivate notice]: $e');
+        }
       }
+      // Retires the token itself, so the old account cannot reach this phone
+      // even when the server could not be told.
+      await messaging.deleteToken();
     } catch (e) {
       debugPrint('[FcmPushService deactivate notice]: $e');
     }

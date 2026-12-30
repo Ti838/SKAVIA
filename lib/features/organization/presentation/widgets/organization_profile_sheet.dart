@@ -121,6 +121,19 @@ class _OrganizationProfileSheetState extends State<OrganizationProfileSheet> {
       if (_isLoading && record == null && incoming.isNotEmpty) {
         _selectedTab = 1;
       }
+      // After leaving, do not offer the old organization's details as a new one.
+      if (record == null && _org != null) {
+        for (final c in [
+          _nameCtrl,
+          _legalCtrl,
+          _licenseCtrl,
+          _taxBinCtrl,
+          _addressCtrl,
+        ]) {
+          c.clear();
+        }
+        _selectedTab = 0;
+      }
       _org = record;
       _incomingInvites = incoming;
       _outgoingInvites = outgoing;

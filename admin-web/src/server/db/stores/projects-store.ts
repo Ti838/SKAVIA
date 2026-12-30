@@ -97,6 +97,9 @@ export class ProjectsStore {
       .single();
     if (teamErr || !team) throw new Error(`Failed creating team: ${teamErr?.message ?? 'unknown'}`);
 
+    // The database has no transaction across these writes, so undo them on any failure.
+    const taskIds: string[] = [];
+    try {
     const memberRows = input.members.map((m) => ({
       team_id: team.team_id,
       worker_profile_id: m.workerProfileId,
@@ -146,15 +149,21 @@ export class ProjectsStore {
         deadline: t.deadline ?? null,
         status: 'Assigned',
       }));
-      const { error: taskErr } = await this.db.from('tasks').insert(taskRows);
+      const { data: tasks, error: taskErr } = await this.db.from('tasks').insert(taskRows).select('task_id');
       if (taskErr) throw new Error(`Failed inserting project tasks: ${taskErr.message}`);
+      taskIds.push(...(tasks ?? []).map((t) => String(t.task_id)));
     }
 
     await mustSucceed(this.db
       .from('projects')
       .update({ status: 'Team Formed', updated_at: new Date().toISOString() })
-      .eq('project_id', input.projectId), 'The team was saved, but the project status was not updated');
-
+      .eq('project_id', input.projectId), 'The project status was not updated, so the team was not saved');
+    } catch (err) {
+      if (taskIds.length > 0) await this.db.from('tasks').delete().in('task_id', taskIds);
+      // Deleting the new team also deletes its members.
+      await this.db.from('teams').delete().eq('team_id', team.team_id);
+      throw err;
+    }
     const projects = await this.listProjects(null, input.projectId);
     const updated = projects[0];
     if (!updated) throw new Error('Project not found after team assembly');

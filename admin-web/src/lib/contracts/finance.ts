@@ -34,6 +34,22 @@ export const PayoutSettleSchema = z.object({
   notes: z.string().trim().max(500).optional(),
 });
 
+export const CASH_COMMISSION_METHODS = ['bKash', 'Nagad', 'Bank', 'Cash'] as const;
+
+export const CashCommissionReceiptSchema = z.object({
+  workerProfileId: z.guid(),
+  amount: z.number().positive().max(10_000_000).multipleOf(0.01),
+  method: z.enum(CASH_COMMISSION_METHODS),
+  reference: z.string().trim().min(4).max(120),
+});
+
+export interface CashCommissionDue {
+  worker_profile_id: string;
+  worker_name: string;
+  branch_id: string | null;
+  outstanding: number;
+}
+
 export const RunReconciliationSchema = z.object({
   periodStart: z.string().datetime().optional(),
   periodEnd: z.string().datetime().optional(),

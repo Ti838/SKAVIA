@@ -56,6 +56,12 @@ class _UnifiedProfileViewState extends State<UnifiedProfileView> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final user = widget.authController.user;
+      final loaded = _profileController.profile?.id;
+      if (loaded != null && loaded == user?.uid) {
+        // The counts change while the app runs, so read them again.
+        _profileController.refreshStats();
+        return;
+      }
       _profileController.loadCurrentUserIfNeeded(
         userId: user?.uid,
         fallbackEmail: user?.email,

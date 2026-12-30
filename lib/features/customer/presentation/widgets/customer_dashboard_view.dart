@@ -1,3 +1,6 @@
+import '../controllers/catalog_controller.dart';
+import '../screens/category_catalog_screen.dart';
+
 import 'package:flutter/material.dart';
 
 import '../../../../app/router/app_routes.dart';
@@ -291,7 +294,14 @@ class CustomerDashboardView extends StatelessWidget {
 
         // 5. Available Verified Specialists (Live Supabase Query)
         FeaturedWorkersSection(
-          onSeeAll: () => Navigator.pushNamed(context, AppRoutes.teamDiscovery),
+          onSeeAll: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const CategoryCatalogScreen(
+                initialViewMode: CatalogViewMode.specialists,
+              ),
+            ),
+          ),
         ),
         const SizedBox(height: 20),
 

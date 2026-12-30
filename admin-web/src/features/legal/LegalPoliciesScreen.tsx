@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { AdminApiError, apiFetch } from '@/lib/api-client';
 import { LoadingPanel } from '@/components/ui/StatePanels';
+import { localInputToIso } from '@/lib/formatters';
 
 type Policy = {
   policy_document_id: string; policy_code: string; version: string; language_code: string;
@@ -60,7 +61,7 @@ export function LegalPoliciesScreen() {
     try {
       await apiFetch(`/api/admin/legal/policies/${policy.policy_document_id}`, {
         method: 'PATCH',
-        body: JSON.stringify({ action, legalReviewReference: reviewRefs[policy.policy_document_id], effectiveAt: effectiveDates[policy.policy_document_id] }),
+        body: JSON.stringify({ action, legalReviewReference: reviewRefs[policy.policy_document_id], effectiveAt: localInputToIso(effectiveDates[policy.policy_document_id]) }),
       });
       setNotice(`${policy.policy_code} updated.`);
       await load();

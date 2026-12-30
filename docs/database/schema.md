@@ -1,6 +1,6 @@
 # Database schema
 
-PostgreSQL 17 on Supabase. The schema is defined only by the files in `supabase/migrations/`. The tables below were listed from a database built by running all 59 migrations.
+PostgreSQL 17 on Supabase. The schema is defined only by the files in `supabase/migrations/`. The tables below were listed from a database built by running all 63 migrations.
 
 - 114 tables, all with row-level security on
 - 2 views: `marketplace_public_profiles`, `published_services`

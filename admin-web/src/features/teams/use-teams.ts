@@ -35,6 +35,8 @@ export function useTeams() {
 
   const [error, setError] = useState<string | null>(null);
 
+  const [workersDenied, setWorkersDenied] = useState(false);
+
   const [projectQuery, setProjectQuery] = useState('');
 
   const [workerQuery, setWorkerQuery] = useState('');
@@ -46,8 +48,11 @@ export function useTeams() {
       const qs = selectedBranchId ? `?branchId=${encodeURIComponent(selectedBranchId)}` : '';
       const [pRes, wRes] = await Promise.all([
         apiFetch<{ projects: ProjectSummaryDto[] }>(`/api/admin/teams${qs}`),
-        apiFetch<{ workers: WorkerDirectoryDto[] }>(`/api/admin/workers${qs}`),
-      ]);
+        apiFetch<{ workers: WorkerDirectoryDto[] }>(`/api/admin/workers${qs}`).catch((err) => {
+          if (!(err instanceof AdminApiError) || err.status !== 403) throw err;
+          setWorkersDenied(true);
+          return { workers: [] as WorkerDirectoryDto[] };
+        }),      ]);
       setProjects(pRes.projects);
       setWorkers(wRes.workers);
       setSelectedProjectId((prev) => prev || pRes.projects[0]?.project_id || '');
@@ -191,6 +196,7 @@ export function useTeams() {
     loading,
     submitting,
     error,
+    workersDenied,
     projectQuery,
     setProjectQuery,
     workerQuery,

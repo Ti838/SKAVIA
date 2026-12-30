@@ -10,6 +10,7 @@ import { DataTable, type TableColumn } from '@/components/ui/DataTable';
 import { SideDrawer } from '@/components/ui/SideDrawer';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { ConfirmModal } from '@/components/ui/ConfirmModal';
+import { useRecordFromUrl } from '@/components/ui/use-record-from-url';
 import { ErrorPanel, LoadingPanel } from '@/components/ui/StatePanels';
 import OrganizationsGovernancePanel from './OrganizationsGovernancePanel';
 
@@ -55,6 +56,23 @@ export default function CustomersScreen() {
     void loadCustomers();
   }, [loadCustomers]);
 
+  function openCustomer(customer: CustomerDirectoryDto) {
+    setError(null);
+    setSelected(customer);
+    setEditFullName(customer.full_name);
+    setEditLocation(customer.location || '');
+  }
+
+  useRecordFromUrl(async (id) => {
+    try {
+      const res = await apiFetch<{ customers: CustomerDirectoryDto[] }>(`/api/admin/customers?id=${encodeURIComponent(id)}`);
+      const found = res.customers.find((c) => c.user_id === id);
+      if (found) openCustomer(found);
+    } catch (err) {
+      setError(err instanceof AdminApiError ? err.message : 'Could not open that customer.');
+    }
+  });
+
   async function handleAccountStatusChange(reason: string) {
     if (!selected || !confirmSuspend) return;
     setMutating(true);
@@ -74,6 +92,7 @@ export default function CustomersScreen() {
       setConfirmSuspend(null);
       await loadCustomers();
     } catch (err) {
+      setConfirmSuspend(null);
       setError(err instanceof AdminApiError ? err.message : 'Failed updating customer.');
     } finally {
       setMutating(false);
@@ -222,15 +241,12 @@ export default function CustomersScreen() {
           columns={columns}
           rows={customers}
           rowKey={(r) => r.user_id}
-          onRowClick={(r) => {
-            setSelected(r);
-            setEditFullName(r.full_name);
-            setEditLocation(r.location || '');
-          }}
+          onRowClick={openCustomer}
         />
       )}
 
       <SideDrawer
+        error={error}
         open={Boolean(selected)}
         title={selected?.full_name || 'Customer'}
         subtitle={selected ? `${selected.customer_type} · ${selected.user_id}` : undefined}

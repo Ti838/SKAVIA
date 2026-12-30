@@ -10,6 +10,7 @@ export function SideDrawer({
   onClose,
   children,
   footer,
+  error,
 }: {
   open: boolean;
   title: string;
@@ -17,6 +18,8 @@ export function SideDrawer({
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
+  /** The page's error banner sits behind the drawer, so show it here too. */
+  error?: string | null;
 }) {
   useEffect(() => {
     if (!open) return;
@@ -67,6 +70,12 @@ export function SideDrawer({
             <X className="h-5 w-5" style={{ color: 'var(--text-muted)' }} />
           </button>
         </div>
+
+        {error && (
+          <p role="alert" className="mx-6 mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950/40 dark:text-red-200">
+            {error}
+          </p>
+        )}
 
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">{children}</div>
 

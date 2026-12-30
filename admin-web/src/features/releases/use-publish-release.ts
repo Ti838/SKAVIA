@@ -168,6 +168,8 @@ export function usePublishRelease({
     assetsByPlatform?: Partial<Record<PublishablePlatform, GitHubPlatformAsset>>;
   } | null>(null);
 
+  const [missingAndroidTag, setMissingAndroidTag] = useState<string | null>(null);
+
   const { showToast } = useSakugaToast();
 
   useEffect(() => {
@@ -176,6 +178,7 @@ export function usePublishRelease({
         const res = await fetch('/api/admin/releases/github-latest', { credentials: 'include' });
         const ghData = res.ok ? await res.json() : null;
         setRawGithubLatest(ghData?.available ? ghData : null);
+        setMissingAndroidTag(ghData?.missingAndroidTag ?? null);
       } catch {
         setRawGithubLatest(null);
       }
@@ -537,6 +540,7 @@ export function usePublishRelease({
     error,
     setError,
     githubLatest,
+    missingAndroidTag,
     handleInspectFromUrl,
     handleFileSelectAndUpload,
     handleSubmitRelease,

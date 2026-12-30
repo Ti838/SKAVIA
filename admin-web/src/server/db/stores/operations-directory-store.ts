@@ -1,4 +1,5 @@
 import type { BranchSummary } from '@/lib/contracts';
+import { isPlaceholderWorker } from '@/lib/worker-placeholder';
 import { mustSucceed, userStatusFor } from '../must-succeed';
 import type {
   CustomerDirectoryItem,
@@ -200,6 +201,8 @@ export class SupabaseOperationsDirectoryStore {
     const needle = filters.search?.trim().toLowerCase();
     const out: WorkerDirectoryItem[] = [];
     for (const w of data ?? []) {
+      // A lookup by id still finds them, so their KYC can be handled.
+      if (!filters.workerProfileId && isPlaceholderWorker(w)) continue;
       const u = firstJoined(w.users);
       const b = firstJoined(w.branches);
       const c = firstJoined(w.categories);

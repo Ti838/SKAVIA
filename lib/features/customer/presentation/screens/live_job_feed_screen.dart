@@ -1,3 +1,5 @@
+import '../../../../core/localization/bilingual_text.dart';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
@@ -46,6 +48,7 @@ class _LiveJobFeedScreenState extends State<LiveJobFeedScreen> {
   String _selectedPostType = 'All';
   String _selectedCategory = 'All';
   bool _onlyEmergency = false;
+  bool _onlySaved = false;
   bool _isLoading = false;
   bool _isLoadingMore = false;
   bool _hasMore = false;
@@ -79,10 +82,21 @@ class _LiveJobFeedScreenState extends State<LiveJobFeedScreen> {
       _selectedPostType != 'All' ||
       _selectedCategory != 'All' ||
       _onlyEmergency ||
+      _onlySaved ||
       _searchController.text.trim().isNotEmpty;
+
+  /// Saved posts are fetched by themselves, since they may be on a later page.
+  void _toggleSavedOnly() {
+    setState(() {
+      _onlySaved = !_onlySaved;
+      _jobs = [];
+    });
+    _fetchLiveRequirements();
+  }
 
   void _clearFilters() {
     _searchController.clear();
+    if (_onlySaved) _toggleSavedOnly();
     setState(() {
       _selectedPostType = 'All';
       _selectedCategory = 'All';
@@ -101,6 +115,7 @@ class _LiveJobFeedScreenState extends State<LiveJobFeedScreen> {
         limit: _pageSize,
         offset: 0,
         currentUserId: _safeCurrentUser()?.uid,
+        savedOnly: _onlySaved,
       );
       if (mounted) {
         setState(() {
@@ -131,6 +146,7 @@ class _LiveJobFeedScreenState extends State<LiveJobFeedScreen> {
         limit: _pageSize,
         offset: _jobs.length,
         currentUserId: _safeCurrentUser()?.uid,
+        savedOnly: _onlySaved,
       );
       if (mounted) {
         setState(() {
@@ -148,6 +164,7 @@ class _LiveJobFeedScreenState extends State<LiveJobFeedScreen> {
   List<JobRequirementItem> get _filteredJobs {
     final query = _searchController.text.trim().toLowerCase();
     return _jobs.where((job) {
+      if (_onlySaved && !job.isSavedByMe) return false;
       if (_selectedPostType != 'All') {
         if (_selectedPostType == 'Jobs' && job.postType != 'Job') {
           return false;
@@ -325,6 +342,12 @@ class _LiveJobFeedScreenState extends State<LiveJobFeedScreen> {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
+                      ),
+                      FilterChip(
+                        label: Text(context.pick('Saved', 'সংরক্ষিত')),
+                        selected: _onlySaved,
+                        visualDensity: VisualDensity.compact,
+                        onSelected: (_) => _toggleSavedOnly(),
                       ),
                       if (_hasActiveFilter)
                         TextButton(

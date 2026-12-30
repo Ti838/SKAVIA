@@ -18,7 +18,7 @@ const CreatePolicySchema = z.object({
 export async function GET(req: Request) {
   return withAdminRoute(
     req,
-    { permission: 'system.settings.manage', requirePrimarySuperAdmin: true, requireStepUp: true },
+    { permission: 'system.settings.manage', requirePrimarySuperAdmin: true },
     async ({ repo }) => NextResponse.json({ policies: await repo.listLegalPolicies() })
   );
 }

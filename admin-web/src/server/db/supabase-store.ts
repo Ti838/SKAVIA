@@ -38,6 +38,8 @@ import type {
   WebAuthnChallengeRecord,
   WorkerDirectoryItem,
 } from './repository';
+import { readAllUserIds } from './read-all';
+import { REAL_SPECIALIST_FILTER } from '@/lib/worker-placeholder';
 import { FinanceApprovalsStore } from './stores/finance-approvals-store';
 import { FinanceLedgerStore } from './stores/finance-ledger-store';
 import { FinancePayoutsStore } from './stores/finance-payouts-store';
@@ -337,7 +339,7 @@ export class SupabaseAdminRepository implements AdminRepository {
   updateBranch(branchId: string, patch: { name?: string; description?: string | null; isActive?: boolean; managerId?: string | null }): Promise<BranchSummary> {
     return this.directory.updateBranch(branchId, patch);
   }
-  listCustomers(filters: { branchFilter: string[] | null; customerType?: string; search?: string }): Promise<CustomerDirectoryItem[]> {
+  listCustomers(filters: { branchFilter: string[] | null; customerType?: string; search?: string; userId?: string }): Promise<CustomerDirectoryItem[]> {
     return this.directory.listCustomers(filters);
   }
   updateCustomer(customerId: string, patch: { fullName?: string; location?: string; accountStatus?: string }): Promise<CustomerDirectoryItem> {
@@ -364,7 +366,7 @@ export class SupabaseAdminRepository implements AdminRepository {
   listBookings(filters: { branchFilter: string[] | null; status?: string; bookingId?: string }): Promise<BookingListItem[]> {
     return this.bookings.listBookings(filters);
   }
-  updateBooking(bookingId: string, patch: { action: 'assign_worker' | 'reschedule' | 'cancel' | 'complete'; workerProfileId?: string; scheduledAt?: string; reason: string; actorUserId: string }): Promise<BookingListItem> {
+  updateBooking(bookingId: string, patch: { action: 'assign_worker' | 'reschedule' | 'cancel'; workerProfileId?: string; scheduledAt?: string; reason: string; actorUserId: string }): Promise<BookingListItem> {
     return this.bookings.updateBooking(bookingId, patch);
   }
   listProjects(branchFilter: string[] | null): Promise<ProjectSummaryItem[]> {
@@ -412,16 +414,16 @@ export class SupabaseAdminRepository implements AdminRepository {
       targetIds = [input.targetUserId];
     } else if (input.targetMode === 'role' && input.targetRole) {
       if (input.targetRole === 'Worker') {
-        const { data } = await this.db.from('worker_profiles').select('user_id').limit(500);
-        targetIds = (data ?? []).map((r) => String(r.user_id));
+        targetIds = await readAllUserIds((from, to) =>
+          this.db.from('worker_profiles').select('user_id').or(REAL_SPECIALIST_FILTER).order('user_id').range(from, to));
       } else {
         const typeFilter = input.targetRole === 'Business Client' ? ['Business Client', 'Organization'] : ['Individual'];
-        const { data } = await this.db.from('customer_profiles').select('user_id').in('customer_type', typeFilter).limit(500);
-        targetIds = (data ?? []).map((r) => String(r.user_id));
+        targetIds = await readAllUserIds((from, to) =>
+          this.db.from('customer_profiles').select('user_id').in('customer_type', typeFilter).order('user_id').range(from, to));
       }
     } else {
-      const { data } = await this.db.from('users').select('user_id').limit(500);
-      targetIds = (data ?? []).map((r) => String(r.user_id));
+      targetIds = await readAllUserIds((from, to) =>
+        this.db.from('users').select('user_id').order('user_id').range(from, to));
     }
 
     const uniqueIds = Array.from(new Set(targetIds.filter(Boolean)));
@@ -434,20 +436,24 @@ export class SupabaseAdminRepository implements AdminRepository {
       type: input.category,
       is_read: false,
     }));
-    const { error } = await this.db.from('notifications').insert(rows);
-    if (error) throw new Error(error.message);
+    for (let i = 0; i < rows.length; i += 500) {
+      const { error } = await this.db.from('notifications').insert(rows.slice(i, i + 500));
+      if (error) throw new Error(`Sent to ${i} of ${rows.length} accounts, then failed: ${error.message}`);
+    }
 
     try {
-      await this.db.from('user_notifications').insert(
-        uniqueIds.map((uid) => ({
-          user_id: uid,
-          title: input.title,
-          body: input.body,
-          category: input.category,
-          action_route: input.actionRoute ?? null,
-          is_read: false,
-        }))
-      );
+      for (let i = 0; i < uniqueIds.length; i += 500) {
+        await this.db.from('user_notifications').insert(
+          uniqueIds.slice(i, i + 500).map((uid) => ({
+            user_id: uid,
+            title: input.title,
+            body: input.body,
+            category: input.category,
+            action_route: input.actionRoute ?? null,
+            is_read: false,
+          }))
+        );
+      }
     } catch {
       // Optional table on partial migrations
     }
@@ -535,6 +541,12 @@ export class SupabaseAdminRepository implements AdminRepository {
   }
   settlePayoutRequest(input: { payoutId: string; actorUserId: string; gatewayPayoutRef: string; notes?: string }) {
     return this.financePayouts.settlePayoutRequest(input);
+  }
+  listCashCommissionDues(branchFilter: string[] | null) {
+    return this.financePayouts.listCashCommissionDues(branchFilter);
+  }
+  recordCashCommissionReceipt(input: { workerProfileId: string; amount: number; method: string; reference: string; actorUserId: string }) {
+    return this.financePayouts.recordCashCommissionReceipt(input);
   }
   runReconciliation(
     actorUserId: string,
@@ -663,6 +675,9 @@ export class SupabaseAdminRepository implements AdminRepository {
   }
   updateJobApplicationStage(input: Parameters<SupabaseHrStore['updateJobApplicationStage']>[0]) {
     return this.hr.updateJobApplicationStage(input);
+  }
+  revokeStaffInvitation(invitationId: string) {
+    return this.hr.revokeStaffInvitation(invitationId);
   }
   createStaffInvitation(input: Parameters<SupabaseHrStore['createStaffInvitation']>[0]) {
     return this.hr.createStaffInvitation(input);

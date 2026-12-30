@@ -29,6 +29,7 @@ export interface GuardOptions {
   targetBranchId?: string | null;
 }
 
+// /api/admin/auth/* is each admin's own sessions and passkeys, so it needs no workspace.
 const API_WORKSPACE_PREFIXES: Array<[string, AdminWorkspaceKey]> = [
   ['/api/admin/admins', 'admins'],
   ['/api/admin/invitations', 'admins'],
@@ -42,13 +43,12 @@ const API_WORKSPACE_PREFIXES: Array<[string, AdminWorkspaceKey]> = [
   ['/api/admin/disputes', 'support'],
   ['/api/admin/support', 'support'],
   ['/api/admin/finance/payouts', 'payments'],
+  ['/api/admin/finance/commissions', 'payments'],
   ['/api/admin/finance/approvals', 'payments'],
   ['/api/admin/finance/requests', 'payments'],
   ['/api/admin/finance', 'finance'],
   ['/api/admin/reports', 'reports'],
   ['/api/admin/security', 'security'],
-  ['/api/admin/auth/sessions', 'security'],
-  ['/api/admin/auth/passkey/credentials', 'security'],
   ['/api/admin/notifications', 'emails'],
   ['/api/admin/releases', 'settings'],
   ['/api/admin/settings', 'settings'],

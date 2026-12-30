@@ -223,7 +223,18 @@ class _ChatRoomScreenState extends _ChatRoomScreenStateBase
             color: tokens.cardBg,
             onSelected: (value) {
               if (value == 'report') {
-                Navigator.pushNamed(context, AppRoutes.submitComplaint);
+                Navigator.pushNamed(
+                  context,
+                  AppRoutes.submitComplaint,
+                  arguments: {
+                    'serviceRequestId': ?widget.serviceRequestId,
+                    'initialCategory': 'Behavior',
+                    'initialDescription': context.pick(
+                      'Reporting my conversation with $roomTitle.\nConversation: ${widget.conversationId}\n\nWhat happened: ',
+                      '$roomTitle এর সাথে আমার কথোপকথন নিয়ে অভিযোগ।\nকথোপকথন: ${widget.conversationId}\n\nকী হয়েছিল: ',
+                    ),
+                  },
+                );
               } else if (value == 'block') {
                 _setBlocked(!_isBlocked);
               }

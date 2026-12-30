@@ -24,6 +24,7 @@ function approvalArchivePermission(actionType: string): PermissionKey | null {
 interface ApprovalQueuePanelProps {
   approvals: FinanceLedgerDto['approvals'];
   currentUserId: string;
+  isPrimarySuperAdmin?: boolean;
   effectivePermissions: PermissionKey[];
   canRequest: boolean;
   canApprove: boolean;
@@ -40,6 +41,7 @@ interface ApprovalQueuePanelProps {
 export function ApprovalQueuePanel({
   approvals,
   currentUserId,
+  isPrimarySuperAdmin,
   effectivePermissions,
   canRequest,
   canApprove,
@@ -142,8 +144,15 @@ export function ApprovalQueuePanel({
                     )
                   ) : app.status === 'Pending' && canApprove && (
                     isSelfMaker ? (
-                      <span className="font-semibold text-amber-700">
-                        Self-Approval Blocked (Maker != Checker)
+                      <span className="max-w-md font-semibold text-amber-700">
+                        You asked for this, so another admin must decide it.
+                        {isPrimarySuperAdmin && approvalArchivePermission(app.action_type) && (
+                          <span className="block font-normal">
+                            If no one else can: open Admins, pick a Company Admin and add an ALLOW override for{' '}
+                            <code>{approvalArchivePermission(app.action_type)}</code> (you can set it to end after 1 day).
+                            They also need the Finance and Payments workspaces.
+                          </span>
+                        )}
                       </span>
                     ) : (
                       <div className="flex gap-2">

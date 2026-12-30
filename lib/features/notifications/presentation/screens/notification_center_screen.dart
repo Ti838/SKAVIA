@@ -1,3 +1,5 @@
+import '../../data/notification_link.dart';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -246,7 +248,7 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
 
   Future<void> _open(AppNotificationModel notif) async {
     _controller.markAsRead(notif.id);
-    var route = notif.actionRoute;
+    var route = NotificationLink.routeFor(notif.category, notif.actionRoute);
     if (route == null && notif.category == 'booking') {
       final id = notif.metadata['referenceId']?.toString() ?? '';
       final asWorker = await const BookingHistoryRepository().isWorkerOf(id);

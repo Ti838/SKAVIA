@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { AdminApiError, apiFetch } from '@/lib/api-client';
-import { formatBdt, formatDateTime } from '@/lib/formatters';
+import { formatBdt, formatDateTime, isoToLocalInput, localInputToIso } from '@/lib/formatters';
+import { isClosedBooking } from '@/lib/booking-status';
+import { useRecordFromUrl } from '@/components/ui/use-record-from-url';
 import type { BookingListDto, WorkerDirectoryDto } from '@/lib/types';
 import { useAdminSession } from '@/components/shell/SessionProvider';
 import { DataTable, type TableColumn } from '@/components/ui/DataTable';
@@ -17,13 +19,14 @@ export default function BookingsScreen() {
   const [statusFilter, setStatusFilter] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [selected, setSelected] = useState<BookingListDto | null>(null);
-  const [actionType, setActionType] = useState<'assign_worker' | 'reschedule' | 'complete' | 'cancel'>('assign_worker');
+  const [actionType, setActionType] = useState<'assign_worker' | 'reschedule' | 'cancel'>('assign_worker');
   const [workerProfileId, setWorkerProfileId] = useState('');
   const [scheduledAtInput, setScheduledAtInput] = useState('');
   const [reason, setReason] = useState('');
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [workersDenied, setWorkersDenied] = useState(false);
 
   const canManage = session.effectivePermissions.includes('booking.manage');
 
@@ -40,7 +43,11 @@ export default function BookingsScreen() {
           selectedBranchId
             ? `/api/admin/workers?branchId=${encodeURIComponent(selectedBranchId)}`
             : '/api/admin/workers'
-        ),
+        ).catch((err) => {
+          if (!(err instanceof AdminApiError) || err.status !== 403) throw err;
+          setWorkersDenied(true);
+          return { workers: [] as WorkerDirectoryDto[] };
+        }),
       ]);
       setBookings(bRes.bookings);
       setWorkers(wRes.workers);
@@ -69,9 +76,7 @@ export default function BookingsScreen() {
             action: actionType,
             workerProfileId: actionType === 'assign_worker' ? workerProfileId : undefined,
             scheduledAt:
-              actionType === 'reschedule' && scheduledAtInput
-                ? new Date(scheduledAtInput).toISOString()
-                : undefined,
+              actionType === 'reschedule' ? localInputToIso(scheduledAtInput) : undefined,
             reason: reason.trim(),
           }),
         }
@@ -85,6 +90,23 @@ export default function BookingsScreen() {
       setSubmitting(false);
     }
   }
+
+  function openBooking(booking: BookingListDto) {
+    setError(null);
+    setSelected(booking);
+    setWorkerProfileId(booking.worker_profile_id);
+    setScheduledAtInput(isoToLocalInput(booking.scheduled_at));
+  }
+
+  useRecordFromUrl(async (id) => {
+    try {
+      const res = await apiFetch<{ bookings: BookingListDto[] }>(`/api/admin/bookings?id=${encodeURIComponent(id)}`);
+      const found = res.bookings.find((b) => b.service_request_id === id);
+      if (found) openBooking(found);
+    } catch (err) {
+      setError(err instanceof AdminApiError ? err.message : 'Could not open that booking.');
+    }
+  });
 
   const columns: TableColumn<BookingListDto>[] = [
     {
@@ -210,17 +232,12 @@ export default function BookingsScreen() {
           rows={filteredBookings}
           exportName="skavia-bookings"
           rowKey={(r) => r.service_request_id}
-          onRowClick={(r) => {
-            setSelected(r);
-            setWorkerProfileId(r.worker_profile_id);
-            setScheduledAtInput(
-              r.scheduled_at ? r.scheduled_at.slice(0, 16) : ''
-            );
-          }}
+          onRowClick={openBooking}
         />
       )}
 
       <SideDrawer
+        error={error}
         open={Boolean(selected)}
         title={`Booking · ${selected?.client_name || ''}`}
         subtitle={selected ? `${selected.branch_name || 'SKAVIA'} · ${selected.status}` : undefined}
@@ -305,7 +322,18 @@ export default function BookingsScreen() {
               )}
             </div>
 
-            {canManage && (
+            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+              A booking is completed only when the specialist enters the customer&apos;s completion code in the app.
+              Admins cannot mark it completed.
+            </p>
+
+            {canManage && isClosedBooking(selected.status) && (
+              <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                This booking is closed, so it cannot be reassigned, rescheduled or cancelled.
+              </p>
+            )}
+
+            {canManage && !isClosedBooking(selected.status) && (
               <form
                 onSubmit={handleBookingMutation}
                 className="rounded-2xl border p-4 space-y-3"
@@ -318,7 +346,7 @@ export default function BookingsScreen() {
                   value={actionType}
                   onChange={(e) =>
                     setActionType(
-                      e.target.value as 'assign_worker' | 'reschedule' | 'complete' | 'cancel'
+                      e.target.value as 'assign_worker' | 'reschedule' | 'cancel'
                     )
                   }
                   className="w-full rounded-lg border px-3 py-2 text-sm"
@@ -326,9 +354,14 @@ export default function BookingsScreen() {
                 >
                   <option value="assign_worker">Reassign Specialist</option>
                   <option value="reschedule">Reschedule Date &amp; Time</option>
-                  <option value="complete">Mark Completed</option>
                   <option value="cancel">Cancel Booking</option>
                 </select>
+
+                {actionType === 'assign_worker' && workersDenied && (
+                  <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                    Choosing a specialist needs the Verifications workspace. Ask the Super Admin for it.
+                  </p>
+                )}
 
                 {actionType === 'assign_worker' && (
                     <select
@@ -362,7 +395,7 @@ export default function BookingsScreen() {
                   minLength={5}
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
-                  placeholder="Document reason for reassignment/completion/cancellation..."
+                  placeholder="Document reason for reassignment/cancellation..."
                   className="w-full rounded-lg border p-2.5 text-sm"
                   style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-subtle)' }}
                 />

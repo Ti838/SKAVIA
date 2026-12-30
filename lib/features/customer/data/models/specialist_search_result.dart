@@ -19,6 +19,7 @@ class SpecialistSearchResult {
   final int experienceYears;
   final bool isVerified;
   final bool isAvailable;
+  final bool acceptsUrgentJobs;
   final List<String> skills;
 
   const SpecialistSearchResult({
@@ -41,6 +42,7 @@ class SpecialistSearchResult {
     this.experienceYears = 0,
     this.isVerified = false,
     this.isAvailable = false,
+    this.acceptsUrgentJobs = false,
     this.skills = const [],
   });
 }

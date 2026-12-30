@@ -56,6 +56,7 @@ export interface HrOverviewDto {
     sent_at: string | null;
     activated_at: string | null;
     created_at: string;
+    invited_by?: string | null;
   }>;
   staff: Array<{
     staff_id: string;

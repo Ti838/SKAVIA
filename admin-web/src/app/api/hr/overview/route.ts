@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { EMPLOYEE_CATEGORIES, STAFF_PERMISSION_KEYS } from '@/lib/contracts';
 import { AuthorizationError } from '@/server/auth/rbac';
 import { resolveHrActor } from '@/server/auth/staff-session';
+import { assertMayChangeAccount } from '@/server/auth/protected-accounts';
 import { getAdminRepository } from '@/server/db/store-factory';
 import type { HrOverviewSnapshot } from '@/server/db/repository';
 import { resolveActivationOrigin } from '@/server/http/origin';
@@ -24,7 +25,7 @@ export async function GET() {
         { status: err.statusCode }
       );
     }
-    return NextResponse.json({ error: 'Unable to load HR overview.' }, { status: 500 });
+    return NextResponse.json({ error: { code: 'HR_UNAVAILABLE', message: 'Unable to load HR overview.' } }, { status: 500 });
   }
 }
 
@@ -108,6 +109,10 @@ const HrActionSchema = z.discriminatedUnion('action', [
     expiresInHours: z.number().int().min(1).max(168).default(48),
   }),
   z.object({
+    action: z.literal('revoke_staff_invitation'),
+    invitationId: z.guid(),
+  }),
+  z.object({
     action: z.literal('set_staff_permissions'),
     staffId: z.guid(),
     permissionKeys: z
@@ -154,7 +159,11 @@ export async function POST(req: Request) {
           403
         );
       }
-    } else if (!actor.canManage && input.action !== 'invite_staff') {
+    } else if (
+      !actor.canManage &&
+      input.action !== 'invite_staff' &&
+      input.action !== 'revoke_staff_invitation'
+    ) {
       throw new AuthorizationError(
         'HR_MANAGE_REQUIRED',
         'This action requires HR management access.',
@@ -164,7 +173,7 @@ export async function POST(req: Request) {
 
     if (
       actor.portalRole === 'branch_manager' &&
-      !['invite_staff', 'decide_leave', 'offboard_staff', 'set_staff_permissions'].includes(input.action)
+      !['invite_staff', 'revoke_staff_invitation', 'decide_leave', 'offboard_staff', 'set_staff_permissions'].includes(input.action)
     ) {
       throw new AuthorizationError(
         'BRANCH_MANAGER_HR_SCOPE',
@@ -195,17 +204,17 @@ export async function POST(req: Request) {
       if (!actor.canInviteStaff) {
         throw new AuthorizationError(
           'BRANCH_MANAGER_INVITE_REQUIRED',
-          'A Branch Manager with staff assignment access is required to invite branch staff.',
+          'Only a Super Admin, Company Admin or Branch Manager with staff access can invite staff.',
           403
         );
       }
       if (
-        actor.portalRole === 'branch_manager' &&
+        actor.portalRole !== 'staff' &&
         (!actor.stepUpExpiresAt || new Date(actor.stepUpExpiresAt).getTime() <= Date.now())
       ) {
         throw new AuthorizationError(
           'STEP_UP_REQUIRED',
-          'Recent MFA verification is required before inviting branch staff.',
+          'Recent MFA verification is required before inviting staff.',
           401
         );
       }
@@ -246,6 +255,7 @@ export async function POST(req: Request) {
           403
         );
       }
+      await assertMayChangeAccount(repo, actor.portalRole === 'super_admin', { email: input.email }, { includeCompanyAdmins: true });
       const res = await repo.createStaffInvitation({
         ...input,
         branchId,
@@ -254,6 +264,27 @@ export async function POST(req: Request) {
         activationOrigin: resolveActivationOrigin(req),
       });
       return NextResponse.json(res, { status: 201 });
+    }
+    if (input.action === 'revoke_staff_invitation') {
+      if (!actor.canInviteStaff) {
+        throw new AuthorizationError('STAFF_INVITE_DENIED', 'This account cannot manage staff invitations.', 403);
+      }
+      const overview = await repo.getHrOverview();
+      const scoped = actor.scopeBranchIds
+        ? scopeOverviewToBranches(overview, actor.scopeBranchIds)
+        : overview;
+      const invitation = scoped.invitations.find((item) => item.invitation_id === input.invitationId);
+      // The Super Admin may revoke any invitation; everyone else only their own.
+      if (!invitation || (actor.portalRole !== 'super_admin' && invitation.invited_by !== actor.userId)) {
+        throw new AuthorizationError('STAFF_INVITE_DENIED', 'You can revoke only invitations you sent.', 403);
+      }
+      if (!(await repo.revokeStaffInvitation(input.invitationId))) {
+        return NextResponse.json(
+          { error: { code: 'CONFLICT', message: 'This invitation is no longer open.' } },
+          { status: 409 }
+        );
+      }
+      return NextResponse.json({ revoked: true, invitationId: input.invitationId });
     }
     if (input.action === 'set_staff_permissions') {
       const overview = await repo.getHrOverview();
@@ -288,6 +319,7 @@ export async function POST(req: Request) {
           403
         );
       }
+      await assertMayChangeAccount(repo, actor.portalRole === 'super_admin', { userId: target.user_id }, { includeCompanyAdmins: true });
       await repo.replaceStaffPermissions({
         staffId: input.staffId,
         permissionKeys: input.permissionKeys,
@@ -337,6 +369,10 @@ export async function POST(req: Request) {
         );
       }
     }
+    const member = (await repo.getHrOverview()).staff.find((item) => item.staff_id === input.staffId);
+    if (member) {
+      await assertMayChangeAccount(repo, actor.portalRole === 'super_admin', { userId: member.user_id }, { includeCompanyAdmins: true });
+    }
     const staff = await repo.offboardStaff({
       staffId: input.staffId,
       reason: input.reason,
@@ -351,7 +387,10 @@ export async function POST(req: Request) {
       );
     }
     if (err instanceof z.ZodError) {
-      return NextResponse.json({ error: err.issues[0]?.message || 'Invalid HR request' }, { status: 400 });
+      return NextResponse.json(
+        { error: { code: 'VALIDATION_ERROR', message: err.issues[0]?.message || 'Invalid HR request' } },
+        { status: 400 }
+      );
     }
     const msg = err instanceof Error ? err.message : 'Unable to execute HR action.';
     const status = /already exists/i.test(msg) ? 409 : 400;

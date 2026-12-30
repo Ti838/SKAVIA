@@ -5,6 +5,7 @@ import { ShieldAlert } from 'lucide-react';
 import {
   INVITABLE_ADMIN_ROLES,
   ADMIN_WORKSPACE_KEYS,
+  INVITABLE_ROLE_WORKSPACE_CEILINGS,
   PERMISSION_KEYS,
   type AdminRoleName,
   type PermissionKey,
@@ -17,10 +18,13 @@ export function AdminDetailDrawer({
   selected,
   currentUserId,
   submitting,
+  error,
   editRole,
   ovPermission,
   ovEffect,
   ovReason,
+  ovExpiresDays,
+  onChangeOvExpiresDays,
   workspaceKeys,
   defaultWorkspace,
   onClose,
@@ -37,16 +41,19 @@ export function AdminDetailDrawer({
   selected: AdminAccountDto | null;
   currentUserId: string;
   submitting: boolean;
+  error?: string | null;
   editRole: AdminRoleName;
-  ovPermission: PermissionKey;
+  ovPermission: PermissionKey | '';
   ovEffect: 'ALLOW' | 'DENY';
   ovReason: string;
+  ovExpiresDays: string;
+  onChangeOvExpiresDays: (days: string) => void;
   workspaceKeys: string[];
   defaultWorkspace: string;
   onClose: () => void;
   onToggleSuspend: (admin: AdminAccountDto) => void;
   onChangeRole: (role: AdminRoleName) => void;
-  onChangeOvPermission: (permission: PermissionKey) => void;
+  onChangeOvPermission: (permission: PermissionKey | '') => void;
   onChangeOvEffect: (effect: 'ALLOW' | 'DENY') => void;
   onChangeOvReason: (reason: string) => void;
   onSubmitOverride: (e: React.FormEvent) => void;
@@ -54,8 +61,12 @@ export function AdminDetailDrawer({
   onChangeDefaultWorkspace: (key: string) => void;
   onSubmitWorkspaces: (e: React.FormEvent) => void;
 }) {
+  const workspaceChoices: readonly string[] =
+    editRole === 'Super Admin' ? ADMIN_WORKSPACE_KEYS : INVITABLE_ROLE_WORKSPACE_CEILINGS[editRole];
+
   return (
     <SideDrawer
+      error={error}
       open={Boolean(selected)}
       title={selected?.full_name || ''}
       subtitle={selected ? `${selected.email} · UID: ${selected.user_id}` : undefined}
@@ -75,56 +86,6 @@ export function AdminDetailDrawer({
                   </p>
                 </div>
               </div>
-
-              <form
-                onSubmit={onSubmitWorkspaces}
-                className="space-y-3 border-t pt-4"
-                style={{ borderColor: 'var(--border-subtle)' }}
-              >
-                <div className="space-y-1">
-                  <h3 className="text-sm font-semibold">Assigned Workspaces</h3>
-                  <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                    Only the primary Super Admin can change these assignments.
-                  </p>
-                </div>
-                <div className="grid grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-2">
-                  {ADMIN_WORKSPACE_KEYS.map((workspace) => (
-                    <label key={workspace} className="flex min-w-0 items-center gap-2 text-sm leading-5">
-                      <input
-                        type="checkbox"
-                        checked={workspaceKeys.includes(workspace)}
-                        onChange={(event) => onChangeWorkspaceKeys(
-                          event.target.checked
-                            ? [...workspaceKeys, workspace]
-                            : workspaceKeys.filter((key) => key !== workspace)
-                        )}
-                        className="h-4 w-4 shrink-0 accent-blue-600"
-                      />
-                      <span className="min-w-0 break-words">{workspace}</span>
-                    </label>
-                  ))}
-                </div>
-                <label className="block text-xs font-semibold">
-                  Default workspace
-                  <select
-                    value={defaultWorkspace}
-                    onChange={(event) => onChangeDefaultWorkspace(event.target.value)}
-                    className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
-                    style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-subtle)' }}
-                  >
-                    <option value="">No default</option>
-                    {workspaceKeys.map((workspace) => <option key={workspace} value={workspace}>{workspace}</option>)}
-                  </select>
-                </label>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full rounded-lg px-4 py-2 text-xs font-semibold text-white"
-                  style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
-                >
-                  Save Workspace Access
-                </button>
-              </form>
             </>
           ) : (
             <>
@@ -199,10 +160,12 @@ export function AdminDetailDrawer({
                 <div className="grid grid-cols-2 gap-2">
                   <select
                     value={ovPermission}
-                    onChange={(e) => onChangeOvPermission(e.target.value as PermissionKey)}
+                    onChange={(e) => onChangeOvPermission(e.target.value as PermissionKey | '')}
+                    aria-label="Permission override"
                     className="rounded-lg border px-2.5 py-2 text-xs font-mono-code"
                     style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-subtle)' }}
                   >
+                    <option value="">No permission change</option>
                     {PERMISSION_KEYS.map((p) => (
                       <option key={p} value={p}>
                         {p}
@@ -220,9 +183,27 @@ export function AdminDetailDrawer({
                   </select>
                 </div>
 
+                {ovPermission && (
+                  <label className="block text-xs font-semibold">
+                    Override ends
+                    <select
+                      value={ovExpiresDays}
+                      onChange={(e) => onChangeOvExpiresDays(e.target.value)}
+                      className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
+                      style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-subtle)' }}
+                    >
+                      <option value="">Never (until changed)</option>
+                      <option value="1">After 1 day</option>
+                      <option value="7">After 7 days</option>
+                      <option value="30">After 30 days</option>
+                    </select>
+                  </label>
+                )}
+
                 <input
                   type="text"
-                  required
+                  required={Boolean(ovPermission)}
+                  disabled={!ovPermission}
                   minLength={5}
                   value={ovReason}
                   onChange={(e) => onChangeOvReason(e.target.value)}
@@ -238,6 +219,56 @@ export function AdminDetailDrawer({
                   style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
                 >
                   Save RBAC Update (Requires Step-Up)
+                </button>
+              </form>
+
+              <form
+                onSubmit={onSubmitWorkspaces}
+                className="space-y-3 border-t pt-4"
+                style={{ borderColor: 'var(--border-subtle)' }}
+              >
+                <div className="space-y-1">
+                  <h3 className="text-sm font-semibold">Assigned Workspaces</h3>
+                  <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                    Only the primary Super Admin can change these assignments.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-2">
+                  {workspaceChoices.map((workspace) => (
+                    <label key={workspace} className="flex min-w-0 items-center gap-2 text-sm leading-5">
+                      <input
+                        type="checkbox"
+                        checked={workspaceKeys.includes(workspace)}
+                        onChange={(event) => onChangeWorkspaceKeys(
+                          event.target.checked
+                            ? [...workspaceKeys, workspace]
+                            : workspaceKeys.filter((key) => key !== workspace)
+                        )}
+                        className="h-4 w-4 shrink-0 accent-blue-600"
+                      />
+                      <span className="min-w-0 break-words">{workspace}</span>
+                    </label>
+                  ))}
+                </div>
+                <label className="block text-xs font-semibold">
+                  Default workspace
+                  <select
+                    value={defaultWorkspace}
+                    onChange={(event) => onChangeDefaultWorkspace(event.target.value)}
+                    className="mt-1 w-full rounded-lg border px-3 py-2 text-sm"
+                    style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-subtle)' }}
+                  >
+                    <option value="">No default</option>
+                    {workspaceKeys.map((workspace) => <option key={workspace} value={workspace}>{workspace}</option>)}
+                  </select>
+                </label>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full rounded-lg px-4 py-2 text-xs font-semibold text-white"
+                  style={{ backgroundColor: 'var(--brand-primary)', color: 'var(--on-brand-primary)' }}
+                >
+                  Save Workspace Access
                 </button>
               </form>
             </>

@@ -35,6 +35,7 @@ abstract class AppRoutes {
 
   static const String myBookings = '/my-bookings';
   static const String myJobs = '/my-jobs';
+  static const String myRequirements = '/my-requirements';
   static const String changePassword = '/change-password';
   static const String savedWorkers = '/saved-specialists';
   static const String blockedUsers = '/blocked-people';

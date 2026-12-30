@@ -9,6 +9,7 @@ class ProjectTaskItemCard extends StatelessWidget {
   final VoidCallback onToggleStatus;
   final VoidCallback? onSubmitDeliverable;
   final VoidCallback? onReviewTask;
+  final ValueChanged<String>? onOpenProof;
 
   const ProjectTaskItemCard({
     super.key,
@@ -16,6 +17,7 @@ class ProjectTaskItemCard extends StatelessWidget {
     required this.onToggleStatus,
     this.onSubmitDeliverable,
     this.onReviewTask,
+    this.onOpenProof,
   });
 
   @override
@@ -25,6 +27,7 @@ class ProjectTaskItemCard extends StatelessWidget {
     final date = task['date'] as String? ?? 'TBD';
     final submissionNotes = task['submissionNotes']?.toString() ?? '';
     final revisionNotes = task['revisionNotes']?.toString() ?? '';
+    final attachmentUrl = task['attachmentUrl']?.toString() ?? '';
 
     final isCompleted = status == 'Completed' || status == 'Verified';
     final isSubmitted = status == 'Submitted';
@@ -157,6 +160,15 @@ class ProjectTaskItemCard extends StatelessWidget {
                     ),
                   ),
                 ],
+                if (attachmentUrl.isNotEmpty && onOpenProof != null)
+                  TextButton.icon(
+                    onPressed: () => onOpenProof!(attachmentUrl),
+                    icon: const Icon(Icons.image_outlined, size: 15),
+                    label: Text(
+                      context.pick('View work proof', 'কাজের প্রমাণ দেখুন'),
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
                 if (!isCompleted &&
                     (onSubmitDeliverable != null || onReviewTask != null)) ...[
                   const SizedBox(height: 8),

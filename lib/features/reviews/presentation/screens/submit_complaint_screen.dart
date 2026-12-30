@@ -17,10 +17,16 @@ class SubmitComplaintScreen extends StatefulWidget {
   final String? serviceRequestId;
   final String? projectId;
 
+  /// Prefills used when the report starts from a chat.
+  final String? initialCategory;
+  final String? initialDescription;
+
   const SubmitComplaintScreen({
     super.key,
     this.serviceRequestId,
     this.projectId,
+    this.initialCategory,
+    this.initialDescription,
   });
 
   @override
@@ -65,6 +71,11 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
     super.initState();
     _referenceController.text =
         widget.serviceRequestId ?? widget.projectId ?? '';
+    _descriptionController.text = widget.initialDescription ?? '';
+    final category = widget.initialCategory;
+    if (category != null && _categories.contains(category)) {
+      _selectedCategory = category;
+    }
     _loadComplaints();
   }
 

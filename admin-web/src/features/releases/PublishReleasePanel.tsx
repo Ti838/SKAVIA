@@ -68,6 +68,7 @@ export function PublishReleasePanel({
     error,
     setError,
     githubLatest,
+    missingAndroidTag,
     handleInspectFromUrl,
     handleFileSelectAndUpload,
     handleSubmitRelease,
@@ -195,7 +196,9 @@ export function PublishReleasePanel({
               >
                 <div className="space-y-0.5">
                   <p className="text-xs font-bold text-emerald-700 dark:text-emerald-400">
-                    Current Live Release Up to Date
+                    {platform === 'android' && missingAndroidTag
+                      ? `${missingAndroidTag} has no Android file yet`
+                      : 'Current live release'}
                   </p>
                   <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
                     v{currentStable.version_name} (Build #{currentStable.build_number}) is already live on {currentStable.channel}. Paste a newer APK URL or switch to &ldquo;Upload Local File&rdquo; for your next version.

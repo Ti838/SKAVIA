@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.19] - 2026-12-30
+
+### Fixed
+- Projects and teams: team leader, task payout and priority, work proof, milestone funding, project completion and rating, team discovery and leaving an organization.
+- App: new-bid notifications, "on the way" as its own step, live job screens, the worker's share and payment state, cash jobs in history, urgent-job availability, saved jobs, profile counts and sign-out from notifications.
+- Portal: support inquiries, booking actions, legal dates, account and workspace management, staff invitations and their revocation, attendance, bulk notifications, search results and error messages.
+
+- Finance can record cash-job commission that a specialist paid by hand.
+- An identity check no longer lists a customer as a specialist.
+
+Needs migrations 20261231000001 to 20261231000004.
+
 ## [1.0.18] - 2026-12-30
 
 ### Fixed

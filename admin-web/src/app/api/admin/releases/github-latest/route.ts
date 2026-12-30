@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { withAdminRoute } from '@/server/http/guard';
 import { compareSemverStrict } from '@/server/releases/release-validator';
+import { newestTagWithoutApk } from '@/server/releases/release-url';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 15;
@@ -39,6 +40,8 @@ export interface GitHubLatestReleaseInfo {
   checksumsUrl?: string | null;
   ciRun?: GitHubCiRunInfo | null;
   pendingPermanentAsset?: boolean;
+  /** A newer release exists but has no Android file yet. */
+  missingAndroidTag?: string | null;
 }
 
 interface GitHubReleaseAsset {
@@ -179,7 +182,10 @@ async function detectViaGitHubRestApi(repo: string): Promise<GitHubLatestRelease
     }));
     return Object.keys(pickAssetsByPlatform(assets)).length > 0;
   });
-  if (!data?.tag_name) return null;
+  const missingAndroidTag = newestTagWithoutApk(eligible);
+  if (!data?.tag_name) {
+    return missingAndroidTag ? { available: false, repo, missingAndroidTag } : null;
+  }
 
   const assets = (Array.isArray(data.assets) ? data.assets : [])
     .filter((a): a is GitHubReleaseAsset & { name: string; browser_download_url: string } =>
@@ -229,6 +235,7 @@ async function detectViaGitHubRestApi(repo: string): Promise<GitHubLatestRelease
     checksumsUrl: checksums?.url ?? null,
     ciRun,
     pendingPermanentAsset,
+    missingAndroidTag,
   };
 }
 
@@ -283,7 +290,7 @@ async function detectViaGitHubAtomAndAssets(
   const matches = Array.from(
     html.matchAll(/href="([^"]*\/releases\/download\/[^"]+)"/gi)
   );
-  if (matches.length === 0) return null;
+  if (matches.length === 0) return { available: false, repo, missingAndroidTag: tagName };
 
   const parsedAssets = matches
     .map((m) => decodeXmlEntities(m[1] || ''))
@@ -295,7 +302,7 @@ async function detectViaGitHubAtomAndAssets(
     });
 
   const assetsByPlatform = pickAssetsByPlatform(parsedAssets);
-  if (Object.keys(assetsByPlatform).length === 0) return null;
+  if (Object.keys(assetsByPlatform).length === 0) return { available: false, repo, missingAndroidTag: tagName };
 
   return {
     available: true,
@@ -303,6 +310,7 @@ async function detectViaGitHubAtomAndAssets(
     tagName,
     versionName: normalizeVersionFromTag(tagName),
     apkUrl: assetsByPlatform.android?.url,
+    missingAndroidTag: assetsByPlatform.android ? null : tagName,
     fileName: assetsByPlatform.android?.fileName,
     fileSizeBytes: null,
     publishedAt,

@@ -7,6 +7,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/services/app_language_service.dart';
 import '../../../../core/storage/local_cache_service.dart';
+import '../../../../core/utils/supabase_guard.dart';
 import '../../data/datasources/live_job_feed_datasource.dart';
 import '../../data/models/requirement_model.dart';
 import 'feed_card_actions.dart';
@@ -42,8 +43,16 @@ class JobRequirementFeedCard extends StatefulWidget {
 }
 
 class _JobRequirementFeedCardState extends State<JobRequirementFeedCard> {
-  static const String _likedCacheKey = 'skavia_feed_liked_ids';
-  static const String _savedCacheKey = 'skavia_feed_saved_ids';
+  // Kept per account, under the same keys the feed reads.
+  String get _likedCacheKey => _accountKey('liked');
+  String get _savedCacheKey => _accountKey('saved');
+
+  static String _accountKey(String kind) {
+    final uid = currentAppUserId();
+    return uid == null || uid.isEmpty
+        ? 'skavia_feed_${kind}_ids'
+        : 'skavia_feed_${kind}_${uid}_ids';
+  }
 
   late bool _isLiked;
   late int _likesCount;

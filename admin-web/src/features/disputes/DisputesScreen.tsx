@@ -132,6 +132,7 @@ export default function DisputesScreen() {
       )}
 
       <SideDrawer
+        error={error}
         open={Boolean(selected)}
         title={selected?.category || 'Dispute Case'}
         subtitle={selected ? `Filed by ${selected.filed_by_name} · ${selected.status}` : undefined}

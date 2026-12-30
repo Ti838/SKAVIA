@@ -152,9 +152,12 @@ class PostRequirementSuccessDialog extends StatelessWidget {
         if (requirementType == 'Complex')
           OutlinedButton.icon(
             onPressed: () {
-              Navigator.pop(context);
+              // This dialog's context is gone once it closes, and the project
+              // form needs a live one to open the new project afterwards.
+              final navigator = Navigator.of(context);
+              navigator.pop();
               CreateProjectDialog.show(
-                context,
+                navigator.context,
                 initialTitle: title,
                 initialBudget: budget,
                 requirementId: requirementId,

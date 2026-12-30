@@ -10,7 +10,7 @@ export async function GET(req: Request) {
       url.searchParams.get('branchId')
     );
     const status = url.searchParams.get('status') || undefined;
-    const bookings = await repo.listBookings({ branchFilter, status });
+    const bookings = await repo.listBookings({ branchFilter, status, bookingId: url.searchParams.get('id') || undefined });
     return NextResponse.json({ bookings });
   });
 }

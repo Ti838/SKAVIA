@@ -12,7 +12,8 @@ class ProjectTasksTabView extends StatelessWidget {
   final int selectedTaskFilter;
   final ValueChanged<int> onFilterChanged;
   final ValueChanged<int> onToggleTaskStatus;
-  final VoidCallback onAddTask;
+  final VoidCallback? onAddTask;
+  final ValueChanged<String>? onOpenProof;
   final ValueChanged<Map<String, dynamic>>? onFundMilestoneItem;
   final ValueChanged<String>? onSubmitMilestone;
   final ValueChanged<String>? onApproveMilestone;
@@ -34,6 +35,7 @@ class ProjectTasksTabView extends StatelessWidget {
     this.onAddMilestone,
     this.onSubmitTaskDeliverable,
     this.onReviewTask,
+    this.onOpenProof,
   });
 
   @override
@@ -176,41 +178,41 @@ class ProjectTasksTabView extends StatelessWidget {
                       onReviewTask: onReviewTask != null
                           ? () => onReviewTask!(entry.value)
                           : null,
+                      onOpenProof: onOpenProof,
                     );
                   },
                 ),
         ),
 
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-          child: SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: (isMilestonesTab && onAddMilestone != null)
-                  ? onAddMilestone
-                  : onAddTask,
-              icon: const Icon(Icons.add, size: 18),
-              label: Text(
-                (isMilestonesTab && onAddMilestone != null)
-                    ? context.pick('Add Milestone', 'মাইলস্টোন যোগ করুন')
-                    : context.pick('Add Task', 'টাস্ক যোগ করুন'),
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
+        if ((isMilestonesTab ? onAddMilestone : onAddTask) != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+            child: SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: isMilestonesTab ? onAddMilestone : onAddTask,
+                icon: const Icon(Icons.add, size: 18),
+                label: Text(
+                  isMilestonesTab
+                      ? context.pick('Add Milestone', 'মাইলস্টোন যোগ করুন')
+                      : context.pick('Add Task', 'টাস্ক যোগ করুন'),
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: tokens.brandAccent,
-                foregroundColor: tokens.onBrandAccent,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(24),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: tokens.brandAccent,
+                  foregroundColor: tokens.onBrandAccent,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24),
+                  ),
                 ),
               ),
             ),
           ),
-        ),
       ],
     );
   }

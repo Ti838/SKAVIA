@@ -105,6 +105,9 @@ class _AvailabilityCalendarScreenState
       if (remote['available'] is bool) {
         _isAvailableForDispatches = remote['available'] as bool;
       }
+      if (remote['emergency'] is bool) {
+        _emergencyCallsEnabled = remote['emergency'] as bool;
+      }
       final remoteSlots = remote['slots'];
       if (remoteSlots is List && remoteSlots.isNotEmpty) {
         _days.updateAll((_, _) => false);

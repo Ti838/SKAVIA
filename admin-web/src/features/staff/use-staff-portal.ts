@@ -124,7 +124,7 @@ export function useStaffPortal({
     void loadStaff();
   }, [loadStaff]);
 
-  async function postStaffAction(payload: Record<string, unknown>, successMsg: string) {
+  async function postStaffAction(payload: Record<string, unknown>, successMsg: string): Promise<boolean> {
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -138,8 +138,10 @@ export function useStaffPortal({
       if (!res.ok) throw new Error(body.error || (isBengali ? 'কাজটি সম্পন্ন হয়নি।' : 'Action failed.'));
       setNotice(successMsg);
       await loadStaff();
+      return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : (isBengali ? 'কাজটি সম্পন্ন হয়নি।' : 'Action failed.'));
+      return false;
     } finally {
       setBusy(false);
     }

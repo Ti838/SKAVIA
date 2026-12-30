@@ -10,6 +10,28 @@ import '../widgets/team_discovery_card.dart';
 import '../widgets/team_discovery_filter_chip.dart';
 import '../../../../core/localization/bilingual_text.dart';
 
+/// One `list_public_teams` row as the card shows it. Nothing is filled in when
+/// the server has no value.
+Map<String, dynamic> teamFromPublicRow(Map<String, dynamic> row) {
+  final name = row['name']?.toString().trim() ?? '';
+  return {
+    'id': row['team_id']?.toString() ?? '',
+    // Set only when the caller takes part in the project.
+    'projectId': row['project_id']?.toString() ?? '',
+    'name': name.isEmpty ? pickText('Project Team', 'প্রজেক্ট টিম') : name,
+    'membersCount': (row['member_count'] as num?)?.toInt() ?? 0,
+    'completedJobs': (row['completed_jobs'] as num?)?.toInt() ?? 0,
+    'rating': (row['rating_average'] as num?)?.toDouble() ?? 0.0,
+    'reviews': (row['total_reviews'] as num?)?.toInt() ?? 0,
+    'avatar': '',
+    'skills':
+        (row['skills'] as List?)?.map((e) => e.toString()).take(4).toList() ??
+        <String>[],
+    'location': row['location']?.toString().trim() ?? '',
+    'availability': row['is_available'] == true ? 'Available' : 'Busy',
+  };
+}
+
 /// Screen 9: Team Discovery ("Find Teams") with real filtering and bookmark persistence.
 class TeamDiscoveryScreen extends StatefulWidget {
   const TeamDiscoveryScreen({super.key});
@@ -53,59 +75,13 @@ class _TeamDiscoveryScreenState extends State<TeamDiscoveryScreen> {
       return;
     }
     try {
-      final res = await client
-          .from(DatabaseTables.teams)
-          .select(
-            'team_id, name, project_id, status, '
-            'projects(status), '
-            'team_members(role_in_team, worker_profiles(rating_average, completed_jobs, working_area, title))',
-          )
-          .limit(20);
+      // Public fields only; row-level security hides other people's teams.
+      final res = await client.rpc('list_public_teams');
       if (mounted) {
-        final loadedTeams = (res as List).map((t) {
-          final id = t['team_id']?.toString() ?? '';
-          final memberRows =
-              (t['team_members'] as List?)?.whereType<Map>().toList() ?? [];
-          double ratingSum = 0.0;
-          int ratedCount = 0;
-          int totalJobs = 0;
-          final skills = <String>{};
-          String loc = 'Dhaka';
-
-          for (final mr in memberRows) {
-            final role = mr['role_in_team']?.toString().trim() ?? '';
-            if (role.isNotEmpty) skills.add(role);
-            final wp = mr['worker_profiles'] as Map<String, dynamic>?;
-            if (wp != null) {
-              final title = wp['title']?.toString().trim() ?? '';
-              if (title.isNotEmpty) skills.add(title);
-              final area = wp['working_area']?.toString().trim() ?? '';
-              if (area.isNotEmpty) loc = area;
-              final r = (wp['rating_average'] as num?)?.toDouble() ?? 0.0;
-              if (r > 0) {
-                ratingSum += r;
-                ratedCount++;
-              }
-              totalJobs += (wp['completed_jobs'] as num?)?.toInt() ?? 0;
-            }
-          }
-
-          final proj = t['projects'] as Map<String, dynamic>?;
-          final teamStatus = t['status']?.toString() ?? 'Active';
-          return {
-            'id': id,
-            'projectId': t['project_id']?.toString() ?? '',
-            'name': t['name']?.toString() ?? 'Project Crew',
-            'membersCount': memberRows.length,
-            'projectsCount': proj != null ? 1 : (totalJobs > 0 ? totalJobs : 0),
-            'rating': ratedCount > 0 ? ratingSum / ratedCount : 0.0,
-            'reviews': ratedCount,
-            'avatar': '',
-            'skills': skills.take(4).toList(),
-            'location': loc,
-            'availability': teamStatus == 'Active' ? 'Immediate' : teamStatus,
-            'isSaved': _savedIds.contains(id),
-          };
+        final loadedTeams = (res as List).whereType<Map>().map((row) {
+          final team = teamFromPublicRow(Map<String, dynamic>.from(row));
+          team['isSaved'] = _savedIds.contains(team['id']);
+          return team;
         }).toList();
         final dynamicSkills = <String>{'All Skills'};
         final dynamicLocations = <String>{'All Locations'};
@@ -252,12 +228,7 @@ class _TeamDiscoveryScreenState extends State<TeamDiscoveryScreen> {
                       isActive: _selectedAvailability != 'Any',
                       onTap: () {
                         setState(() {
-                          const opts = [
-                            'Any',
-                            'Immediate',
-                            'Part-time',
-                            'Full-time',
-                          ];
+                          const opts = ['Any', 'Available', 'Busy'];
                           _selectedAvailability =
                               opts[(opts.indexOf(_selectedAvailability) + 1) %
                                   opts.length];

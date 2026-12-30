@@ -106,6 +106,32 @@ class WorkerRemoteDataSource {
     }
   }
 
+  /// Tells the customer the specialist set out, without starting the work.
+  Future<Map<String, dynamic>> markOnTheWay(String serviceRequestId) async {
+    final client = _safeClient;
+    if (client == null) {
+      return const {
+        'success': false,
+        'error': 'Offline: active connection required to update booking.',
+      };
+    }
+    try {
+      final raw = await client.rpc(
+        'mark_booking_on_the_way',
+        params: {'p_service_request_id': serviceRequestId},
+      );
+      return raw is Map
+          ? Map<String, dynamic>.from(raw)
+          : const {'success': false};
+    } on PostgrestException catch (e) {
+      // A server without this function: the step is kept on this device.
+      if (e.code == 'PGRST202') return const {'success': true};
+      return {'success': false, 'error': e.message};
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+
   Future<void> updateRequestStatus(
     String serviceRequestId,
     String status, {

@@ -87,6 +87,16 @@ class ProfileController extends ChangeNotifier {
     }
   }
 
+  /// Reloads the counts of the profile already on screen.
+  Future<void> refreshStats() async {
+    final id = _profile?.id;
+    if (id == null || id == 'guest') return;
+    final stats = await _dataSource.getProfileStats(id);
+    if (_profile?.id != id) return;
+    _stats = stats;
+    notifyListeners();
+  }
+
   /// Hydrates profile & stats for the currently signed-in user if not already loaded.
   Future<void> loadCurrentUserIfNeeded({
     String? userId,

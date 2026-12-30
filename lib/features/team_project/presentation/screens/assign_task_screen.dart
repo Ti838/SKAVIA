@@ -8,7 +8,6 @@ import '../../../../core/utils/validators.dart';
 import '../../../../shared/widgets/app_app_bar.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../data/datasources/project_remote_datasource.dart';
-import '../../data/models/task_item_model.dart';
 import '../../../../core/utils/user_error_text.dart';
 import '../../../../core/localization/bilingual_text.dart';
 
@@ -86,26 +85,24 @@ class _AssignTaskScreenState extends State<AssignTaskScreen> {
             ? null
             : _assignedWorkerId,
         deadline: DateTime.now().add(const Duration(days: 7)),
+        priority: _priority,
+        budgetWeight: double.tryParse(_budgetController.text.trim()) ?? 0.0,
       );
       if (!mounted) return;
-      final task =
-          created?.copyWith(
-            priority: _priority,
-            assignedWorkerName: _assignedWorkerName,
-            budgetWeight: double.tryParse(_budgetController.text.trim()) ?? 0.0,
-          ) ??
-          TaskItemModel(
-            taskId: 'task_${DateTime.now().millisecondsSinceEpoch}',
-            projectId: widget.projectId,
-            title: _titleController.text.trim(),
-            description: _descController.text.trim(),
-            priority: _priority,
-            status: 'To Do',
-            assignedWorkerId: _assignedWorkerId,
-            assignedWorkerName: _assignedWorkerName,
-            budgetWeight: double.tryParse(_budgetController.text.trim()) ?? 0.0,
-            deadline: DateTime.now().add(const Duration(days: 7)),
-          );
+      if (created == null) {
+        setState(() => _isSaving = false);
+        UiFeedbackHelper.showError(
+          context,
+          pickText(
+            'Open a live project before assigning a task.',
+            'টাস্ক দেওয়ার আগে একটি চালু প্রজেক্ট খুলুন।',
+          ),
+        );
+        return;
+      }
+      final task = _assignedWorkerId == 'unassigned'
+          ? created
+          : created.copyWith(assignedWorkerName: _assignedWorkerName);
       UiFeedbackHelper.showSuccess(
         context,
         pickText(

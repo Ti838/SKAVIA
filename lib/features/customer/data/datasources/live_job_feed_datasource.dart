@@ -80,6 +80,7 @@ class LiveJobFeedDataSource {
     int limit = 20,
     int offset = 0,
     String? currentUserId,
+    bool savedOnly = false,
   }) async {
     final client = _supabase;
     if (client == null) {
@@ -99,7 +100,10 @@ class LiveJobFeedDataSource {
       );
     }
 
-    final res = await client
+    final savedIds = _readCachedIdSet(_savedCacheKey(currentUserId));
+    if (savedOnly && savedIds.isEmpty) return const [];
+
+    var query = client
         .from('requirements')
         .select(
           'requirement_id, title, description, location, budget, status, created_at, '
@@ -108,13 +112,15 @@ class LiveJobFeedDataSource {
         )
         .eq('status', 'Open')
         // Filtered here, not after the fetch: paging relies on the list length.
-        .neq('submitted_by', currentUserId)
+        .neq('submitted_by', currentUserId);
+    if (savedOnly) {
+      query = query.inFilter('requirement_id', savedIds.toList());
+    }
+    final res = await query
         .order('created_at', ascending: false)
         .range(offset, offset + limit - 1);
 
     if (res.isEmpty) return const [];
-
-    final savedIds = _readCachedIdSet(_savedCacheKey(currentUserId));
 
     final reqIds = res
         .map((r) => r['requirement_id']?.toString() ?? '')
@@ -163,16 +169,11 @@ class LiveJobFeedDataSource {
       final title = isMarkedUpdate
           ? rawTitle.substring(updatePrefix.length).trim()
           : rawTitle;
-      final rawDesc = row['description']?.toString() ?? '';
-      String? mediaUrl;
-      var desc = rawDesc;
-      if (rawDesc.startsWith('[img]')) {
-        final closeIdx = rawDesc.indexOf('[/img]');
-        if (closeIdx != -1) {
-          mediaUrl = rawDesc.substring(5, closeIdx).trim();
-          desc = rawDesc.substring(closeIdx + 6).trim();
-        }
-      }
+      final parts = RequirementPostRules.splitDescription(
+        row['description']?.toString() ?? '',
+      );
+      final mediaUrl = parts.mediaUrl;
+      final desc = parts.text;
       final loc = row['location']?.toString() ?? '';
       final budget = (row['budget'] as num?)?.toDouble() ?? 0.0;
       final catId = row['category_id']?.toString() ?? '';

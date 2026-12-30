@@ -70,7 +70,13 @@ class _OrganizationMembersPanelState extends State<OrganizationMembersPanel> {
     setState(() => _isBusy = false);
     if (res['success'] == true) {
       _emailCtrl.clear();
-      _showMsg(context.pick('Invitation sent.', 'আমন্ত্রণ পাঠানো হয়েছে।'));
+      // No email is sent, so do not claim delivery to someone without an account.
+      _showMsg(
+        context.pick(
+          'Invitation saved. No email is sent: if they have no SKAVIA account yet, ask them to sign up with this email.',
+          'আমন্ত্রণ সংরক্ষণ হয়েছে। কোনো ইমেইল যায় না: তাঁর SKAVIA অ্যাকাউন্ট না থাকলে এই ইমেইল দিয়ে সাইন আপ করতে বলুন।',
+        ),
+      );
       widget.onRefresh();
     } else {
       _showMsg(res['error']?.toString() ?? 'Could not send invitation.');
@@ -186,6 +192,52 @@ class _OrganizationMembersPanelState extends State<OrganizationMembersPanel> {
       widget.onRefresh();
     } else {
       _showMsg(res['error']?.toString() ?? 'Could not remove member.');
+    }
+  }
+
+  Future<void> _confirmAndLeave(OrganizationMemberRecord me) async {
+    final orgId = widget.org?.organizationId ?? '';
+    if (orgId.isEmpty || _isBusy) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(context.pick('Leave organization?', 'প্রতিষ্ঠান ছাড়বেন?')),
+        content: Text(
+          context.pick(
+            'You will lose access to its projects until you are invited again.',
+            'আবার আমন্ত্রণ না পাওয়া পর্যন্ত এর প্রজেক্টগুলো দেখতে পারবেন না।',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(context.pick('Cancel', 'বাতিল')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(context.pick('Leave', 'ছেড়ে দিন')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _isBusy = true);
+    final res = await widget.dataSource.removeMember(
+      organizationId: orgId,
+      memberId: me.memberId,
+    );
+    if (!mounted) return;
+    setState(() => _isBusy = false);
+    if (res['success'] == true) {
+      _showMsg(
+        context.pick('You left the organization.', 'আপনি প্রতিষ্ঠান ছেড়েছেন।'),
+      );
+      widget.onRefresh();
+    } else {
+      _showMsg(
+        localizedOrNull(res['error']) ??
+            context.pick('Could not leave.', 'ছাড়া যায়নি।'),
+      );
     }
   }
 
@@ -475,6 +527,16 @@ class _OrganizationMembersPanelState extends State<OrganizationMembersPanel> {
               ),
             );
           }),
+        for (final me in members.where(
+          (m) => m.userId == widget.currentUserId && m.orgRole != 'Owner',
+        ))
+          TextButton.icon(
+            onPressed: _isBusy ? null : () => _confirmAndLeave(me),
+            icon: const Icon(Icons.logout_rounded, size: 18),
+            label: Text(
+              context.pick('Leave organization', 'প্রতিষ্ঠান ছেড়ে দিন'),
+            ),
+          ),
         if (widget.outgoingInvitations.isNotEmpty) ...[
           const SizedBox(height: 12),
           Text(

@@ -326,7 +326,7 @@ export default function SupportDeskScreen() {
                     <p>{inq.message}</p>
                     {canManage && (
                       <div className="flex gap-2 pt-1">
-                        {(['InReview', 'Responded', 'Closed'] as const).map((nextSt) => (
+                        {(['Reviewed', 'Closed'] as const).map((nextSt) => (
                           <button
                             key={nextSt}
                             type="button"

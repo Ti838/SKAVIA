@@ -444,10 +444,12 @@ class _TransactionHistoryScreenState extends State<TransactionHistoryScreen> {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  context.pick(
-                                    '${Formatters.formatDateTime(item.paidAt)} • Tap for itemized invoice',
-                                    '${Formatters.formatDateTime(item.paidAt)} • বিস্তারিত ইনভয়েস দেখতে চাপুন',
-                                  ),
+                                  !canOpenReceipt
+                                      ? Formatters.formatDateTime(item.paidAt)
+                                      : context.pick(
+                                          '${Formatters.formatDateTime(item.paidAt)} • Tap for itemized invoice',
+                                          '${Formatters.formatDateTime(item.paidAt)} • বিস্তারিত ইনভয়েস দেখতে চাপুন',
+                                        ),
                                   style: TextStyle(
                                     fontSize: 11,
                                     color: tokens.mutedText,
