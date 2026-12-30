@@ -19,7 +19,7 @@ Modular PostgreSQL database migrations, reference seed data, Storage policies, a
 
 ## 2. Contents
 
-- `migrations/`: the schema, 63 files in order. The only source of truth.
+- `migrations/`: the schema, 64 files in order. The only source of truth.
 - `functions/`: `analyze-requirement`, `create-sslcommerz-session`, `send-push-notification`, `sync-firebase-auth`, `verify-sslcommerz-ipn`.
 - `seed.sql`: roles, permissions, branches, categories and the 15% rule.
 - `scripts/reset_test_data.sql`: clears a test database.
