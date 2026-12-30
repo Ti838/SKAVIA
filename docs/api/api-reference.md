@@ -1,6 +1,6 @@
 # API reference
 
-The server API is part of `admin-web`, under `src/app/api`. It has 128 handlers. Edge functions and database functions are listed in the [backend overview](../backend/overview.md).
+The server API is part of `admin-web`, under `src/app/api`. It has 132 handlers. Edge functions and database functions are listed in the [backend overview](../backend/overview.md).
 
 ## Conventions
 
@@ -83,6 +83,10 @@ A route with several permissions checks the one that fits the action. Admin rout
 | GET | `/api/admin/legal/policies` | Admin session | `system.settings.manage` | Yes |
 | POST | `/api/admin/legal/policies` | Admin session | `system.settings.manage` | Yes |
 | PATCH | `/api/admin/legal/policies/[id]` | Admin session | `system.settings.manage` | Yes |
+| GET | `/api/admin/messages` | Super or Company Admin session | `complaint.view` |  |
+| GET | `/api/admin/messages/[id]` | Super or Company Admin session | `complaint.view` |  |
+| PATCH | `/api/admin/messages/[id]` | Super or Company Admin session | `complaint.view` |  |
+| POST | `/api/admin/messages/[id]` | Super or Company Admin session | `complaint.manage` |  |
 | GET | `/api/admin/notifications` | Admin session | `system.settings.manage` |  |
 | POST | `/api/admin/notifications` | Admin session | `system.settings.manage` | Yes |
 | GET | `/api/admin/releases` | Admin session | `release.view` |  |

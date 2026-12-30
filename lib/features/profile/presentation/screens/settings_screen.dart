@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../../../chat/presentation/company_desk.dart';
+
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/theme/app_colors.dart';
@@ -59,34 +62,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _callHelpline() async {
-    final hasPhone = AppConstants.supportHelpline.trim().isNotEmpty;
-    final uri = hasPhone
-        ? Uri(scheme: 'tel', path: AppConstants.supportHelpline.trim())
-        : Uri(
-            scheme: 'mailto',
-            path: AppConstants.supportEmail,
-            queryParameters: {'subject': 'SKAVIA Support Request'},
-          );
-    try {
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri);
-        return;
-      }
-    } catch (_) {}
-    if (mounted) {
-      UiFeedbackHelper.showInfo(
-        context,
-        hasPhone
-            ? pickText(
-                'Helpline: ${AppConstants.supportHelpline}',
-                'হেল্পলাইন: ${AppConstants.supportHelpline}',
-              )
-            : pickText(
-                'Support Email: ${AppConstants.supportEmail}',
-                'সাপোর্ট ইমেইল: ${AppConstants.supportEmail}',
-              ),
-      );
+    final helpline = AppConstants.supportHelpline.trim();
+    if (helpline.isNotEmpty) {
+      try {
+        final uri = Uri(scheme: 'tel', path: helpline);
+        if (await canLaunchUrl(uri)) {
+          await launchUrl(uri);
+          return;
+        }
+      } catch (_) {}
     }
+    if (mounted) await openCompanyDesk(context);
   }
 
   Future<void> _syncNow() async {

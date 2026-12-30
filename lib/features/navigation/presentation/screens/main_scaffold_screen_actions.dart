@@ -71,39 +71,19 @@ mixin _MainScaffoldScreenStateActions
     Navigator.pushNamed(context, AppRoutes.settings);
   }
 
-  /// Launch Support Contact
+  /// Call the helpline when there is one, otherwise open the SKAVIA chat.
   Future<void> _callHelpline() async {
-    final hasPhone = AppConstants.supportHelpline.trim().isNotEmpty;
-    final Uri supportUri = hasPhone
-        ? Uri(scheme: 'tel', path: AppConstants.supportHelpline.trim())
-        : Uri(
-            scheme: 'mailto',
-            path: AppConstants.supportEmail,
-            queryParameters: {'subject': 'SKAVIA Support Request'},
-          );
-    try {
-      if (await canLaunchUrl(supportUri)) {
-        await launchUrl(supportUri);
-        return;
-      }
-    } catch (_) {}
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            hasPhone
-                ? pickText(
-                    'Helpline: ${AppConstants.supportHelpline}',
-                    'হেল্পলাইন: ${AppConstants.supportHelpline}',
-                  )
-                : pickText(
-                    'Support Email: ${AppConstants.supportEmail}',
-                    'সাপোর্ট ইমেইল: ${AppConstants.supportEmail}',
-                  ),
-          ),
-        ),
-      );
+    final helpline = AppConstants.supportHelpline.trim();
+    if (helpline.isNotEmpty) {
+      try {
+        final uri = Uri(scheme: 'tel', path: helpline);
+        if (await canLaunchUrl(uri)) {
+          await launchUrl(uri);
+          return;
+        }
+      } catch (_) {}
     }
+    if (mounted) await openCompanyDesk(context);
   }
 
   Future<void> _handleViewActiveBookingOtp() async {

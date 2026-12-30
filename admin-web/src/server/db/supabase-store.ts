@@ -58,6 +58,7 @@ import { SupabaseReleasesTelemetryStore } from './stores/releases-telemetry-stor
 import { SupabaseSupportStore } from './stores/support-store';
 import { SupabaseHrStore } from './stores/hr-store';
 import { SupabaseLegalPolicyStore } from './stores/legal-policy-store';
+import { CompanyDeskStore } from './stores/company-desk-store';
 
 /**
  * Facade implementing [AdminRepository] by composing cohesive domain stores
@@ -86,6 +87,7 @@ export class SupabaseAdminRepository implements AdminRepository {
   private readonly support: SupabaseSupportStore;
   private readonly hr: SupabaseHrStore;
   private readonly legalPolicies: SupabaseLegalPolicyStore;
+  private readonly companyDesk: CompanyDeskStore;
 
   constructor(supabaseUrl: string, serviceRoleKey: string) {
     this.db = createClient(supabaseUrl, serviceRoleKey, {
@@ -109,6 +111,14 @@ export class SupabaseAdminRepository implements AdminRepository {
     this.support = new SupabaseSupportStore(this.db);
     this.hr = new SupabaseHrStore(this.db);
     this.legalPolicies = new SupabaseLegalPolicyStore(this.db);
+    this.companyDesk = new CompanyDeskStore(this.db);
+  }
+
+  listDeskConversations() { return this.companyDesk.listConversations(); }
+  getDeskThread(conversationId: string) { return this.companyDesk.getThread(conversationId); }
+  markDeskThreadRead(conversationId: string) { return this.companyDesk.markRead(conversationId); }
+  sendDeskReply(input: Parameters<CompanyDeskStore['sendReply']>[0]) {
+    return this.companyDesk.sendReply(input);
   }
 
   listLegalPolicies() { return this.legalPolicies.list(); }

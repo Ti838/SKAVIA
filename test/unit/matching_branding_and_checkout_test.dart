@@ -56,11 +56,11 @@ void main() {
     test('AppConstants & AppUpdateSupportInfo honor 15% commission & honest defaults', () {
       expect(AppConstants.defaultPlatformFeePercent, 0.15);
       expect(AppConstants.supportHelpline, isEmpty);
-      expect(AppConstants.supportEmail, 'support@skaviabd.com');
+      expect(AppConstants.supportContactUrl, endsWith('/contact'));
 
       const supportDefaults = AppUpdateSupportInfo();
       expect(supportDefaults.helpline, isEmpty);
-      expect(supportDefaults.supportEmail, 'support@skaviabd.com');
+      expect(supportDefaults.supportEmail, isEmpty);
     });
 
     test('DatabaseTables includes Stage C-F completeness tables', () {

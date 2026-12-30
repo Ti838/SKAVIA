@@ -63,6 +63,9 @@ import type {
   WebAuthnChallengeRecord,
   WorkerDirectoryItem,
 } from '@/server/db/repository';
+import { CompanyDeskStore } from '@/server/db/stores/company-desk-store';
+import type { StoreDbClient } from '@/server/db/stores/base';
+import { FakeDeskDb } from './fake-desk-db';
 
 export const TEST_IDS = {
   branches: {
@@ -865,6 +868,17 @@ export class InMemoryAdminRepository implements AdminRepository {
   async listSessions(userId?: string) {
     const list = Array.from(this.sessions.values());
     return userId ? list.filter((s) => s.user_id === userId) : list;
+  }
+
+  // The real desk store over a fake database, so its filtering is what runs.
+  public deskDb = new FakeDeskDb();
+  private companyDesk = new CompanyDeskStore(this.deskDb as unknown as StoreDbClient);
+
+  listDeskConversations() { return this.companyDesk.listConversations(); }
+  getDeskThread(conversationId: string) { return this.companyDesk.getThread(conversationId); }
+  markDeskThreadRead(conversationId: string) { return this.companyDesk.markRead(conversationId); }
+  sendDeskReply(input: Parameters<CompanyDeskStore['sendReply']>[0]) {
+    return this.companyDesk.sendReply(input);
   }
 
   async writeAuditLog(entry: AuditWriteInput) {

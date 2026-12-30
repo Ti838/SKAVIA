@@ -257,11 +257,13 @@ describe('All 23 Admin Web Portal Screens — Deterministic Role, Shell & Permis
     expect(companyHtml).toContain('/company-admin');
     expect(companyHtml).toContain('Company overview');
     expect(companyHtml).not.toContain('/releases');
+    expect(companyHtml).toContain('/messages');
 
     const branchHtml = renderInAdminShell(e(DashboardScreen), branchManager);
     expect(branchHtml).toContain('/bookings');
     expect(branchHtml).not.toContain('/security');
     expect(branchHtml).not.toContain('/releases');
+    expect(branchHtml).not.toContain('/messages');
   });
 
   it('hides restricted navigation links when permissions are stripped (least-privilege isolation)', () => {

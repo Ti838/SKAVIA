@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+
+import '../../../chat/presentation/company_desk.dart';
+
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../../core/constants/app_constants.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../data/models/app_release_model.dart';
@@ -14,17 +16,6 @@ class AppUpdateSupportGuidanceCard extends StatelessWidget {
 
   Future<void> _launchSupportCall(String helpline) async {
     final uri = Uri(scheme: 'tel', path: helpline);
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri);
-    }
-  }
-
-  Future<void> _launchSupportEmail(String email) async {
-    final uri = Uri(
-      scheme: 'mailto',
-      path: email,
-      queryParameters: {'subject': 'SKAVIA App Update Assistance'},
-    );
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri);
     }
@@ -43,9 +34,6 @@ class AppUpdateSupportGuidanceCard extends StatelessWidget {
     final tokens = context.skavia;
     final isBn = context.isBengali;
     final helpline = supportInfo?.helpline.trim() ?? '';
-    final email = (supportInfo?.supportEmail.trim().isNotEmpty == true)
-        ? supportInfo!.supportEmail.trim()
-        : AppConstants.supportEmail;
     final websiteUrl = supportInfo?.websiteDownloadUrl;
 
     final steps = [
@@ -173,10 +161,10 @@ class AppUpdateSupportGuidanceCard extends StatelessWidget {
                   ),
                 ),
               OutlinedButton.icon(
-                onPressed: () => _launchSupportEmail(email),
-                icon: const Icon(Icons.email_outlined, size: 16),
+                onPressed: () => openCompanyDesk(context),
+                icon: const Icon(Icons.support_agent_rounded, size: 16),
                 label: Text(
-                  context.pick('Support Email', 'সাপোর্টে ইমেইল করুন'),
+                  context.pick('Chat with SKAVIA', 'SKAVIA-র সাথে চ্যাট'),
                 ),
               ),
               if (websiteUrl != null && websiteUrl.startsWith('http'))

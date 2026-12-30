@@ -29,6 +29,7 @@ const ADMIN_ROUTES_PREFIXES = [
   '/hr',
   '/staff',
   '/support',
+  '/messages',
 ];
 
 // Admin routes that match exactly or with admin sub-paths, without colliding with public branch pages

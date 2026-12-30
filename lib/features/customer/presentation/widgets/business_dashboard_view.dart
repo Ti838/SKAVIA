@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../../chat/presentation/company_desk.dart';
+
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/utils/formatters.dart';
-import '../../../../core/utils/supabase_guard.dart';
-import '../../../../core/utils/ui_feedback_helper.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/skavia_badge.dart';
 import '../../../navigation/data/repositories/dashboard_repository.dart';
@@ -129,7 +129,7 @@ class BusinessDashboardView extends StatelessWidget {
                   text: l10n.companyDeskAction,
                   icon: const Icon(Icons.support_agent_rounded, size: 18),
                   variant: AppButtonVariant.outline,
-                  onPressed: () => _openCompanyDeskChat(context),
+                  onPressed: () => openCompanyDesk(context),
                 ),
               ),
             ],
@@ -194,7 +194,7 @@ class BusinessDashboardView extends StatelessWidget {
             HomeAction(
               Icons.support_agent_rounded,
               l10n.businessActionHelp,
-              () => _openCompanyDeskChat(context),
+              () => openCompanyDesk(context),
             ),
           ],
         ),
@@ -371,63 +371,6 @@ class BusinessDashboardView extends StatelessWidget {
           }),
       ],
     );
-  }
-
-  Future<void> _openCompanyDeskChat(BuildContext context) async {
-    final client = tryGetSupabaseClient();
-    if (client == null) {
-      UiFeedbackHelper.showError(
-        context,
-        context.pick(
-          'Internet connection required to chat with SKAVIA Company.',
-          'SKAVIA কোম্পানির সাথে চ্যাট করতে ইন্টারনেট সংযোগ প্রয়োজন।',
-        ),
-      );
-      return;
-    }
-    try {
-      final res = await client.rpc('open_company_desk_conversation');
-      if (!context.mounted) return;
-      if (res is Map && res['success'] == true) {
-        final convId = res['conversation_id']?.toString() ?? '';
-        final companyUid = res['company_user_id']?.toString() ?? '';
-        final companyName =
-            res['company_name']?.toString() ?? 'SKAVIA Company Desk';
-        if (convId.isNotEmpty) {
-          await Navigator.pushNamed(
-            context,
-            AppRoutes.chatRoom,
-            arguments: {
-              'conversationId': convId,
-              'otherParticipantName': companyName,
-              'otherParticipantAvatar': '',
-              'otherParticipantId': companyUid,
-              'isCompanyDesk': true,
-            },
-          );
-          return;
-        }
-      }
-      final err = (res is Map ? res['error']?.toString() : null) ?? '';
-      UiFeedbackHelper.showError(
-        context,
-        err.isNotEmpty
-            ? err
-            : context.pick(
-                'Could not open SKAVIA Company Desk chat right now.',
-                'এই মুহূর্তে SKAVIA কোম্পানি ডেস্ক চ্যাট খোলা যায়নি।',
-              ),
-      );
-    } catch (_) {
-      if (!context.mounted) return;
-      UiFeedbackHelper.showError(
-        context,
-        context.pick(
-          'Could not open SKAVIA Company Desk chat right now.',
-          'এই মুহূর্তে SKAVIA কোম্পানি ডেস্ক চ্যাট খোলা যায়নি।',
-        ),
-      );
-    }
   }
 
   /// A large number with what it counts underneath.

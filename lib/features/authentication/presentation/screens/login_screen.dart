@@ -223,8 +223,8 @@ class _LoginScreenState extends State<LoginScreen> {
             SnackBar(
               content: Text(
                 pickText(
-                  'Your account is suspended. Please contact ${AppConstants.supportEmail}.',
-                  'আপনার অ্যাকাউন্ট স্থগিত আছে। ${AppConstants.supportEmail} ঠিকানায় যোগাযোগ করুন।',
+                  'Your account is suspended. Please use the contact form at ${AppConstants.supportContactUrl}.',
+                  'আপনার অ্যাকাউন্ট স্থগিত আছে। ${AppConstants.supportContactUrl} ঠিকানার ফর্মে যোগাযোগ করুন।',
                 ),
               ),
               backgroundColor: AppColors.error,

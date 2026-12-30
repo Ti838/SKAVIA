@@ -5,7 +5,8 @@ abstract class AppConstants {
   static const String appName = 'SKAVIA';
   static const String appTagline = 'Every Skill. Every Opportunity.';
   static const String supportHelpline = '';
-  static const String supportEmail = 'support@skaviabd.com';
+  static const String supportContactUrl =
+      'https://skavia-bd.vercel.app/contact';
 
   // Financial & Platform Rules
   static const double defaultPlatformFeePercent =

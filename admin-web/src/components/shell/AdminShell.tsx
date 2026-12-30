@@ -17,6 +17,7 @@ import {
   Headphones,
   Layers,
   LayoutDashboard,
+  MessageSquare,
   PackageCheck,
   PanelLeftClose,
   PanelLeftOpen,
@@ -54,6 +55,7 @@ interface NavItemDef {
   href: string;
   permission?: PermissionKey;
   primarySuperAdminOnly?: boolean;
+  roles?: string[];
   workspace?: AdminWorkspaceKey;
   icon: ReactNode;
   section: 'Operations' | 'Platform' | 'Governance';
@@ -106,6 +108,15 @@ const NAV_ITEM_DEFS: NavItemDef[] = [
     workspace: 'support',
     permission: 'complaint.view',
     icon: <Headphones className="h-4 w-4" />,
+    section: 'Operations',
+  },
+  {
+    key: 'navMessages',
+    href: '/messages',
+    workspace: 'support',
+    permission: 'complaint.view',
+    roles: ['Super Admin', 'Company Admin'],
+    icon: <MessageSquare className="h-4 w-4" />,
     section: 'Operations',
   },
   {
@@ -269,6 +280,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   const visibleItems = NAV_ITEM_DEFS.filter((item) => {
     if (item.primarySuperAdminOnly && !session.isPrimarySuperAdmin) return false;
+    if (item.roles && !item.roles.includes(session.primaryRole)) return false;
     if (
       !session.isPrimarySuperAdmin &&
       item.workspace &&

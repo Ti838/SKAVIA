@@ -53,116 +53,119 @@ mixin _MainScaffoldScreenStateTabs
       index: _navIndex,
       children: [
         // Tab 0: Role-scoped Home Dashboard
-        RefreshIndicator(
-          onRefresh: () => _loadDashboardData(respectLocalMode: true),
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.only(bottom: 32),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (_dashboardLoadError != null)
-                  Container(
-                    margin: EdgeInsets.fromLTRB(
-                      16,
-                      MediaQuery.paddingOf(context).top + 8,
-                      16,
-                      12,
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.errorContainer
-                          .withValues(alpha: 0.55),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.cloud_off_rounded,
-                          size: 18,
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            context.pick(
-                              'Some live data failed to refresh. Pull down or retry.',
-                              'কিছু তথ্য রিফ্রেশ করা যায়নি। নিচে টানুন অথবা আবার চেষ্টা করুন।',
-                            ),
-                            style: TextStyle(fontSize: 12.5),
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: () =>
-                              _loadDashboardData(respectLocalMode: true),
-                          child: Text(
-                            context.pick('Retry', 'আবার চেষ্টা করুন'),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                isWorker
-                    ? WorkerDashboardView(
-                        topBar: _buildTopBar(embedded: true),
-                        workerEarnings: _workerEarnings,
-                        workerCompletedJobs: _workerCompletedJobs,
-                        workerRating: _workerTotalReviews > 0
-                            ? _workerRating
-                            : 0.0,
-                        isWorkerAvailable: _isWorkerAvailable,
-                        locationZone: _currentLocationZone,
-                        liveJobRequests: _liveJobRequests,
-                        onToggleAvailability: _toggleWorkerAvailability,
-                        verificationStatus: _workerVerificationStatus,
-                        activeJob: _activeWorkerJob,
-                      )
-                    : CustomerDashboardView(
-                        topBar: _buildTopBar(embedded: true),
-                        searchController: _searchController,
-                        currentLocationZone: _currentLocationZone,
-                        userId: currentUser?.uid,
-                        userIdentifier: _effectiveUserName.isNotEmpty
-                            ? _effectiveUserName
-                            : (currentUser?.email ?? currentUser?.phoneNumber),
-                        userAvatarUrl: _effectiveAvatarUrl,
-                        isEnterpriseMode:
-                            _currentMode == AppRoleMode.enterprise,
-                        businessStats: _businessStats,
-                        activeClientBooking: _activeClientBooking,
-                        onSelectServicesTab: () => _selectTab(1),
-                        onOpenChat: () => _selectTab(2),
-                        onOpenProjectsTab: () => _selectTab(3),
-                        onViewOtp: _handleViewActiveBookingOtp,
-                        onOpenBooking: _openActiveBooking,
-                        onCallHelpline: _callHelpline,
-                        onQuickBookService: (name, catId, rate) =>
-                            _showQuickBookingSheet(name, catId, rate),
-                        onBookTechnician: (tech) => _showQuickBookingSheet(
-                          tech.trade,
-                          CategoryResolver.categorySlugFromTrade(tech.trade),
-                          tech.startingRate,
-                          workerProfileId: tech.id,
-                        ),
-                        activeTechCount: _activeTechCount,
-                        onLocationSelected: (selectedAddress) {
-                          final trimmed = selectedAddress.trim();
-                          if (trimmed.isEmpty) return;
-                          final shortZone = trimmed.split(',').first.trim();
-                          setState(() {
-                            _currentLocationZone = shortZone.isNotEmpty
-                                ? shortZone
-                                : trimmed;
-                            _currentFormattedLocation = trimmed;
-                            _isGpsVerified = false;
-                          });
-                        },
-                        liveRequirements: _liveRequirements,
+        _StatusBarCover(
+          child: RefreshIndicator(
+            onRefresh: () => _loadDashboardData(respectLocalMode: true),
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.only(bottom: 32),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (_dashboardLoadError != null)
+                    Container(
+                      margin: EdgeInsets.fromLTRB(
+                        16,
+                        MediaQuery.paddingOf(context).top + 8,
+                        16,
+                        12,
                       ),
-              ],
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.errorContainer
+                            .withValues(alpha: 0.55),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.cloud_off_rounded,
+                            size: 18,
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              context.pick(
+                                'Some live data failed to refresh. Pull down or retry.',
+                                'কিছু তথ্য রিফ্রেশ করা যায়নি। নিচে টানুন অথবা আবার চেষ্টা করুন।',
+                              ),
+                              style: TextStyle(fontSize: 12.5),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () =>
+                                _loadDashboardData(respectLocalMode: true),
+                            child: Text(
+                              context.pick('Retry', 'আবার চেষ্টা করুন'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  isWorker
+                      ? WorkerDashboardView(
+                          topBar: _buildTopBar(embedded: true),
+                          workerEarnings: _workerEarnings,
+                          workerCompletedJobs: _workerCompletedJobs,
+                          workerRating: _workerTotalReviews > 0
+                              ? _workerRating
+                              : 0.0,
+                          isWorkerAvailable: _isWorkerAvailable,
+                          locationZone: _currentLocationZone,
+                          liveJobRequests: _liveJobRequests,
+                          onToggleAvailability: _toggleWorkerAvailability,
+                          verificationStatus: _workerVerificationStatus,
+                          activeJob: _activeWorkerJob,
+                        )
+                      : CustomerDashboardView(
+                          topBar: _buildTopBar(embedded: true),
+                          searchController: _searchController,
+                          currentLocationZone: _currentLocationZone,
+                          userId: currentUser?.uid,
+                          userIdentifier: _effectiveUserName.isNotEmpty
+                              ? _effectiveUserName
+                              : (currentUser?.email ??
+                                    currentUser?.phoneNumber),
+                          userAvatarUrl: _effectiveAvatarUrl,
+                          isEnterpriseMode:
+                              _currentMode == AppRoleMode.enterprise,
+                          businessStats: _businessStats,
+                          activeClientBooking: _activeClientBooking,
+                          onSelectServicesTab: () => _selectTab(1),
+                          onOpenChat: () => _selectTab(2),
+                          onOpenProjectsTab: () => _selectTab(3),
+                          onViewOtp: _handleViewActiveBookingOtp,
+                          onOpenBooking: _openActiveBooking,
+                          onCallHelpline: _callHelpline,
+                          onQuickBookService: (name, catId, rate) =>
+                              _showQuickBookingSheet(name, catId, rate),
+                          onBookTechnician: (tech) => _showQuickBookingSheet(
+                            tech.trade,
+                            CategoryResolver.categorySlugFromTrade(tech.trade),
+                            tech.startingRate,
+                            workerProfileId: tech.id,
+                          ),
+                          activeTechCount: _activeTechCount,
+                          onLocationSelected: (selectedAddress) {
+                            final trimmed = selectedAddress.trim();
+                            if (trimmed.isEmpty) return;
+                            final shortZone = trimmed.split(',').first.trim();
+                            setState(() {
+                              _currentLocationZone = shortZone.isNotEmpty
+                                  ? shortZone
+                                  : trimmed;
+                              _currentFormattedLocation = trimmed;
+                              _isGpsVerified = false;
+                            });
+                          },
+                          liveRequirements: _liveRequirements,
+                        ),
+                ],
+              ),
             ),
           ),
         ),
@@ -228,6 +231,34 @@ mixin _MainScaffoldScreenStateTabs
                 onLogout: _handleLogout,
               )
             : const SizedBox.shrink(),
+      ],
+    );
+  }
+}
+
+/// A brand-colored strip behind the status bar, above the scrolling home page.
+class _StatusBarCover extends StatelessWidget {
+  final Widget child;
+
+  const _StatusBarCover({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        Positioned.fill(child: child),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: MediaQuery.paddingOf(context).top,
+          child: const IgnorePointer(
+            child: BrandSurface(
+              borderRadius: BorderRadius.zero,
+              child: SizedBox.expand(),
+            ),
+          ),
+        ),
       ],
     );
   }
