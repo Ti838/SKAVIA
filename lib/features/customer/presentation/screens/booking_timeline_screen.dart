@@ -219,19 +219,23 @@ class _BookingTimelineScreenState extends _BookingTimelineScreenStateBase
                                 onPressed: () {
                                   final agreed =
                                       _negotiationSummary!.agreedPrice;
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute(
-                                      builder: (_) => CheckoutEscrowScreen(
-                                        title: widget.tradeTitle,
-                                        amount: agreed,
-                                        serviceRequestId: widget.requestId,
-                                        workerProfileId:
-                                            _resolvedWorkerProfileId,
-                                        specialistName: widget.workerName,
-                                        location: widget.address,
-                                      ),
-                                    ),
-                                  );
+                                  // Reload on return, so "Pay" goes away once
+                                  // cash is chosen or the payment is made.
+                                  Navigator.of(context)
+                                      .push(
+                                        MaterialPageRoute(
+                                          builder: (_) => CheckoutEscrowScreen(
+                                            title: widget.tradeTitle,
+                                            amount: agreed,
+                                            serviceRequestId: widget.requestId,
+                                            workerProfileId:
+                                                _resolvedWorkerProfileId,
+                                            specialistName: widget.workerName,
+                                            location: widget.address,
+                                          ),
+                                        ),
+                                      )
+                                      .then((_) => _loadInitialRequestState());
                                 },
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: AppColors.success,

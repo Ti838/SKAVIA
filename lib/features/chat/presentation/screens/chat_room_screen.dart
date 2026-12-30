@@ -119,8 +119,8 @@ class _ChatRoomScreenState extends _ChatRoomScreenStateBase
     super.initState();
     _currentUserId = _authController.user?.uid ?? '';
     _conversationId = widget.conversationId.trim();
-    _serviceRequestId = !widget.isCompanyDesk &&
-            UuidUtil.isValidUuid(widget.serviceRequestId)
+    _serviceRequestId =
+        !widget.isCompanyDesk && UuidUtil.isValidUuid(widget.serviceRequestId)
         ? widget.serviceRequestId!.trim()
         : null;
 

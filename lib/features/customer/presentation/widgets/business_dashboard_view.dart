@@ -61,9 +61,7 @@ class BusinessDashboardView extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SkaviaBadge(
-                label: isOrg
-                    ? l10n.roleOrganization
-                    : l10n.roleBusinessClient,
+                label: isOrg ? l10n.roleOrganization : l10n.roleBusinessClient,
                 tone: isOrg
                     ? SkaviaBadgeTone.primary
                     : SkaviaBadgeTone.verified,
@@ -82,9 +80,7 @@ class BusinessDashboardView extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                isOrg
-                    ? l10n.organizationManagedNote
-                    : l10n.businessManagedNote,
+                isOrg ? l10n.organizationManagedNote : l10n.businessManagedNote,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: tokens.secondaryText,
                   height: 1.35,

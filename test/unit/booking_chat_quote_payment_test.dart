@@ -124,6 +124,18 @@ void main() {
       expect(paid.isPaid, isTrue);
       expect(paid.canActivatePayment, isFalse);
       expect(paid.canNegotiate, isFalse);
+
+      final cash = BookingNegotiationSummary(
+        serviceRequestId: 'sr-1',
+        clientId: 'u-client',
+        status: 'Accepted',
+        negotiationStatus: 'Agreed',
+        paymentStatus: 'CashPending',
+        agreedPrice: 2200,
+        agreedPriceAcceptedAt: DateTime.utc(2026, 12, 20, 8, 10),
+      );
+      expect(cash.isCashPending, isTrue);
+      expect(cash.canActivatePayment, isFalse);
     });
 
     testWidgets(

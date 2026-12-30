@@ -7,7 +7,6 @@ import '../../../../core/services/app_language_service.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/utils/ui_feedback_helper.dart';
 import '../../../../core/utils/uuid_util.dart';
-import '../../../../core/constants/database_tables.dart';
 import '../../data/models/requirement_model.dart';
 import '../../../../core/utils/user_error_text.dart';
 import '../../../../core/localization/bilingual_text.dart';
@@ -66,6 +65,34 @@ class _LiveJobBidSheetState extends State<LiveJobBidSheet> {
     }
   }
 
+  /// Localizes the refusal messages of `submit_requirement_bid`.
+  String _bidErrorText(String? error) {
+    final message = error ?? '';
+    if (message.contains('specialist profile')) {
+      return pickText(
+        'Complete your Worker Profile first before submitting direct service bids.',
+        'সরাসরি প্রস্তাব পাঠানোর আগে আপনার কর্মী প্রোফাইল সম্পূর্ণ করুন।',
+      );
+    }
+    if (message.contains('no longer accepting') ||
+        message.contains('not found')) {
+      return pickText(
+        'This requirement is no longer accepting proposals.',
+        'এই অনুরোধে আর প্রস্তাব নেওয়া হচ্ছে না।',
+      );
+    }
+    if (message.contains('cannot be overwritten')) {
+      return pickText(
+        'Your earlier proposal was already accepted or declined.',
+        'আপনার আগের প্রস্তাবটি ইতিমধ্যে গৃহীত বা বাতিল হয়েছে।',
+      );
+    }
+    return pickText(
+      'Failed to submit proposal. Please try again.',
+      'প্রস্তাব পাঠানো যায়নি। আবার চেষ্টা করুন।',
+    );
+  }
+
   Future<void> _submitProposal() async {
     if (_isSubmitting) return;
     final user = _safeCurrentUser();
@@ -95,48 +122,13 @@ class _LiveJobBidSheetState extends State<LiveJobBidSheet> {
     setState(() => _isSubmitting = true);
 
     try {
-      // Look up authentic worker_profile_id for this authenticated worker
-      final wp = await client
-          .from(DatabaseTables.workerProfiles)
-          .select('worker_profile_id')
-          .eq('user_id', user.uid)
-          .maybeSingle();
-
-      final workerProfileId = wp?['worker_profile_id']?.toString();
-      if (workerProfileId == null || !UuidUtil.isValidUuid(workerProfileId)) {
+      final isOwnPost = widget.job.submittedBy == user.uid;
+      if (isOwnPost || !UuidUtil.isValidUuid(widget.job.id)) {
         if (mounted) {
           setState(() => _isSubmitting = false);
           UiFeedbackHelper.showError(
             context,
-            pickText(
-              'Complete your Worker Profile first before submitting direct service bids.',
-              'সরাসরি প্রস্তাব পাঠানোর আগে আপনার কর্মী প্রোফাইল সম্পূর্ণ করুন।',
-            ),
-          );
-        }
-        return;
-      }
-
-      String? clientId = widget.job.submittedBy;
-      if ((clientId == null || clientId.isEmpty) &&
-          UuidUtil.isValidUuid(widget.job.id)) {
-        final reqRow = await client
-            .from(DatabaseTables.requirements)
-            .select('submitted_by')
-            .eq('requirement_id', widget.job.id)
-            .maybeSingle();
-        clientId = reqRow?['submitted_by']?.toString();
-      }
-
-      if (clientId == null ||
-          clientId.isEmpty ||
-          clientId == user.uid ||
-          !UuidUtil.isValidUuid(widget.job.id)) {
-        if (mounted) {
-          setState(() => _isSubmitting = false);
-          UiFeedbackHelper.showError(
-            context,
-            clientId == user.uid
+            isOwnPost
                 ? pickText(
                     'You cannot submit a service proposal on your own requirement.',
                     'নিজের অনুরোধে নিজে প্রস্তাব দেওয়া যায় না।',
@@ -181,38 +173,27 @@ class _LiveJobBidSheetState extends State<LiveJobBidSheet> {
         return;
       }
 
-      final upsertedBid = await client
-          .from('post_bids')
-          .upsert({
-            'requirement_id': widget.job.id,
-            'worker_profile_id': workerProfileId,
-            'proposed_price': proposedPrice,
-            'estimated_arrival': _arrivalController.text.trim().isEmpty
-                ? 'Within 2 hours'
-                : _arrivalController.text.trim(),
-            'message': note,
-            'status': 'Submitted',
-            'updated_at': DateTime.now().toIso8601String(),
-          }, onConflict: 'requirement_id,worker_profile_id')
-          .select('bid_id')
-          .maybeSingle();
-
-      // Best-effort real notification for client.
-      final bidId = upsertedBid?['bid_id']?.toString();
-      if (bidId != null && UuidUtil.isValidUuid(bidId)) {
-        try {
-          await client.from(DatabaseTables.notifications).insert({
-            'user_id': clientId,
-            'title': 'New Bid on "${widget.job.title}"',
-            'body':
-                'A verified specialist proposed ৳ ${Formatters.localizeDigits(proposedPrice.toStringAsFixed(0))} (ETA: ${_arrivalController.text.trim()}).',
-            'type': 'bid_received',
-            'reference_id': widget.job.id,
-          });
-        } catch (_) {}
-      }
+      // The RPC checks the worker profile, allows re-bidding and notifies the
+      // client.
+      final result = await client.rpc(
+        'submit_requirement_bid',
+        params: {
+          'p_requirement_id': widget.job.id,
+          'p_proposed_price': proposedPrice,
+          'p_estimated_arrival': _arrivalController.text.trim(),
+          'p_proposal_note': note,
+        },
+      );
 
       if (!mounted) return;
+      if (result is! Map || result['success'] != true) {
+        setState(() => _isSubmitting = false);
+        UiFeedbackHelper.showError(
+          context,
+          _bidErrorText(result is Map ? result['error']?.toString() : null),
+        );
+        return;
+      }
       final messenger = ScaffoldMessenger.of(context);
       final isBn = AppLanguageService.isBengali;
       Navigator.pop(context);

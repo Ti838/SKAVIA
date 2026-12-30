@@ -55,7 +55,7 @@ class _ProjectShowcaseScreenState extends State<ProjectShowcaseScreen> {
       final res = await client
           .from(DatabaseTables.projects)
           .select(
-            'project_id, title, status, total_budget, created_at, client_id',
+            'project_id, title, status, total_budget, created_at, client_id, organization_id',
           )
           .order('created_at', ascending: false)
           .limit(20);
@@ -89,6 +89,22 @@ class _ProjectShowcaseScreenState extends State<ProjectShowcaseScreen> {
         }
       }
 
+      final myOrgIds = <String>{};
+      if (uid != null) {
+        try {
+          final orgRows = await client
+              .from(DatabaseTables.organizationMembers)
+              .select('organization_id')
+              .eq('user_id', uid)
+              .eq('status', 'Active');
+          for (final row in (orgRows as List)) {
+            myOrgIds.add(row['organization_id']?.toString() ?? '');
+          }
+        } catch (e) {
+          debugPrint('[ProjectShowcase] organization notice: $e');
+        }
+      }
+
       if (mounted) {
         final all = projRows.map((p) {
           final pid = p['project_id']?.toString() ?? '';
@@ -107,12 +123,19 @@ class _ProjectShowcaseScreenState extends State<ProjectShowcaseScreen> {
             'tagColor': const Color(0xFF0F766E),
             'progress': computedProgress,
             'client_id': p['client_id']?.toString(),
+            'organization_id': p['organization_id']?.toString(),
           };
         }).toList();
 
         setState(() {
           _myProjects = uid != null
-              ? all.where((p) => p['client_id'] == uid).toList()
+              ? all
+                    .where(
+                      (p) =>
+                          p['client_id'] == uid ||
+                          myOrgIds.contains(p['organization_id']),
+                    )
+                    .toList()
               : [];
           _exploreProjects = all;
           _isLoading = false;

@@ -353,28 +353,39 @@ mixin _CheckoutEscrowScreenStatePayment
           : '${DateTime.now().millisecondsSinceEpoch}'.substring(5);
       final cashRef = 'COD-$shortRef';
 
-      Navigator.of(context).pushReplacement(
+      // This screen is replaced below, so "View invoice" must not touch its
+      // context, widget or state afterwards.
+      final navigator = Navigator.of(context);
+      final title = widget.title;
+      final specialistName = widget.specialistName;
+      final total = _agreedTotal;
+      final fee = _platformFee;
+      final workerShare = _workerAmount;
+      final serviceRequestId = widget.serviceRequestId;
+      final projectId = widget.projectId;
+
+      navigator.pushReplacement(
         MaterialPageRoute(
           builder: (_) => PaymentSuccessScreen(
-            amount: _agreedTotal,
+            amount: total,
             transactionId: cashRef,
             paymentMethod: 'Cash',
-            jobTitle: widget.title,
-            specialistName: widget.specialistName,
-            serviceRequestId: widget.serviceRequestId,
-            projectId: widget.projectId,
+            jobTitle: title,
+            specialistName: specialistName,
+            serviceRequestId: serviceRequestId,
+            projectId: projectId,
             onViewInvoice: () {
-              Navigator.of(context).push(
+              navigator.push(
                 MaterialPageRoute(
                   builder: (_) => InvoiceScreen(
                     invoiceNumber: 'ORDER-$cashRef',
-                    serviceTitle: widget.title,
+                    serviceTitle: title,
                     clientName: customerName,
                     clientPhone: customerPhone,
-                    specialistName: widget.specialistName,
-                    baseAmount: _workerAmount,
-                    platformFee: _platformFee,
-                    totalAmount: _agreedTotal,
+                    specialistName: specialistName,
+                    baseAmount: workerShare,
+                    platformFee: fee,
+                    totalAmount: total,
                     paymentMethod: 'Cash on Completion',
                     transactionId: cashRef,
                     paidAt: DateTime.now(),
@@ -416,29 +427,37 @@ mixin _CheckoutEscrowScreenStatePayment
         tx?.gatewayTxId ?? tx?.transactionId ?? _paymentController.tranId ?? '';
     final invoiceNum = invoice?.invoiceNumber ?? 'AWAITING-SETTLEMENT';
 
-    Navigator.of(context).pushReplacement(
+    // Same as above: capture everything before this screen is replaced.
+    final navigator = Navigator.of(context);
+    final title = widget.title;
+    final specialistName = widget.specialistName;
+    final serviceRequestId = widget.serviceRequestId;
+    final projectId = widget.projectId;
+    final method = _selectedMethod;
+
+    navigator.pushReplacement(
       MaterialPageRoute(
         builder: (_) => PaymentSuccessScreen(
           amount: verifiedTotal,
           transactionId: txRef,
-          paymentMethod: _selectedMethod,
-          jobTitle: widget.title,
-          specialistName: widget.specialistName,
-          serviceRequestId: widget.serviceRequestId,
-          projectId: widget.projectId,
+          paymentMethod: method,
+          jobTitle: title,
+          specialistName: specialistName,
+          serviceRequestId: serviceRequestId,
+          projectId: projectId,
           onViewInvoice: () {
-            Navigator.of(context).push(
+            navigator.push(
               MaterialPageRoute(
                 builder: (_) => InvoiceScreen(
                   invoiceNumber: invoiceNum,
-                  serviceTitle: widget.title,
+                  serviceTitle: title,
                   clientName: invoice?.clientName ?? customerName,
                   clientPhone: customerPhone,
-                  specialistName: widget.specialistName,
+                  specialistName: specialistName,
                   baseAmount: invoice?.workerAmount ?? verifiedWorker,
                   platformFee: invoice?.skaviaFee ?? verifiedFee,
                   totalAmount: invoice?.totalAmount ?? verifiedTotal,
-                  paymentMethod: tx?.gatewayName ?? _selectedMethod,
+                  paymentMethod: tx?.gatewayName ?? method,
                   transactionId: txRef,
                   paidAt:
                       invoice?.issuedAt ?? payment?.paidAt ?? DateTime.now(),

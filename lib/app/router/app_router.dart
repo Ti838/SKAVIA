@@ -28,6 +28,7 @@ import '../../features/customer/presentation/screens/post_requirement_screen.dar
 import '../../features/customer/presentation/screens/saved_workers_screen.dart';
 import '../../features/diagnostics/presentation/screens/device_diagnostics_screen.dart';
 import '../../features/navigation/presentation/screens/main_scaffold_screen.dart';
+import '../../features/organization/presentation/screens/organization_workspace_screen.dart';
 import '../../features/notifications/presentation/screens/notification_center_screen.dart';
 import '../../features/profile/presentation/controllers/profile_controller.dart';
 import '../../features/profile/presentation/screens/about_skavia_screen.dart';
@@ -329,6 +330,9 @@ abstract class AppRouter {
 
       case AppRoutes.savedWorkers:
         return _page(settings, (_) => const SavedWorkersScreen());
+
+      case AppRoutes.organizationWorkspace:
+        return _page(settings, (_) => const OrganizationWorkspaceScreen());
 
       case AppRoutes.blockedUsers:
         return _page(settings, (_) => const BlockedUsersScreen());

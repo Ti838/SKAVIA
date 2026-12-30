@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skavia/app/router/app_routes.dart';
 import 'package:skavia/app/theme/app_theme.dart';
+import 'package:skavia/features/notifications/data/notification_link.dart';
 import 'package:skavia/features/organization/data/datasources/organization_remote_datasource.dart';
 import 'package:skavia/features/customer/presentation/widgets/business_dashboard_view.dart';
 import 'package:skavia/features/organization/presentation/widgets/organization_profile_sheet.dart';
@@ -29,8 +31,8 @@ class _FakeOrgDataSource extends OrganizationRemoteDataSource {
   ) async => outgoing;
 
   @override
-  Future<List<OrganizationInvitationRecord>> fetchMyPendingInvitations() async =>
-      const [];
+  Future<List<OrganizationInvitationRecord>>
+  fetchMyPendingInvitations() async => const [];
 
   @override
   Future<OrganizationFinancialSummary> fetchFinancialSummary(
@@ -222,6 +224,39 @@ void main() {
         }
       },
     );
+
+    test('organization notifications open the organization workspace', () {
+      for (final type in [
+        'organization_invitation',
+        'organization_membership',
+      ]) {
+        expect(
+          NotificationLink.forType(type).route,
+          AppRoutes.organizationWorkspace,
+        );
+      }
+    });
+
+    testWidgets('invitation view never offers to create an organization', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrap(
+          OrganizationProfileSheet(
+            dataSource: _FakeOrgDataSource(null),
+            userIdOverride: 'user-9',
+            canCreate: false,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Save Organization'), findsNothing);
+      expect(
+        find.text('You have no organization or pending invitation.'),
+        findsOneWidget,
+      );
+    });
 
     testWidgets(
       'OrganizationProfileSheet hides Owner Save & Reports from unauthorized Member',

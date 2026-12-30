@@ -96,7 +96,9 @@ class _RadarMapSheetState extends State<RadarMapSheet> {
     _selectedTech = null;
     _isLiveTrackingActive = LocationService.isTrackingActiveNotifier.value;
     LocationService.liveGpsNotifier.addListener(_onLiveGpsUpdate);
-    LocationService.isTrackingActiveNotifier.addListener(_onTrackingStateChanged);
+    LocationService.isTrackingActiveNotifier.addListener(
+      _onTrackingStateChanged,
+    );
     _fetchRealUserLocation();
     _fetchRemoteTechnicians();
   }
@@ -104,7 +106,9 @@ class _RadarMapSheetState extends State<RadarMapSheet> {
   @override
   void dispose() {
     LocationService.liveGpsNotifier.removeListener(_onLiveGpsUpdate);
-    LocationService.isTrackingActiveNotifier.removeListener(_onTrackingStateChanged);
+    LocationService.isTrackingActiveNotifier.removeListener(
+      _onTrackingStateChanged,
+    );
     if (_startedLiveTrackingHere) {
       LocationService.stopLiveGpsTracking();
     }
@@ -468,11 +472,11 @@ class _RadarMapSheetState extends State<RadarMapSheet> {
               filteredTechnicians: visibleTechs,
               selectedTech: activeSelectedTech,
               locationZone: widget.locationZone,
-                        isLiveGps: _isLiveGps,
-                        gpsAccuracyMeters: _gpsAccuracyMeters,
-                        gpsRecordedAt: _gpsRecordedAt,
-                        isLiveTrackingActive: _isLiveTrackingActive,
-                        onToggleLiveTracking: _toggleLiveGpsTracking,
+              isLiveGps: _isLiveGps,
+              gpsAccuracyMeters: _gpsAccuracyMeters,
+              gpsRecordedAt: _gpsRecordedAt,
+              isLiveTrackingActive: _isLiveTrackingActive,
+              onToggleLiveTracking: _toggleLiveGpsTracking,
               isBn: isBn,
               isLocatingUser: _isLocatingUser,
               isLoadingTechnicians: _isLoadingTechnicians,

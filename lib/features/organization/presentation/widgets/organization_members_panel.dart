@@ -93,7 +93,10 @@ class _OrganizationMembersPanelState extends State<OrganizationMembersPanel> {
       _showMsg(
         action == 'accept'
             ? context.pick('Invitation accepted.', 'আমন্ত্রণ গ্রহণ করা হয়েছে।')
-            : context.pick('Invitation declined.', 'আমন্ত্রণ প্রত্যাখ্যান করা হয়েছে।'),
+            : context.pick(
+                'Invitation declined.',
+                'আমন্ত্রণ প্রত্যাখ্যান করা হয়েছে।',
+              ),
       );
       widget.onRefresh();
     } else {
@@ -136,7 +139,9 @@ class _OrganizationMembersPanelState extends State<OrganizationMembersPanel> {
     if (!mounted) return;
     setState(() => _isBusy = false);
     if (res['success'] == true) {
-      _showMsg(context.pick('Member role updated.', 'সদস্যের ভূমিকা আপডেট হয়েছে।'));
+      _showMsg(
+        context.pick('Member role updated.', 'সদস্যের ভূমিকা আপডেট হয়েছে।'),
+      );
       widget.onRefresh();
     } else {
       _showMsg(res['error']?.toString() ?? 'Could not update role.');
@@ -192,7 +197,9 @@ class _OrganizationMembersPanelState extends State<OrganizationMembersPanel> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(context.pick('Transfer Ownership?', 'মালিকানা হস্তান্তর করবেন?')),
+        title: Text(
+          context.pick('Transfer Ownership?', 'মালিকানা হস্তান্তর করবেন?'),
+        ),
         content: Text(
           context.pick(
             'Transfer Organization Owner role to ${member.fullName}? You will become an Admin.',
@@ -220,7 +227,9 @@ class _OrganizationMembersPanelState extends State<OrganizationMembersPanel> {
     if (!mounted) return;
     setState(() => _isBusy = false);
     if (res['success'] == true) {
-      _showMsg(context.pick('Ownership transferred.', 'মালিকানা হস্তান্তর সম্পন্ন।'));
+      _showMsg(
+        context.pick('Ownership transferred.', 'মালিকানা হস্তান্তর সম্পন্ন।'),
+      );
       widget.onRefresh();
     } else {
       _showMsg(res['error']?.toString() ?? 'Could not transfer ownership.');
@@ -250,7 +259,9 @@ class _OrganizationMembersPanelState extends State<OrganizationMembersPanel> {
         if (widget.incomingInvitations.isNotEmpty) ...[
           Text(
             context.pick('Pending Invitations for You', 'আপনার জন্য আমন্ত্রণ'),
-            style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
           ),
           const SizedBox(height: 8),
           ...widget.incomingInvitations.map(
@@ -267,15 +278,21 @@ class _OrganizationMembersPanelState extends State<OrganizationMembersPanel> {
                   Expanded(
                     child: Text(
                       '${inv.organizationName ?? 'Organization'} (${inv.orgRole})',
-                      style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                   TextButton(
-                    onPressed: _isBusy ? null : () => _respondIncoming(inv, 'reject'),
+                    onPressed: _isBusy
+                        ? null
+                        : () => _respondIncoming(inv, 'reject'),
                     child: Text(context.pick('Decline', 'না')),
                   ),
                   FilledButton(
-                    onPressed: _isBusy ? null : () => _respondIncoming(inv, 'accept'),
+                    onPressed: _isBusy
+                        ? null
+                        : () => _respondIncoming(inv, 'accept'),
                     child: Text(context.pick('Accept', 'গ্রহণ')),
                   ),
                 ],
@@ -287,7 +304,9 @@ class _OrganizationMembersPanelState extends State<OrganizationMembersPanel> {
         if (widget.org != null && widget.isAdminOrOwner) ...[
           Text(
             context.pick('Invite Member', 'সদস্য আমন্ত্রণ জানান'),
-            style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
           ),
           const SizedBox(height: 8),
           AppTextField(
@@ -327,12 +346,23 @@ class _OrganizationMembersPanelState extends State<OrganizationMembersPanel> {
           ),
           const SizedBox(height: 10),
         ],
-        Text(
-          context.pick('Members (${filtered.length})', 'সদস্যবৃন্দ (${filtered.length})'),
-          style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 8),
-        if (filtered.isEmpty)
+        if (widget.org != null || widget.incomingInvitations.isEmpty) ...[
+          Text(
+            context.pick(
+              'Members (${filtered.length})',
+              'সদস্যবৃন্দ (${filtered.length})',
+            ),
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+        if (filtered.isEmpty &&
+            widget.org == null &&
+            widget.incomingInvitations.isNotEmpty)
+          const SizedBox.shrink()
+        else if (filtered.isEmpty)
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(14),
@@ -347,8 +377,13 @@ class _OrganizationMembersPanelState extends State<OrganizationMembersPanel> {
                       'Save the organization profile to register your Owner seat.',
                       'আপনার ওনার (Owner) সিট নিবন্ধন করতে প্রতিষ্ঠানের তথ্য সংরক্ষণ করুন।',
                     )
-                  : context.pick('No matching members found.', 'কোনো সদস্য পাওয়া যায়নি।'),
-              style: theme.textTheme.bodySmall?.copyWith(color: tokens.secondaryText),
+                  : context.pick(
+                      'No matching members found.',
+                      'কোনো সদস্য পাওয়া যায়নি।',
+                    ),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: tokens.secondaryText,
+              ),
             ),
           )
         else
@@ -360,7 +395,10 @@ class _OrganizationMembersPanelState extends State<OrganizationMembersPanel> {
             return Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
                 decoration: BoxDecoration(
                   color: tokens.cardBg,
                   borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
@@ -409,15 +447,27 @@ class _OrganizationMembersPanelState extends State<OrganizationMembersPanel> {
                         },
                         itemBuilder: (_) => [
                           if (widget.isOwner)
-                            const PopupMenuItem(value: 'Admin', child: Text('Make Admin')),
-                          const PopupMenuItem(value: 'Manager', child: Text('Make Manager')),
-                          const PopupMenuItem(value: 'Member', child: Text('Make Member')),
+                            const PopupMenuItem(
+                              value: 'Admin',
+                              child: Text('Make Admin'),
+                            ),
+                          const PopupMenuItem(
+                            value: 'Manager',
+                            child: Text('Make Manager'),
+                          ),
+                          const PopupMenuItem(
+                            value: 'Member',
+                            child: Text('Make Member'),
+                          ),
                           if (widget.isOwner && m.status == 'Active')
                             const PopupMenuItem(
                               value: 'transfer',
                               child: Text('Transfer Ownership'),
                             ),
-                          const PopupMenuItem(value: 'remove', child: Text('Remove Member')),
+                          const PopupMenuItem(
+                            value: 'remove',
+                            child: Text('Remove Member'),
+                          ),
                         ],
                       ),
                   ],
@@ -429,7 +479,9 @@ class _OrganizationMembersPanelState extends State<OrganizationMembersPanel> {
           const SizedBox(height: 12),
           Text(
             context.pick('Invitation History', 'আমন্ত্রণের ইতিহাস'),
-            style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
           ),
           const SizedBox(height: 8),
           ...widget.outgoingInvitations.map(
@@ -447,18 +499,32 @@ class _OrganizationMembersPanelState extends State<OrganizationMembersPanel> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(inv.inviteeEmail, style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700)),
-                        Text('${inv.orgRole} · ${inv.status}', style: theme.textTheme.bodySmall?.copyWith(color: tokens.secondaryText)),
+                        Text(
+                          inv.inviteeEmail,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          '${inv.orgRole} · ${inv.status}',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: tokens.secondaryText,
+                          ),
+                        ),
                       ],
                     ),
                   ),
                   if (inv.status == 'Pending') ...[
                     TextButton(
-                      onPressed: _isBusy ? null : () => _manageOutgoing(inv, 'resend'),
+                      onPressed: _isBusy
+                          ? null
+                          : () => _manageOutgoing(inv, 'resend'),
                       child: Text(context.pick('Resend', 'আবার পাঠান')),
                     ),
                     TextButton(
-                      onPressed: _isBusy ? null : () => _manageOutgoing(inv, 'revoke'),
+                      onPressed: _isBusy
+                          ? null
+                          : () => _manageOutgoing(inv, 'revoke'),
                       child: Text(context.pick('Revoke', 'বাতিল')),
                     ),
                   ],

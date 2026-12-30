@@ -32,6 +32,31 @@ class ProjectRemoteDataSource {
         }
       }
 
+      // Projects of the organizations the user is an active member of.
+      final orgRows = await client
+          .from('organization_members')
+          .select('organization_id')
+          .eq('user_id', userId)
+          .eq('status', 'Active');
+      final orgIds = (orgRows as List)
+          .whereType<Map>()
+          .map((r) => r['organization_id']?.toString() ?? '')
+          .where((id) => id.isNotEmpty)
+          .toList();
+      if (orgIds.isNotEmpty) {
+        final orgProjects = await client
+            .from('projects')
+            .select('*')
+            .inFilter('organization_id', orgIds)
+            .order('created_at', ascending: false);
+        for (final r in (orgProjects as List).whereType<Map>()) {
+          final model = ProjectModel.fromJson(Map<String, dynamic>.from(r));
+          if (model.projectId.isNotEmpty) {
+            byId.putIfAbsent(model.projectId, () => model);
+          }
+        }
+      }
+
       // Also include projects where user participates via worker_profiles -> team_members -> teams
       final wp = await client
           .from('worker_profiles')

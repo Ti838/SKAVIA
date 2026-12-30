@@ -11,6 +11,7 @@ import '../../../authentication/presentation/controllers/auth_controller.dart';
 import '../../../profile/presentation/controllers/profile_controller.dart';
 import '../../data/datasources/live_job_feed_datasource.dart';
 import '../../data/models/requirement_model.dart';
+import '../../domain/requirement_post_rules.dart';
 import '../widgets/feed_category_chips.dart';
 import '../widgets/feed_composer_prompt_card.dart';
 import '../widgets/feed_filter_tabs.dart';
@@ -194,13 +195,8 @@ class _LiveJobFeedScreenState extends State<LiveJobFeedScreen> {
     PostComposerSheet.show(
       context,
       initialPostType: initialPostType,
-      onPostCreated: (newItem) {
-        setState(() {
-          _jobs.insert(0, newItem);
-          _hasError = false;
-        });
-        _fetchLiveRequirements();
-      },
+      // Own posts are not shown in the feed, so only refresh it.
+      onPostCreated: (_) => _fetchLiveRequirements(),
     );
   }
 
@@ -393,17 +389,19 @@ class _LiveJobFeedScreenState extends State<LiveJobFeedScreen> {
                   sliver: SliverList(
                     delegate: SliverChildBuilderDelegate((context, index) {
                       final job = filtered[index];
-                      final isWorkerMode =
-                          profile?.role.trim().toLowerCase() == 'worker';
-                      final isOwnPost =
-                          user != null &&
-                          job.submittedBy != null &&
-                          job.submittedBy == user.uid;
+                      final canBid = RequirementPostRules.canBid(
+                        isWorkerMode: RequirementPostRules.isWorkerMode(
+                          user?.uid,
+                        ),
+                        userId: user?.uid,
+                        submittedBy: job.submittedBy,
+                        postType: job.postType,
+                      );
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 12),
                         child: JobRequirementFeedCard(
                           job: job,
-                          onApply: (isWorkerMode && !isOwnPost)
+                          onApply: canBid
                               ? () => _showBidBottomSheet(job)
                               : null,
                           onJobUpdated: (updated) {

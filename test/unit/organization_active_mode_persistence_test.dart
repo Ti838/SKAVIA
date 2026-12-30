@@ -70,7 +70,9 @@ void main() {
 
       await repo.updateActiveMode(uid, 'worker');
       expect(
-        LocalCacheService.instance.get('${AppConstants.userModeStorageKey}_$uid'),
+        LocalCacheService.instance.get(
+          '${AppConstants.userModeStorageKey}_$uid',
+        ),
         'worker',
       );
 
@@ -105,29 +107,32 @@ void main() {
       );
     });
 
-    testWidgets('7. Unauthorized mode switching remains blocked and routes to setup', (tester) async {
-      AppRoleMode? switchedTo;
-      AppRoleMode? setupRequestedFor;
+    testWidgets(
+      '7. Unauthorized mode switching remains blocked and routes to setup',
+      (tester) async {
+        AppRoleMode? switchedTo;
+        AppRoleMode? setupRequestedFor;
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: RoleSwitchBottomSheet(
-              currentMode: AppRoleMode.customer,
-              authorizedModes: const {AppRoleMode.customer},
-              onRoleSelected: (m) => switchedTo = m,
-              onSetupRole: (m) => setupRequestedFor = m,
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: RoleSwitchBottomSheet(
+                currentMode: AppRoleMode.customer,
+                authorizedModes: const {AppRoleMode.customer},
+                onRoleSelected: (m) => switchedTo = m,
+                onSetupRole: (m) => setupRequestedFor = m,
+              ),
             ),
           ),
-        ),
-      );
+        );
 
-      // Tap the Specialist / Worker card when worker is NOT authorized
-      await tester.tap(find.byIcon(Icons.handyman_outlined));
-      await tester.pump();
+        // Tap the Specialist / Worker card when worker is NOT authorized
+        await tester.tap(find.byIcon(Icons.handyman_outlined));
+        await tester.pump();
 
-      expect(switchedTo, isNull);
-      expect(setupRequestedFor, AppRoleMode.worker);
-    });
+        expect(switchedTo, isNull);
+        expect(setupRequestedFor, AppRoleMode.worker);
+      },
+    );
   });
 }

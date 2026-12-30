@@ -135,7 +135,9 @@ mixin _ProjectDashboardScreenStateSections
           progressPercent: _computeProgressPercent(),
           teamMembers: _teamMembers,
           onAddMember: widget.isWorkerMode ? null : _onAddNewMember,
-          onFundMilestone: !widget.isWorkerMode && _budget > 0 ? _onFundMilestone : null,
+          onFundMilestone: !widget.isWorkerMode && _budget > 0
+              ? _onFundMilestone
+              : null,
         );
       case 1:
         return ProjectTasksTabView(

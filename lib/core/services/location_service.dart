@@ -46,7 +46,9 @@ class LocationService {
   static StreamSubscription<Position>? _gpsStreamSub;
 
   /// Explicit opt-in live foreground GPS tracking using native GNSS/GPS.
-  static Future<bool> startLiveGpsTracking({int distanceFilterMeters = 15}) async {
+  static Future<bool> startLiveGpsTracking({
+    int distanceFilterMeters = 15,
+  }) async {
     try {
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) return false;
@@ -60,30 +62,32 @@ class LocationService {
       }
       await stopLiveGpsTracking();
       isTrackingActiveNotifier.value = true;
-      _gpsStreamSub = Geolocator.getPositionStream(
-        locationSettings: LocationSettings(
-          accuracy: LocationAccuracy.high,
-          distanceFilter: distanceFilterMeters,
-        ),
-      ).listen(
-        (pos) {
-          liveGpsNotifier.value = LocationResult(
-            formattedAddress: liveGpsNotifier.value?.formattedAddress ?? 'Live GPS Fix',
-            zone: liveGpsNotifier.value?.zone ?? 'Dhaka',
-            latitude: pos.latitude,
-            longitude: pos.longitude,
-            isFromGps: true,
-            accuracyMeters: pos.accuracy,
-            altitudeMeters: pos.altitude,
-            heading: pos.heading,
-            speedMps: pos.speed,
-            recordedAt: pos.timestamp,
+      _gpsStreamSub =
+          Geolocator.getPositionStream(
+            locationSettings: LocationSettings(
+              accuracy: LocationAccuracy.high,
+              distanceFilter: distanceFilterMeters,
+            ),
+          ).listen(
+            (pos) {
+              liveGpsNotifier.value = LocationResult(
+                formattedAddress:
+                    liveGpsNotifier.value?.formattedAddress ?? 'Live GPS Fix',
+                zone: liveGpsNotifier.value?.zone ?? 'Dhaka',
+                latitude: pos.latitude,
+                longitude: pos.longitude,
+                isFromGps: true,
+                accuracyMeters: pos.accuracy,
+                altitudeMeters: pos.altitude,
+                heading: pos.heading,
+                speedMps: pos.speed,
+                recordedAt: pos.timestamp,
+              );
+            },
+            onError: (_) {
+              stopLiveGpsTracking();
+            },
           );
-        },
-        onError: (_) {
-          stopLiveGpsTracking();
-        },
-      );
       return true;
     } catch (_) {
       await stopLiveGpsTracking();
@@ -103,8 +107,12 @@ class LocationService {
     if (recordedAt == null) return isBn ? 'সময় অজানা' : 'Time unknown';
     final diff = DateTime.now().difference(recordedAt.toLocal());
     if (diff.inSeconds < 15) return isBn ? 'এইমাত্র' : 'Just now';
-    if (diff.inMinutes < 1) return isBn ? '${diff.inSeconds}সে আগে' : '${diff.inSeconds}s ago';
-    if (diff.inMinutes < 60) return isBn ? '${diff.inMinutes}মি আগে' : '${diff.inMinutes}m ago';
+    if (diff.inMinutes < 1) {
+      return isBn ? '${diff.inSeconds}সে আগে' : '${diff.inSeconds}s ago';
+    }
+    if (diff.inMinutes < 60) {
+      return isBn ? '${diff.inMinutes}মি আগে' : '${diff.inMinutes}m ago';
+    }
     final local = recordedAt.toLocal();
     final hh = local.hour.toString().padLeft(2, '0');
     final mm = local.minute.toString().padLeft(2, '0');
@@ -126,6 +134,7 @@ class LocationService {
         ? 'লাইভ জিপিএস ($acc • $freshness)'
         : 'Live GPS ($acc • $freshness)';
   }
+
   static const List<String> dhakaZones = [
     'Dhanmondi',
     'Gulshan',

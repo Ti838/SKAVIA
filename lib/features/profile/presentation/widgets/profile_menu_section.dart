@@ -131,9 +131,9 @@ class ProfileMenuSection extends StatelessWidget {
     final isWorker = currentMode == AppRoleMode.worker;
     final isOrganization =
         currentMode == AppRoleMode.enterprise &&
-        (profileController.profile?.customerType
-                .toLowerCase()
-                .contains('org') ??
+        (profileController.profile?.customerType.toLowerCase().contains(
+              'org',
+            ) ??
             false);
     final userId = profileController.profile?.id ?? '';
 
@@ -242,6 +242,16 @@ class ProfileMenuSection extends StatelessWidget {
               subtitle: context.pick(
                 'Members, invitations, roles and reports',
                 'সদস্য, আমন্ত্রণ, ভূমিকা ও রিপোর্ট',
+              ),
+            )
+          else if (userId.isNotEmpty && userId != 'guest')
+            _MenuItem(
+              Icons.mail_outline_rounded,
+              context.pick('Organization invitations', 'প্রতিষ্ঠানের আমন্ত্রণ'),
+              () => open(AppRoutes.organizationWorkspace),
+              subtitle: context.pick(
+                'Accept invitations and open your organization',
+                'আমন্ত্রণ গ্রহণ করুন ও আপনার প্রতিষ্ঠান দেখুন',
               ),
             ),
           _MenuItem(

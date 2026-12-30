@@ -9,6 +9,7 @@ import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/utils/uuid_util.dart';
 import '../../../../core/constants/database_tables.dart';
 import '../../domain/entities/requirement_entity.dart';
+import '../../domain/requirement_post_rules.dart';
 
 class CustomerRemoteDataSource {
   final SupabaseClient? _injectedClient;
@@ -37,6 +38,8 @@ class CustomerRemoteDataSource {
           .from(DatabaseTables.requirements)
           .select('*')
           .eq('submitted_by', clientId)
+          // Worker updates share this table but are not client requests.
+          .not('title', 'like', RequirementPostRules.updateTitlePattern)
           .order('created_at', ascending: false);
 
       return (res as List).map((row) {
@@ -431,6 +434,7 @@ class CustomerRemoteDataSource {
     DateTime? deadline,
     String? requirementId,
     String? branchId,
+    String? organizationId,
   }) async {
     final client = _client;
     if (client == null) {
@@ -450,6 +454,8 @@ class CustomerRemoteDataSource {
           'p_deadline': deadline.toIso8601String().split('T').first,
         if (requirementId != null && UuidUtil.isValidUuid(requirementId))
           'p_requirement_id': requirementId,
+        if (organizationId != null && UuidUtil.isValidUuid(organizationId))
+          'p_organization_id': organizationId,
         'p_team_name': '${title.trim()} Team',
       },
     );

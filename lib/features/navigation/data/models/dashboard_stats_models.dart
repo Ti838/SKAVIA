@@ -72,10 +72,7 @@ class AuthorizedRoleSummary {
 
   /// Maps an [AppRoleMode] to its canonical persisted `users.active_mode` value,
   /// preserving `organization` vs `business` for enterprise accounts.
-  String persistenceModeFor(
-    AppRoleMode mode, {
-    String? fallbackCustomerType,
-  }) {
+  String persistenceModeFor(AppRoleMode mode, {String? fallbackCustomerType}) {
     switch (mode) {
       case AppRoleMode.worker:
         return 'worker';

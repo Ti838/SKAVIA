@@ -111,6 +111,9 @@ class BookingNegotiationSummary {
       paymentStatus == 'Released' ||
       paymentStatus == 'Paid';
 
+  /// The customer chose to pay cash when the work is done.
+  bool get isCashPending => paymentStatus == 'CashPending';
+
   bool get isPriceAgreed =>
       agreedPrice > 0 &&
       (negotiationStatus == 'Agreed' ||
@@ -119,6 +122,7 @@ class BookingNegotiationSummary {
   bool get canActivatePayment =>
       isPriceAgreed &&
       !isPaid &&
+      !isCashPending &&
       status != 'Cancelled' &&
       status != 'Rejected' &&
       status != 'Completed';

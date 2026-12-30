@@ -51,8 +51,9 @@ mixin _MainScaffoldScreenStateActions
   void _showQuickBookingSheet(
     String serviceName,
     String categoryId,
-    double startingRate,
-  ) {
+    double startingRate, {
+    String? workerProfileId,
+  }) {
     QuickBookingSheet.show(
       context,
       serviceName: serviceName,
@@ -62,6 +63,7 @@ mixin _MainScaffoldScreenStateActions
       currentFormattedLocation: _currentFormattedLocation,
       currentUserId: _safeCurrentUserId(),
       onBookingSuccess: () => _loadDashboardData(respectLocalMode: true),
+      workerProfileId: workerProfileId,
     );
   }
 

@@ -31,6 +31,8 @@ class NotificationLink {
       'payment',
       AppRoutes.transactionHistory,
     ),
+    'organization_invitation' || 'organization_membership' =>
+      const NotificationLink('organization', AppRoutes.organizationWorkspace),
     _ => NotificationLink(type, null),
   };
 }

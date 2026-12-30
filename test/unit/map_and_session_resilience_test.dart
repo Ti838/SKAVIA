@@ -41,32 +41,38 @@ void main() {
     },
   );
 
-  test('LocationResult tracks GPS accuracy and distinguishes approximate fallback', () {
-    const gps = LocationResult(
-      formattedAddress: 'Gulshan 2, Dhaka',
-      zone: 'Gulshan',
-      latitude: 23.7925,
-      longitude: 90.4078,
-      isFromGps: true,
-      accuracyMeters: 14.5,
-    );
-    expect(gps.isReliableGps, isTrue);
+  test(
+    'LocationResult tracks GPS accuracy and distinguishes approximate fallback',
+    () {
+      const gps = LocationResult(
+        formattedAddress: 'Gulshan 2, Dhaka',
+        zone: 'Gulshan',
+        latitude: 23.7925,
+        longitude: 90.4078,
+        isFromGps: true,
+        accuracyMeters: 14.5,
+      );
+      expect(gps.isReliableGps, isTrue);
 
-    const ipApprox = LocationResult(
-      formattedAddress: 'Dhaka, Bangladesh',
-      zone: 'Dhaka',
-      latitude: 23.7808,
-      longitude: 90.4071,
-      isFromGps: false,
-    );
-    expect(ipApprox.isReliableGps, isFalse);
-  });
+      const ipApprox = LocationResult(
+        formattedAddress: 'Dhaka, Bangladesh',
+        zone: 'Dhaka',
+        latitude: 23.7808,
+        longitude: 90.4071,
+        isFromGps: false,
+      );
+      expect(ipApprox.isReliableGps, isFalse);
+    },
+  );
 
-  test('LocationService.stopLiveGpsTracking resets tracking indicator cleanly', () async {
-    LocationService.isTrackingActiveNotifier.value = true;
-    await LocationService.stopLiveGpsTracking();
-    expect(LocationService.isTrackingActiveNotifier.value, isFalse);
-  });
+  test(
+    'LocationService.stopLiveGpsTracking resets tracking indicator cleanly',
+    () async {
+      LocationService.isTrackingActiveNotifier.value = true;
+      await LocationService.stopLiveGpsTracking();
+      expect(LocationService.isTrackingActiveNotifier.value, isFalse);
+    },
+  );
 
   test('LocationService.formatGpsStatusLabel formats accuracy, freshness, and approximate fallback', () {
     final gpsNow = LocationResult(

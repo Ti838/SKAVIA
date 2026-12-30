@@ -118,7 +118,9 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
           params: rpcParams,
         );
       } catch (firstErr) {
-        debugPrint('[RoleSelection] First RPC attempt failed, refreshing token: $firstErr');
+        debugPrint(
+          '[RoleSelection] First RPC attempt failed, refreshing token: $firstErr',
+        );
         await fbUser?.getIdToken(true);
         await AuthRemoteDataSource().ensureSessionClaimsReady();
         rpcRes = await client.rpc(
@@ -127,7 +129,8 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
         );
       }
       if (rpcRes is! Map || rpcRes['success'] != true) {
-        final serverErr = (rpcRes is Map ? rpcRes['error']?.toString() : null) ?? '';
+        final serverErr =
+            (rpcRes is Map ? rpcRes['error']?.toString() : null) ?? '';
         throw StateError(
           serverErr.isNotEmpty
               ? serverErr

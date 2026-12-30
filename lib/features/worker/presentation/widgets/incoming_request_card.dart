@@ -39,6 +39,8 @@ class IncomingRequestCard extends StatelessWidget {
         .replaceFirst(RegExp(r'^\s*Addr:\s*', caseSensitive: false), '')
         .replaceAll(RegExp(r'\s*\|\s*Notes:\s*', caseSensitive: false), ' · ')
         .trim();
+    // The server allows neither Accept nor Decline until the customer pays.
+    final awaitingPayment = request['status'] == 'AwaitingPayment';
 
     return Container(
       margin: const EdgeInsets.only(bottom: AppDimensions.paddingMedium),
@@ -160,10 +162,7 @@ class IncomingRequestCard extends StatelessWidget {
                 border: Border.all(color: tokens.subtleBorder),
               ),
               child: Text(
-                context.pick(
-                  'Note: $cleanNotes',
-                  'নোট: $cleanNotes',
-                ),
+                context.pick('Note: $cleanNotes', 'নোট: $cleanNotes'),
                 style: AppTypography.bodySmall.copyWith(
                   fontStyle: FontStyle.italic,
                   color: tokens.secondaryText,
@@ -180,15 +179,19 @@ class IncomingRequestCard extends StatelessWidget {
                 onPressed: onChat,
                 icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
                 label: Text(
-                  context.pick(
-                    'Chat & Propose Quote',
-                    'চ্যাট করে দামের প্রস্তাব দিন',
-                  ),
+                  awaitingPayment
+                      ? context.pick('Open Booking Chat', 'বুকিং চ্যাট খুলুন')
+                      : context.pick(
+                          'Chat & Propose Quote',
+                          'চ্যাট করে দামের প্রস্তাব দিন',
+                        ),
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: tokens.brandAccent,
-                  side: BorderSide(color: tokens.brandAccent.withValues(alpha: 0.75)),
+                  side: BorderSide(
+                    color: tokens.brandAccent.withValues(alpha: 0.75),
+                  ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
                   ),
@@ -199,47 +202,77 @@ class IncomingRequestCard extends StatelessWidget {
             const SizedBox(height: 10),
           ],
 
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final stackButtons =
-                  constraints.maxWidth < 290 || textScale > 1.3;
-
-              final declineBtn = OutlinedButton(
-                onPressed: onDecline,
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.error,
-                  side: const BorderSide(color: AppColors.error),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
+          if (awaitingPayment)
+            Row(
+              children: [
+                Icon(
+                  Icons.hourglass_top_rounded,
+                  size: 18,
+                  color: tokens.brandAccent,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    context.pick(
+                      'Waiting for customer payment',
+                      'গ্রাহকের পেমেন্টের অপেক্ষায়',
+                    ),
+                    style: AppTypography.bodySmall.copyWith(
+                      color: colorScheme.onSurface,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
                 ),
-                child: Text(
-                  context.pick('Decline', 'ফিরিয়ে দিন'),
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
-              );
+              ],
+            )
+          else
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final stackButtons =
+                    constraints.maxWidth < 290 || textScale > 1.3;
 
-              final acceptBtn = AppButton(
-                text: context.pick('Accept Job', 'কাজ গ্রহণ করুন'),
-                onPressed: onAccept,
-              );
-
-              if (stackButtons) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [acceptBtn, const SizedBox(height: 8), declineBtn],
+                final declineBtn = OutlinedButton(
+                  onPressed: onDecline,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.error,
+                    side: const BorderSide(color: AppColors.error),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(
+                        AppDimensions.radiusMd,
+                      ),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                  child: Text(
+                    context.pick('Decline', 'ফিরিয়ে দিন'),
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
                 );
-              }
-              return Row(
-                children: [
-                  Expanded(child: declineBtn),
-                  const SizedBox(width: AppDimensions.paddingMedium),
-                  Expanded(flex: 2, child: acceptBtn),
-                ],
-              );
-            },
-          ),
+
+                final acceptBtn = AppButton(
+                  text: context.pick('Accept Job', 'কাজ গ্রহণ করুন'),
+                  onPressed: onAccept,
+                );
+
+                if (stackButtons) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      acceptBtn,
+                      const SizedBox(height: 8),
+                      declineBtn,
+                    ],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(child: declineBtn),
+                    const SizedBox(width: AppDimensions.paddingMedium),
+                    Expanded(flex: 2, child: acceptBtn),
+                  ],
+                );
+              },
+            ),
         ],
       ),
     );

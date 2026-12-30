@@ -16,6 +16,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../authentication/presentation/controllers/auth_controller.dart';
 import '../../data/datasources/live_job_feed_datasource.dart';
 import '../../data/models/requirement_model.dart';
+import '../../domain/requirement_post_rules.dart';
 import 'post_composer_fields.dart';
 import 'post_type_selector.dart';
 import '../../../../core/localization/bilingual_text.dart';
@@ -60,6 +61,7 @@ class _PostComposerSheetState extends State<PostComposerSheet> {
   final AuthController _authController = AuthController();
 
   late String _postType;
+  late final bool _isWorkerMode;
   String _selectedCategory = 'cat_electrical';
   String _selectedLocation = 'Dhanmondi, Dhaka';
   String _urgency = 'Standard';
@@ -78,7 +80,9 @@ class _PostComposerSheetState extends State<PostComposerSheet> {
   @override
   void initState() {
     super.initState();
-    _postType = widget.initialPostType;
+    // A worker posts professional updates; jobs and requests are client posts.
+    _isWorkerMode = RequirementPostRules.isWorkerMode(currentAppUserId());
+    _postType = _isWorkerMode ? 'Professional Update' : widget.initialPostType;
   }
 
   @override
@@ -341,11 +345,22 @@ class _PostComposerSheetState extends State<PostComposerSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      PostTypeSelector(
-                        selectedType: _postType,
-                        onTypeChanged: (type) =>
-                            setState(() => _postType = type),
-                      ),
+                      if (_isWorkerMode)
+                        Text(
+                          context.pick(
+                            'Posting as a worker: this is a professional update. Switch to Client to post a job.',
+                            'কর্মী হিসেবে পোস্ট করছেন: এটি একটি পেশাগত আপডেট। কাজ পোস্ট করতে ক্লায়েন্ট মোডে যান।',
+                          ),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: tokens.secondaryText,
+                          ),
+                        )
+                      else
+                        PostTypeSelector(
+                          selectedType: _postType,
+                          onTypeChanged: (type) =>
+                              setState(() => _postType = type),
+                        ),
                       const SizedBox(height: 18),
                       PostComposerFields(
                         titleController: _titleController,

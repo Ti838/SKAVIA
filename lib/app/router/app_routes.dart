@@ -38,6 +38,7 @@ abstract class AppRoutes {
   static const String changePassword = '/change-password';
   static const String savedWorkers = '/saved-specialists';
   static const String blockedUsers = '/blocked-people';
+  static const String organizationWorkspace = '/organization';
   static const String checkout = '/checkout';
   static const String invoice = '/invoice';
   static const String paymentSuccess = '/payment-success';

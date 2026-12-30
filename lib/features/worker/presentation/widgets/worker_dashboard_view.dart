@@ -452,8 +452,7 @@ class _WorkerDashboardViewState extends State<WorkerDashboardView> {
         : (rawNotes.isNotEmpty
               ? rawNotes
               : context.pick('Active Job', 'চলমান কাজ'));
-    final clientName =
-        job['client_name']?.toString().trim().isNotEmpty == true
+    final clientName = job['client_name']?.toString().trim().isNotEmpty == true
         ? job['client_name']!.toString().trim()
         : context.pick('Client', 'গ্রাহক');
     final location = (job['location']?.toString() ?? '').trim();

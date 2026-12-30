@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../app/router/app_routes.dart';
 import '../../../../core/utils/ui_feedback_helper.dart';
 import '../../../customer/data/datasources/customer_remote_datasource.dart';
+import '../../../organization/data/datasources/organization_remote_datasource.dart';
 import '../../../../core/utils/user_error_text.dart';
 import '../../../../core/localization/bilingual_text.dart';
 
@@ -159,8 +160,12 @@ class CreateProjectDialog {
                       }
                       setState(() => isSaving = true);
                       try {
+                        final organizationId =
+                            await OrganizationRemoteDataSource()
+                                .fetchProjectOrganizationId(uid);
                         final id = await CustomerRemoteDataSource()
                             .createProject(
+                              organizationId: organizationId,
                               clientId: uid,
                               title: titleCtrl.text.trim(),
                               totalBudget: double.parse(budgetCtrl.text.trim()),

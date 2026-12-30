@@ -195,6 +195,11 @@ mixin _ChatRoomScreenStateQuotes
           ? 'পেমেন্ট সম্পন্ন (${Formatters.formatCurrency(summary.agreedPrice, useBnDigits: isBn)})'
           : 'Payment Confirmed (${Formatters.formatCurrency(summary.agreedPrice)})';
       accentColor = AppColors.success;
+    } else if (summary.isCashPending && summary.isPriceAgreed) {
+      statusLabel = isBn
+          ? 'কাজ শেষে নগদ পরিশোধ (${Formatters.formatCurrency(summary.agreedPrice, useBnDigits: isBn)})'
+          : 'Cash on completion (${Formatters.formatCurrency(summary.agreedPrice)})';
+      accentColor = AppColors.success;
     } else if (summary.isPriceAgreed) {
       statusLabel = isBn
           ? 'চূড়ান্ত মূল্য নির্ধারিত: ${Formatters.formatCurrency(summary.agreedPrice, useBnDigits: isBn)}'
