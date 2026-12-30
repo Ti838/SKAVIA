@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
+
+import '../../../chat/presentation/company_desk.dart';
 
 import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_dimensions.dart';
-import '../../../../core/constants/app_constants.dart';
 import '../../../../core/extensions/context_extensions.dart';
-import '../../../../core/utils/ui_feedback_helper.dart';
 import '../../../../shared/empty_states/empty_data_view.dart';
 import '../../../../shared/widgets/app_app_bar.dart';
 import '../../../../shared/widgets/app_card.dart';
@@ -79,18 +78,6 @@ class _SupportFaqScreenState extends State<SupportFaqScreen> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
-  }
-
-  Future<void> _launchContact(Uri uri, String fallbackText) async {
-    try {
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri);
-        return;
-      }
-    } catch (_) {}
-    if (mounted) {
-      UiFeedbackHelper.showInfo(context, fallbackText);
-    }
   }
 
   @override
@@ -225,20 +212,10 @@ class _SupportFaqScreenState extends State<SupportFaqScreen> {
               runSpacing: 10,
               children: [
                 OutlinedButton.icon(
-                  onPressed: () => _launchContact(
-                    Uri(
-                      scheme: 'mailto',
-                      path: AppConstants.supportEmail,
-                      queryParameters: {'subject': 'SKAVIA Support Request'},
-                    ),
-                    context.pick(
-                      'Email support: ${AppConstants.supportEmail}',
-                      'সাপোর্টে ইমেইল করুন: ${AppConstants.supportEmail}',
-                    ),
-                  ),
-                  icon: const Icon(Icons.email_outlined, size: 18),
+                  onPressed: () => openCompanyDesk(context),
+                  icon: const Icon(Icons.support_agent_rounded, size: 18),
                   label: Text(
-                    context.pick('Email Support', 'সাপোর্টে ইমেইল করুন'),
+                    context.pick('Chat with SKAVIA', 'SKAVIA-র সাথে চ্যাট'),
                   ),
                 ),
                 OutlinedButton.icon(

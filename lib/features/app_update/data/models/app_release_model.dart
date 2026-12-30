@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 
-import '../../../../core/constants/app_constants.dart';
 import '../../../../core/utils/formatters.dart';
 
 enum AppUpdateAvailability {
@@ -135,7 +134,7 @@ class AppUpdateSupportInfo {
   const AppUpdateSupportInfo({
     this.websiteDownloadUrl,
     this.helpline = '',
-    this.supportEmail = AppConstants.supportEmail,
+    this.supportEmail = '',
   });
 
   factory AppUpdateSupportInfo.fromJson(Map<String, dynamic>? json) {
@@ -143,9 +142,7 @@ class AppUpdateSupportInfo {
     return AppUpdateSupportInfo(
       websiteDownloadUrl: json['websiteDownloadUrl']?.toString(),
       helpline: json['helpline']?.toString() ?? '',
-      supportEmail: json['supportEmail']?.toString().isNotEmpty == true
-          ? json['supportEmail'].toString()
-          : AppConstants.supportEmail,
+      supportEmail: json['supportEmail']?.toString() ?? '',
     );
   }
 

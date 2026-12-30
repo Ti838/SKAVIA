@@ -129,7 +129,7 @@ class ChatRemoteDataSource {
             'message_text': text.trim(),
             'attachment_url': attachmentUrl,
             'is_read': false,
-            'created_at': now.toIso8601String(),
+            'created_at': now.toUtc().toIso8601String(),
           })
           .select()
           .maybeSingle();
@@ -137,7 +137,7 @@ class ChatRemoteDataSource {
       try {
         await client
             .from(DatabaseTables.conversations)
-            .update({'last_message_at': now.toIso8601String()})
+            .update({'last_message_at': now.toUtc().toIso8601String()})
             .eq('conversation_id', validConvId);
       } catch (_) {}
 
@@ -358,8 +358,8 @@ class ChatRemoteDataSource {
           'participant_two': otherUserId,
           'service_request_id': validServiceRequestId,
           'project_id': validProjectId,
-          'last_message_at': now.toIso8601String(),
-          'created_at': now.toIso8601String(),
+          'last_message_at': now.toUtc().toIso8601String(),
+          'created_at': now.toUtc().toIso8601String(),
         })
         .select()
         .maybeSingle();

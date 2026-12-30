@@ -56,10 +56,21 @@ import type {
   WebAuthnChallengeRecord,
   WorkerDirectoryItem,
 } from './records';
+import type { DeskConversationDto } from '@/lib/types/company-desk';
+import type { DeskReplyResult, DeskThread } from './stores/company-desk-store';
 
 export * from './records';
 
 export interface AdminRepository {
+  // Company desk chats ("Talk to SKAVIA Company"); see company-desk-store.ts.
+  listDeskConversations(): Promise<DeskConversationDto[]>;
+  getDeskThread(conversationId: string): Promise<DeskThread | null>;
+  markDeskThreadRead(conversationId: string): Promise<boolean>;
+  sendDeskReply(input: {
+    conversationId: string;
+    messageId: string;
+    text: string;
+  }): Promise<DeskReplyResult>;
   listLegalPolicies(): Promise<LegalPolicyRecord[]>;
   createLegalPolicy(input: {
     policyCode: string;

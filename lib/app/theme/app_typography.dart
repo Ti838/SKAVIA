@@ -28,6 +28,7 @@ abstract class AppTypography {
 
   static const List<FontFeature> tabularFigures = [
     FontFeature.tabularFigures(),
+    FontFeature.liningFigures(),
   ];
 
   static final TextTheme _lightTextThemeEn = _createTextTheme(
@@ -93,7 +94,8 @@ abstract class AppTypography {
         color: color,
         height: effectiveHeight,
         letterSpacing: effectiveSpacing,
-        fontFeatures: fontFeatures,
+        // Plus Jakarta Sans draws old-style figures by default (0 reads as "o").
+        fontFeatures: fontFeatures ?? const [FontFeature.liningFigures()],
       );
     }
 

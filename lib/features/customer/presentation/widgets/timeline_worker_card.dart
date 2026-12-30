@@ -1,5 +1,8 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+
+import '../../../chat/presentation/company_desk.dart';
+
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/router/app_routes.dart';
@@ -36,25 +39,7 @@ class TimelineWorkerCard extends StatelessWidget {
         ? rawPhone
         : AppConstants.supportHelpline.trim();
     if (phone.isEmpty) {
-      final mailUri = Uri(
-        scheme: 'mailto',
-        path: AppConstants.supportEmail,
-        queryParameters: {'subject': 'Booking Help ($requestId)'},
-      );
-      if (await canLaunchUrl(mailUri)) {
-        await launchUrl(mailUri);
-      } else if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              pickText(
-                'Specialist phone unavailable. Contact ${AppConstants.supportEmail}.',
-                'বিশেষজ্ঞের ফোন নম্বর নেই। ${AppConstants.supportEmail} ঠিকানায় যোগাযোগ করুন।',
-              ),
-            ),
-          ),
-        );
-      }
+      await openCompanyDesk(context);
       return;
     }
     final uri = Uri(scheme: 'tel', path: phone);

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/router/app_routes.dart';
-import '../../../../core/constants/app_constants.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../app_update/data/models/app_release_model.dart';
@@ -96,8 +95,8 @@ class SettingsSupportLegalSection extends StatelessWidget {
                 icon: Icons.support_agent_outlined,
                 title: isBn ? 'সহায়তা যোগাযোগ' : 'Support Contact Desk',
                 subtitle: context.pick(
-                  '${AppConstants.supportEmail} · Dispute & account support',
-                  '${AppConstants.supportEmail} · বিরোধ ও অ্যাকাউন্ট সহায়তা',
+                  'Chat with SKAVIA about disputes and your account',
+                  'বিরোধ বা অ্যাকাউন্ট নিয়ে SKAVIA-র সাথে চ্যাট করুন',
                 ),
                 onTap: onCallHelpline,
               ),

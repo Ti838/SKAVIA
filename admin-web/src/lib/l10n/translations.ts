@@ -37,6 +37,7 @@ export interface TranslationDictionary {
   navTeams: string;
   navDisputes: string;
   navSupport: string;
+  navMessages: string;
   navHr: string;
   navCustomers: string;
   navWorkers: string;
@@ -170,6 +171,7 @@ export const translations: Record<LanguageCode, TranslationDictionary> = {
     navTeams: 'Projects and teams',
     navDisputes: 'Disputes',
     navSupport: 'Support',
+    navMessages: 'Messages',
     navHr: 'Staff and HR',
     navCustomers: 'Customers',
     navWorkers: 'Specialists',
@@ -293,6 +295,7 @@ export const translations: Record<LanguageCode, TranslationDictionary> = {
     navTeams: 'প্রজেক্ট ও টিম',
     navDisputes: 'বিরোধ মীমাংসা',
     navSupport: 'সাপোর্ট',
+    navMessages: 'বার্তা',
     navHr: 'এইচআর ও স্টাফ',
     navCustomers: 'গ্রাহক তালিকা',
     navWorkers: 'কর্মী তালিকা',

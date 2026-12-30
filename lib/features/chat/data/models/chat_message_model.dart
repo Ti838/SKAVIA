@@ -35,7 +35,8 @@ class ChatMessageModel {
       messageType: json['message_type']?.toString() ?? 'text',
       isRead: json['is_read'] as bool? ?? false,
       createdAt: json['created_at'] != null
-          ? DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now()
+          ? DateTime.tryParse(json['created_at'].toString())?.toLocal() ??
+                DateTime.now()
           : DateTime.now(),
     );
   }
@@ -50,7 +51,7 @@ class ChatMessageModel {
       if (quoteId != null) 'quote_id': quoteId,
       'message_type': messageType,
       'is_read': isRead,
-      'created_at': createdAt.toIso8601String(),
+      'created_at': createdAt.toUtc().toIso8601String(),
     };
   }
 }
@@ -97,11 +98,12 @@ class ConversationModel {
       participantOne: p1,
       participantTwo: p2,
       lastMessageAt: json['last_message_at'] != null
-          ? DateTime.tryParse(json['last_message_at'].toString()) ??
+          ? DateTime.tryParse(json['last_message_at'].toString())?.toLocal() ??
                 DateTime.now()
           : DateTime.now(),
       createdAt: json['created_at'] != null
-          ? DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now()
+          ? DateTime.tryParse(json['created_at'].toString())?.toLocal() ??
+                DateTime.now()
           : DateTime.now(),
       otherParticipantName: json['other_name'] as String?,
       otherParticipantAvatar: json['other_avatar'] as String?,

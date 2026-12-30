@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.20] - 2026-12-30
+
+### Fixed
+- Help and support open a chat with SKAVIA instead of an email address that did not exist.
+- The portal has a Messages page for that chat.
+- Home content no longer scrolls behind the status bar, and figures are lining figures.
+- Chat messages are stored with the correct time zone.
+
 ## [1.0.19] - 2026-12-30
 
 ### Fixed
