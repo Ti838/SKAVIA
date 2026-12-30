@@ -42,12 +42,12 @@ export class FakeDeskDb {
         filters.push((r) => (r[column] ?? null) === value);
         return query;
       },
-      in(column: string, values: unknown[]) {
-        filters.push((r) => values.includes(r[column]));
+      not(column: string, _operator: 'is', value: null) {
+        filters.push((r) => (r[column] ?? null) !== value);
         return query;
       },
-      gte(column: string, value: string) {
-        filters.push((r) => Date.parse(String(r[column])) >= Date.parse(value));
+      in(column: string, values: unknown[]) {
+        filters.push((r) => values.includes(r[column]));
         return query;
       },
       order(column: string, options: { ascending: boolean; referencedTable?: string }) {

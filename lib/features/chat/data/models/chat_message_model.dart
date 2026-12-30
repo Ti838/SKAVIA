@@ -70,6 +70,9 @@ class ConversationModel {
   final String? lastMessageText;
   final int unreadCount;
 
+  /// The company side of a "Talk to SKAVIA Company" chat; null on other chats.
+  final String? companyDeskUserId;
+
   const ConversationModel({
     required this.conversationId,
     this.serviceRequestId,
@@ -82,7 +85,13 @@ class ConversationModel {
     this.otherParticipantAvatar,
     this.lastMessageText,
     this.unreadCount = 0,
+    this.companyDeskUserId,
   });
+
+  /// True for [userId]'s own chat with SKAVIA. The person answering for the
+  /// company sees the user's name instead.
+  bool isCompanyDeskFor(String userId) =>
+      companyDeskUserId != null && companyDeskUserId != userId;
 
   factory ConversationModel.fromJson(
     Map<String, dynamic> json, {
@@ -109,6 +118,7 @@ class ConversationModel {
       otherParticipantAvatar: json['other_avatar'] as String?,
       lastMessageText: json['last_message_text'] as String?,
       unreadCount: (json['unread_count'] as num?)?.toInt() ?? 0,
+      companyDeskUserId: json['company_desk_user_id'] as String?,
     );
   }
 
@@ -131,6 +141,7 @@ class ConversationModel {
           otherParticipantAvatar ?? this.otherParticipantAvatar,
       lastMessageText: lastMessageText ?? this.lastMessageText,
       unreadCount: unreadCount ?? this.unreadCount,
+      companyDeskUserId: companyDeskUserId,
     );
   }
 }

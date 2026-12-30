@@ -6,6 +6,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/localization/bilingual_text.dart';
 import '../../../core/utils/supabase_guard.dart';
 import '../../../core/utils/ui_feedback_helper.dart';
+import '../data/datasources/chat_remote_datasource.dart';
 
 /// Opens the in-app chat with SKAVIA. Someone who is not signed in cannot own a
 /// conversation, so they are sent to the contact form on the website.
@@ -49,8 +50,7 @@ Future<void> openCompanyDesk(BuildContext context) async {
       AppRoutes.chatRoom,
       arguments: {
         'conversationId': conversationId,
-        'otherParticipantName':
-            res['company_name']?.toString() ?? 'SKAVIA Company Desk',
+        'otherParticipantName': companyDeskName(),
         'otherParticipantAvatar': '',
         'otherParticipantId': res['company_user_id']?.toString() ?? '',
         'isCompanyDesk': true,
