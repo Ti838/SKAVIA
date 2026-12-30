@@ -182,8 +182,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                             child: InkWell(
                                               borderRadius:
                                                   BorderRadius.circular(20),
-                                              onTap: () => AppLanguageService
-                                                  .toggleLanguage(),
+                                              onTap: () =>
+                                                  AppLanguageService.toggleLanguage(),
                                               child: Padding(
                                                 padding:
                                                     const EdgeInsets.symmetric(

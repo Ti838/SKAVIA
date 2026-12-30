@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.18] - 2026-12-30
+
+### Fixed
+- Your own posts no longer appear in your feed or in your client requests. Worker mode posts updates only.
+- Workers can bid and revise a bid. The chosen specialist is the one booked.
+- Work cannot start or finish without an agreed price and a payment choice. An abandoned checkout can be tried again. A payment that arrives late is recorded and refunded.
+- Organizations can be created, invitations sent and accepted, and projects linked.
+- Payouts settle in one step, and team members are paid their share of a milestone.
+
+Needs migrations 20261230000002 to 20261230000004 and the create-sslcommerz-session function.
+
 ## [1.0.17] - 2026-12-29
 
 ### Fixed

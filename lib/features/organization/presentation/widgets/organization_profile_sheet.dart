@@ -17,17 +17,19 @@ class OrganizationProfileSheet extends StatefulWidget {
   final OrganizationRemoteDataSource? dataSource;
   final String? userIdOverride;
 
+  /// False for people who only come to answer an invitation or see the
+  /// organization they belong to: no new-organization form is offered.
+  final bool canCreate;
+
   const OrganizationProfileSheet({
     super.key,
     this.initialCompanyName,
     this.dataSource,
     this.userIdOverride,
+    this.canCreate = true,
   });
 
-  static Future<void> show(
-    BuildContext context, {
-    String? initialCompanyName,
-  }) {
+  static Future<void> show(BuildContext context, {String? initialCompanyName}) {
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -115,6 +117,10 @@ class _OrganizationProfileSheetState extends State<OrganizationProfileSheet> {
 
     if (!mounted) return;
     setState(() {
+      // An invited person lands on the invitation, not on an empty form.
+      if (_isLoading && record == null && incoming.isNotEmpty) {
+        _selectedTab = 1;
+      }
       _org = record;
       _incomingInvites = incoming;
       _outgoingInvites = outgoing;
@@ -216,6 +222,37 @@ class _OrganizationProfileSheetState extends State<OrganizationProfileSheet> {
               ? SkaviaBadgeTone.error
               : SkaviaBadgeTone.warning);
     final completeness = _completedFieldsCount();
+    final guestOnly = !widget.canCreate && _org == null;
+
+    if (guestOnly) {
+      return SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: _isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : _incomingInvites.isEmpty
+              ? Center(
+                  child: Text(
+                    context.pick(
+                      'You have no organization or pending invitation.',
+                      'আপনার কোনো প্রতিষ্ঠান বা অপেক্ষমাণ আমন্ত্রণ নেই।',
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                )
+              : OrganizationMembersPanel(
+                  org: null,
+                  currentUserId: uid,
+                  isOwner: false,
+                  isAdminOrOwner: false,
+                  outgoingInvitations: const [],
+                  incomingInvitations: _incomingInvites,
+                  dataSource: _ds,
+                  onRefresh: _loadOrganization,
+                ),
+        ),
+      );
+    }
 
     return SafeArea(
       top: false,
@@ -234,7 +271,10 @@ class _OrganizationProfileSheetState extends State<OrganizationProfileSheet> {
               children: [
                 Expanded(
                   child: Text(
-                    context.pick('Organization Workspace', 'প্রতিষ্ঠানের ওয়ার্কস্পেস'),
+                    context.pick(
+                      'Organization Workspace',
+                      'প্রতিষ্ঠানের ওয়ার্কস্পেস',
+                    ),
                     style: theme.textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w800,
                     ),
@@ -298,28 +338,40 @@ class _OrganizationProfileSheetState extends State<OrganizationProfileSheet> {
               AppTextField(
                 controller: _legalCtrl,
                 enabled: isOwner,
-                label: context.pick('Legal Name (Optional)', 'আইনি নাম (ঐচ্ছিক)'),
+                label: context.pick(
+                  'Legal Name (Optional)',
+                  'আইনি নাম (ঐচ্ছিক)',
+                ),
                 prefixIcon: const Icon(Icons.gavel_rounded),
               ),
               const SizedBox(height: 10),
               AppTextField(
                 controller: _licenseCtrl,
                 enabled: isOwner,
-                label: context.pick('Trade License / Reg. No.', 'ট্রেড লাইসেন্স / নিবন্ধন'),
+                label: context.pick(
+                  'Trade License / Reg. No.',
+                  'ট্রেড লাইসেন্স / নিবন্ধন',
+                ),
                 prefixIcon: const Icon(Icons.badge_outlined),
               ),
               const SizedBox(height: 10),
               AppTextField(
                 controller: _taxBinCtrl,
                 enabled: isOwner,
-                label: context.pick('Tax BIN (Optional)', 'ট্যাক্স BIN (ঐচ্ছিক)'),
+                label: context.pick(
+                  'Tax BIN (Optional)',
+                  'ট্যাক্স BIN (ঐচ্ছিক)',
+                ),
                 prefixIcon: const Icon(Icons.receipt_long_outlined),
               ),
               const SizedBox(height: 10),
               AppTextField(
                 controller: _addressCtrl,
                 enabled: isOwner,
-                label: context.pick('Headquarters Address', 'প্রধান কার্যালয়ের ঠিকানা'),
+                label: context.pick(
+                  'Headquarters Address',
+                  'প্রধান কার্যালয়ের ঠিকানা',
+                ),
                 prefixIcon: const Icon(Icons.location_on_outlined),
               ),
               if (isOwner) ...[
@@ -329,7 +381,10 @@ class _OrganizationProfileSheetState extends State<OrganizationProfileSheet> {
                   child: AppButton(
                     text: _isSaving
                         ? context.pick('Saving...', 'সংরক্ষণ হচ্ছে...')
-                        : context.pick('Save Organization', 'প্রতিষ্ঠান সংরক্ষণ করুন'),
+                        : context.pick(
+                            'Save Organization',
+                            'প্রতিষ্ঠান সংরক্ষণ করুন',
+                          ),
                     onPressed: _isSaving ? null : _saveProfile,
                   ),
                 ),
@@ -358,15 +413,43 @@ class _OrganizationProfileSheetState extends State<OrganizationProfileSheet> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      context.pick('Organization Financial Summary', 'প্রতিষ্ঠানের আর্থিক সারসংক্ষেপ'),
-                      style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                      context.pick(
+                        'Organization Financial Summary',
+                        'প্রতিষ্ঠানের আর্থিক সারসংক্ষেপ',
+                      ),
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                     const SizedBox(height: 10),
-                    _metricRow(context, context.pick('Projects', 'প্রজেক্ট'), '${_finance.projectCount}'),
-                    _metricRow(context, context.pick('Total Budget', 'মোট বাজেট'), '৳ ${_finance.totalBudget.toStringAsFixed(0)}'),
-                    _metricRow(context, context.pick('Paid / Escrow', 'পরিশোধিত / এসক্রো'), '৳ ${_finance.paidTotal.toStringAsFixed(0)}'),
-                    _metricRow(context, context.pick('Worker Pool (85%)', 'কারিগর পুল (৮৫%)'), '৳ ${_finance.workerPoolTotal.toStringAsFixed(0)}'),
-                    _metricRow(context, context.pick('SKAVIA Fee (15% · 0% surcharge)', 'SKAVIA ফি (১৫% · ০% সারচার্জ)'), '৳ ${_finance.skaviaFeeTotal.toStringAsFixed(0)}'),
+                    _metricRow(
+                      context,
+                      context.pick('Projects', 'প্রজেক্ট'),
+                      '${_finance.projectCount}',
+                    ),
+                    _metricRow(
+                      context,
+                      context.pick('Total Budget', 'মোট বাজেট'),
+                      '৳ ${_finance.totalBudget.toStringAsFixed(0)}',
+                    ),
+                    _metricRow(
+                      context,
+                      context.pick('Paid / Escrow', 'পরিশোধিত / এসক্রো'),
+                      '৳ ${_finance.paidTotal.toStringAsFixed(0)}',
+                    ),
+                    _metricRow(
+                      context,
+                      context.pick('Worker Pool (85%)', 'কারিগর পুল (৮৫%)'),
+                      '৳ ${_finance.workerPoolTotal.toStringAsFixed(0)}',
+                    ),
+                    _metricRow(
+                      context,
+                      context.pick(
+                        'SKAVIA Fee (15% · 0% surcharge)',
+                        'SKAVIA ফি (১৫% · ০% সারচার্জ)',
+                      ),
+                      '৳ ${_finance.skaviaFeeTotal.toStringAsFixed(0)}',
+                    ),
                   ],
                 ),
               ),
@@ -385,9 +468,19 @@ class _OrganizationProfileSheetState extends State<OrganizationProfileSheet> {
       child: Row(
         children: [
           Expanded(
-            child: Text(label, style: theme.textTheme.bodySmall?.copyWith(color: tokens.secondaryText)),
+            child: Text(
+              label,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: tokens.secondaryText,
+              ),
+            ),
           ),
-          Text(value, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
+          Text(
+            value,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
         ],
       ),
     );

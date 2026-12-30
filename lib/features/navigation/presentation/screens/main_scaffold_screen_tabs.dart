@@ -141,6 +141,12 @@ mixin _MainScaffoldScreenStateTabs
                         onCallHelpline: _callHelpline,
                         onQuickBookService: (name, catId, rate) =>
                             _showQuickBookingSheet(name, catId, rate),
+                        onBookTechnician: (tech) => _showQuickBookingSheet(
+                          tech.trade,
+                          CategoryResolver.categorySlugFromTrade(tech.trade),
+                          tech.startingRate,
+                          workerProfileId: tech.id,
+                        ),
                         activeTechCount: _activeTechCount,
                         onLocationSelected: (selectedAddress) {
                           final trimmed = selectedAddress.trim();
@@ -187,7 +193,9 @@ mixin _MainScaffoldScreenStateTabs
                       isTab: true,
                     )
                   : ProjectDashboardScreen(
-                      key: ValueKey('tab3_projects_${isWorker ? 'worker' : 'owner'}'),
+                      key: ValueKey(
+                        'tab3_projects_${isWorker ? 'worker' : 'owner'}',
+                      ),
                       isTab: true,
                       isWorkerMode: isWorker,
                     ))

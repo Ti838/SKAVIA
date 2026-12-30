@@ -166,8 +166,12 @@ class _RadarMapCanvasState extends State<RadarMapCanvas> {
                         SnackBar(
                           content: Text(
                             widget.isBn
-                                ? (widget.isLiveGps ? 'লাইভ জিপিএস (${widget.gpsAccuracyMeters != null ? '±${widget.gpsAccuracyMeters!.round()}m' : ''}): ${widget.locationZone}' : 'আনুমানিক এলাকা (জিপিএস নেই): ${widget.locationZone}')
-                                : (widget.isLiveGps ? 'Live GPS (${widget.gpsAccuracyMeters != null ? '±${widget.gpsAccuracyMeters!.round()}m' : ''}): ${widget.locationZone}' : 'Approximate Area (GPS unavailable): ${widget.locationZone}'),
+                                ? (widget.isLiveGps
+                                      ? 'লাইভ জিপিএস (${widget.gpsAccuracyMeters != null ? '±${widget.gpsAccuracyMeters!.round()}m' : ''}): ${widget.locationZone}'
+                                      : 'আনুমানিক এলাকা (জিপিএস নেই): ${widget.locationZone}')
+                                : (widget.isLiveGps
+                                      ? 'Live GPS (${widget.gpsAccuracyMeters != null ? '±${widget.gpsAccuracyMeters!.round()}m' : ''}): ${widget.locationZone}'
+                                      : 'Approximate Area (GPS unavailable): ${widget.locationZone}'),
                           ),
                           duration: const Duration(seconds: 2),
                         ),

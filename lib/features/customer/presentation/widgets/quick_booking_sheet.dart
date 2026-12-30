@@ -19,6 +19,10 @@ class QuickBookingSheet extends StatelessWidget {
   final String? currentUserId;
   final VoidCallback onBookingSuccess;
 
+  /// The specialist the client picked. When null, one of the same trade is
+  /// matched.
+  final String? workerProfileId;
+
   const QuickBookingSheet({
     super.key,
     required this.serviceName,
@@ -28,6 +32,7 @@ class QuickBookingSheet extends StatelessWidget {
     required this.currentFormattedLocation,
     required this.currentUserId,
     required this.onBookingSuccess,
+    this.workerProfileId,
   });
 
   static void show(
@@ -39,6 +44,7 @@ class QuickBookingSheet extends StatelessWidget {
     required String currentFormattedLocation,
     required String? currentUserId,
     required VoidCallback onBookingSuccess,
+    String? workerProfileId,
   }) {
     showModalBottomSheet(
       context: context,
@@ -52,6 +58,7 @@ class QuickBookingSheet extends StatelessWidget {
         currentFormattedLocation: currentFormattedLocation,
         currentUserId: currentUserId,
         onBookingSuccess: onBookingSuccess,
+        workerProfileId: workerProfileId,
       ),
     );
   }
@@ -80,8 +87,8 @@ class QuickBookingSheet extends StatelessWidget {
         SnackBar(
           content: Text(
             pickText(
-              'Booking queued offline — reconnect to confirm dispatch.',
-              'বুকিংটি অফলাইনে রাখা হয়েছে — নিশ্চিত করতে ইন্টারনেটে যুক্ত হোন।',
+              'You are offline, so nothing was booked. Reconnect and try again.',
+              'আপনি অফলাইনে আছেন, তাই কিছু বুক হয়নি। ইন্টারনেটে যুক্ত হয়ে আবার চেষ্টা করুন।',
             ),
           ),
         ),
@@ -100,31 +107,23 @@ class QuickBookingSheet extends StatelessWidget {
           ? currentUserId!.trim()
           : currentAppUserId()?.trim();
 
+      // The picked specialist, else one of the same trade. Never another trade.
       Map<String, dynamic>? candidate;
-      if (catUuid != null) {
-        var catQuery = client
-            .from('marketplace_public_profiles')
-            .select(
-              'worker_profile_id, user_id, title, expected_rate, full_name',
-            )
-            .eq('category_id', catUuid)
-            .eq('is_available', true);
-        if (selfUserId != null && selfUserId.isNotEmpty) {
-          catQuery = catQuery.neq('user_id', selfUserId);
-        }
-        candidate = await catQuery.limit(1).maybeSingle();
-      }
-      if (candidate == null) {
-        var anyQuery = client
+      final chosenId = workerProfileId;
+      if (chosenId != null || catUuid != null) {
+        var query = client
             .from('marketplace_public_profiles')
             .select(
               'worker_profile_id, user_id, title, expected_rate, full_name',
             )
             .eq('is_available', true);
+        query = chosenId != null
+            ? query.eq('worker_profile_id', chosenId)
+            : query.eq('category_id', catUuid!);
         if (selfUserId != null && selfUserId.isNotEmpty) {
-          anyQuery = anyQuery.neq('user_id', selfUserId);
+          query = query.neq('user_id', selfUserId);
         }
-        candidate = await anyQuery.limit(1).maybeSingle();
+        candidate = await query.limit(1).maybeSingle();
       }
 
       final wpId = candidate?['worker_profile_id']?.toString();
@@ -133,8 +132,12 @@ class QuickBookingSheet extends StatelessWidget {
           SnackBar(
             content: Text(
               pickText(
-                'No instant specialist available right now. Please select from Services.',
-                'এই মুহূর্তে কোনো বিশেষজ্ঞ পাওয়া যাচ্ছে না। সার্ভিস তালিকা থেকে বেছে নিন।',
+                chosenId != null
+                    ? 'This specialist is not available right now. Please choose another from Services.'
+                    : 'No specialist for this service is available right now. Please choose from Services.',
+                chosenId != null
+                    ? 'এই বিশেষজ্ঞ এখন পাওয়া যাচ্ছে না। সার্ভিস তালিকা থেকে অন্য কাউকে বেছে নিন।'
+                    : 'এই সার্ভিসের কোনো বিশেষজ্ঞ এখন পাওয়া যাচ্ছে না। সার্ভিস তালিকা থেকে বেছে নিন।',
               ),
             ),
           ),

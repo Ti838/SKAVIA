@@ -93,7 +93,9 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
       if (mounted) setState(() => _isSharingArrivalGps = false);
       return;
     }
-    final started = await LocationService.startLiveGpsTracking(distanceFilterMeters: 15);
+    final started = await LocationService.startLiveGpsTracking(
+      distanceFilterMeters: 15,
+    );
     if (!mounted) return;
     if (started) {
       setState(() {
@@ -402,9 +404,10 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
                                             'Share Live Arrival GPS',
                                             'লাইভ আগমন জিপিএস শেয়ার করুন',
                                           ),
-                                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                                      fontWeight: FontWeight.w700,
-                                    ),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleSmall
+                                        ?.copyWith(fontWeight: FontWeight.w700),
                                   ),
                                 ),
                                 Switch.adaptive(
@@ -424,9 +427,8 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
                                       'Opt-in only. Stops automatically when the job is completed.',
                                       'আপনার সম্মতিতে শেয়ার হবে। কাজ শেষ হলে স্বয়ংক্রিয়ভাবে বন্ধ হবে।',
                                     ),
-                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                color: tokens.secondaryText,
-                              ),
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: tokens.secondaryText),
                             ),
                           ],
                         ),

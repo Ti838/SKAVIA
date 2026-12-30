@@ -82,6 +82,34 @@ function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
+/** The validation id of a successful gateway transaction, or null. */
+async function findPaidValId(
+  isSandbox: boolean,
+  storeId: string,
+  storePasswd: string,
+  tranId: string | null
+): Promise<string | null> {
+  if (!tranId) return null;
+  const host = isSandbox
+    ? "https://sandbox.sslcommerz.com"
+    : "https://securepay.sslcommerz.com";
+  try {
+    const res = await fetch(
+      `${host}/validator/api/merchantTransIDvalidationAPI.php?tran_id=${encodeURIComponent(tranId)}` +
+        `&store_id=${encodeURIComponent(storeId)}&store_passwd=${encodeURIComponent(storePasswd)}&format=json`,
+      { signal: AbortSignal.timeout(10000) }
+    );
+    if (!res.ok) return null;
+    const json = await res.json();
+    const paid = (Array.isArray(json?.element) ? json.element : []).find(
+      (e: any) => e?.tran_id === tranId && ["VALID", "VALIDATED"].includes(String(e?.status || "").toUpperCase())
+    );
+    return paid?.val_id ? String(paid.val_id) : null;
+  } catch (_) {
+    return null;
+  }
+}
+
 Deno.serve(async (req: Request) => {
   const corsHeaders = buildCorsHeaders(req);
   if (req.method === "OPTIONS") {
@@ -213,6 +241,13 @@ Deno.serve(async (req: Request) => {
       if (["Cancelled", "Rejected", "Completed"].includes(sr.status || "")) {
         return jsonResponse(
           { error: "Payments are disabled for closed or cancelled bookings." },
+          409,
+          corsHeaders
+        );
+      }
+      if (sr.payment_status === "CashPending") {
+        return jsonResponse(
+          { error: "You chose to pay cash on completion for this booking." },
           409,
           corsHeaders
         );
@@ -406,6 +441,58 @@ Deno.serve(async (req: Request) => {
         409,
         corsHeaders
       );
+    }
+
+    // An abandoned checkout must not block a new one. Settle it if the gateway
+    // already took the money; otherwise supersede it. A success that arrives
+    // later is still recorded by complete_payment_transaction.
+    if (!paymentRow) {
+      let staleQuery = supabase
+        .from("payments")
+        .select("payment_id, tran_id")
+        .eq("client_id", callerUid)
+        .eq("status", "Pending");
+      staleQuery = serviceRequestId
+        ? staleQuery.eq("service_request_id", serviceRequestId)
+        : staleQuery.eq("project_milestone_id", milestoneId);
+      const { data: stale } = await staleQuery.maybeSingle();
+
+      if (stale) {
+        const paidValId = await findPaidValId(isSandbox, storeId, storePasswd, stale.tran_id);
+        if (paidValId) {
+          const settleRes = await fetch(
+            `${supabaseUrl.replace(/\/+$/, "")}/functions/v1/verify-sslcommerz-ipn`,
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${supabaseServiceRoleKey}`,
+              },
+              body: JSON.stringify({ val_id: paidValId, tran_id: stale.tran_id, payment_id: stale.payment_id }),
+              signal: AbortSignal.timeout(20000),
+            }
+          ).catch(() => null);
+          return jsonResponse(
+            {
+              error: settleRes?.ok
+                ? "Your earlier payment was received. Re-check the payment status."
+                : "Your earlier payment is being confirmed. Re-check the payment status shortly.",
+              code: "PAYMENT_IN_PROGRESS",
+              paymentId: stale.payment_id,
+            },
+            409,
+            corsHeaders
+          );
+        }
+        const { error: supersedeErr } = await supabase
+          .from("payments")
+          .update({ status: "Cancelled" })
+          .eq("payment_id", stale.payment_id)
+          .eq("status", "Pending");
+        if (supersedeErr) {
+          return jsonResponse({ error: "Could not restart checkout. Please try again." }, 500, corsHeaders);
+        }
+      }
     }
 
     const tranId = paymentRow?.tran_id ||

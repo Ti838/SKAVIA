@@ -28,7 +28,8 @@ class ActiveBookingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isBn = context.isBengali;
     final status = booking['status']?.toString() ?? 'In Progress';
-    final rawNotes = booking['service_notes']?.toString() ?? 'Service in Progress';
+    final rawNotes =
+        booking['service_notes']?.toString() ?? 'Service in Progress';
     final notes = rawNotes
         .replaceFirst(RegExp(r'^\s*Addr:\s*', caseSensitive: false), '')
         .replaceAll(RegExp(r'\s*\|\s*Notes:\s*', caseSensitive: false), ' · ')

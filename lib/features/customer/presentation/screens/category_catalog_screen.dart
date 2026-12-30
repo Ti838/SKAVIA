@@ -77,7 +77,9 @@ class _CategoryCatalogScreenState extends State<CategoryCatalogScreen> {
         'reviewsCount': specialist.totalReviews,
         'experience': specialist.experienceYears > 0
             ? pickText(
-                specialist.experienceYears == 1 ? '1 Year' : '${specialist.experienceYears} Years',
+                specialist.experienceYears == 1
+                    ? '1 Year'
+                    : '${specialist.experienceYears} Years',
                 '${Formatters.toBengaliDigits(specialist.experienceYears)} বছর',
               )
             : pickText(
@@ -358,7 +360,9 @@ class _CategoryCatalogScreenState extends State<CategoryCatalogScreen> {
                                     child: Text(
                                       isSpecialistsMode
                                           ? context.pick(
-                                              activeCount == 1 ? '1 Specialist Found' : '$activeCount Specialists Found',
+                                              activeCount == 1
+                                                  ? '1 Specialist Found'
+                                                  : '$activeCount Specialists Found',
                                               '${Formatters.toBengaliDigits(activeCount)} জন বিশেষজ্ঞ পাওয়া গেছে',
                                             )
                                           : l10n.servicesAvailableCount(

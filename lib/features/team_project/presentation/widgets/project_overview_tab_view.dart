@@ -81,7 +81,6 @@ class ProjectOverviewTabView extends StatelessWidget {
                   ),
                 ),
               ),
-
             ],
           ),
           const SizedBox(height: 12),
@@ -98,22 +97,22 @@ class ProjectOverviewTabView extends StatelessWidget {
               width: double.infinity,
               child: ElevatedButton.icon(
                 onPressed: onAddMember,
-              icon: const Icon(Icons.add, size: 18),
-              label: Text(
-                context.pick('Add Member', 'সদস্য যোগ করুন'),
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: tokens.brandAccent,
-                foregroundColor: tokens.onBrandAccent,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(24),
+                icon: const Icon(Icons.add, size: 18),
+                label: Text(
+                  context.pick('Add Member', 'সদস্য যোগ করুন'),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: tokens.brandAccent,
+                  foregroundColor: tokens.onBrandAccent,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24),
+                  ),
                 ),
               ),
             ),
-          ),
         ],
       ),
     );

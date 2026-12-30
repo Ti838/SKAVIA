@@ -8,6 +8,7 @@ import '../../../../core/utils/category_resolver.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../customer/data/models/requirement_model.dart';
+import '../../../customer/domain/requirement_post_rules.dart';
 import '../models/dashboard_stats_models.dart';
 
 export '../models/dashboard_stats_models.dart';
@@ -281,7 +282,8 @@ class DashboardRepository {
           .from('requirements')
           .select('requirement_id')
           .eq('submitted_by', userId)
-          .eq('status', 'Open');
+          .eq('status', 'Open')
+          .not('title', 'like', RequirementPostRules.updateTitlePattern);
       openReqCount = (reqRes as List).length;
     } catch (_) {}
 
@@ -415,7 +417,11 @@ class DashboardRepository {
   }
 
   /// Fetches open job requirements for customer dashboard preview.
-  Future<List<JobRequirementItem>> getOpenRequirements({int limit = 5}) async {
+  /// Leaves out [excludeUserId]'s own posts and worker updates.
+  Future<List<JobRequirementItem>> getOpenRequirements({
+    required String excludeUserId,
+    int limit = 5,
+  }) async {
     final client = _client;
     if (client == null) return [];
     try {
@@ -427,6 +433,8 @@ class DashboardRepository {
             'categories(name, slug), users!submitted_by(full_name)',
           )
           .eq('status', 'Open')
+          .neq('submitted_by', excludeUserId)
+          .not('title', 'like', RequirementPostRules.updateTitlePattern)
           .order('created_at', ascending: false)
           .limit(limit);
 

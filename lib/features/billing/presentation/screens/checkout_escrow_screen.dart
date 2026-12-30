@@ -281,7 +281,11 @@ class _CheckoutEscrowScreenState extends _CheckoutEscrowScreenStateBase
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      isBn
+                      _negotiationSummary!.isCashPending
+                          ? (isBn
+                                ? 'কাজ শেষে নগদ পরিশোধ'
+                                : 'Cash on Completion selected')
+                          : isBn
                           ? 'চূড়ান্ত মূল্য সম্মতি প্রয়োজন'
                           : 'Price Agreement Required',
                       style: TextStyle(
@@ -296,6 +300,10 @@ class _CheckoutEscrowScreenState extends _CheckoutEscrowScreenStateBase
                           ? (isBn
                                 ? 'এই বুকিংয়ের পেমেন্ট ইতিমধ্যে সম্পন্ন হয়েছে।'
                                 : 'This booking has already been paid.')
+                          : _negotiationSummary!.isCashPending
+                          ? (isBn
+                                ? 'কাজ দেখে নেওয়ার পর বিশেষজ্ঞকে নগদ টাকা দিন।'
+                                : 'Pay your specialist in cash after you check the work.')
                           : (isBn
                                 ? 'পেমেন্ট শুরু করার আগে বুকিং চ্যাটে বিশেষজ্ঞের প্রস্তাবিত মূল্য গ্রহণ করুন।'
                                 : 'Accept the specialist\'s quote in booking chat before payment is activated.'),
@@ -304,7 +312,8 @@ class _CheckoutEscrowScreenState extends _CheckoutEscrowScreenStateBase
                         color: colorScheme.onSurface,
                       ),
                     ),
-                    if (!_negotiationSummary!.isPaid) ...[
+                    if (!_negotiationSummary!.isPaid &&
+                        !_negotiationSummary!.isCashPending) ...[
                       const SizedBox(height: 10),
                       SizedBox(
                         width: double.infinity,

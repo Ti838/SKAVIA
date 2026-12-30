@@ -6,6 +6,7 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/utils/uuid_util.dart';
 import '../../../authentication/data/datasources/auth_remote_datasource.dart';
+import '../../domain/requirement_post_rules.dart';
 import '../../presentation/screens/live_job_feed_screen.dart';
 
 class LiveJobFeedDataSource {
@@ -17,7 +18,7 @@ class LiveJobFeedDataSource {
       userId != null && userId.isNotEmpty
       ? 'skavia_feed_saved_${userId}_ids'
       : 'skavia_feed_saved_ids';
-  static const String updatePrefix = '[Update] ';
+  static const String updatePrefix = RequirementPostRules.updatePrefix;
 
   final SupabaseClient? _supabase;
 
@@ -106,6 +107,8 @@ class LiveJobFeedDataSource {
           'categories(name, slug), users!submitted_by(full_name)',
         )
         .eq('status', 'Open')
+        // Filtered here, not after the fetch: paging relies on the list length.
+        .neq('submitted_by', currentUserId)
         .order('created_at', ascending: false)
         .range(offset, offset + limit - 1);
 

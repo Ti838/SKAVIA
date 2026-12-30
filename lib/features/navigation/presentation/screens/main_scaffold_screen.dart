@@ -15,6 +15,7 @@ import '../../../../core/services/location_service.dart';
 import '../../../../core/services/notification_service.dart';
 import '../../../../core/services/presence_service.dart';
 import '../../../../core/services/session_lifecycle_service.dart';
+import '../../../../core/utils/category_resolver.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../notifications/presentation/widgets/notification_permission_sheet.dart';
 import '../../../../shared/widgets/offline_sync_banner.dart';

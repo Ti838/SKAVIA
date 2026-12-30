@@ -1,6 +1,6 @@
 # Database migrations
 
-There are 50 migrations. They run in the order of their names.
+There are 59 migrations. They run in the order of their names.
 
 ## Rules
 
@@ -83,5 +83,8 @@ There is no automatic rollback. To undo a change, write a new migration that rev
 | `20261229000004` | single direct conversation per pair |
 | `20261229000005` | restore complete user onboarding for app |
 | `20261229000006` | open company desk conversation rpc |
+| `20261230000002` | booking payment rules |
+| `20261230000003` | organization flow |
+| `20261230000004` | payout and team split |
 
 `seed.sql` adds roles, permissions, branches, categories and the 15% rule. `scripts/reset_test_data.sql` clears a **test** database and refuses to run unless a session setting allows it.

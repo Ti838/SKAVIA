@@ -15,7 +15,7 @@ mixin _MainScaffoldScreenStateData
         _dashboardRepository.getActiveClientBooking(uid),
         _dashboardRepository.getUserProfileRecord(uid),
         _dashboardRepository.getWorkerStats(uid),
-        _dashboardRepository.getOpenRequirements(),
+        _dashboardRepository.getOpenRequirements(excludeUserId: uid),
         _dashboardRepository.hasUnreadNotifications(uid),
         _dashboardRepository.getAuthorizedRoles(uid),
         _dashboardRepository.getBusinessStats(uid),
@@ -54,7 +54,9 @@ mixin _MainScaffoldScreenStateData
             if (!respectLocalMode && startRevision == _modeRevision) {
               final modeStr = userRecord['active_mode']?.toString();
               if (modeStr != null && modeStr.trim().isNotEmpty) {
-                _currentMode = AuthorizedRoleSummary.resolveAppRoleMode(modeStr);
+                _currentMode = AuthorizedRoleSummary.resolveAppRoleMode(
+                  modeStr,
+                );
               }
             }
             if (userRecord['location'] != null &&

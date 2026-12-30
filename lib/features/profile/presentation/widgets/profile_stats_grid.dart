@@ -56,10 +56,16 @@ class ProfileStatsGrid extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact = constraints.maxWidth < 300 || textScale > 1.45;
-        final primaryCount = isWorkerMode ? stats.completedJobs : stats.servicesCount;
+        final primaryCount = isWorkerMode
+            ? stats.completedJobs
+            : stats.servicesCount;
         final primaryLabel = isWorkerMode
-            ? (isBn ? 'সম্পন্ন কাজ' : (primaryCount == 1 ? 'Job Done' : 'Jobs Done'))
-            : (!isBn && primaryCount == 1 ? 'Service' : l10n.profileServicesStat);
+            ? (isBn
+                  ? 'সম্পন্ন কাজ'
+                  : (primaryCount == 1 ? 'Job Done' : 'Jobs Done'))
+            : (!isBn && primaryCount == 1
+                  ? 'Service'
+                  : l10n.profileServicesStat);
         final ratingDisplay = stats.hasVerifiedRating
             ? stats.ratingAverage.toStringAsFixed(1)
             : '—';
@@ -80,13 +86,19 @@ class ProfileStatsGrid extends StatelessWidget {
                   children: [
                     _buildStatColumn(
                       context,
-                      isBn ? Formatters.toBengaliDigits(primaryCount) : '$primaryCount',
+                      isBn
+                          ? Formatters.toBengaliDigits(primaryCount)
+                          : '$primaryCount',
                       primaryLabel,
                     ),
                     _buildStatColumn(
                       context,
-                      isBn ? Formatters.toBengaliDigits(stats.projectsCount) : '${stats.projectsCount}',
-                      !isBn && stats.projectsCount == 1 ? 'Project' : l10n.profileProjectsStat,
+                      isBn
+                          ? Formatters.toBengaliDigits(stats.projectsCount)
+                          : '${stats.projectsCount}',
+                      !isBn && stats.projectsCount == 1
+                          ? 'Project'
+                          : l10n.profileProjectsStat,
                     ),
                     _buildStatColumn(
                       context,
@@ -102,7 +114,9 @@ class ProfileStatsGrid extends StatelessWidget {
                     Expanded(
                       child: _buildStatColumn(
                         context,
-                        isBn ? Formatters.toBengaliDigits(primaryCount) : '$primaryCount',
+                        isBn
+                            ? Formatters.toBengaliDigits(primaryCount)
+                            : '$primaryCount',
                         primaryLabel,
                       ),
                     ),
@@ -110,8 +124,12 @@ class ProfileStatsGrid extends StatelessWidget {
                     Expanded(
                       child: _buildStatColumn(
                         context,
-                        isBn ? Formatters.toBengaliDigits(stats.projectsCount) : '${stats.projectsCount}',
-                        !isBn && stats.projectsCount == 1 ? 'Project' : l10n.profileProjectsStat,
+                        isBn
+                            ? Formatters.toBengaliDigits(stats.projectsCount)
+                            : '${stats.projectsCount}',
+                        !isBn && stats.projectsCount == 1
+                            ? 'Project'
+                            : l10n.profileProjectsStat,
                       ),
                     ),
                     Container(height: 32, width: 1, color: tokens.border),

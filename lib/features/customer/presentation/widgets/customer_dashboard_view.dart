@@ -4,7 +4,6 @@ import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/services/app_language_service.dart';
-import '../../../../core/utils/category_resolver.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/radar_map_artwork_widget.dart';
 import '../../../../shared/widgets/radar_map_sheet.dart';
@@ -49,6 +48,9 @@ class CustomerDashboardView extends StatelessWidget {
     double startingRate,
   )
   onQuickBookService;
+
+  /// Books the specialist picked on the radar map, not just their trade.
+  final ValueChanged<RadarTechnician>? onBookTechnician;
   final int activeTechCount;
   final ValueChanged<String>? onLocationSelected;
   final List<JobRequirementItem> liveRequirements;
@@ -71,6 +73,7 @@ class CustomerDashboardView extends StatelessWidget {
     this.onOpenBooking,
     required this.onCallHelpline,
     required this.onQuickBookService,
+    this.onBookTechnician,
     this.activeTechCount = 0,
     this.onLocationSelected,
     this.liveRequirements = const [],
@@ -300,13 +303,7 @@ class CustomerDashboardView extends StatelessWidget {
             context,
             locationZone: currentLocationZone,
             onLocationSelected: onLocationSelected,
-            onSelectTechnician: (tech) {
-              onQuickBookService(
-                tech.trade,
-                CategoryResolver.categorySlugFromTrade(tech.trade),
-                tech.startingRate,
-              );
-            },
+            onSelectTechnician: onBookTechnician,
           ),
         ),
         const SizedBox(height: 20),
@@ -394,10 +391,7 @@ class CustomerDashboardView extends StatelessWidget {
           ...feedItems.map(
             (job) => Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: JobRequirementFeedCard(
-                job: job,
-                onMessage: onOpenChat,
-              ),
+              child: JobRequirementFeedCard(job: job, onMessage: onOpenChat),
             ),
           ),
         const SizedBox(height: 16),

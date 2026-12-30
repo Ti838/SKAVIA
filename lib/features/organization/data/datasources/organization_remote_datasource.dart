@@ -35,7 +35,6 @@ class OrganizationMemberRecord {
   }
 }
 
-
 class OrganizationInvitationRecord {
   final String invitationId;
   final String organizationId;
@@ -178,8 +177,7 @@ class OrganizationRemoteDataSource {
               userId: row['user_id']?.toString() ?? '',
               orgRole: row['org_role']?.toString() ?? 'Member',
               status: row['status']?.toString() ?? 'Active',
-              fullName:
-                  (row['full_name']?.toString().trim().isNotEmpty == true)
+              fullName: (row['full_name']?.toString().trim().isNotEmpty == true)
                   ? row['full_name'].toString().trim()
                   : 'SKAVIA Member',
               email: row['email']?.toString(),
@@ -198,14 +196,33 @@ class OrganizationRemoteDataSource {
         tradeLicense: orgRow['trade_license']?.toString(),
         taxBin: orgRow['tax_bin']?.toString(),
         headquartersAddress: orgRow['headquarters_address']?.toString(),
-        verificationStatus: orgRow['verification_status']?.toString() ?? 'Pending',
+        verificationStatus:
+            orgRow['verification_status']?.toString() ?? 'Pending',
         isActive: orgRow['is_active'] as bool? ?? true,
         members: members,
       );
     } catch (e) {
-      debugPrint('[OrganizationRemoteDataSource] fetchMyOrganization error: $e');
+      debugPrint(
+        '[OrganizationRemoteDataSource] fetchMyOrganization error: $e',
+      );
       return null;
     }
+  }
+
+  /// The organization a new project belongs to, when the caller is allowed to
+  /// create projects for it (Owner, Admin or Manager).
+  Future<String?> fetchProjectOrganizationId(String userId) async {
+    final org = await fetchMyOrganization(userId);
+    if (org == null) return null;
+    final canCreate =
+        org.ownerUserId == userId ||
+        org.members.any(
+          (m) =>
+              m.userId == userId &&
+              m.status == 'Active' &&
+              const ['Owner', 'Admin', 'Manager'].contains(m.orgRole),
+        );
+    return canCreate ? org.organizationId : null;
   }
 
   /// Creates or updates the Owner's organization profile under RLS.
@@ -278,7 +295,9 @@ class OrganizationRemoteDataSource {
       }
       return true;
     } catch (e) {
-      debugPrint('[OrganizationRemoteDataSource] saveOrganizationProfile error: $e');
+      debugPrint(
+        '[OrganizationRemoteDataSource] saveOrganizationProfile error: $e',
+      );
       return false;
     }
   }
@@ -292,14 +311,22 @@ class OrganizationRemoteDataSource {
     try {
       final rows = await client
           .from('organization_invitations')
-          .select('invitation_id, organization_id, invitee_email, org_role, status, expires_at')
+          .select(
+            'invitation_id, organization_id, invitee_email, org_role, status, expires_at',
+          )
           .eq('organization_id', organizationId)
           .order('created_at', ascending: false);
       return (rows as List)
-          .map((r) => OrganizationInvitationRecord.fromMap(Map<String, dynamic>.from(r)))
+          .map(
+            (r) => OrganizationInvitationRecord.fromMap(
+              Map<String, dynamic>.from(r),
+            ),
+          )
           .toList();
     } catch (e) {
-      debugPrint('[OrganizationRemoteDataSource] fetchOrgInvitations error: $e');
+      debugPrint(
+        '[OrganizationRemoteDataSource] fetchOrgInvitations error: $e',
+      );
       return const [];
     }
   }
@@ -312,12 +339,18 @@ class OrganizationRemoteDataSource {
       final rows = await client.rpc('get_my_pending_organization_invitations');
       if (rows is List) {
         return rows
-            .map((r) => OrganizationInvitationRecord.fromMap(Map<String, dynamic>.from(r)))
+            .map(
+              (r) => OrganizationInvitationRecord.fromMap(
+                Map<String, dynamic>.from(r),
+              ),
+            )
             .toList();
       }
       return const [];
     } catch (e) {
-      debugPrint('[OrganizationRemoteDataSource] fetchMyPendingInvitations error: $e');
+      debugPrint(
+        '[OrganizationRemoteDataSource] fetchMyPendingInvitations error: $e',
+      );
       return const [];
     }
   }
@@ -485,7 +518,9 @@ class OrganizationRemoteDataSource {
       }
       return const OrganizationFinancialSummary();
     } catch (e) {
-      debugPrint('[OrganizationRemoteDataSource] fetchFinancialSummary error: $e');
+      debugPrint(
+        '[OrganizationRemoteDataSource] fetchFinancialSummary error: $e',
+      );
       return const OrganizationFinancialSummary();
     }
   }

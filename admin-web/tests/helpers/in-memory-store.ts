@@ -1562,8 +1562,11 @@ export class InMemoryAdminRepository implements AdminRepository {
   }) {
     const p = this.payoutRequestsList.find((x) => x.payout_id === input.payoutId);
     if (!p) throw new Error('Payout request not found.');
+    if (p.archived_at) {
+      throw new Error('Restore the archived payout request before settlement.');
+    }
     if (p.status !== 'Approved') {
-      throw new Error('Payout must be Approved before settlement.');
+      throw new Error(`Payout must be Approved by Maker-Checker before settlement (current: ${p.status}).`);
     }
     p.status = 'Disbursed';
     p.gateway_payout_ref = input.gatewayPayoutRef;
