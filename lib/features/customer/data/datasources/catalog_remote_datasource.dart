@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/utils/category_resolver.dart';
 import '../../../../core/utils/supabase_guard.dart';
+import '../../../../core/utils/worker_placeholder.dart';
 import '../../../../core/constants/database_tables.dart';
 import '../models/branch_model.dart';
 import '../models/category_model.dart';
@@ -145,7 +146,8 @@ class CatalogRemoteDataSource {
           'branches(code, name), '
           'categories(name), '
           'worker_skills(skills(name))',
-        );
+        )
+        .or(realSpecialistFilter);
 
     if (branchId != null && branchId.isNotEmpty && branchId != 'all') {
       dbQuery = dbQuery.eq('branch_id', branchId);

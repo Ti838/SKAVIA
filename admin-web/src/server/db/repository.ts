@@ -418,6 +418,14 @@ export interface AdminRepository {
     gatewayPayoutRef: string;
     notes?: string;
   }): Promise<{ payout_id: string; status: string; gateway_payout_ref: string; settled_earnings_count: number }>;
+  listCashCommissionDues(branchFilter: string[] | null): Promise<import('@/lib/contracts').CashCommissionDue[]>;
+  recordCashCommissionReceipt(input: {
+    workerProfileId: string;
+    amount: number;
+    method: string;
+    reference: string;
+    actorUserId: string;
+  }): Promise<{ ledger_id: string; already_recorded: boolean; amount: number; outstanding: number }>;
   runReconciliation(
     actorUserId: string,
     options?: { periodStart?: string; periodEnd?: string; branchFilter?: string[] | null }

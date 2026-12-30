@@ -4,6 +4,7 @@ import '../../../../app/router/app_routes.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/utils/supabase_guard.dart';
+import '../../../../core/utils/worker_placeholder.dart';
 import '../../../../core/constants/database_tables.dart';
 import '../../../../shared/widgets/skavia_badge.dart';
 import '../../../../shared/widgets/user_avatar.dart';
@@ -79,7 +80,8 @@ class _FeaturedWorkersSectionState extends State<FeaturedWorkersSection> {
               'rating_average, total_reviews, completed_jobs, verification_status, '
               'users(full_name, avatar_url)',
             )
-            .eq('is_available', true);
+            .eq('is_available', true)
+            .or(realSpecialistFilter);
         if (selfUserId != null && selfUserId.isNotEmpty) {
           fallbackQuery = fallbackQuery.neq('user_id', selfUserId);
         }

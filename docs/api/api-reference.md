@@ -63,6 +63,8 @@ A route with several permissions checks the one that fits the action. Admin rout
 | GET | `/api/admin/finance/accounting` | Admin session | `payment.view` |  |
 | PATCH | `/api/admin/finance/approvals` | Admin session | `payment.view` | Yes |
 | POST | `/api/admin/finance/approvals` | Admin session | `payment.view` | Yes |
+| GET | `/api/admin/finance/commissions` | Admin session | `payment.view` |  |
+| POST | `/api/admin/finance/commissions` | Admin session | `payout.approve` | Yes |
 | GET | `/api/admin/finance/documents` | Admin session | `payment.view` |  |
 | POST | `/api/admin/finance/documents` | Admin session | `report.view` | Yes |
 | GET | `/api/admin/finance/documents/[id]` | Admin session | `payment.view` |  |

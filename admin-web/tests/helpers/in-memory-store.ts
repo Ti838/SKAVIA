@@ -24,6 +24,7 @@ import {
   ReleaseValidationError,
 } from '@/server/releases/release-validator';
 import { AuthorizationError, DEFAULT_ROLE_PERMISSION_TEMPLATES } from '@/server/auth/rbac';
+import { CashCommissionRejectedError } from '@/server/db/stores/finance-payouts-store';
 import type {
   AdminAccountRecord,
   AdminInvitationRecord,
@@ -1551,6 +1552,42 @@ export class InMemoryAdminRepository implements AdminRepository {
 
   async reconcileApprovedRefund(refundId: string): Promise<string> {
     throw new Error(`Refund gateway reconciliation is not available in the in-memory test repository (${refundId}).`);
+  }
+
+  cashCommissionDues = new Map<string, number>();
+  cashCommissionReferences = new Map<string, { workerProfileId: string; amount: number }>();
+
+  async listCashCommissionDues() {
+    return [...this.cashCommissionDues].filter(([, due]) => due > 0).map(([id, due]) => ({
+      worker_profile_id: id,
+      worker_name: 'Test Specialist',
+      branch_id: null,
+      outstanding: due,
+    }));
+  }
+
+  async recordCashCommissionReceipt(input: {
+    workerProfileId: string;
+    amount: number;
+    method: string;
+    reference: string;
+    actorUserId: string;
+  }) {
+    const reference = input.reference.trim().toUpperCase();
+    const due = this.cashCommissionDues.get(input.workerProfileId) ?? 0;
+    const existing = this.cashCommissionReferences.get(reference);
+    if (existing) {
+      if (existing.workerProfileId !== input.workerProfileId || existing.amount !== input.amount) {
+        throw new CashCommissionRejectedError('This reference is already recorded for a different payment.');
+      }
+      return { ledger_id: reference, already_recorded: true, amount: existing.amount, outstanding: due };
+    }
+    if (input.amount > due) {
+      throw new CashCommissionRejectedError(`The amount is more than the commission due (BDT ${due}).`);
+    }
+    this.cashCommissionReferences.set(reference, { workerProfileId: input.workerProfileId, amount: input.amount });
+    this.cashCommissionDues.set(input.workerProfileId, due - input.amount);
+    return { ledger_id: reference, already_recorded: false, amount: input.amount, outstanding: due - input.amount };
   }
 
   async settlePayoutRequest(input: {

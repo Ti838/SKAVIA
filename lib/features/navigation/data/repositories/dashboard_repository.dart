@@ -7,6 +7,7 @@ import '../../../../core/storage/local_cache_service.dart';
 import '../../../../core/utils/category_resolver.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/supabase_guard.dart';
+import '../../../../core/utils/worker_placeholder.dart';
 import '../../../customer/data/models/requirement_model.dart';
 import '../../../customer/domain/requirement_post_rules.dart';
 import '../models/dashboard_stats_models.dart';
@@ -229,18 +230,13 @@ class DashboardRepository {
     try {
       final wp = await client
           .from('worker_profiles')
-          .select('worker_profile_id, title, verification_status')
+          .select(
+            'worker_profile_id, title, verification_status, expected_rate, '
+            'category_id',
+          )
           .eq('user_id', userId)
           .maybeSingle();
-      if (wp != null) {
-        // Count as enrolled worker if explicitly configured (custom title or verified/submitted)
-        final title = wp['title']?.toString().trim() ?? '';
-        final status = wp['verification_status']?.toString() ?? '';
-        if (status == 'Verified' ||
-            (title.isNotEmpty && title != 'Skilled Technician')) {
-          hasWorker = true;
-        }
-      }
+      if (wp != null && enrolsAsWorker(wp)) hasWorker = true;
     } catch (e) {
       loadFailures++;
       debugPrint(

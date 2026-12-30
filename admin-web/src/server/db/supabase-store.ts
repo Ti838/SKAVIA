@@ -39,6 +39,7 @@ import type {
   WorkerDirectoryItem,
 } from './repository';
 import { readAllUserIds } from './read-all';
+import { REAL_SPECIALIST_FILTER } from '@/lib/worker-placeholder';
 import { FinanceApprovalsStore } from './stores/finance-approvals-store';
 import { FinanceLedgerStore } from './stores/finance-ledger-store';
 import { FinancePayoutsStore } from './stores/finance-payouts-store';
@@ -414,7 +415,7 @@ export class SupabaseAdminRepository implements AdminRepository {
     } else if (input.targetMode === 'role' && input.targetRole) {
       if (input.targetRole === 'Worker') {
         targetIds = await readAllUserIds((from, to) =>
-          this.db.from('worker_profiles').select('user_id').order('user_id').range(from, to));
+          this.db.from('worker_profiles').select('user_id').or(REAL_SPECIALIST_FILTER).order('user_id').range(from, to));
       } else {
         const typeFilter = input.targetRole === 'Business Client' ? ['Business Client', 'Organization'] : ['Individual'];
         targetIds = await readAllUserIds((from, to) =>
@@ -540,6 +541,12 @@ export class SupabaseAdminRepository implements AdminRepository {
   }
   settlePayoutRequest(input: { payoutId: string; actorUserId: string; gatewayPayoutRef: string; notes?: string }) {
     return this.financePayouts.settlePayoutRequest(input);
+  }
+  listCashCommissionDues(branchFilter: string[] | null) {
+    return this.financePayouts.listCashCommissionDues(branchFilter);
+  }
+  recordCashCommissionReceipt(input: { workerProfileId: string; amount: number; method: string; reference: string; actorUserId: string }) {
+    return this.financePayouts.recordCashCommissionReceipt(input);
   }
   runReconciliation(
     actorUserId: string,

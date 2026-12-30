@@ -7,6 +7,7 @@ import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../data/datasources/worker_remote_datasource.dart';
+import '../widgets/cash_commission_note.dart';
 import '../widgets/earnings_metric_tile.dart';
 import '../widgets/worker_balance_card.dart';
 import '../widgets/worker_withdrawal_sheet.dart';
@@ -511,6 +512,10 @@ class _WorkerEarningsScreenState extends State<WorkerEarningsScreen> {
                                 : _showWithdrawModal,
                           ),
                         ),
+                        if (_commissionDue > 0) ...[
+                          const SizedBox(height: AppDimensions.paddingMedium),
+                          CashCommissionNote(due: _commissionDue),
+                        ],
                         const SizedBox(height: AppDimensions.paddingXLarge),
 
                         Text(
