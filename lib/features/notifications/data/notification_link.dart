@@ -28,10 +28,14 @@ class NotificationLink {
     'booking_update' ||
     'quote_accepted' ||
     'quote_rejected' ||
+    'booking_quote' ||
     'job_completed' => const NotificationLink('booking', null),
     'payout_requested' ||
     'escrow_released' ||
     'cash_commission_logged' ||
+    'commission_received' ||
+    'payout_disbursed' ||
+    'payment_received' ||
     'refund_recovery_offset' => const NotificationLink(
       'payment',
       AppRoutes.workerEarnings,
@@ -42,6 +46,19 @@ class NotificationLink {
     ),
     'organization_invitation' || 'organization_membership' =>
       const NotificationLink('organization', AppRoutes.organizationWorkspace),
+    'project_update' => const NotificationLink(
+      'project',
+      AppRoutes.projectDashboard,
+    ),
+    'support_ticket_update' || 'complaint_update' => const NotificationLink(
+      'support',
+      AppRoutes.submitComplaint,
+    ),
+    'verification_update' => const NotificationLink(
+      'profile',
+      AppRoutes.nidVerification,
+    ),
+    'bid_declined' => const NotificationLink('job', AppRoutes.liveJobFeed),
     _ => NotificationLink(type, null),
   };
 }

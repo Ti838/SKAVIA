@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/utils/booking_notes.dart';
 import '../../../../core/storage/local_cache_service.dart';
 import '../../../../core/utils/category_resolver.dart';
 import '../../../../core/utils/formatters.dart';
@@ -373,7 +374,10 @@ class DashboardRepository {
           final normalized = Map<String, dynamic>.from(row);
           final reqMap = row['requirements'] as Map<String, dynamic>?;
           final userMap = row['users'] as Map<String, dynamic>?;
-          normalized['location'] = reqMap?['location']?.toString() ?? '';
+          final booked = splitBookingNotes(row['service_notes']);
+          normalized['service_notes'] = booked.notes;
+          normalized['location'] =
+              reqMap?['location']?.toString() ?? booked.address;
           normalized['title'] =
               reqMap?['title']?.toString() ?? 'Service Request';
           normalized['client_name'] =
@@ -406,9 +410,11 @@ class DashboardRepository {
             activeRes['service_request_id']?.toString() ?? '',
             legacyContactUserId: activeRes['client_id']?.toString(),
           );
+          final booked = splitBookingNotes(activeRes['service_notes']);
           activeJob = {
             ...activeRes,
-            'location': reqMap?['location']?.toString() ?? '',
+            'service_notes': booked.notes,
+            'location': reqMap?['location']?.toString() ?? booked.address,
             'title': reqMap?['title']?.toString() ?? 'Active Job',
             'client_name': userMap?['full_name']?.toString() ?? 'Client',
             'client_phone': clientPhone,
