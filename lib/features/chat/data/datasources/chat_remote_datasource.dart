@@ -3,10 +3,13 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/localization/bilingual_text.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/utils/uuid_util.dart';
 import '../../../../core/constants/database_tables.dart';
 import '../models/chat_message_model.dart';
+
+String companyDeskName() => pickText('SKAVIA Company', 'SKAVIA কোম্পানি');
 
 class ChatRemoteDataSource {
   final SupabaseClient? _supabase;
@@ -190,15 +193,7 @@ class ChatRemoteDataSource {
     try {
       final res = await client
           .from(DatabaseTables.conversations)
-          .select('''
-            conversation_id,
-            service_request_id,
-            project_id,
-            participant_one,
-            participant_two,
-            last_message_at,
-            created_at
-          ''')
+          .select()
           .or('participant_one.eq.$userId,participant_two.eq.$userId')
           .order('last_message_at', ascending: false);
 
@@ -222,6 +217,7 @@ class ChatRemoteDataSource {
 
       final usersById = <String, Map<String, dynamic>>{};
       final lastMsgByConv = <String, String>{};
+      final lastMsgAtByConv = <String, String>{};
       final unreadCountByConv = <String, int>{};
 
       await Future.wait([
@@ -254,6 +250,10 @@ class ChatRemoteDataSource {
             for (final row in (msgs as List).whereType<Map>()) {
               final convId = row['conversation_id']?.toString() ?? '';
               if (convId.isEmpty) continue;
+              final sentAt = row['created_at']?.toString();
+              if (sentAt != null) {
+                lastMsgAtByConv.putIfAbsent(convId, () => sentAt);
+              }
               if (!lastMsgByConv.containsKey(convId) &&
                   row['message_text'] != null) {
                 lastMsgByConv[convId] = row['message_text'].toString();
@@ -282,17 +282,53 @@ class ChatRemoteDataSource {
         convMap['other_avatar'] = userRes?['avatar_url'] as String?;
         convMap['last_message_text'] = lastMsgByConv[convId];
         convMap['unread_count'] = unreadCountByConv[convId] ?? 0;
+        applyCompanyDeskView(
+          convMap,
+          userId: userId,
+          newestMessageAt: lastMsgAtByConv[convId],
+        );
 
         conversations.add(
           ConversationModel.fromJson(convMap, currentUserId: userId),
         );
       }
 
+      conversations.sort((a, b) => b.lastMessageAt.compareTo(a.lastMessageAt));
       return conversations;
     } catch (e) {
       debugPrint('[ChatRemoteDataSource getConversations Error]: $e');
       return [];
     }
+  }
+
+  /// How a company desk row is listed. The database dates it just before the
+  /// pair's ordinary chat (for older app versions), so its newest message gives
+  /// the real time. The user's own desk chat is named after the company.
+  @visibleForTesting
+  static void applyCompanyDeskView(
+    Map<String, dynamic> row, {
+    required String userId,
+    String? newestMessageAt,
+  }) {
+    final company = row['company_desk_user_id'] as String?;
+    if (company == null) return;
+    if (newestMessageAt != null) row['last_message_at'] = newestMessageAt;
+    if (company != userId) {
+      row['other_name'] = companyDeskName();
+      row['other_avatar'] = null;
+    }
+  }
+
+  /// The pair's ordinary chat among [rows]. A "Talk to SKAVIA Company" chat
+  /// between the same two accounts is a different thread.
+  @visibleForTesting
+  static Map<String, dynamic>? ordinaryChat(List<dynamic> rows) {
+    for (final row in rows.whereType<Map>()) {
+      if (row['company_desk_user_id'] == null) {
+        return Map<String, dynamic>.from(row);
+      }
+    }
+    return null;
   }
 
   /// Finds existing conversation between two users or creates a new one with a valid UUID.
@@ -331,16 +367,14 @@ class ChatRemoteDataSource {
       // Keep a single canonical 1-to-1 conversation per user pair.
       existingQuery = existingQuery.isFilter('project_id', null);
     }
-    final existing = await existingQuery
-        .order('last_message_at', ascending: false)
-        .limit(1)
-        .maybeSingle();
+    // Not filtered in the query: this also works before the marker column
+    // exists. A pair has at most one ordinary and two desk chats.
+    final existing = ordinaryChat(
+      await existingQuery.order('last_message_at', ascending: false).limit(5),
+    );
 
     if (existing != null) {
-      return ConversationModel.fromJson(
-        Map<String, dynamic>.from(existing),
-        currentUserId: currentUserId,
-      );
+      return ConversationModel.fromJson(existing, currentUserId: currentUserId);
     }
 
     final newConvId = UuidUtil.generateV4();

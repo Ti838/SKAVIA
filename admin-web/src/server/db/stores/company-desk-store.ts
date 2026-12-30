@@ -3,14 +3,12 @@ import type { StoreDbClient } from './base';
 
 /**
  * The service role bypasses row security, so this file alone decides which chats
- * the portal can reach. A company desk conversation:
- *  - has no project and no booking,
- *  - has exactly one desk account in it (a Company Admin or the primary Super Admin),
- *  - is not between a customer and a specialist who work together,
- *  - and only its messages from after that account became a desk account are read.
- * Every read and write below starts from `visibleConversations`.
+ * the portal can reach: only those the database marked as company desk chats
+ * (`conversations.company_desk_user_id`, set by the "Talk to SKAVIA Company"
+ * button and not writable by signed-in users). Which admin account holds the
+ * chat does not matter. Every read and write below starts from
+ * `deskConversations`, so no ordinary chat is ever reachable.
  */
-
 export interface DeskThread {
   conversation: DeskConversationDto;
   deskUserId: string;
@@ -24,14 +22,12 @@ export type DeskReplyResult =
 
 interface ConversationRow {
   conversation_id: string;
-  project_id: string | null;
-  service_request_id: string | null;
   participant_one: string;
   participant_two: string;
+  company_desk_user_id: string | null;
   last_message_at: string;
   messages?: Array<{ message_text: string | null; attachment_url: string | null; created_at: string }>;
 }
-
 interface MessageRow {
   message_id: string;
   sender_id: string;
@@ -40,18 +36,17 @@ interface MessageRow {
   created_at: string;
 }
 
-interface Visible {
+interface Desk {
   row: ConversationRow;
+  /** The company side of the chat; replies are sent as this account. */
   deskUserId: string;
+  /** The person who pressed the button. */
   otherUserId: string;
-  /** Messages older than this are from before the desk role and stay private. */
-  since: string;
 }
 
 const CONVERSATION_COLUMNS =
-  'conversation_id, project_id, service_request_id, participant_one, participant_two, last_message_at';
+  'conversation_id, participant_one, participant_two, company_desk_user_id, last_message_at';
 const MESSAGE_COLUMNS = 'message_id, sender_id, message_text, attachment_url, created_at';
-
 type Result = PromiseLike<{ data: unknown; error: { message: string } | null }>;
 
 async function rows<T>(query: Result): Promise<T[]> {
@@ -60,32 +55,33 @@ async function rows<T>(query: Result): Promise<T[]> {
   return (data ?? []) as T[];
 }
 
-const pairKey = (a: string, b: string) => [a, b].sort().join('|');
-
-function toMessage(row: MessageRow, deskUserId: string): DeskMessageDto {
+function toMessage(row: MessageRow, otherUserId: string): DeskMessageDto {
   return {
     messageId: row.message_id,
     text: row.message_text,
     createdAt: row.created_at,
-    fromDesk: row.sender_id === deskUserId,
+    // A chat moved to a new admin still holds the former admin's replies.
+    fromDesk: row.sender_id !== otherUserId,
     hasAttachment: Boolean(row.attachment_url),
   };
 }
 
+/** The database keeps `last_message_at` low for older apps, so use the message. */
+const activeAt = (row: ConversationRow) => row.messages?.[0]?.created_at ?? row.last_message_at;
 export class CompanyDeskStore {
   constructor(private readonly db: StoreDbClient) {}
 
   async listConversations(): Promise<DeskConversationDto[]> {
-    const visible = await this.visibleConversations();
+    const visible = await this.deskConversations();
     if (visible.length === 0) return [];
 
     const ids = visible.map((v) => v.row.conversation_id);
     const [names, unread] = await Promise.all([
       this.names(visible),
-      rows<{ conversation_id: string; sender_id: string; created_at: string }>(
+      rows<{ conversation_id: string; sender_id: string }>(
         this.db
           .from('messages')
-          .select('conversation_id, sender_id, created_at')
+          .select('conversation_id, sender_id')
           .in('conversation_id', ids)
           .eq('is_read', false)
           .order('created_at', { ascending: false })
@@ -98,17 +94,14 @@ export class CompanyDeskStore {
         v,
         names,
         unread.filter(
-          (m) =>
-            m.conversation_id === v.row.conversation_id &&
-            m.sender_id === v.otherUserId &&
-            Date.parse(m.created_at) >= Date.parse(v.since)
+          (m) => m.conversation_id === v.row.conversation_id && m.sender_id === v.otherUserId
         ).length
       )
     );
   }
 
   async getThread(conversationId: string): Promise<DeskThread | null> {
-    const [visible] = await this.visibleConversations(conversationId);
+    const [visible] = await this.deskConversations(conversationId);
     if (!visible) return null;
 
     const [names, latest] = await Promise.all([
@@ -118,7 +111,6 @@ export class CompanyDeskStore {
           .from('messages')
           .select(`${MESSAGE_COLUMNS}, is_read`)
           .eq('conversation_id', conversationId)
-          .gte('created_at', visible.since)
           .order('created_at', { ascending: false })
           .limit(200)
       ),
@@ -128,12 +120,12 @@ export class CompanyDeskStore {
     return {
       conversation: this.toConversation(visible, names, unread),
       deskUserId: visible.deskUserId,
-      messages: latest.reverse().map((m) => toMessage(m, visible.deskUserId)),
+      messages: latest.reverse().map((m) => toMessage(m, visible.otherUserId)),
     };
   }
 
   async markRead(conversationId: string): Promise<boolean> {
-    const [visible] = await this.visibleConversations(conversationId);
+    const [visible] = await this.deskConversations(conversationId);
     if (!visible) return false;
     const { error } = await this.db
       .from('messages')
@@ -150,7 +142,7 @@ export class CompanyDeskStore {
     messageId: string;
     text: string;
   }): Promise<DeskReplyResult> {
-    const [visible] = await this.visibleConversations(input.conversationId);
+    const [visible] = await this.deskConversations(input.conversationId);
     if (!visible) return { status: 'not_found' };
 
     // The app's "blocked" rule is a row policy, which the service role skips.
@@ -195,7 +187,7 @@ export class CompanyDeskStore {
 
     return {
       status: 'sent',
-      message: toMessage(row, visible.deskUserId),
+      message: toMessage(row, visible.otherUserId),
       notified: await this.notify(visible.otherUserId, input.conversationId, input.text),
     };
   }
@@ -232,25 +224,22 @@ export class CompanyDeskStore {
   }
 
   private toConversation(
-    v: Visible,
+    v: Desk,
     names: Map<string, string>,
     unreadCount: number
   ): DeskConversationDto {
     const last = v.row.messages?.[0];
-    const lastVisible = last && Date.parse(last.created_at) >= Date.parse(v.since) ? last : null;
     return {
       conversationId: v.row.conversation_id,
       name: names.get(v.otherUserId) || 'SKAVIA Member',
       replyAs: names.get(v.deskUserId) || 'SKAVIA Company Desk',
-      lastMessage: lastVisible
-        ? lastVisible.message_text || (lastVisible.attachment_url ? 'Attachment' : null)
-        : null,
-      lastMessageAt: v.row.last_message_at,
+      lastMessage: last ? last.message_text || (last.attachment_url ? 'Attachment' : null) : null,
+      lastMessageAt: activeAt(v.row),
       unreadCount,
     };
   }
 
-  private async names(visible: Visible[]): Promise<Map<string, string>> {
+  private async names(visible: Desk[]): Promise<Map<string, string>> {
     const ids = Array.from(new Set(visible.flatMap((v) => [v.deskUserId, v.otherUserId])));
     const users = await rows<{ user_id: string; full_name: string | null }>(
       this.db.from('users').select('user_id, full_name').in('user_id', ids)
@@ -258,155 +247,29 @@ export class CompanyDeskStore {
     return new Map(users.map((u) => [u.user_id, u.full_name ?? '']));
   }
 
-  /** Desk account id to the time it got that role. */
-  private async deskAccounts(): Promise<Map<string, string>> {
-    const [roles, primary] = await Promise.all([
-      rows<{ role_id: string; role_name: string }>(
-        this.db.from('roles').select('role_id, role_name').in('role_name', ['Company Admin', 'Super Admin'])
-      ),
-      rows<{ user_id: string }>(
-        this.db.from('admin_profiles').select('user_id').eq('is_primary_super_admin', true)
-      ),
-    ]);
-    const primaryIds = new Set(primary.map((p) => p.user_id));
-    const roleName = new Map(roles.map((r) => [r.role_id, r.role_name]));
-    const assignments = await rows<{ user_id: string; role_id: string; assigned_at: string }>(
-      this.db
-        .from('user_roles')
-        .select('user_id, role_id, assigned_at')
-        .in('role_id', Array.from(roleName.keys()))
+  private async deskConversations(conversationId?: string): Promise<Desk[]> {
+    let query = this.db
+      .from('conversations')
+      .select(
+        `${CONVERSATION_COLUMNS}, messages!messages_conversation_id_fkey(message_text, attachment_url, created_at)`
+      )
+      .not('company_desk_user_id', 'is', null);
+    if (conversationId) query = query.eq('conversation_id', conversationId);
+    const found = await rows<ConversationRow>(
+      query
+        .order('created_at', { referencedTable: 'messages', ascending: false })
+        .limit(1000)
+        .limit(1, { referencedTable: 'messages' })
     );
 
-    const accounts = new Map<string, string>();
-    for (const a of assignments) {
-      // Other Super Admins are not desk accounts.
-      if (roleName.get(a.role_id) !== 'Company Admin' && !primaryIds.has(a.user_id)) continue;
-      const known = accounts.get(a.user_id);
-      if (!known || Date.parse(a.assigned_at) < Date.parse(known)) {
-        accounts.set(a.user_id, a.assigned_at);
-      }
-    }
-    return accounts;
-  }
-
-  private async visibleConversations(conversationId?: string): Promise<Visible[]> {
-    const desk = await this.deskAccounts();
-    if (desk.size === 0) return [];
-    const deskIds = Array.from(desk.keys());
-
-    const query = (side: 'participant_one' | 'participant_two') => {
-      let q = this.db
-        .from('conversations')
-        .select(
-          `${CONVERSATION_COLUMNS}, messages!messages_conversation_id_fkey(message_text, attachment_url, created_at)`
-        )
-        .is('project_id', null)
-        .is('service_request_id', null)
-        .in(side, deskIds);
-      if (conversationId) q = q.eq('conversation_id', conversationId);
-      return rows<ConversationRow>(
-        q
-          .order('last_message_at', { ascending: false })
-          .order('created_at', { referencedTable: 'messages', ascending: false })
-          .limit(100)
-          .limit(1, { referencedTable: 'messages' })
-      );
-    };
-    const [first, second] = await Promise.all([query('participant_one'), query('participant_two')]);
-
-    const found = new Map<string, Visible>();
-    for (const row of [...first, ...second]) {
-      const one = desk.has(row.participant_one);
-      // Two desk accounts talking to each other is private between them.
-      if (row.project_id || row.service_request_id || one === desk.has(row.participant_two)) continue;
-      const deskUserId = one ? row.participant_one : row.participant_two;
-      const since = desk.get(deskUserId)!;
-      if (Date.parse(row.last_message_at) < Date.parse(since)) continue;
-      found.set(row.conversation_id, {
-        row,
-        deskUserId,
-        otherUserId: one ? row.participant_two : row.participant_one,
-        since,
-      });
-    }
-
-    const working = await this.workingPairs(Array.from(found.values()));
-    return Array.from(found.values())
-      .filter((v) => !working.has(pairKey(v.deskUserId, v.otherUserId)))
-      .sort((a, b) => Date.parse(b.row.last_message_at) - Date.parse(a.row.last_message_at));
-  }
-
-  /**
-   * Pairs who deal with each other as customer and specialist (booking, bid,
-   * match or project team). A desk account that also uses the marketplace must
-   * not expose those chats to other admins.
-   */
-  private async workingPairs(candidates: Visible[]): Promise<Set<string>> {
-    const pairs = new Set<string>();
-    if (candidates.length === 0) return pairs;
-    const ids = Array.from(new Set(candidates.flatMap((v) => [v.deskUserId, v.otherUserId])));
-
-    const profiles = await rows<{ worker_profile_id: string; user_id: string }>(
-      this.db.from('worker_profiles').select('worker_profile_id, user_id').in('user_id', ids)
-    );
-    if (profiles.length === 0) return pairs;
-    const owner = new Map(profiles.map((p) => [p.worker_profile_id, p.user_id]));
-    const profileIds = Array.from(owner.keys());
-    const add = (customer: string | undefined, profileId: string) => {
-      const specialist = owner.get(profileId);
-      if (customer && specialist) pairs.add(pairKey(customer, specialist));
-    };
-
-    const [bookings, requirements, projects] = await Promise.all([
-      rows<{ client_id: string; worker_profile_id: string }>(
-        this.db
-          .from('service_requests')
-          .select('client_id, worker_profile_id')
-          .in('client_id', ids)
-          .in('worker_profile_id', profileIds)
-      ),
-      rows<{ requirement_id: string; submitted_by: string }>(
-        this.db.from('requirements').select('requirement_id, submitted_by').in('submitted_by', ids)
-      ),
-      rows<{ project_id: string; client_id: string }>(
-        this.db.from('projects').select('project_id, client_id').in('client_id', ids)
-      ),
-    ]);
-    for (const b of bookings) add(b.client_id, b.worker_profile_id);
-
-    if (requirements.length > 0) {
-      const customer = new Map(requirements.map((r) => [r.requirement_id, r.submitted_by]));
-      for (const table of ['post_bids', 'match_results']) {
-        const offers = await rows<{ requirement_id: string; worker_profile_id: string }>(
-          this.db
-            .from(table)
-            .select('requirement_id, worker_profile_id')
-            .in('requirement_id', Array.from(customer.keys()))
-            .in('worker_profile_id', profileIds)
-        );
-        for (const o of offers) add(customer.get(o.requirement_id), o.worker_profile_id);
-      }
-    }
-
-    if (projects.length > 0) {
-      const customer = new Map(projects.map((p) => [p.project_id, p.client_id]));
-      const teams = await rows<{ team_id: string; project_id: string }>(
-        this.db.from('teams').select('team_id, project_id').in('project_id', Array.from(customer.keys()))
-      );
-      if (teams.length > 0) {
-        const project = new Map(teams.map((t) => [t.team_id, t.project_id]));
-        const members = await rows<{ team_id: string; worker_profile_id: string }>(
-          this.db
-            .from('team_members')
-            .select('team_id, worker_profile_id')
-            .in('team_id', Array.from(project.keys()))
-            .in('worker_profile_id', profileIds)
-        );
-        for (const m of members) {
-          add(customer.get(project.get(m.team_id) ?? ''), m.worker_profile_id);
-        }
-      }
-    }
-    return pairs;
+    return found
+      .flatMap((row) => {
+        const deskUserId = row.company_desk_user_id;
+        if (deskUserId !== row.participant_one && deskUserId !== row.participant_two) return [];
+        const otherUserId =
+          deskUserId === row.participant_one ? row.participant_two : row.participant_one;
+        return [{ row, deskUserId, otherUserId }];
+      })
+      .sort((a, b) => Date.parse(activeAt(b.row)) - Date.parse(activeAt(a.row)));
   }
 }

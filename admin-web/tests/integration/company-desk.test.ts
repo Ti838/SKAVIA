@@ -24,12 +24,11 @@ const PRIVATE = chat(3);
 const PROJECT = chat(4);
 const BOOKING = chat(5);
 const ADMINS = chat(6);
-const NON_PRIMARY = chat(7);
-const WORKING = chat(8);
-const OLD = chat(9);
-const HIDDEN = [PRIVATE, PROJECT, BOOKING, ADMINS, NON_PRIMARY, WORKING, OLD];
-
-const ROLE_SINCE = '2026-06-01T00:00:00.000Z';
+const FORMER_DESK = chat(7);
+const ADMIN_BOOKING = chat(8);
+const UNMARKED = chat(9);
+const HIDDEN = [PRIVATE, PROJECT, BOOKING, ADMINS, ADMIN_BOOKING, UNMARKED];
+const VISIBLE = [DESK, DESK_SUPER, FORMER_DESK];
 
 function conversation(id: string, one: string, two: string, extra: Record<string, unknown> = {}) {
   return {
@@ -38,6 +37,7 @@ function conversation(id: string, one: string, two: string, extra: Record<string
     participant_two: two,
     project_id: null,
     service_request_id: null,
+    company_desk_user_id: null,
     last_message_at: '2026-12-01T10:00:00.000Z',
     ...extra,
   };
@@ -57,46 +57,32 @@ function message(id: string, conversationId: string, sender: string, text: strin
 
 function seed(repo: InMemoryAdminRepository) {
   const t = repo.deskDb.tables;
-  t.roles = [
-    { role_id: 'r-company', role_name: 'Company Admin' },
-    { role_id: 'r-super', role_name: 'Super Admin' },
-  ];
-  t.user_roles = [
-    { user_id: COMPANY, role_id: 'r-company', assigned_at: ROLE_SINCE },
-    { user_id: SUPER, role_id: 'r-super', assigned_at: ROLE_SINCE },
-    { user_id: OTHER_ADMIN, role_id: 'r-super', assigned_at: ROLE_SINCE },
-  ];
-  t.admin_profiles = [
-    { user_id: SUPER, is_primary_super_admin: true },
-    { user_id: OTHER_ADMIN, is_primary_super_admin: false },
-  ];
   t.users = [
     { user_id: COMPANY, full_name: 'Nadia' },
     { user_id: SUPER, full_name: 'Tariq' },
     { user_id: CLIENT, full_name: 'Business Client' },
     { user_id: OTHER_CLIENT, full_name: 'Second Client' },
+    { user_id: SPECIALIST, full_name: 'Technician' },
   ];
+  const desk = (user: string) => ({ company_desk_user_id: user });
   t.conversations = [
-    conversation(DESK, CLIENT, COMPANY),
-    conversation(DESK_SUPER, OTHER_CLIENT, SUPER),
+    conversation(DESK, CLIENT, COMPANY, desk(COMPANY)),
+    conversation(DESK_SUPER, OTHER_CLIENT, SUPER, desk(SUPER)),
+    // Held by an account that has since lost the desk role.
+    conversation(FORMER_DESK, SPECIALIST, OTHER_ADMIN, desk(OTHER_ADMIN)),
     conversation(PRIVATE, CLIENT, SPECIALIST),
     conversation(PROJECT, CLIENT, COMPANY, { project_id: 'p1' }),
     conversation(BOOKING, OTHER_CLIENT, COMPANY, { service_request_id: 's1' }),
     conversation(ADMINS, COMPANY, SUPER),
-    conversation(NON_PRIMARY, CLIENT, OTHER_ADMIN),
-    // No booking id on the chat, but the two have a booking together.
-    conversation(WORKING, SPECIALIST, COMPANY),
-    conversation(OLD, SPECIALIST, SUPER, { last_message_at: '2026-01-01T00:00:00.000Z' }),
+    // The same pair as DESK: the client also booked the admin as a specialist.
+    conversation(ADMIN_BOOKING, CLIENT, COMPANY),
+    conversation(UNMARKED, SPECIALIST, COMPANY),
   ];
-  t.worker_profiles = [{ worker_profile_id: 'wp1', user_id: SPECIALIST }];
-  t.service_requests = [{ client_id: COMPANY, worker_profile_id: 'wp1' }];
   t.messages = [
-    message('m0', DESK, CLIENT, 'from before the admin role', '2026-05-01T00:00:00.000Z'),
     message('m1', DESK, CLIENT, 'We need a team', '2026-12-01T10:00:00.000Z'),
-    ...HIDDEN.map((id, i) => message(`h${i}`, id, CLIENT, 'secret', '2026-12-01T10:00:00.000Z')),
+    ...HIDDEN.map((id, i) => message(`h${i}`, id, CLIENT, 'secret', '2026-12-02T10:00:00.000Z')),
   ];
 }
-
 async function login(userId: string) {
   const jwt = await new SignJWT({
     email: 'admin@skavia.com.bd',
@@ -151,30 +137,39 @@ describe('company desk messages', () => {
 
   const texts = () => repo.deskDb.table('messages').map((m) => m.message_text);
 
-  it('lists only company desk conversations', async () => {
+  it('lists only marked desk chats, whichever admin account holds them', async () => {
     for (const userId of [SUPER, COMPANY]) {
       const res = await list(await login(userId));
       expect(res.status).toBe(200);
       const { conversations } = await res.json();
-      expect(conversations.map((c: { conversationId: string }) => c.conversationId).sort()).toEqual([
-        DESK,
-        DESK_SUPER,
-      ]);
+      expect(conversations.map((c: { conversationId: string }) => c.conversationId).sort()).toEqual(
+        VISIBLE
+      );
     }
   });
 
-  it('shows name, last message and unread count, and hides older history', async () => {
+  it('shows name, last message and unread count, and none of the same pair’s booking chat', async () => {
     const cookie = await login(COMPANY);
     const { conversations } = await (await list(cookie)).json();
     expect(conversations.find((c: { conversationId: string }) => c.conversationId === DESK)).toMatchObject({
       name: 'Business Client',
       replyAs: 'Nadia',
       lastMessage: 'We need a team',
+      lastMessageAt: '2026-12-01T10:00:00.000Z',
       unreadCount: 1,
     });
     const thread = await (await read(cookie, DESK)).json();
     expect(thread.messages.map((m: { text: string }) => m.text)).toEqual(['We need a team']);
     expect(JSON.stringify(thread)).not.toContain(CLIENT);
+    expect(JSON.stringify(conversations)).not.toContain('secret');
+  });
+
+  it('keeps a former admin’s replies on the company side', async () => {
+    repo.deskDb.table('messages').push(
+      message('f1', DESK, 'admin-former', 'Earlier answer', '2026-12-01T11:00:00.000Z')
+    );
+    const thread = await (await read(await login(COMPANY), DESK)).json();
+    expect(thread.messages.map((m: { fromDesk: boolean }) => m.fromDesk)).toEqual([false, true]);
   });
 
   it('refuses to read, mark or reply to any other conversation', async () => {
@@ -188,24 +183,6 @@ describe('company desk messages', () => {
     expect(repo.deskDb.table('messages').filter((m) => m.is_read)).toHaveLength(0);
     expect(repo.auditLogs.some((l) => l.action === 'company_desk.reply')).toBe(false);
   });
-
-  it('hides chats of a pair linked by a bid or a project team', async () => {
-    const t = repo.deskDb.tables;
-    t.service_requests = [];
-    const cookie = await login(COMPANY);
-    expect((await read(cookie, WORKING)).status).toBe(200);
-
-    t.requirements = [{ requirement_id: 'rq', submitted_by: COMPANY }];
-    t.post_bids = [{ requirement_id: 'rq', worker_profile_id: 'wp1' }];
-    expect((await read(cookie, WORKING)).status).toBe(404);
-
-    t.post_bids = [];
-    t.projects = [{ project_id: 'p', client_id: COMPANY }];
-    t.teams = [{ team_id: 't', project_id: 'p' }];
-    t.team_members = [{ team_id: 't', worker_profile_id: 'wp1' }];
-    expect((await read(cookie, WORKING)).status).toBe(404);
-  });
-
   it('refuses a Branch Manager and a signed-out caller', async () => {
     const cookie = await login(TEST_IDS.users.branchManagerTech);
     for (const res of [await list(cookie), await read(cookie, DESK), await markRead(cookie, DESK), await reply(cookie, DESK)]) {

@@ -167,8 +167,8 @@ mixin _ChatRoomScreenStateQuotes
             Expanded(
               child: Text(
                 isBn
-                    ? 'SKAVIA কোম্পানি ডেস্কের সাথে সরাসরি আলোচনা'
-                    : 'Direct negotiation with SKAVIA Company Desk',
+                    ? 'SKAVIA কোম্পানির সাথে সরাসরি আলোচনা'
+                    : 'Direct chat with SKAVIA Company',
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,
