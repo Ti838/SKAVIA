@@ -9,7 +9,7 @@ mixin _BookingTimelineScreenStateActions on _BookingTimelineScreenStateBase {
     try {
       final row = await client
           .from(DatabaseTables.serviceRequests)
-          .select('status, worker_profile_id, cancellation_reason')
+          .select('status, worker_profile_id, cancellation_reason, en_route_at')
           .eq('service_request_id', widget.requestId)
           .maybeSingle();
       String? fetchedOtp;
@@ -68,6 +68,7 @@ mixin _BookingTimelineScreenStateActions on _BookingTimelineScreenStateBase {
             _resolvedWorkerProfileId = wpId;
           }
           _refundInfo = refund;
+          _isOnTheWay = row['en_route_at'] != null;
           _cancellationReason = row['cancellation_reason']?.toString();
           _isCancelled = statusStr == 'cancelled' || statusStr == 'canceled';
           _isRejected = statusStr == 'rejected';

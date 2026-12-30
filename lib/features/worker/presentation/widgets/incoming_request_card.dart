@@ -14,12 +14,16 @@ class IncomingRequestCard extends StatelessWidget {
   final VoidCallback onDecline;
   final VoidCallback? onChat;
 
+  /// Gives up a booking the customer has not paid for yet.
+  final VoidCallback? onCancel;
+
   const IncomingRequestCard({
     super.key,
     required this.request,
     required this.onAccept,
     required this.onDecline,
     this.onChat,
+    this.onCancel,
   });
 
   @override
@@ -202,6 +206,17 @@ class IncomingRequestCard extends StatelessWidget {
             const SizedBox(height: 10),
           ],
 
+          if (awaitingPayment && onCancel != null)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: onCancel,
+                style: TextButton.styleFrom(foregroundColor: AppColors.error),
+                child: Text(
+                  context.pick('Cancel this job', 'কাজটি বাতিল করুন'),
+                ),
+              ),
+            ),
           if (awaitingPayment)
             Row(
               children: [

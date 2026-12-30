@@ -84,6 +84,9 @@ abstract class _BookingTimelineScreenStateBase
 
   bool _isRejected = false;
 
+  /// The specialist has set out but not started the work.
+  bool _isOnTheWay = false;
+
   String? _cancellationReason;
 
   Map<String, dynamic>? _refundInfo;
@@ -284,9 +287,13 @@ class _BookingTimelineScreenState extends _BookingTimelineScreenStateBase
                       stepIndex: 1,
                       currentStep: _currentStep,
                       title: isBn ? 'গৃহীত হয়েছে' : 'Accepted',
-                      subtitle: isBn
-                          ? '${widget.workerName} আপনার বুকিং নিয়েছেন'
-                          : '${widget.workerName} accepted your booking',
+                      subtitle: _isOnTheWay && _currentStep == 1
+                          ? (isBn
+                                ? '${widget.workerName} আপনার ঠিকানায় আসছেন'
+                                : '${widget.workerName} is on the way')
+                          : (isBn
+                                ? '${widget.workerName} আপনার বুকিং নিয়েছেন'
+                                : '${widget.workerName} accepted your booking'),
                       icon: Icons.check_circle_rounded,
                     ),
                     BookingTimelineStep(

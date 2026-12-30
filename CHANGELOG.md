@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.21] - 2026-12-30
+
+### Fixed
+- Bookings and posted jobs: one request notification, typed address, on-the-way status, a post reopens when its booking is declined or cancelled, losing bidders are told.
+- Workers can give up a job; verification decisions are notified and a rejected certificate no longer removes identity verification.
+- Projects, organizations, complaints and support replies now reach the people concerned.
+
+Needs migration 20261231000006.
+
 ## [1.0.20] - 2026-12-30
 
 ### Fixed

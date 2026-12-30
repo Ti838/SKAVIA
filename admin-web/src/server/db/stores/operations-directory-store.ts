@@ -368,16 +368,22 @@ export class SupabaseOperationsDirectoryStore {
     const updated = await this.getVerificationById(input.verificationId);
     if (!updated) throw new Error('Verification record missing after update');
 
+    // A rejected trade certificate says nothing about who the person is.
+    const certificateRejected =
+      updated.document_type === 'Trade_Certificate' && input.decision === 'Rejected';
+
     // Also update user profile verification status
     if (updated.worker_user_id) {
       const userStatus = input.decision === 'Approved' ? 'verified' : 'rejected';
-      await mustSucceed(this.db
-        .from('users')
-        .update({
-          verification_status: userStatus,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('user_id', updated.worker_user_id), 'The decision was saved, but the profile badge was not updated');
+      if (!certificateRejected) {
+        await mustSucceed(this.db
+          .from('users')
+          .update({
+            verification_status: userStatus,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('user_id', updated.worker_user_id), 'The decision was saved, but the profile badge was not updated');
+      }
 
       await dispatchBestEffortUserEmail(this.db, updated.worker_user_id, ({ email, fullName }) =>
         sendKycDecisionEmail({

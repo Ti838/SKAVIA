@@ -91,5 +91,6 @@ There is no automatic rollback. To undo a change, write a new migration that rev
 | `20261231000003` | app fixes |
 | `20261231000004` | commission and placeholder |
 | `20261231000005` | no duplicate requests |
+| `20261231000006` | role journey fixes |
 
 `seed.sql` adds roles, permissions, branches, categories and the 15% rule. `scripts/reset_test_data.sql` clears a **test** database and refuses to run unless a session setting allows it.

@@ -150,7 +150,7 @@ export class BookingsStore {
     const now = new Date().toISOString();
     const { data: existingSr, error: existingErr } = await this.db
       .from('service_requests')
-      .select('service_request_id, status, payment_status, escrow_status')
+      .select('service_request_id, status, payment_status, escrow_status, worker_profile_id')
       .eq('service_request_id', bookingId)
       .maybeSingle();
     if (existingErr || !existingSr) throw new Error('Booking not found');
@@ -226,6 +226,35 @@ export class BookingsStore {
         notifyTargets.push(wpRow.user_id);
       }
     }
+    // The specialist who loses a reassigned booking is told as well.
+    const appTargets = [...notifyTargets];
+    if (patch.action === 'assign_worker' && existingSr.worker_profile_id) {
+      const { data: previous } = await this.db
+        .from('worker_profiles')
+        .select('user_id')
+        .eq('worker_profile_id', existingSr.worker_profile_id)
+        .maybeSingle();
+      if (previous?.user_id && !appTargets.includes(previous.user_id)) appTargets.push(previous.user_id);
+    }
+    const [title, body] = {
+      cancel: ['Booking Cancelled', `SKAVIA cancelled this booking: ${patch.reason}`],
+      reschedule: ['Booking Time Changed', 'SKAVIA changed the time of this booking. Open it to see the new time.'],
+      assign_worker: ['Specialist Changed', 'SKAVIA changed the specialist on this booking.'],
+    }[patch.action];
+    // The change is already saved, so a failed notice must not fail the action.
+    const { error: noticeErr } = await this.db.from('notifications').insert(
+      appTargets
+        .filter((uid): uid is string => Boolean(uid))
+        .map((uid) => ({
+          user_id: uid,
+          title,
+          body,
+          type: 'booking_update',
+          reference_id: bookingId,
+        }))
+    );
+    if (noticeErr) console.warn('[bookings] in-app notice failed:', noticeErr.message);
+
     await Promise.all(
       notifyTargets.map((uid) =>
         dispatchBestEffortUserEmail(this.db, uid, ({ email, fullName }) =>

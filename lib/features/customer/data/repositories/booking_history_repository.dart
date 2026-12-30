@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/constants/database_tables.dart';
+import '../../../../core/utils/booking_notes.dart';
 import '../../../../core/utils/supabase_guard.dart';
 import '../../../../core/utils/user_error_text.dart';
 import '../../../../core/utils/uuid_util.dart';
@@ -66,6 +67,8 @@ class BookingSummary {
     final person = map(asWorker ? row['users'] : worker['users']);
     final trade = text(worker['title']);
     final title = text(requirement['title']);
+    final booked = splitBookingNotes(row['service_notes']);
+    final jobPlace = text(requirement['location']);
 
     return BookingSummary(
       id: text(row['service_request_id']),
@@ -78,8 +81,8 @@ class BookingSummary {
       otherPartyId: textOrNull(asWorker ? row['client_id'] : worker['user_id']),
       workerProfileId: textOrNull(row['worker_profile_id']),
       tradeTitle: trade,
-      location: text(requirement['location']),
-      notes: text(row['service_notes']),
+      location: jobPlace.isNotEmpty ? jobPlace : booked.address,
+      notes: booked.notes,
       agreedPrice: (row['agreed_price'] as num?)?.toDouble() ?? 0,
       hourlyRate: (worker['expected_rate'] as num?)?.toDouble() ?? 0,
       scheduledAt: date(row['scheduled_at']),

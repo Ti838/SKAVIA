@@ -129,7 +129,8 @@ class ComplaintRemoteDataSource {
       final rows = await client
           .from(DatabaseTables.supportTickets)
           .select(
-            'ticket_id, ticket_number, requester_role, category, priority, subject, description, status, reopened_count, created_at, updated_at',
+            'ticket_id, ticket_number, requester_role, category, priority, subject, description, status, reopened_count, created_at, updated_at, '
+            'ticket_messages(sender_id, body, is_internal_note, created_at)',
           )
           .eq('requester_id', userId)
           .order('created_at', ascending: false)
@@ -141,6 +142,24 @@ class ComplaintRemoteDataSource {
     } catch (_) {
       return const [];
     }
+  }
+
+  /// The newest reply somebody else wrote on [ticket], or null.
+  static String? latestReply(Map<String, dynamic> ticket, String userId) {
+    final rows = ticket['ticket_messages'];
+    if (rows is! List) return null;
+    final replies =
+        rows
+            .whereType<Map>()
+            .where(
+              (m) => m['is_internal_note'] != true && m['sender_id'] != userId,
+            )
+            .toList()
+          ..sort(
+            (a, b) => '${a['created_at']}'.compareTo('${b['created_at']}'),
+          );
+    final body = replies.isEmpty ? '' : '${replies.last['body'] ?? ''}'.trim();
+    return body.isEmpty ? null : body;
   }
 
   /// Creates a genuine 6-stage support ticket in `OPEN` state.

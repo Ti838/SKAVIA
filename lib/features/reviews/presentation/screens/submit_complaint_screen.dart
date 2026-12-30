@@ -377,6 +377,10 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
                 final tNum = t['ticket_number']?.toString() ?? 'SKV-TKT';
                 final tStatus = t['status']?.toString() ?? 'OPEN';
                 final canReopen = tStatus == 'RESOLVED' || tStatus == 'CLOSED';
+                final reply = ComplaintRemoteDataSource.latestReply(
+                  t,
+                  _dataSource.resolveUserId(),
+                );
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: AppCard(
@@ -415,6 +419,20 @@ class _SubmitComplaintScreenState extends State<SubmitComplaintScreen> {
                             color: colorScheme.onSurfaceVariant,
                           ),
                         ),
+                        if (reply != null) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            context.pick(
+                              'SKAVIA replied: $reply',
+                              'SKAVIA-র উত্তর: $reply',
+                            ),
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: colorScheme.onSurface,
+                            ),
+                          ),
+                        ],
                         if (canReopen) ...[
                           const SizedBox(height: 8),
                           TextButton(

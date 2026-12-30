@@ -18,6 +18,7 @@ import '../../../navigation/data/repositories/dashboard_repository.dart';
 import '../../data/datasources/worker_remote_datasource.dart';
 import '../../domain/active_job_state.dart';
 import '../widgets/active_job_action_button.dart';
+import '../widgets/cancel_job_dialog.dart';
 import '../widgets/active_job_client_card.dart';
 import '../widgets/active_job_escrow_banner.dart';
 import '../widgets/active_job_lifecycle_stepper.dart';
@@ -654,6 +655,27 @@ class _ActiveJobScreenState extends State<ActiveJobScreen> {
                       ActiveJobActionButton(
                         jobPhase: _jobPhase,
                         onNextPhase: _nextPhase,
+                      ),
+
+                    // Work that has started is settled by a complaint instead.
+                    if (!_isClosed && _jobPhase < 2)
+                      Center(
+                        child: TextButton(
+                          onPressed: () async {
+                            if (await confirmAndCancelJob(
+                              context,
+                              widget.requestId,
+                            )) {
+                              await _loadBooking();
+                            }
+                          },
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppColors.error,
+                          ),
+                          child: Text(
+                            context.pick('Cancel this job', 'কাজটি বাতিল করুন'),
+                          ),
+                        ),
                       ),
 
                     const SizedBox(height: AppDimensions.paddingLarge),

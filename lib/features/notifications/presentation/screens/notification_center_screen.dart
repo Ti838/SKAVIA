@@ -255,10 +255,15 @@ class _NotificationCenterScreenState extends State<NotificationCenterScreen> {
       route = asWorker ? AppRoutes.myJobs : AppRoutes.myBookings;
     }
     if (route == null || !mounted) return;
+    final projectId = notif.category == 'project'
+        ? notif.metadata['referenceId']?.toString()
+        : null;
     await Navigator.pushNamed(
       context,
       route,
-      arguments: notif.metadata.isNotEmpty ? notif.metadata : null,
+      arguments: projectId != null
+          ? <String, dynamic>{'projectId': projectId}
+          : (notif.metadata.isNotEmpty ? notif.metadata : null),
     );
   }
 

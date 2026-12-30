@@ -11,6 +11,7 @@ import '../../../../shared/empty_states/empty_data_view.dart';
 import '../../../../shared/error_states/error_view.dart';
 import '../../../customer/presentation/screens/live_job_feed_screen.dart';
 import '../../data/datasources/worker_remote_datasource.dart';
+import '../widgets/cancel_job_dialog.dart';
 import '../widgets/incoming_request_card.dart';
 import '../widgets/incoming_requests_segment_header.dart';
 import '../../../chat/data/datasources/chat_remote_datasource.dart';
@@ -18,6 +19,7 @@ import '../../../chat/presentation/screens/chat_room_screen.dart';
 import 'active_job_screen.dart';
 import '../../../../core/utils/user_error_text.dart';
 import '../../../../core/localization/bilingual_text.dart';
+import '../../../../core/utils/booking_notes.dart';
 
 /// Screen for Workers to review, accept, or reject incoming live service requests.
 /// Aligned with SKAVIA SRS Section 3.1.H (FR-H02) and table `service_requests`.
@@ -126,7 +128,12 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
         map['job_title'] =
             req?['title']?.toString() ??
             pickText('Service Request', 'সার্ভিস অনুরোধ');
-        map['location'] = req?['location']?.toString() ?? 'Dhaka';
+        final booked = splitBookingNotes(map['service_notes']);
+        map['service_notes'] = booked.notes;
+        map['location'] =
+            req?['location']?.toString() ??
+            (booked.address.isNotEmpty ? booked.address : null) ??
+            pickText('Location not provided', 'ঠিকানা দেওয়া হয়নি');
         map['client_name'] =
             clientUser?['full_name']?.toString() ??
             pickText('Client', 'গ্রাহক');
@@ -236,7 +243,7 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
           clientId: request['client_id']?.toString(),
           clientName: request['client_name']?.toString() ?? 'Client',
           jobTitle: request['job_title']?.toString() ?? 'Service Job',
-          location: request['location']?.toString() ?? 'Dhaka',
+          location: request['location']?.toString() ?? '',
           agreedPrice: (request['agreed_price'] as num?)?.toDouble() ?? 0.0,
           expectedOtp: '',
           scheduledTime: request['scheduled_at']?.toString() ?? '',
@@ -244,6 +251,12 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _cancelRequest(Map<String, dynamic> request) async {
+    final reqId = request['service_request_id']?.toString() ?? '';
+    if (!await confirmAndCancelJob(context, reqId)) return;
+    if (mounted) await _fetchIncomingRequests(silent: true);
   }
 
   Future<void> _declineRequest(Map<String, dynamic> request) async {
@@ -390,6 +403,7 @@ class _IncomingRequestsScreenState extends State<IncomingRequestsScreen> {
                               onAccept: () => _acceptRequest(req),
                               onDecline: () => _declineRequest(req),
                               onChat: () => _openRequestChat(req),
+                              onCancel: () => _cancelRequest(req),
                             );
                           },
                         ),
